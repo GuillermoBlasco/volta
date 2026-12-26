@@ -22,9 +22,11 @@ export const HOURS = {
   wish: { ...TIMES.night, hour: 19.2, pic: 'night', az: 150, el: 30, sun: 0x9db4e6, si: .9, zen: 0x0a1636, hor: 0x2c2d4d, glow: 0x4a4458, amb: 1.1, exp: 1.6, fog: .00009, night: 1, pg: .06, eg: .55, look: { con: 1.6, sat: 1.18, cool: 1, warm: .4, bloom: .09, key: .24 } },
 };
 const C = h => new THREE.Color(h), vec = p => Array.isArray(p) ? p : [p, p, p];
+/** What an hour of the film that says nothing about it gets: how thick the lit air is, how far the camera opens deep shade. */
+const PRINT = { air: 1, open: 1 };
 function mix(a, b, k) {
   const o = { name: 'Film' }; for (const f of ['el', 'amb', 'exp', 'cloud', 'night', 'fog', 'eg', 'si']) o[f] = lerp(a[f], b[f], k); for (const f of ['sun', 'zen', 'hor', 'glow']) o[f] = C(a[f]).lerp(C(b[f]), k).getHex(THREE.SRGBColorSpace); let d = ((b.az - a.az + 540) % 360) - 180; o.az = a.az + d * k;
-  if (a.look && b.look) { o.look = {}; for (const f in a.look) o.look[f] = lerp(a.look[f], b.look[f], k); } // the print of the hour; without it a shot would keep the look of whatever was drawn before it
+  if (a.look && b.look) { o.look = {}; for (const f in { ...PRINT, ...a.look }) o.look[f] = lerp(a.look[f] ?? PRINT[f], b.look[f] ?? PRINT[f], k); } // the print of the hour; without it a shot would keep the look of whatever was drawn before it
   if (Math.abs(d) > 60) { const day = a.night < .97 ? a : b, moon = day === a ? b : a, u = day === a ? k : 1 - k, q = u < .5 ? day : moon; o.az = q.az; o.el = u < .5 ? lerp(day.el, .6, u * 2) : moon.el; o.sun = q.sun; o.si = q.si * smooth(Math.abs(u - .5) * 2); } o.pg = 1; return o; // the sun goes before the moon comes: one light, never two
 }
 

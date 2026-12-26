@@ -2,10 +2,18 @@ import * as THREE from 'three';
 import { HOUSE } from './skin.js';
 import { beach } from './beach.js';
 
+/** The light of each time the game knows (src/sky.js), as the house gets it: the sky on its light maps, its lamps, the sun and where it stands in the frame of the house, the colour of the sky outside. */
 const hours = {
+  morning: { day: [1.5, 1.47, 1.46], lamp: 0.95, sun: [4.3, 3.5, 2.7], dir: [0.6, 0.4, -0.7], sky: [0.85, 0.92, 1.05] },
   noon: { day: [1.85, 1.83, 1.8], lamp: 0.9, sun: [2.8, 2.65, 2.46], dir: [0.25, 0.8, -0.55], sky: [0.75, 0.95, 1.25] },
   golden: { day: [1.12, 1.04, 0.98], lamp: 1.08, sun: [5.2, 3.3, 1.6], dir: [0.35, 0.32, 0.88], sky: [0.85, 0.75, 0.75] },
   night: { day: [0.03, 0.035, 0.06], lamp: 1.35, sun: [0, 0, 0], dir: [0, 1, 0], sky: [0.02, 0.03, 0.07] },
+};
+const mixed = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** One of these lights under a sky of rain, wet from 0 to 1: no sun, less of the sky, all of it grey. */
+const under = (q, wet) => {
+  const grey = (q.sky[0] + q.sky[1] + q.sky[2]) * 0.26;
+  return { day: q.day.map(v => v * (1 - 0.35 * wet)), lamp: q.lamp + 0.12 * wet, sun: q.sun.map(v => v * (1 - wet)), sky: mixed(q.sky, [grey, grey * 1.04, grey * 1.1], wet) };
 };
 
 function reflections() {
@@ -45,11 +53,13 @@ function horizon() {
           vec3 sea=mix(sky*vec3(.025,.31,.4),sky*vec3(.15,.43,.66),smoothstep(50.,400.,ray));
           c=sea+waves*sky*(1.-smoothstep(60.,160.,ray));
           c=mix(c,haze,.7*(1.-smoothstep(0.,.018,-y)));
-          if(pos.y > -66.+sin(pos.x*.03)*5.) c=sky*vec3(1.06,.76,.44);
+          if(pos.y > -66.+sin(pos.x*.03)*5.-.75*max(0.,-pos.x-120.)) { float far=-pos.x-120.; c=mix(sky*vec3(1.06,.76,.44), sky*vec3(.5,.47,.42)*(.9+.2*hash(floor(pos.x*.06)+floor(pos.y*.06)*13.)), smoothstep(0.,30.,far)*smoothstep(-26.,-14.,pos.y+66.+.75*max(0.,far))); }
           if(pos.y > -18.) c=sky*vec3(.59,.51,.42)*(.91+.09*step(.035,fract(pos.x*.45)));
           if(pos.y > 28.) c=sky*vec3(.28,.29,.26);
         }
-        if(abs(a)>1.24){
+        float ridge=(.036+.012*sin(a*7.+1.)+.007*sin(a*17.)+.003*sin(a*41.))*smoothstep(-1.12,-1.5,a)*smoothstep(-3.1,-2.5,a);
+        if(y>0. && y<ridge) c=mix(haze,sky*vec3(.3,.4,.42),.5);
+        if(a>1.24||a<-1.12){
           float t=a*27., id=floor(t), h=.022+hash(id)*.108;
           float base=y+ground/150.;
           if(base<h && base>-.01){
@@ -77,7 +87,7 @@ export class Daylight {
     HOUSE.uGlow.value = 1.1;
   }
 
-  /** A static shadow map in local metres. Draw only the building, before the player or the sky is added. */
+  /** A static shadow map in local metres for the sun of an hour. Draw only the building, before the player or the sky is added. */
   sun(renderer, hour) {
     const { group } = this.house,
       home = group.parent;
@@ -127,16 +137,37 @@ export class Daylight {
     HOUSE.tShade.value = this.depth.depthTexture;
   }
 
-  set(eye, hour, day = 1) {
-    const q = hours[hour];
+  /** The light of an hour at once. */
+  set(eye, hour, wet = 0) {
+    this.now = under(hours[hour], wet);
+    this.hour = hour;
+    this.veil = 1;
+    this.show(eye);
+  }
+  /** The same as time goes by: colours glide; the sun sinks, takes its new place while it is dark, and rises again, so its shadows never jump. */
+  turn(renderer, eye, hour, wet, dt) {
+    const goal = under(hours[hour], wet),
+      k = 1 - Math.exp(-dt * 2.6);
+    this.now ??= goal;
+    this.now = { day: mixed(this.now.day, goal.day, k), lamp: this.now.lamp + (goal.lamp - this.now.lamp) * k, sun: mixed(this.now.sun, goal.sun, k), sky: mixed(this.now.sky, goal.sky, k) };
+    const moved = this.hour !== hour;
+    this.veil = Math.max(0, Math.min(1, (this.veil ?? 1) + dt * (moved ? -2.2 : 1.5)));
+    if (moved && !this.veil) {
+      this.sun(renderer, hour);
+      this.hour = hour;
+    }
+    this.show(eye);
+  }
+  show(eye) {
+    const q = this.now;
     HOUSE.uEye.value.copy(eye);
     this.sky.position.copy(eye);
     this.beach.visible = eye.y > 0 && eye.z < 27.5;
-    HOUSE.uDay.value.fromArray(q.day).multiplyScalar(day);
+    HOUSE.uDay.value.fromArray(q.day);
     HOUSE.uLamp.value = q.lamp;
-    HOUSE.uRoom.value = 0.1 + 0.9 * day;
-    HOUSE.uSunC.value.fromArray(q.sun).multiplyScalar(day);
-    HOUSE.uShadeOn.value = q.sun[0] > 0 ? 1 : 0;
-    this.sky.material.uniforms.sky.value.fromArray(q.sky).multiplyScalar(0.04 + 0.96 * day);
+    HOUSE.uRoom.value = 0.1 + 0.48 * q.day[1];
+    HOUSE.uSunC.value.fromArray(q.sun).multiplyScalar(this.veil);
+    HOUSE.uShadeOn.value = q.sun[0] * this.veil > 0.002 ? 1 : 0;
+    this.sky.material.uniforms.sky.value.fromArray(q.sky);
   }
 }

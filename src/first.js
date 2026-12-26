@@ -92,6 +92,7 @@ export default [
  "heads/rosie.bin",
  "voices/index.json",
  "sky-morning.webp",
+ "sky-morning-hdr.webp",
  "cells/-1_0.json",
  "cells/-1_0.street.json",
  "cells/-2_0.json",

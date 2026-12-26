@@ -2,17 +2,16 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import os from 'node:os';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-const shared = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT)),
-  PASSES = 3;
+const shared = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT));
 /** The sky as it stands over beach and city at noon, along a direction. Below the horizon: sand, sea and paving. */
 const sky = y => (y > 0 ? [1.18 - 0.5 * y, 1.2 - 0.3 * y, 1.2 + 0.02 * y] : [0.46, 0.43, 0.38]);
 
 /**
  * tris: { pos (9 numbers a triangle), color (3 linear a triangle), at (6: place in the light map of its corners, in dots, below 0 for none), sheet: which light map }
- * dots: { pos, nor } three numbers each, sheets: [{ first, w, h, index }] index: number of the dot at each place or -1. probes: { pos }. lamps as Bag.lamp makes them.
+ * dots: { pos, nor } three numbers each, sheets: [{ first, w, h, index }] index: number of the dot at each place or -1. probes: { pos }. lamps as Bag.lamp makes them. rays: how many a dot sends out, passes: how often the light is thrown on.
  * Gives { day, lamp } three numbers a dot and { pday, plamp, blind } six directions a probe.
  */
-export async function shine({ tris, dots, sheets, probes, lamps, grids, rays = 64, say = () => {} }) {
+export async function shine({ tris, dots, sheets, probes, lamps, grids, rays = 64, passes = 3, say = () => {} }) {
   const n = dots.pos.length / 3,
     m = probes.pos.length / 3,
     S = {
@@ -54,7 +53,7 @@ export async function shine({ tris, dots, sheets, probes, lamps, grids, rays = 6
     { length: Math.max(1, Math.min(14, os.cpus().length - 3)) },
     () => new Worker(new URL(import.meta.url), { workerData: { S, maps, tree, lamps, grids, rays, n, m } })
   );
-  for (let pass = 0; pass < PASSES; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     const t = Date.now();
     Atomics.store(S.next, 0, 0);
     await Promise.all(
@@ -67,10 +66,10 @@ export async function shine({ tris, dots, sheets, probes, lamps, grids, rays = 6
           })
       )
     );
-    say(`round ${pass + 1} of ${PASSES}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    say(`round ${pass + 1} of ${passes}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   for (const w of W) w.terminate();
-  const e = (PASSES - 1) & 1;
+  const e = (passes - 1) & 1;
   return { day: S.day[e], lamp: S.lamp[e], pday: S.pday[e], plamp: S.plamp[e], blind: S.blind };
 }
 
@@ -136,7 +135,7 @@ if (!isMainThread) {
           ux = dx / d,
           uy = dy / d,
           uz = dz / d;
-        let f = l.kind === 'ball' ? 0.5 : l.kind === 'spot' ? Math.max(0, (uy - 0.25) / 0.75) ** 1.4 : l.kind === 'up' ? Math.max(0, -uy) : Math.max(0, uy);
+        let f = l.kind === 'ball' ? 0.5 : l.kind === 'spot' ? Math.max(0, (uy - 0.25) / 0.75) ** 1.4 : l.kind === 'beam' ? 3.2 * Math.max(0, (uy - 0.8) / 0.2) ** 1.3 : l.kind === 'up' ? Math.max(0, -uy) : Math.max(0, uy);
         if (f <= 0) continue;
         const e = (((l.power / k) * f) / (d2 + 0.05)) * (1 - (d2 / (R * R)) ** 2);
         if (e < 2e-4) continue;

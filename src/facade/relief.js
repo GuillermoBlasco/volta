@@ -175,6 +175,7 @@ function reliefMat(T, signTex) {
         if (cls < 1.5) transformed.xz -= vec2(cos(an), sin(an)) * aD * f * .95; else if (cls < 2.5) transformed.y -= 0.; rC = c.rgb / 255.; rK = vec3(c.w, m.z, floor(m.y / 4.) * 128. + aI); rU = m.zw / 255.; rW = w - vec3(0., modelMatrix[3].y, 0.); rN = normalize(normal); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
       void board(vec3 base, vec4 nB, vec3 tg, vec3 n); void logo(vec3 base, vec4 nB, vec3 tg, vec3 n); void panel(vec3 base, vec4 nB, float lit); void chemist(); void rails(); void slats(vec3 base, float nb, bool leaf); // in shops.js, brands.js and rail.js, like lived()
+      #define THIN
       varying vec3 rC, rW, rN; flat varying vec3 rK; varying vec2 rU; uniform sampler2D tSign; uniform vec3 uReach; vec3 fCol, fEmis, fN; float fRough, fMetal, fGlass, fStreet, fSunny = 0., fA = 1.; vec3 fHouse = vec3(.3, .26, .215); ${SKIN}
 ${SOAK}
       void relief() { fEmis = vec3(0.); fMetal = 0.; fGlass = 0.; fStreet = 0.; float k = floor(rK.x + .5); vec3 base = srgb(rC), n = normalize(rN); vec3 tg = abs(n.y) > .75 ? vec3(1., 0., 0.) : normalize(vec3(n.z, 0., -n.x)); vec2 p = abs(n.y) > .75 ? rW.xz : vec2(dot(rW, tg), rW.y); fN = n;

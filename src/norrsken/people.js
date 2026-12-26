@@ -128,8 +128,7 @@ export function workplace(I, order) {
     if (p.mark === 'spa') return chat(p, 'spa', []);
     if (p.mark === 'bar' || I.id >= 4) return pitch(p);
     const [, z] = toOwn(p.x, p.z);
-    const choices = I.house.levels.has(5) ? ['coffee', 'gym', 'view'] : ['coffee', 'gym'];
-    const topic = I.id === 0 ? 'lobby' : z < 4 && choices.includes('view') ? 'view' : choices[p.n % choices.length];
+    const topic = I.id === 0 ? 'lobby' : z < 4 ? 'view' : ['coffee', 'gym', 'view'][p.n % 3];
     chat(p, `${topic}.${sex(p)}`, [invitation(p, topic === 'lobby' ? 'coffee' : topic)]);
   }
 

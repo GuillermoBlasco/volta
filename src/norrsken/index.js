@@ -1,23 +1,24 @@
-import { Box3, Vector3, Matrix4, Frustum } from 'three';
+import { Vector3, Matrix4, Frustum } from 'three';
 import { H } from '../land.js';
 import { U } from '../data.js';
 import { LOOK } from '../light/finish.js';
 import { Stage } from '../inside/stage.js';
 import { breath } from '../transit/kit/breath.js';
 import { atEntrance, FRAME, revolve, toOwn, toWorld, turned } from './entrance.js';
-import { streetDoor, movingDoors } from './doors.js';
+import { movingDoors } from './doors.js';
+import { houseFront } from './front.js';
 import { HouseFloors } from './walk.js';
 import { level } from './plan.js';
+import { DEVELOPED } from './skin.js';
 import { visit } from './visit.js';
 import { membersOf } from './members.js';
 import { floorMap } from './map.js';
+import { inSight } from './sight.js';
 
-const effect = { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06 };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const entrance = toWorld(revolve.x, revolve.z + 2.45);
-const courts = new Box3(new Vector3(1, 0, 0), new Vector3(24, 16, 28));
-const orbit = new Box3(new Vector3(48, 7.3, 4), new Vector3(61, 8.1, 15));
-const townHall = new Box3(new Vector3(49, 14.9, 6), new Vector3(60, 16, 12));
+/** Where one comes out, far enough from the glass that the eye behind her is out of it too: by the revolving door, by FIKA on the beach side. */
+const outside = { city: toWorld(revolve.x, revolve.z + 5.6), beach: toWorld(31.2, -4.6) };
 
 export class Norrsken {
   constructor(below) {
@@ -29,6 +30,7 @@ export class Norrsken {
     this.projection = new Matrix4();
     this.eye = new Vector3();
     this.foot.more.push(this);
+    this.front = houseFront(this.G.streets);
     this.G.gps?.add({
       id: 'norrsken',
       x: entrance[0],
@@ -50,11 +52,16 @@ export class Norrsken {
   }
   get plan2d() {
     const level = this.house.levels.get(this.id);
-    return (level.map ??= floorMap(level.info));
+    return (level.map ??= floorMap(level.info, this.house.levels.get(8).info));
   }
   get place() {
     const l = level(this.id);
     return { street: 'Norrsken House', hood: `${l.id} · ${l.name}`, cross: '', two: true };
+  }
+  /** Which light of the house fits the sky of the game; the low red sun of a sunrise stands over the sea, that of the evening over the city. */
+  get hour() {
+    const { key, t } = this.G.sky;
+    return key === 'golden' && t.az < 180 ? 'morning' : key;
   }
   own() {
     return toOwn(this.foot.pos.x, this.foot.pos.z);
@@ -64,15 +71,7 @@ export class Norrsken {
     const p = this.G.bike.pos,
       distance = Math.hypot(p.x - entrance[0], p.z - entrance[1]);
     if (this.inside && !this.on) this.end();
-    if (distance > 165) {
-      if (this.front) this.front.group.visible = false;
-      return;
-    }
-    if (!this.front) {
-      this.front = streetDoor(this.G.streets);
-      this.b.street.add(this.front.group);
-    }
-    this.front.group.visible = true;
+    if (distance > 165) return;
     if (distance < 7) this.front.rotor.rotation.y += dt * (this.busy ? 1.8 : 0.48);
     if (distance < 52 && !this.loading && !this.failed) this.need().catch(() => {});
   }
@@ -99,7 +98,8 @@ export class Norrsken {
     scene.add(house.group);
     house.group.updateMatrixWorld(true);
     await this.G.firsts.ready(house.group, scene);
-    daylight.sun(this.G.renderer, 'noon');
+    daylight.sun(this.G.renderer, this.hour);
+    daylight.set(new Vector3(), this.hour, U.uWet.value);
     house.group.position.set(FRAME.x, this.y, FRAME.z);
     house.group.rotation.y = -FRAME.yaw;
     house.group.updateMatrixWorld(true);
@@ -155,7 +155,7 @@ export class Norrsken {
         this.ui.toast(
           'Norrsken House',
           'Walk around the sofas to reception. Tap your card at the glass gates.',
-          'FIKA is by the beach windows. The lifts are past the gates.',
+          'FIKA is by the beach windows. Lifts and stairs are past the gates; both go up to the roof.',
           5500
         );
       });
@@ -175,7 +175,7 @@ export class Norrsken {
     try {
       await this.fade(() => {
         if (!this.on) return;
-        const [x, z] = beach ? toWorld(31.2, -1.65) : entrance;
+        const [x, z] = beach ? outside.beach : outside.city;
         F.land(null, x, z, undefined, turned(beach ? 0 : Math.PI));
         F.last = null;
         this.G.walk.head = F.yaw;
@@ -191,6 +191,7 @@ export class Norrsken {
   end() {
     this.inside = false;
     this.foot.view = this.outsideView;
+    this.rain(false);
     if (this.G.gps) this.G.gps.norrsken = null;
     this.members?.leave();
     this.members = null;
@@ -218,6 +219,12 @@ export class Norrsken {
   update(dt) {
     if (this.on) this.visit.update(dt);
   }
+  /** The rain of the street falls here while she is on the roof. */
+  rain(on) {
+    const { rain } = this.G.sky,
+      home = on ? this.scene : this.b.street;
+    if (rain.parent !== home) home.add(rain);
+  }
 
   render(finish, camera, dt) {
     const b = this.b,
@@ -234,35 +241,23 @@ export class Norrsken {
       [x, z] = this.own();
     camera.updateMatrixWorld();
     this.view.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.house.group.matrixWorld));
-    const stairs = x > 45 && x < 53 && z > 16 && id <= 0;
-    const atrium = id >= 0 && id <= 2 && this.view.intersectsBox(courts);
-    const flight = (id === 1 || id === 2) && (this.view.intersectsBox(orbit) || (x > 48 && x < 61 && z > 4 && z < 15));
-    for (const [floor, l] of this.house.levels) {
-      l.group.visible =
-        floor === id ||
-        (floor === 9 && atrium) ||
-        (stairs && floor <= 0) ||
-        (floor === 1 && ((id === 0 && atrium) || flight)) ||
-        (floor === 2 && flight) ||
-        (floor === 0 && id === 1 && atrium) ||
-        (floor === 4 && id === 3 && this.view.intersectsBox(townHall));
-    }
-    this.members?.draw(id, camera, dt);
-    const eye = this.house.group.worldToLocal(this.eye.copy(camera.position));
-    const day = U.uDay.value,
-      night = U.uNight.value,
+    const eye = this.house.group.worldToLocal(this.eye.copy(camera.position)),
+      seen = inSight(id, eye, this.view);
+    for (const [floor, l] of this.house.levels) l.group.visible = seen.has(floor);
+    this.members?.draw(seen, id, camera, dt);
+    const night = U.uNight.value,
       wet = U.uWet.value;
-    this.daylight.set(eye, 'noon', day);
-    this.lights.uLamp.value += 0.45 * night;
-    this.lights.uDay.value.multiplyScalar(1 + 0.26 * (id === 0));
+    this.daylight.turn(this.G.renderer, eye, this.hour, wet, dt);
+    this.rain(id === 5 && wet > 0.1);
     this.lights.uTime.value += dt;
     this.lights.uBody.value[0].set(x, F.y - this.y, z, 1);
     this.doors.rotor.rotation.y += dt * (this.busy ? 1.8 : 0.45);
     const saved = {};
-    for (const k in effect) {
+    for (const k in DEVELOPED) {
       saved[k] = LOOK[k];
-      LOOK[k] = effect[k];
+      LOOK[k] = DEVELOPED[k];
     }
+    LOOK.key = level(id).key ?? DEVELOPED.key;
     finish.paint = (r, s, c) => {
       b.swap();
       try {

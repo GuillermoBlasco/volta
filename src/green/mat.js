@@ -61,7 +61,7 @@ export const LIGHT = `
       #endif
     #endif
     if (lit) { float nl = dot(N, dl.direction), leafy = step(.001, thin), fl = dot(F, dl.direction), front = mix(max(nl, 0.), max(nl * .7 + .3, 0.) * mix(1., clamp(fl * 1.6 + .75, 0., 1.35), .75), leafy), back = max(-fl, 0.) * (.75 + .6 * pow(max(dot(-V, dl.direction), 0.), 4.)); sh = mix(sh, 1., leafy * (.02 + .06 * sky + .24 * gWild * uNight));
-      vec3 H = normalize(dl.direction + V); o += dl.color * sh * (alb * front + alb * vec3(1.2, 1.36, .42) * back * thin * 1.3 + vec3(gloss) * (pow(max(dot(N, H), 0.), 22.) + .5 * pow(max(abs(dot(F, H)), 0.), 40.)) * step(-.2, nl)); }
+      vec3 H = normalize(dl.direction + V); o += dl.color * sh * (alb * front * .92 + alb * vec3(1.16, 1.2, .5) * back * thin * 1.05 + vec3(gloss) * (pow(max(dot(N, H), 0.), 22.) + .5 * pow(max(abs(dot(F, H)), 0.), 40.)) * step(-.2, nl)); }
     vec3 ir = vec3(0.);
     #if NUM_HEMI_LIGHTS > 0
       ir += getHemisphereLightIrradiance(hemisphereLights[0], N);
@@ -122,7 +122,7 @@ mat.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform sampler2D tTilt; uniform highp sampler2DArray tBark; uniform float uNight, uWet; varying vec4 vT; varying vec2 vB; varying vec3 vL; varying float vFade; flat varying float vKind; flat varying float vWood; ${NOISE}`)
     .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + LIGHT)
     .replace('#include <map_fragment>', `
-      if (vFade < 1. && gh(vec3(gl_FragCoord.xy, 7.)) > vFade) discard; float gGloss = 0., gThin = 0.; vec3 gTilt = vec3(0.), gFace = vec3(0., 0., 1.);
+      if (vFade < 1. && lGrain(lDot) > vFade) discard; float gGloss = 0., gThin = 0.; vec3 gTilt = vec3(0.), gFace = vec3(0., 0., 1.);
       if (vKind < .5) { vec4 t = texture2D(map, vMapUv, -.25); vec2 px = dFdx(vMapUv) * vec2(2048., ${(512 * ROWS).toFixed(1)}), py = dFdy(vMapUv) * vec2(2048., ${(512 * ROWS).toFixed(1)}); float lod = max(0., .5 * log2(max(dot(px, px), dot(py, py))) - .25);
         vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float edge = abs(dot(fn, normalize(vViewPosition))), a = t.a * smoothstep(.12, .5, edge);
         a = clamp((a - .42) / max(fwidth(t.a), .08) + .5, 0., 1.); if (a < .03) discard; vec3 k = texture2D(tTilt, vMapUv, -.25).rgb; gTilt = vec3(k.xy * 2. - 1. + vec2(vB.x * .3, vB.x * .2), 0.) * (1.25 + lod * .06); gThin = k.z; vec3 tint = vT.rgb;

@@ -4,19 +4,11 @@ import { U, lerp, clamp, project, hash } from './data.js';
 import { L, HAZE } from './light/chunks.js';
 import { Town, Walls } from './light/town.js'; import { Kept, shadeless } from './light/kept.js'; import { Casters } from './light/casters.js';
 import { Finish, LOOK } from './light/finish.js';
-import { Beams } from './light/beams.js'; import { Around } from './light/around.js'; import { picture, fetchSkies, meanOf } from './light/pictures.js'; import { H, LAND, landUniforms } from './land.js';
-import { above } from './sticky.js';
+import { Beams } from './light/beams.js'; import { Around } from './light/around.js'; import { picture, fetchSkies, meanOf, EVEN, STOPS } from './light/pictures.js'; import { H, LAND, landUniforms } from './land.js';
+import { above } from './sticky.js'; import { TIMES } from './light/hours.js';
 export { Finish };
 
-// A dry day by the Mediterranean, late spring, 41.4 degrees north: the sun comes up over the sea, stands high in the south, and goes down behind Collserola.
-// az is measured clockwise from north, like a compass. si: sun, amb: skylight, exp: exposure, fog: haze per metre, pg: brightness of the photograph, eg: how strongly it lights the town
-// look: con film contrast, sat colour, cool blue in the shade, warm in the light, bloom glow, key how bright the eye wants the street
-export const TIMES = {
-  morning: { name: 'Morning', az: 103, el: 20, sun: 0xffe3c0, si: 9.8, zen: 0x3f78bb, hor: 0xc6dbe8, glow: 0xffe0b4, amb: .92, exp: 1.55, cloud: .56, night: 0, fog: .000085, pg: 1, eg: 1, look: { con: 1.72, sat: 1.16, cool: 1.1, warm: .95, bloom: .03, key: .45 } },
-  noon: { name: 'Midday', az: 192, el: 54, sun: 0xfff6ea, si: 10.4, zen: 0x2f6cb8, hor: 0xb9d3e8, glow: 0xfff3dd, amb: .92, exp: 1.18, cloud: .57, night: 0, fog: .000055, pg: 1, eg: .9, look: { con: 1.66, sat: 1.17, cool: .95, warm: .5, bloom: .026, key: .34 } },
-  golden: { name: 'Golden hour', az: 292, el: 9, sun: 0xffb974, si: 9.4, zen: 0x466fa6, hor: 0xe8c9a8, glow: 0xffb673, amb: .92, exp: 1.6, cloud: .52, night: .1, fog: .0001, pg: 1, eg: .95, look: { con: 1.74, sat: 1.14, cool: 1.7, warm: 1.1, bloom: .05, key: .4 } },
-  night: { name: 'Night', az: 140, el: 38, sun: 0x8fa6d8, si: .3, zen: 0x080d1c, hor: 0x2b2b3a, glow: 0x4a4458, amb: .85, exp: 1.72, cloud: .54, night: 1, fog: .00012, pg: .075, eg: .42, look: { con: 1.74, sat: 1.1, cool: 1.1, warm: .1, bloom: .12, key: .18 } },
-};
+export { TIMES };
 
 const PHOTOS = ['morning', 'noon', 'golden', 'night', 'rain'], PAD = 16 / 4096, SOFT = 1.3, LATE = 800;
 const COLOURS = ['sun', 'zen', 'hor', 'glow'], RAD = Math.PI / 180;
@@ -38,23 +30,23 @@ const hanging = (T, wet) => ({ turn: T.az * RAD, eg: T.eg / (wet > .5 ? lerp(1, 
 export class Sky {
   constructor(renderer, scene, noise) {
     shadeless(renderer); this.r = renderer; this.scene = scene; this.wet = 0; this.wetTo = 0; this.open = false;
-    this.u = { lGlow: L.lGlow, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, cov: { value: .5 }, grey: { value: 0 }, env: { value: 0 }, night: U.uNight, t: U.uTime, tN: { value: noise }, tP: { value: noise }, pic: { value: 0 }, turn: { value: 0 }, pg: { value: new THREE.Vector3(1, 1, 1) }, eg: { value: 1 }, tQ: { value: noise }, turnQ: { value: 0 }, pgQ: { value: new THREE.Vector3(1, 1, 1) }, egQ: { value: 1 }, over: { value: 0 }, seen: { value: 1 }, haze: { value: new THREE.Color() }, stars: { value: 1 } /* the film may put them out: they are square, close up */ };
+    this.u = { lGlow: L.lGlow, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, cov: { value: .5 }, grey: { value: 0 }, env: { value: 0 }, night: U.uNight, t: U.uTime, tN: { value: noise }, tP: { value: noise }, pic: { value: 0 }, turn: { value: 0 }, pg: { value: new THREE.Vector3(1, 1, 1) }, eg: { value: 1 }, gP: { value: EVEN }, gQ: { value: EVEN }, tQ: { value: noise }, turnQ: { value: 0 }, pgQ: { value: new THREE.Vector3(1, 1, 1) }, egQ: { value: 1 }, over: { value: 0 }, seen: { value: 1 }, haze: { value: new THREE.Color() }, stars: { value: 1 } /* the film may put them out: they are square, close up */ };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(6000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 zen, hor, glow, sunC, dir; uniform float stars, cov, grey, night, t, env, pic, turn, eg, turnQ, egQ, over, seen; uniform vec3 pg, pgQ, haze; uniform vec4 lGlow; uniform sampler2D tN, tP, tQ; ${HAZE}
+      fragmentShader: `varying vec3 d; uniform vec3 zen, hor, glow, sunC, dir; uniform float stars, cov, grey, night, t, env, pic, turn, eg, turnQ, egQ, over, seen; uniform vec3 pg, pgQ, haze; uniform vec4 lGlow; uniform sampler2D tN, tP, tQ, gP, gQ; ${HAZE}
       float cl(vec2 p) { return texture2D(tN, p).r * .55 + texture2D(tN, p * 2.7 + .3).g * .28 + texture2D(tN, p * 7.1).r * .12 + texture2D(tN, p * 19.).a * .05; }
-      vec3 photo(sampler2D tP, vec3 v, float s, float turn) { // clouds sway a little with the wind, but never next to the sun
+      vec3 photo(sampler2D tP, sampler2D gP, vec3 v, float s, float turn) { // clouds sway a little with the wind, but never next to the sun
         v = normalize(v + vec3(.8, 0., .6) * .07 * sin(t * .009) * (v.y + .04) * (1. - smoothstep(.8, .985, s))); vec2 q = vec2(fract((atan(v.x, -v.z) - turn) / 6.2831853 + .5) * ${(1 - 2 * PAD).toFixed(7)} + ${PAD.toFixed(7)}, clamp(1. - asin(clamp(v.y, 0., 1.)) / 1.5707963, .0005, .9995));
-        vec3 p = texture2D(tP, q).rgb + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; return p * p * 1.8; }
+        vec3 p = texture2D(tP, q).rgb + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; return p * p * 1.8 * exp2(texture2D(gP, q).r * mix(${(STOPS * .6).toFixed(1)}, ${STOPS.toFixed(1)}, env)); }
       vec3 drawn(vec3 v, float y, float s) { vec3 c = mix(hor, zen, 1. - exp(-y * 3.6)); c += glow * (pow(s, 6.) * .22 + pow(s, 48.) * .4) * (1. - grey * .8) * (1. - night * .6);
         c += sunC * seen * smoothstep(.99965, .9998, s) * 26. * (1. - grey) * (1. - night * .75);
         if (night > .5) { vec3 g = floor(v * 260.); float st = fract(sin(dot(g, vec3(12.98, 78.23, 37.7))) * 43758.5); c += vec3(.8, .85, 1.) * step(.9988, st) * .35 * y; }
         if (v.y > .012) { vec2 p = v.xz / (v.y + .11) * .062 + t * .00016; float n = cl(p), k = mix(cov, .3, grey), a = smoothstep(k, k + .17, n), n2 = cl(p + dir.xz * .012), sh = clamp((n - n2) * 6. + .62, 0., 1.); vec3 lit = mix(mix(hor, zen, .3) * .82, sunC * .62 + hor * .42, sh); lit = mix(lit, vec3(dot(hor, vec3(.33))) * mix(.62, .96, sh), grey); lit += glow * pow(s, 5.) * .3 * (1. - a * .6); lit *= mix(1., .55, night); c = mix(c, lit, a * smoothstep(.012, .13, v.y) * .95); } return c; }
       void main() { vec3 v = normalize(d), c = vec3(0.); float y = max(v.y, 0.), s = max(dot(v, dir), 0.); if (pic < 1.) c = drawn(v, y, s);
-        if (pic > 0.) { vec3 g = mix(pg, pgQ, over), p = photo(tP, v, s, turn) * pg; if (over > 0.) p = mix(p, photo(tQ, v, s, turnQ) * pgQ, over); float q = length(v - dir), k = seen * (1. - grey) * (1. - night * .75);
+        if (pic > 0.) { vec3 g = mix(pg, pgQ, over), p = photo(tP, gP, v, s, turn) * pg; if (over > 0.) p = mix(p, photo(tQ, gQ, v, s, turnQ) * pgQ, over); float q = length(v - dir), k = seen * (1. - grey) * (1. - night * .75);
           if (night > .5) { vec3 f = floor(v * 260.); float st = fract(sin(dot(f, vec3(12.98, 78.23, 37.7))) * 43758.5); p += stars * smoothstep(.5, .6, night) * vec3(.8, .85, 1.) * step(.9988, st) * .3 * y * (1. - smoothstep(.3, .46, dot(p / g, vec3(.3, .59, .11)))); }
           if (env > .5) p *= mix(eg, egQ, over); else { float b = dot(p / g, vec3(.3, .59, .11)), up = 1. - night, low = 1. - smoothstep(.15, .55, dir.y); p = mix(p, g * 1.1, grey * .5 * up) * (1. + .35 * grey * up); // the small file could not hold how bright a sunlit cloud is, but a clear sky must not turn white; air near the ground is pale
-            p *= mix(1., 1.12 + .3 * smoothstep(.5, 1.4, b) * (1. - grey), up); p = mix(p, vec3(dot(p, vec3(.3, .59, .11))) * mix(vec3(1., 1.02, 1.05), hor / dot(hor, vec3(.3, .59, .11)), .7) * 1.25, up * (.42 * exp(-y * 5.) + .1) * (1. - .5 * low)); p = mix(p, mix(vec3(1.), glow, .45) * 1.7, up * seen * (1. - grey) * (.26 * pow(s, 12.) + .03 * pow(s, 2.)) * (1. - .75 * low)); p += sunC * k * (smoothstep(.0088, .0068, q) * 26. + (exp(-q * 60.) * 7. * up + exp(-q * 85.) * 1.6 * night + exp(-q * 13.) * mix(1.1, .45, night) + exp(-q * 4.) * .16 * up) * (1. - night * .7)); }
+            p *= mix(1., 1.12, up); p = mix(p, vec3(dot(p, vec3(.3, .59, .11))) * mix(vec3(1., 1.02, 1.05), hor / dot(hor, vec3(.3, .59, .11)), .7) * 1.25, up * (.42 * exp(-y * 5.) + .1) * (1. - .5 * low)); p = mix(p, mix(vec3(1.), glow, .45) * 1.7, up * seen * (1. - grey) * (.26 * pow(s, 12.) + .03 * pow(s, 2.)) * (1. - .75 * low)); p += sunC * k * (smoothstep(.0088, .0068, q) * 26. + (exp(-q * 60.) * 7. * up + exp(-q * 85.) * 1.6 * night + exp(-q * 13.) * mix(1.1, .45, night) + exp(-q * 4.) * .16 * up) * (1. - night * .7)); }
           c = mix(c, p, pic); } if (env < .5) c = mix(c, hazeAt(v, haze, dir, lGlow), exp(-y * 16.)); else c = mix(c, haze, exp(-y * 20.));
         if (v.y < 0.) c = haze; if (env > .5) { float l = dot(c, vec3(.3, .59, .11)); c = mix(c, vec3(l) * vec3(1.04, 1., .95), mix(.5, .28, pic)); if (v.y < 0.) c = mix(c, vec3(dot(hor, vec3(.33))) * vec3(.34, .31, .27) * mix(1., .6, night), smoothstep(0., -.25, v.y)); } gl_FragColor = vec4(c, 1.); }` }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
@@ -106,10 +98,12 @@ export class Sky {
   prepare() { return fetchSkies(PHOTOS); }
   /** Lights the town by this photograph at once and shows it with strength k; follow() fades in what is left. */
   hang(t, k) {
-    const g = this.goal; this.pics.delete(this.id); this.pics.set(this.id, t); this.worn = this.id; this.u.tP.value = this.u.tQ.value = t; this.turned(hanging(g.T, g.wet)); this.spare(); this.u.over.value = 0; this.u.pic.value = 1; this.mean[this.id] ??= t.userData?.mean ?? meanOf(t.image); this.tint(); this.light(); this.u.pic.value = k; this.show = k; this.at = performance.now(); this.asked = true;
+    const g = this.goal; this.pics.delete(this.id); this.pics.set(this.id, t); this.worn = this.id; this.wear('P', t); this.wear('Q', t); this.turned(hanging(g.T, g.wet)); this.spare(); this.u.over.value = 0; this.u.pic.value = 1; this.mean[this.id] ??= t.userData?.mean ?? meanOf(t.image); this.tint(); this.light(); this.u.pic.value = k; this.show = k; this.at = performance.now(); this.asked = true;
   }
+  /** Puts a photograph, and with it the range of its light, in the first place ('P') or the one that fades in over it ('Q'). */
+  wear(at, t) { this.u['t' + at].value = t; this.u['g' + at].value = t.userData?.range ?? EVEN; }
   /** Two photographs may stay on the graphics card, 16 MB each: the one in the sky and the last one before it. */
-  spare() { for (const [i, q] of this.pics) if (this.pics.size > 2 && q.isTexture && q !== this.u.tP.value && q !== this.u.tQ.value) { q.dispose(); this.pics.delete(i); } }
+  spare() { for (const [i, q] of this.pics) if (this.pics.size > 2 && q.isTexture && q !== this.u.tP.value && q !== this.u.tQ.value) { q.userData.range?.dispose(); q.dispose(); this.pics.delete(i); } }
   /** The mean colour of the sky lights whatever cannot see it, after a bounce or two off the walls. */
   tint() { const u = this.u, of = (id, g) => new THREE.Vector3(...(this.mean[id] || [.42, .47, .52])).multiply(g), W = this.way, a = of(this.worn, u.pg.value); if (W) a.lerp(of(W.goal.id, u.pgQ.value), u.over.value); L.lSky.value.copy(a).multiplyScalar(Math.PI * this.now.amb * .19); }
   /** Takes the light of the sky as it is now for the town; without `now` it waits for around.blend(). */
@@ -117,13 +111,13 @@ export class Sky {
   /** Starts towards what is wanted now. t: its photograph; without it the old one takes the new light and the right one follows. */
   start(t) {
     const G = this.goal, u = this.u, from = { T: this.now, wet: this.wet }, id = this.worn, h = hanging(G.T, G.wet), old = { tex: u.tP.value, turn: u.turn.value, pg: u.pg.value.clone(), eg: u.eg.value }; if (t) this.mean[G.id] ??= t.userData?.mean ?? meanOf(t.image);
-    u.tP.value = t || old.tex; this.worn = t ? G.id : id; this.turned(h); this.put(G.T, G.wet); this.light(false); u.tP.value = old.tex; this.worn = id; this.turned(old); u.tQ.value = t || old.tex; this.turned(h, 'Q'); this.way = { from, goal: t ? G : { ...G, id, bare: true }, t: 0, k: 0, want: G, shade: false, leap: false }; this.put(from.T, from.wet); if (!this.kept) return; this.bend = null; const [az, el] = G.sun; if (apart(from.T, { az, el })) { this.way.leap = true; this.due = null; this.kept.turn(this.stand(new THREE.Vector3(), { az, el }), true); } else { this.due = G.sun; G.T.az = from.T.az; G.T.el = from.T.el; }
+    this.wear('P', t || old.tex); this.worn = t ? G.id : id; this.turned(h); this.put(G.T, G.wet); this.light(false); this.wear('P', old.tex); this.worn = id; this.turned(old); this.wear('Q', t || old.tex); this.turned(h, 'Q'); this.way = { from, goal: t ? G : { ...G, id, bare: true }, t: 0, k: 0, want: G, shade: false, leap: false }; this.put(from.T, from.wet); if (!this.kept) return; this.bend = null; const [az, el] = G.sun; if (apart(from.T, { az, el })) { this.way.leap = true; this.due = null; this.kept.turn(this.stand(new THREE.Vector3(), { az, el }), true); } else { this.due = G.sun; G.T.az = from.T.az; G.T.el = from.T.el; }
   }
   /** A frame of the change. A newer wish waits until this one is through, which then hurries. A sun that has only moved on a little keeps its place until all the rest is done. The shade of the town is worked out beside it and changes at once, just when the sun is out. */
   step(dt) {
     if (!this.way) { if (this.goal === this.done || this.show > 0 && this.show < 1) return; const t = this.pics.get(this.goal.id), ready = t?.isTexture; if (!ready && !(performance.now() - this.asking > LATE)) return; if (!this.show) { if (ready) { this.done = this.goal; this.put(this.goal.T, this.goal.wet); this.town?.sun(this.dir); this.hang(t, 0); } return; } return this.start(ready ? t : null); }
     const W = this.way, u = this.u; W.t = Math.min(1, W.t + dt / SOFT * (W.want === this.goal ? 1 : 2.5)); if (W.leap && W.t >= .5) { if (this.kept.ready) { this.kept.swap(false); W.leap = false; } else W.t = .499; } const k = smooth(W.t); if (!W.shade && W.t > .16) { W.shade = true; if (!this.due) this.town?.sun(this.stand(new THREE.Vector3(), W.goal.T)); } if (W.shade) this.town?.hurry((W.t - .16) / .34); u.over.value = k; this.put(between(W.from.T, W.goal.T, k), lerp(W.from.wet, W.goal.wet, k)); this.around.blend(W.t === 1 ? 1 : (k - W.k) / (1 - W.k)); W.k = k; if (W.t < 1) return;
-    u.tP.value = u.tQ.value; this.turned({ turn: u.turnQ.value, pg: u.pgQ.value, eg: u.egQ.value }); u.over.value = 0; this.way = null; this.done = W.goal; this.worn = W.goal.id; if (W.goal.bare) this.asking = Infinity; this.spare(); this.tint();
+    this.wear('P', u.tQ.value); this.turned({ turn: u.turnQ.value, pg: u.pgQ.value, eg: u.egQ.value }); u.over.value = 0; this.way = null; this.done = W.goal; this.worn = W.goal.id; if (W.goal.bare) this.asking = Infinity; this.spare(); this.tint();
   }
   /** The glow in the air round every street lamp, one draw for all; far lamps stay visible as points of light. */
   halos(lamps) {
@@ -136,7 +130,7 @@ export class Sky {
   makeRain() {
     const n = 5200, p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) { p.set([x, y, z], i * 6 + k * 3); e[i * 2 + k] = k; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
-    const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, c: { value: new THREE.Vector3() }, n: U.uNight, wet: U.uWet }, vertexShader: 'attribute float e; uniform float t; varying float a; void main() { vec3 b = vec3(34., 20., 34.), q = position * b; q.y -= t * (17. + position.x * 5.); q.x += t * 1.6; vec3 w = mod(q - cameraPosition, b) - b * .5 + cameraPosition; w.y += e * .42; w.x -= e * .035; vec4 m = viewMatrix * vec4(w, 1.); a = smoothstep(17., 5., -m.z) * smoothstep(.3, 2., -m.z); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float a; uniform float n, wet; void main() { gl_FragColor = vec4(mix(vec3(.8, .84, .88), vec3(.5, .5, .5), n), a * .26 * smoothstep(.1, .8, wet)); }' }));
+    const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, c: { value: new THREE.Vector3() }, n: U.uNight, wet: U.uWet }, vertexShader: 'attribute float e; uniform float t; varying float a; void main() { vec3 b = vec3(34., 20., 34.), q = position * b; q.y -= t * (17. + position.x * 5.); q.x += t * 1.6; vec3 w = mod(q - cameraPosition, b) - b * .5 + cameraPosition; w.y += e * .42; w.x -= e * .035; vec4 m = viewMatrix * vec4(w, 1.); a = smoothstep(17., 5., -m.z) * smoothstep(.3, 2., -m.z); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float a; uniform float n, wet; void main() {\n#ifdef MANY_OUT\npc_face = vec4(0., 0., -1., 1.);\n#endif\ngl_FragColor = vec4(mix(vec3(.8, .84, .88), vec3(.5, .5, .5), n), a * .26 * smoothstep(.1, .8, wet)); }' }));
     m.frustumCulled = false; m.renderOrder = 20; return m;
   }
   follow(at, fx, fz, high = 0) { // keep the shadow box on the rider, snapped to its own texels

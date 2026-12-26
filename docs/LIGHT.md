@@ -7,17 +7,38 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **Skylight** is dimmed by what the roofs hide, by direction. What the walls hide comes back as bounced light, warm beside sunny brick.
 - **Sun shadows**: sharp at the foot, softer the further the shade has travelled. What stands still is drawn once and kept, what moves has a small picture of its own every frame; see "Shadows that are kept".
 - **Mirrors**: anything with roughness under .45 walks over the town map, so glass and the coat on car paint show dark buildings below the skyline and sky above it. Wet ground also mirrors the picture itself (screen space).
-- **Haze**: per metre (`fog` in `TIMES`), thinner with height, brighter towards the sun, same colour as the bottom of the sky.
-- **Finishing** (`src/light/finish.js`): corner shade and contact shadows, wet mirrors, glow, an eye that adapts, the camera's curve, edge smoothing, sharpening, a slightly soft and fringed lens edge, grain in the dark only.
-- **The camera's curve** (`film` in `finish.js`): AgX colours, but its flat curve is replaced by an S: scene grey .25 lands in the middle, sunlit stone at .85 to .95, black is black. Alone, the sky is held back by up to 1.6 times (a low-resolution copy of the glow says by how much), as a phone does by joining two exposures; round the sun it still burns out. Deep shade is opened in the same way by day, up to 3.2 times (`around` in `mOut`). In a shaded street the eye opens up to 2.3 times and sunny walls go nearly white.
-- **Sky picture** (`photo` part of the dome in `sky.js`): the small files cannot hold how bright a sunlit cloud is, so bright parts are raised again (less when the sun is low), air near the horizon is paled in the colour of the hour, and the sky whitens towards the sun. In rain the picture is flattened by half and brightened: a true overcast is the brightest thing in the street and nearly even. Only what is seen, not what lights the town.
+- **Haze**: per metre (`fog` in `TIMES`), counted more for the first kilometre, so that the far end of an avenue is paler than its near one, thinner with height, brighter towards the sun, same colour as the bottom of the sky.
+- **Finishing** (`src/light/finish.js`): corner shade and contact shadows, mirrors, sun in the air, the memory of the pictures before, streaks of motion, glow, an eye that adapts, the camera's curve, sharpening, a slightly soft and fringed lens edge, grain in the dark only. See "From the scene to the screen".
+- **The camera's curve** (`film` in `finish.js`): AgX colours, but its flat curve is replaced by an S: scene grey .25 lands in the middle, sunlit stone at .85 to .95, black is black. Alone, the sky is held back by up to 1.6 times (a low-resolution copy of the glow says by how much), as a phone does by joining two exposures; round the sun it still burns out. Deep shade is opened in the same way by day, up to 3.2 times (`develop` in `finish.js`; `open` in `look` says how much of it). In a shaded street the eye opens up to 2.3 times and sunny walls go nearly white.
+- **Sky picture** (`photo` part of the dome in `sky.js`): `sky-*.webp` holds the colours in eight bits, `sky-*-hdr.webp` how many times brighter the real sky is there (`tools/hdri.mjs` works it out from the HDRI of Poly Haven, up to 30 times beside the sun). Together they light the town and stand in every mirror (`around.js`); to the eye the brightest parts are shown a little held back. The disc of the sun is not in them: that is the game's own light. Air near the horizon is paled in the colour of the hour, and the sky whitens towards the sun. In rain the picture is flattened by half and brightened: a true overcast is the brightest thing in the street and nearly even. Only what is seen, not what lights the town.
 - **Lamp light has a side** (`side` in `chunks.js`): the lamp map is read 2.4 m in front of a surface and 2.4 m behind it, so faces, coats and cars have a bright and a dark side at night. One more texture read, night only.
-- **Corner shade** is stronger than measured (power 2.1 by day, 2.8 at night in `mOut`), so that feet and tyres stand on the ground where no sun or lamp throws a shadow.
+- **Corner shade** is stronger than measured (power 2.1 by day, 2.8 at night in `compose`), so that feet and tyres stand on the ground where no sun or lamp throws a shadow.
 - **Glowing things at night** are raised in `chunks.js` by up to about 2.4 times. Very dark parts are left dark, or a shop window turns into flat paper, and pure colours (pink wheel, tail lamps) are hardly raised.
 
 - **Lamps of vehicles** (`src/light/beams.js`): one draw of flat patches on the road, two dipped beams in front of each vehicle and a red one behind, brighter on the brake. They multiply the picture, so road grain and paint stay. Night only; `main.js` hands over the traffic with `sky.cars`.
 - **Birds** have their own rules (`src/pigeon/light.js`), for the lamps are below them: up to 2.6 m the light of the street as for everybody, above it more and more from below, falling off with height, with moonlight on the back and a warm edge underneath. One's own bird must be told the height of the land (`standsOn`), or the shader thinks that it stands on the pavement and lights it white.
 - **Leaves** take light from the lamp map from below at night, and light thrown back by sunny ground by day (`LIGHT` in `src/green/mat.js`).
+
+## From the scene to the screen
+`Finish.picture` does this for every picture. Each step has a file of its own in `src/light/`.
+
+| step | file | what it does |
+|---|---|---|
+| world | `finish.js`, `motion.js` | draws the scene once into three pictures: light; which way a surface faces, how rough it is and how strongly it mirrors; how far it has moved by itself. The eye is shaken by part of a dot |
+| openness | `shade.js` | corner shade from the true faces of things, and the last hand's breadth of the way to the sun |
+| mirrors | `gloss.js` | follows the mirrored view of everything with a roughness under .6 through the picture; what it does not meet stays as the material worked it out |
+| sun in the air | `shafts.js` | walks along the view through the kept shadows; `air` in `look` says how thick it is |
+| join | `compose` in `finish.js` | lays the three over the light |
+| memory | `steady.js` | lays the picture over the ones before, each thing along the way it has moved. Smooths edges, evens out every scatter, and brings the picture up to the size of the screen |
+| photo camera | `lens.js` | only while the camera is up: sharp where the middle of the picture is, soft before and behind |
+| streaks | `smear.js` | what an open shutter sees, 180 degrees at 60 pictures a second and never longer than 2.2 hundredths of the picture's height. Off in the menu, and from the start for whoever asks their computer for less motion |
+| print | `develop`, `mEnd` | glow, eye, curve, sharpness, grain |
+
+- **The world is drawn smaller than the screen** (`share` in `Q`, `src/main.js`: .8, .85, .66 of its width) and with one sample a dot. The memory makes up for both.
+- **How things say that they have moved.** Nothing to do for a mesh, an `InstancedMesh` or a skinned body: `motion.js` compares their places from picture to picture and hands the step to the shader in two attributes, `lGoA` and `lGoB`, which nobody else may use (places 14 and 15). A shader that puts its vertices somewhere by itself says `#define MOVE_OWN` and sets `vec3 moveOwn`, the step in metres, before `<project_vertex>` (`src/people/crowd.js`). Leaves in the wind say nothing: the memory bends itself to them.
+- **What is thinner than a dot** (bars of a railing far off) says `#define THIN`, gives its share of the dot as alpha and uses `alphaToCoverage`. There is one sample a dot, so `chunks.js` scatters it over the pictures, and the memory lets its colour stand if it is seen within two dots. Never scatter it with `gl_FragCoord` alone: a pattern that stands still leaves dots.
+- **What is gone in the next picture** (rain, sparks) writes `pc_face = vec4(0., 0., -1., 1.)` inside `#ifdef MANY_OUT`, or the memory wipes it out.
+- **The film and every stage of its own** (workshop, samples) have no memory: `finish.remembers` is false, edges are smoothed by samples, each picture stands alone and comes out the same every time.
 
 ## Shadows that are kept
 `src/light/kept.js` holds pictures of all that stands still, one over the other in a single depth texture (`lKept`), so that a shader needs one texture unit for all of them. They lie round the rider, whichever way one looks:
@@ -52,10 +73,10 @@ With traffic on High, the shadow pass drew 0.18–0.28 million triangles per fra
 Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start, then about 1 ms a frame until it is over; nothing afterwards.
 
 ## Knobs
-- `TIMES` in `src/sky.js`, one line per hour: `si` sun, `amb` skylight, `exp` exposure, `fog` haze; `look`: `con` contrast (slope of the curve; 1.8 is a phone, 1.5 is soft), `sat` colour, `cool` blue in shade, `warm` in light, `bloom` glow, `key` how bright the eye wants the street.
+- `TIMES` in `src/sky.js`, one line per hour: `si` sun, `amb` skylight, `exp` exposure, `fog` haze; `look`: `air` sun in the air, `open` how far deep shade is opened, `con` contrast (slope of the curve; 1.8 is a phone, 1.5 is soft), `sat` colour, `cool` blue in shade, `warm` in light, `bloom` glow, `key` how bright the eye wants the street.
 - `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Where the kept shadows lie stands in a block of its own (`Keep`, written by `Kept.lay` and `tell`), so that no shader has to be told one by one. Rain scales the sun and sky in `Sky.set`.
 - Lamp brightness, colour and reach: `lampLight` in `town.js`.
-- Quality: high = all; medium = plain shadow edges, no contact shadows, the rest on; low = no corner shade, mirrors, eye or edge smoothing. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
+- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors, eye or streaks. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
 
 ## Taking part
 - **Glowing things** (lamps, signs, windows): write to `totalEmissiveRadiance`, 1 to 4 at night. They glow and appear in wet roads, but do not light their surroundings.
@@ -73,6 +94,9 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - A renderer of its own that draws lit things with shadows (a workshop, a sample) must call `shadeless(renderer)` once; `Sky` does it. Binding point 0 for uniform blocks belongs to `Keep`.
 - In shaders, every loop needs a fixed length. A loop that ended at a uniform cost 7 to 10 ms a frame here. Switch work off with an `if` around the loop instead.
 - Names starting `l` plus a capital (`lW`, `lN`, `lV`, `lSky`) are taken inside lit shaders. `lW` and `lN` (world place and normal) can be used after `lights_fragment_begin`.
+- A target that the world is drawn into must be made with `alike()` of `finish.js`. With other pictures in it the driver builds every pipeline anew, and the game stands still.
+- Every fragment shader gets its two further outputs from `manyOutputs` in `motion.js`, on the way to the graphics card. `new Finish` must therefore come before the first shader. Blended things leave them alone by writing noughts with alpha nought.
+- A scatter that stays the same from picture to picture does not even out in the memory. Inside lit shaders take `lGrain(lDot)`, which changes every time (and stays as it is in the film). A shader of its own adds the uniform `L.lTick` to `gl_FragCoord.xy`. Do not carry it in anything that `src/transit/below.js` or `src/inside/light.js` exchange for their own light, or it stands still down there.
 - Two texture units of the sixteen are used here, on top of three.js's own three (shadow, environment, lookup). A material may use at most eleven of its own; pack more into an array texture.
 - Alpha of solid lit things is a note for the finishing pass (dry: share of soft light; wet: mirror strength). Do not write your own after `opaque_fragment`. One exception: -1 (her long hair) means it brings its own shade, so corner shade mostly and contact shadows wholly stay off it.
 - The town map comes from map data, so it does not know about new building shapes made in `buildings.js`.

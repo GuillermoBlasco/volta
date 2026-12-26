@@ -2,7 +2,7 @@
 // brick, stone, lawn, gravel and bark (public/data/tx-*.webp) then take the place of the drawings as they arrive.
 import * as THREE from 'three';
 import { drop } from './lean.js';
-import { hash, clamp, lerp } from './data.js';
+import { hash, clamp, lerp } from './data.js'; import { SURFACES, SIZE } from './surfaces.js';
 
 const NS = 256, noise = new Float32Array(NS * NS);
 { // tiling value-noise fbm
@@ -130,7 +130,19 @@ export function detailTexture() {
   for (let i = 0; i < 900; i++) { // drops of all sizes, a few of them run together
     const X = hash(i, 61) * N, Y = hash(i, 62) * N, r = 2 + hash(i, 63) ** 6 * 9, s = .8 + hash(i, 64) * .5, R = Math.ceil(r * 1.4); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const q = 1 - (x * x * s + y * y / s) / (r * r); if (q > 0) { const k = ((Y + y) & m) * N + ((X + x) & m); B[k] = Math.max(B[k], Math.sqrt(q) * r * .5); } } }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (A, k) => [clamp((A[y * N + ((x + 1) & m)] - A[y * N + ((x - 1) & m)]) * k * .5 + .5, 0, 1) * 255, clamp((A[((y + 1) & m) * N + x] - A[((y - 1) & m) * N + x]) * k * .5 + .5, 0, 1) * 255], i = (y * N + x) * 4; [d[i], d[i + 1]] = g(G, 5); [d[i + 2], d[i + 3]] = g(B, .8); }
-  return finish(d, N, N, false, 4);
+  return d;
+}
+/** The close-up maps of all materials in kit.js: the drawn grain (detailTexture) in layer 0, and behind it, as soon as they have come, the scans of surfaces.js: slopes in red and green, roughness in blue, height in alpha, all round .5. Until then every layer is the grain. */
+export function surfaceTexture() {
+  const grain = detailTexture(), t = new THREE.DataArrayTexture(grain, SIZE, SIZE, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = 'surfaces';
+  if (typeof createImageBitmap === 'function') scans(grain).then(data => { t.dispose(); t.image = { data, width: SIZE, height: SIZE, depth: SURFACES.length + 1 }; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('Keeping the drawn grain:', e.message));
+  return t;
+}
+/** Unpacks the two pictures of the scans a layer at a time, with a rest after each. */
+async function scans(grain) {
+  const [colour, high] = await Promise.all(['surfaces', 'surfaces-h'].map(async n => { const r = await fetch(`./data/${n}.webp`); if (!r.ok) throw new Error(`${n}: ${r.status}`); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }); })), c = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), g = c.getContext('2d', { willReadFrequently: true }), size = SIZE * SIZE * 4, all = new Uint8Array(size * (SURFACES.length + 1)); all.set(grain);
+  for (let k = 0; k < SURFACES.length; k++) { const o = size * (k + 1); g.drawImage(high, 0, -k * SIZE); const h = g.getImageData(0, 0, SIZE, SIZE).data; g.drawImage(colour, 0, -k * SIZE); all.set(g.getImageData(0, 0, SIZE, SIZE).data, o); for (let i = 3; i < size; i += 4) all[o + i] = h[i - 3]; await new Promise(f => setTimeout(f, 12)); }
+  colour.close(); high.close(); return all;
 }
 /** The far side of the street as shiny things see it: 64 m of house fronts, 20 m tall. Alpha: 0 sky, half wall, full a window that is lit at night. */
 export function streetTexture() {

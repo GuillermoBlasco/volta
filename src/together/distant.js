@@ -8,12 +8,13 @@ import { single } from '../kit.js';
 import { personOf } from './people.js';
 import { pose } from './motion.js';
 import { FLAGS } from './wire.js';
+import { L } from '../light/chunks.js';
 
 const ONE = new THREE.Vector3(1, 1, 1), frame = new THREE.Matrix4(), turn = new THREE.Euler(0, 0, 0, 'YXZ');
 const bones = REST.length;
 export const MAX = 30;
 const lit = Array.from({ length: 256 }, (_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r);
-const fade = 'fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))';
+const fade = 'fract(52.982 * fract(dot(gl_FragCoord.xy + uTick, vec2(.06711056, .00583715))))';
 
 export function dissolve(material, amount) {
   const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -22,9 +23,10 @@ export function dissolve(material, amount) {
   material.onBeforeCompile = function (s, renderer) {
     prior.call(this, s, renderer);
     s.uniforms.uDetail = amount;
+    s.uniforms.uTick = L.lTick;
     if (many) s.vertexShader = 'uniform float uDetail[' + amount.value.length + ']; varying float vDetail;\n' + s.vertexShader.replace('void main() {', 'void main() { vDetail = uDetail[gl_InstanceID];');
     const decl = many ? 'varying float vDetail;' : 'uniform float uDetail;';
-    s.fragmentShader = decl + '\n' + s.fragmentShader.replace('void main() {', 'void main() { if (' + fade + ' >= ' + (many ? 'vDetail' : 'uDetail') + ') discard;');
+    s.fragmentShader = 'uniform float uTick;\n' + decl + '\n' + s.fragmentShader.replace('void main() {', 'void main() { if (' + fade + ' >= ' + (many ? 'vDetail' : 'uDetail') + ') discard;');
   };
 }
 
@@ -139,7 +141,8 @@ export class Distant {
         if (vColor.a > .5) diffuseColor.rgb = texel.rgb * mix(vec3(1.), vColor.rgb / .214, clamp((1. - texel.a) * 2.008, 0., 1.));
         else { if (texel.a < .24) discard; diffuseColor.rgb = texel.rgb * vColor.rgb; }`);
       s.vertexShader = 'uniform vec2 uCover[' + MAX + ']; varying vec2 vCover;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCover = uCover[int(skinIndex.x) / ' + row + '];');
-      s.fragmentShader = 'varying vec2 vCover;\n' + s.fragmentShader.replace('void main() {', 'void main() { float pattern = ' + fade + '; if (pattern < vCover.x || pattern >= vCover.y) discard;');
+      s.uniforms.uTick = L.lTick;
+      s.fragmentShader = 'uniform float uTick; varying vec2 vCover;\n' + s.fragmentShader.replace('void main() {', 'void main() { float pattern = ' + fade + '; if (pattern < vCover.x || pattern >= vCover.y) discard;');
     };
     const mesh = this.mesh = new THREE.SkinnedMesh(g, m);
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
