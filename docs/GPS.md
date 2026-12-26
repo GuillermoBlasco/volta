@@ -13,3 +13,10 @@
 **Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better. By car one-way streets count, wide streets and ring roads are liked, and streets for walkers are left out.
 
 **Check.** `node tools/gps-check.mjs [streets.json]` runs ten trips in all three ways and tests names, search, goals and signs.
+
+## Small places
+`src/play/layers.js` draws heritage, public art, drinking water, bicycle racks, terraces, kiosks and street bins on the big map, each with its own switch (`saved.layers`; only the first three are on at first). There are some twenty thousand, so they are not signs: the mini map and `Blips.all` know nothing of them, they lie in grids and show from close by. The data are `public/data/map-places.json` (`[x, z, number]` in a row) and `public/data/plaques.json` (`[x, z, level, name, maker, year]`), both made by `tools/places.py`. The search finds those with a name of their own.
+
+`src/bicing-live.js` asks the operator's open feed once, while the city loads, how full the stations are. The docks in the street are filled to that share and the card on the map says the number of bikes, however far off. Without an answer the stations keep what chance gave them. No cookie and no referrer goes along.
+
+`src/heritage.js` reads the same plaques to whoever slows down beside one: under 12 km/h, one every 14 s at most, each once in a ride, never over another message.

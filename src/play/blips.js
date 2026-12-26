@@ -22,6 +22,13 @@ export const ICONS = {
   bus: { c: '#1f5f99', top: 9, name: 'Bus stops', d: 'M-7-7H7V5H-7ZM-7-1H7M-4 5V8M4 5V8M-4.5 2.2H-4M4 2.2H4.5' },
   shop: { c: '#8a6d3b', top: 10, name: 'Shops', d: 'M-7-3-5-8H5L7-3C7 0 3.5 0 3.5-3 3.5 0 0 0 0-3 0 0-3.5 0-3.5-3-3.5 0-7 0-7-3M-6 0V8H6V0' },
   errand: { c: '#e0a800', ink: '#141414', top: 70, name: 'Errands', d: 'M-7-3H7V8H-7ZM-7-3-4-8H4L7-3M0-8V-3' },
+  monument: { c: '#6b4fa0', top: 4, name: 'Public art', d: 'M-7 9H7M-4 9V4H4V9M0 4V-2M-4-1 0 1 4-1M0-6m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0' },
+  heritage: { c: '#8a4a24', top: 4, name: 'Heritage', d: 'M-8-3 0-8 8-3ZM-6-3V6M-2-3V6M2-3V6M6-3V6M-8 8H8' },
+  water: { c: '#1c86c7', top: 3, name: 'Drinking water', d: 'M0-8C4-3 6 0 6 3A6 6 0 0 1-6 3C-6 0-4-3 0-8Z' },
+  rack: { c: '#2c8a80', top: 3, name: 'Bicycle racks', d: 'M-7 7V-2A3.5 3.5 0 0 1 0-2V7M0-2A3.5 3.5 0 0 1 7-2V7M-9 7H9' },
+  terrace: { c: '#c4682d', top: 3, name: 'Terraces', d: 'M-8-2C-6-8 6-8 8-2ZM0-2V8M-4 8H4' },
+  kiosk: { c: '#4a5a8a', top: 3, name: 'Kiosks', d: 'M-7 8V-2H7V8ZM-8-2-6-7H6L8-2M-4 2H4' },
+  bins: { c: '#5b6b4a', top: 3, name: 'Street bins', d: 'M-6-4H6L5 8H-5ZM-8-4H8M-2-7H2' },
   place: { c: '#3a4250', top: 5, name: 'Places', d: 'M0 9C-4 3-6 0-6-3A6 6 0 0 1 6-3C6 0 4 3 0 9M0-3m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0' },
 };
 const kindOf = i => Object.hasOwn(ICONS, i) ? i : 'place', isPicture = i => typeof i === 'string' && /^(data:|blob:|https?:|\.{0,2}\/)|\.(svg|png|webp|jpe?g)$/i.test(i);
