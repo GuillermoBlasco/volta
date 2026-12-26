@@ -19,11 +19,11 @@ export function hireBike(all) { const g = merge([...wheel(-.55), ...wheel(.55), 
 const WALK = 1.6; // metres a second, backwards on foot
 
 const DOWN = new THREE.Vector3(-.3, .07, -.03), OFF = new THREE.Vector3(0, -.18, -.12); // at a stop: where the left ankle goes, and how far the rider slides down off the saddle, which is too high to reach the ground from
-/** The red of the frame becomes the body colour, the black of bar and tray the trim; null for both: as it came. */
+/** The red of the frame becomes the body colour, the black of bar and tray the trim; null for both: as it came. Marked as changing, so that lean.js keeps the numbers. */
 export function repaint(meshes, body, trim) {
   const k = new THREE.Color(), h = {}, B = body === null ? null : new THREE.Color(body), T = trim === null ? null : new THREE.Color(trim);
   for (const m of meshes) {
-    const a = m.geometry.attributes.color; if (!a || !['paint', 'tint'].includes(m.material.name)) continue; a.setUsage(THREE.DynamicDrawUsage); // repainted when the bike changes colour: lean.js leaves it be
+    const a = m.geometry.attributes.color; if (!a || !['paint', 'tint'].includes(m.material.name)) continue; a.setUsage(THREE.DynamicDrawUsage);
     const o = m.userData.was ??= a.array.slice(), n = a.count, st = a.itemSize, w = a.array instanceof Uint16Array ? 65535 : 1; a.array.set(o);
     if (B || T) for (let i = 0; i < n; i++) { const r = o[i * st] / w, g = o[i * st + 1] / w, b = o[i * st + 2] / w; k.setRGB(r, g, b).getHSL(h); const hi = Math.max(r, g, b), red = h.s > .5 && (h.h < .06 || h.h > .92), C = red ? B : hi < .02 ? T : null; if (!C) continue; const l = red ? clamp(hi / .54, .45, 1.15) : 1; a.array[i * st] = Math.min(1, C.r * l) * w; a.array[i * st + 1] = Math.min(1, C.g * l) * w; a.array[i * st + 2] = Math.min(1, C.b * l) * w; }
     a.needsUpdate = true;

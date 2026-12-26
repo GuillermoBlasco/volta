@@ -11,7 +11,8 @@ Her body and clothes are made in code. Her head is a person of the Microsoft Roc
 | `src/hero/body.js` | bends the skeleton: spine, arms, legs, fingers round a bar, face |
 | `src/hero/acts.js` | what she does: riding pose and film actions, as plain functions of time; `blink` |
 | `src/hero/face.js` | her head on the bones of the body: neck, wind in the hair, expression |
-| `src/hero/skin.js` | material of clothes and hands, helmet, loading; `handSkin` for the hands over the bars |
+| `src/hero/helmet.js` | the helmet and its straps |
+| `src/hero/skin.js` | material of clothes and hands, their colours, loading; `handSkin` for the hands over the bars |
 | `src/rider.js` | her bare hands, knitted cuffs and sleeves as the game shows them over the bars; `load()` fills them |
 | `src/hero/finish.js` | wear and rain on the bike she rides (`wear(meshes)`); the bikes at the docks keep the plain materials |
 | `src/hero/wet.js` | rain drops (GLSL), the tile of scratches, the tile of pores and threads |
@@ -20,6 +21,15 @@ Her body and clothes are made in code. Her head is a person of the Microsoft Roc
 | `tools/hero/*.mjs` | the sculpt of clothes and hands (distance functions), its colours and weights |
 | `tools/people/scan/groom.mjs`, `dress.mjs` | what is changed on the library's person for her: softer jaw, neck and nose, even skin, hair roots; her jacket in the interviews |
 | `tools/hero-bake.mjs` | sculpt to `public/data/hero-*` (`--half` for a quick half size pass) |
+
+## Somebody else
+
+The player may be anybody of `src/together/people.js` ([TOGETHER](TOGETHER.md)); in the film she is always Rosie. `new Hero(scene, { person, coat, helmet })` or later `hero.become({ ... }, prepare)`: a head of the library on the same bones, all at once when it is there.
+
+- **Two cuts** of the clothes, both baked from `tools/hero/wear.mjs`: hers, and with `CUT=m` a broader one with a flat chest (`hero-play-m.*`, `hero-far-m.json`). `cutOf(hers, his)` marks every measure that differs.
+- **Colours.** Points of jacket, hood and collar have `kind` 2; the material swaps mustard for `DYE.uCoat` and leaves lining and zip alone. `DYE.uSkin` tints the hands, in the first person too, by the tone of the face.
+- **Helmet** (`src/hero/helmet.js`): slots, a dark rim, straps laid round the jaw of whoever wears it. Hair is pressed in under it and comes out wide again below the rim (`PRESSED` in `face.js`).
+- **Necks.** `fitNeck` draws every neck into the collar; the library's painted shade of other clothes is taken off the nape (`bright`).
 
 ## Use
 
@@ -60,7 +70,7 @@ Through her eyes: `hero.show(true); hero.eyes(true)`, put the camera at `hero.ey
 - Which part of the picture is hair and which is skin is drawn by hand for her (`ROSIE_SKIN` in `dress.mjs`): fair hair and fair skin are too alike to tell apart. Where the line is wrong, grey or red patches show between the locks.
 - `frayRoots` (`groom.mjs`) lets the cut ends of the cards run out in single strands, or steps show on the crown.
 - Wind (`loosen` in `face.js`) moves the ends, not the roots: `loose` is the distance from the root of each lock. The cards throw no shadow; the head below them does.
-- Under the helmet the hair above its rim is left out (`uHelm`).
+- Under the helmet the cards above its rim are left out, the rest is pressed to the head (`uHelm`).
 
 Triangles, body and head: film 27 + 13, play 8 + 13, far 2 + 5 thousand.
 

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Body } from './hero/body.js'; import { INDEX } from './hero/rig.js'; import { level, looks, sheets, STIR, DYE } from './hero/skin.js'; import { Helmet } from './hero/helmet.js'; import { Face, EYES } from './hero/face.js'; import { ACTS, LENGTH, ride, sitting, solve, mix, own, stepping, OWN } from './hero/acts.js'; import { damp, clamp } from './data.js'; import { whole } from './land.js'; import { personOf } from './together/people.js';
 /** The colours of her sleeves and hands, for the view over the bars. She rides with bare hands. */
 export const HERO = { name: 'Rosie', line: 'Knows every shortcut in London and never takes one.', sleeve: 0xd9930f, cuff: 0x17171a, glove: null, skin: 0xd6a78c, nail: 0xdfb0a3, jeans: 0x27344e, shoe: 0xe4e0d6, bag: 0x5d6243, hair: 0xc09a62 };
-const cutOf = id => personOf(id).cut ? '-' + personOf(id).cut : '', TONE = [.6172, .2874, .1812]; // the skin of Rosie's face, linear: her hands are painted to go with it
+/** TONE: the skin of Rosie's face, linear; her hands are painted to go with it. */
+const cutOf = id => personOf(id).cut ? '-' + personOf(id).cut : '', TONE = [.6172, .2874, .1812];
 export class Hero {
   /** look: who she is, as for become(). Without it she is Rosie, as in the film. */
   constructor(scene, look) { this.body = new Body(); this.root = new THREE.Group(); this.root.name = 'hero'; this.root.rotation.order = 'YXZ'; this.root.add(this.body.root); this.skel = new THREE.Skeleton(this.body.bones); this.body.moved = () => this.face?.follow?.(this.small()); this.L = {}; this.on = true; this.t = 0; this.look = { person: 'rosie', coat: null, helmet: null, ...look }; this.s = { foot: 0, stand: 0, effort: 0, brake: 0, look: 0, bell: 0, steer: 0, lean: 0 }; this.scene = scene; whole(this.root); scene?.add(this.root); }
@@ -18,9 +19,10 @@ export class Hero {
     this.look = { ...this.look, ...look }; const { person } = this.look; if (this.face.id === person) { this.coming = null; this.dye(); return Promise.resolve(this); }
     if (this.coming?.person !== person) { const coming = this.coming = { person }; coming.done = this.turn(coming, prepare); } return this.coming.done;
   }
+  /** The work of become(). If somebody else is wanted by the time all is there, it is let go again. */
   async turn(coming, prepare) {
     const cut = cutOf(coming.person), other = cut !== this.cut, q = this.best, [face, near, far, cloth] = await Promise.all([new Face(this, coming.person).load(), ...(other ? [this.make(q, cut), this.make('far', cut), sheets(q, cut)] : [])]), body = other ? [near, far] : [];
-    await prepare?.([...face.all, ...body]); if (this.coming !== coming) { face.dispose(); for (const m of body) { m.removeFromParent(); m.geometry.dispose(); } for (const k in cloth) cloth[k].dispose(); return this; } // somebody else is wanted by now
+    await prepare?.([...face.all, ...body]); if (this.coming !== coming) { face.dispose(); for (const m of body) { m.removeFromParent(); m.geometry.dispose(); } for (const k in cloth) cloth[k].dispose(); return this; }
     const old = this.face; this.coming = null; if (!other && this.below?.length) { const m = this.below[2]; m.geometry = face.h.far; m.bind(face.skel, new THREE.Matrix4()); }
     if (other) { for (const m of this.below || []) { m.removeFromParent(); m.geometry.dispose(); } this.below = null; for (const m of Object.values(this.L).flat()) { m.removeFromParent(); m.geometry.dispose(); } this.L = { [q]: [near], far: [far] }; this.cut = cut; this.clothe(cloth); }
     this.face = face; old.dispose(); face.wearing(this.helm); this.dye(); if (this.bike && this.riding !== false) this.who(this.bike); else this.show(this.on); return this;
