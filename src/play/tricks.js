@@ -11,7 +11,7 @@ export class Tricks {
   constructor(o) {
     Object.assign(this, o); this.mode = 'ground'; this.t = 0; this.held = o.held; this.taps = new Set(); this.since = 9; this.load = 0; this.climb = 0; this.bal = 0; this.balV = 0; this.k = 0; this.dist = 0; this.falls = 0; this.safe = 0; this.off = false;
     /** How far each part of the body has gone into its trick, 0..1, for poses.js */
-    this.p = { wheel: 0, nose: 0, crouch: 0, air: 0, hands: 0, feet: 0, bars: 0, finger: 0, sardana: 0, castell: 0, down: 0, grind: 0, roll: 0, spin: 0, barTurn: 0, pitch: 0 }; this.install();
+    this.p = { wheel: 0, nose: 0, crouch: 0, air: 0, hands: 0, feet: 0, bars: 0, finger: 0, jab: 0, mark: 0, sardana: 0, castell: 0, down: 0, grind: 0, roll: 0, spin: 0, barTurn: 0, pitch: 0 }; this.install();
   }
   install() {
     const B = this.B, F = B.feel, up = this.up = B.update.bind(B), frame = F.frame.bind(F), cam = B.camera.bind(B), place = B.place.bind(B), T = this.traffic, hit = T.hit.bind(T);
@@ -34,7 +34,7 @@ export class Tricks {
   /** Eases every part of the body towards what is being done. */
   body(dt) {
     const p = this.p, m = this.mode, H = this.held, a = m === 'air', w = m === 'wheelie', s = m === 'stoppie', g = this.air0; const to = (k, v, f) => { p[k] = Math.abs(p[k] - v) < .002 ? v : damp(p[k], v, f, dt); };
-    to('wheel', w ? 1 : 0, 16); to('nose', s ? 1 : 0, 16); to('crouch', m === 'ground' && this.load ? clamp(.45 + this.load * 1.6, 0, 1) : 0, this.load ? 26 : 13); to('air', a ? 1 : 0, 14); to('hands', a && H.hands && !this.sp ? 1 : 0, 17); to('feet', a && H.feet && !this.sp ? 1 : 0, 17); to('grind', m === 'grind' ? 1 : 0, 14); to('finger', this.t < (this.fingerTill || 0) ? 1 : 0, 20);
+    to('wheel', w ? 1 : 0, 16); to('nose', s ? 1 : 0, 16); to('crouch', m === 'ground' && this.load ? clamp(.45 + this.load * 1.6, 0, 1) : 0, this.load ? 26 : 13); to('air', a ? 1 : 0, 14); to('hands', a && H.hands && !this.sp ? 1 : 0, 17); to('feet', a && H.feet && !this.sp ? 1 : 0, 17); to('grind', m === 'grind' ? 1 : 0, 14);
     to('sardana', this.sp === 'sardana' ? 1 : 0, 14); to('castell', m === 'castell' ? 1 : 0, 9); p.bars = a && (this.barT > 0) ? 1 : m === 'air' ? damp(p.bars, 0, 20, dt) : 0; const want = w ? this.k * (.56 + this.bal * .19) : s ? -this.k * (.4 + this.bal * .2) : a ? this.lean0 || 0 : 0; p.pitch = Math.abs(p.pitch - want) < .0015 ? want : damp(p.pitch, want, w || s ? 22 : 12, dt);
     if (m !== 'down') { const r = m === 'grind' ? this.bal * .3 : m === 'castell' ? this.bal * .16 : 0; p.roll = Math.abs(p.roll - r) < .002 ? r : damp(p.roll, r, 14, dt); p.lift = m === 'grind' ? 0 : damp(p.lift || 0, m === 'ground' ? -.03 * p.crouch : 0, 18, dt); p.down = damp(p.down, 0, 9, dt); if (p.down < .01) p.down = 0; }
     if (this.revert) { const r = this.revert; r.t += dt / .34; const u = clamp(r.t, 0, 1), e = u * u * (3 - 2 * u); p.spin = lerp(r.a, r.b, e); if (u >= 1) { this.revert = null; p.spin = 0; } }
@@ -142,7 +142,6 @@ export class Tricks {
     const P = this.B.pos, y0 = this.B.yaw, ahead = (x, z) => { for (const a of [0, .4, -.4, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, PI]) { const y = y0 + a, fx = Math.sin(y), fz = -Math.cos(y); if (this.room(x + fx * 1.2, z + fz * 1.2, .45) && this.room(x + fx * 2.6, z + fz * 2.6, .45)) return y; } return null; };
     for (let i = 0; i < 90; i++) { const a = i * 2.39996, d = .75 * Math.sqrt(i), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!this.room(x, z) || i && !this.streets.clear(P.x, P.z, x, z)) continue; const yaw = ahead(x, z); if (yaw !== null) return { x, z, yaw }; } const g = this.streets.nearest(P.x, P.z, 200, 6); return g && { x: g.x, z: g.z, yaw: Math.atan2(g.dx, -g.dz) };
   }
-  finger() { this.fingerTill = this.t + .85; }
 
   // ---------- the camera
   look(c, dt) {

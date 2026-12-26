@@ -5,12 +5,18 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = (x, y = 0, z 
 const aim = (a, b, t) => t <= 0 ? a : { ...a, p: a.p.clone().lerp(b.p, t), q: a.q && b.q ? a.q.clone().slerp(b.q, t) : t > .5 ? b.q : a.q, pole: a.pole.clone().lerp(b.pole || a.pole, t), grip: t > .45 ? b.grip || a.grip : a.grip, lift: (a.lift || 0) * (1 - t) + (b.lift || 0) * t, toe: (a.toe || 0) * (1 - t) + (b.toe || 0) * t };
 /** An ankle over a foot that stands flat with its ball at x, y, z. */
 const flat = (s, x, y, z, yaw = 0, pitch = 0) => { const q = E(-pitch, yaw), m = s === 'L' ? -1 : 1, a = REST[INDEX['foot' + s]]; return { p: V(x, y, z).add(a.clone().sub(V(m * .11, 0, -.12)).applyQuaternion(q)), q, toe: 0 }; };
-const RUDE = { ...FIST, middle: [0, .02, .02, 0] };
+/** The middle finger straight, the others round the palm, the thumb laid across them. */
+const RUDE = { thumb: [-.1, .7, 1.3, .2], index: [1.42, 1.78, 1.05, 0], middle: [-.08, -.2, -.15, 0], ring: [1.45, 1.78, 1.05, .02], little: [1.45, 1.75, 1, .06] };
 /** Sitting on the road beside the bike with one hand on the helmet, wondering how that happened. */
 function sat(t, side) {
   const hip = V(side * .95, .17, .2), w = Math.sin(t * 7) * .02; return { hip, hips: E(.12, 0, 0), chest: E(-.12 + w, 0, side * .06), head: E(-.12, -side * .5, .08 + w * 2), face: { blink: .1, smile: -.1, brow: .7, squint: .3, look: [0, 0] },
     ...Object.fromEntries(sides.map(([s, m]) => [['foot' + s], { ...flat(s, hip.x + m * .17, 0, hip.z - .66 + m * .07, -m * .15), pole: V(m * .25, 1, -.6) }])),
     handL: { p: hip.clone().add(V(-.12, .74, -.12)), q: null, pole: V(-1, -.1, -.2), grip: FLAT, lift: .08 }, handR: { p: hip.clone().add(V(.42, -.06, .12)), q: null, pole: V(.6, .2, 1), grip: FLAT, lift: 0 } };
+}
+/** The finger, seen from outside: p.finger how far it is up, p.jab the push, p.mark which way (0 ahead, to the right positive). The back of the hand looks at whom it is meant for. */
+export function rude(P, p) {
+  const a = p.mark || 0, k = p.finger, j = p.jab || 0, w = v => v.applyQuaternion(E(0, -a)); P = { ...P, chest: P.chest.clone().multiply(E(0, -a * .25 * k)), head: P.head.clone().multiply(E(0, -a * .45 * k)) };
+  P.handL = aim(P.handL, { p: w(V(-.08, 0, -.43 - .07 * j)).add(V(P.hip.x - .2, P.hip.y + .56 + .03 * j, P.hip.z)), q: turn(SIDE.L.d, SIDE.L.n, w(V(.04, 1, -.08 - .2 * j)), w(V(.08, .02, 1))), pole: V(-.7, -1, .1), grip: RUDE, lift: .04 }, k); return P;
 }
 /** tricks.p says how far each part has gone. */
 export function poser(tricks, bike) {
@@ -28,27 +34,23 @@ export function poser(tricks, bike) {
       if (p.feet) P[f] = aim(P[f], { p: V(m * .5, .62, -.1), q: E(.35, -m * .5, -m * .5), pole: V(m * .8, .5, -1), toe: .2 }, p.feet);
       if (p.sardana && m > 0) P[f] = aim(P[f], { p: V(.42, .42, -.3), q: E(-.3, -.4, -.2), pole: V(.7, .4, -1), toe: .5 }, p.sardana);
     }
-    if (p.finger) P.handL = aim(P.handL, { p: V(P.hip.x - .36, up + .62, P.hip.z - .3), q: turn(SIDE.L.d, SIDE.L.n, V(-.12, 1, -.06), V(.25, .02, 1)), pole: V(-.7, -1, .1), grip: RUDE, lift: .04 }, p.finger);
+    if (p.finger) P = rude(P, p);
     if (p.castell) { const c = p.castell, y = 1.09, top = { ...P, hip: V(-T.bal * .05, y + .93, .4), hips: E(-.03, 0, T.bal * -.12), chest: E(-.03, 0, T.bal * .16), head: E(.05, 0, T.bal * .1), face: { ...P.face, smile: 1, brow: .6 } }; for (const [s, m] of sides) { top['foot' + s] = { ...flat(s, m * .075, y, .34, -m * .12), pole: V(m * .2, .1, -1) }; } const wave = Math.sin(t * 9) * .05; top.handR = { p: V(.17 + wave, y + 1.98, .34), q: turn(SIDE.R.d, SIDE.R.n, V(.05 + wave, 1, 0), V(0, 0, -1)), pole: V(.7, -.4, .1), grip: FLAT, lift: .16 }; top.handL = { p: V(-.68, y + 1.3 + T.bal * .3, .34), q: null, pole: V(-.3, -1, .3), grip: FLAT, lift: 0 }; P = mix(P, top, c); }
     if (p.down && bike.root) { const R = bike.root; M.compose(R.position, R.quaternion, ONE).invert(); F.compose(V(R.position.x, bike.y, R.position.z), E(0, -bike.yaw, 0), ONE); P = mix(P, carry(sat(t, T.side), M.multiply(F)), p.down); }
     return P;
   };
 }
-/** The same through her own eyes: bare hands and sleeves are one mesh each (src/rider.js), so they are lifted as a pair; for the finger the left of them is put away and a hand of its own comes up. */
+/** As soon as p.finger is above this the left hand is off the bar. */
+export const LEAVES = .12;
+/** The same through her own eyes: bare hands and sleeves are one mesh each (src/rider.js), so they are lifted as a pair; for the finger the left of them is put away, and src/play/salute.js brings up an arm of its own. */
 export class Own {
   constructor(tricks, bike) {
-    this.T = tricks; this.B = bike; this.now = new THREE.Matrix4(); this.base = new THREE.Matrix4(); this.lift = new THREE.Matrix4(); this.y = new THREE.Quaternion(); this.was = false; const pose = bike.pose.bind(bike); bike.pose = (...a) => { pose(...a); this.update(); }; this.make(); /* now, while the shapes are still in memory: lean.js clears them once the graphics card has them */
-  }
-  make() { // her own left fist off the bar, a finger, and the sleeve that belongs to it
-    const B = this.B, g = B.hands.geometry; if (!g.index?.array || this.solo) return; const n = g.index.count / 2, half = g.clone(); half.setIndex(new THREE.BufferAttribute(g.index.array.slice(n), 1)); this.solo = new THREE.Group(); const fist = new THREE.Mesh(half, B.hands.material), at = V(-.275, 1.156, -.157); fist.position.copy(at).negate(); const f = this.fist = new THREE.Group(); f.add(fist);
-    const tip = new THREE.Mesh(new THREE.CapsuleGeometry(.0098, .066, 6, 14), new THREE.MeshStandardMaterial({ color: 0xc98f72, roughness: .62 })); tip.scale.set(1, 1, .92); this.tip = tip; const nail = new THREE.Mesh(new THREE.SphereGeometry(.0068, 12, 8).scale(1, 1.35, .35), new THREE.MeshStandardMaterial({ color: 0xdfb0a3, roughness: .35 })); nail.position.set(0, .034, .0082); tip.add(nail);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .066, .44, 20, 1).translate(0, -.26, 0), new THREE.MeshStandardMaterial({ color: 0xd9930f, roughness: .85 })), cuff = new THREE.Mesh(new THREE.CylinderGeometry(.036, .04, .06, 20, 1).translate(0, -.035, 0), new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: .95 })); this.arm = new THREE.Group(); this.arm.add(arm, cuff); this.solo.add(f, tip, this.arm); for (const m of [fist, tip, arm, cuff, nail]) { m.frustumCulled = false; m.receiveShadow = true; } B.root.add(this.solo); this.solo.visible = false;
+    this.T = tricks; this.B = bike; this.now = new THREE.Matrix4(); this.base = new THREE.Matrix4(); this.lift = new THREE.Matrix4(); this.y = new THREE.Quaternion(); this.was = false; const pose = bike.pose.bind(bike); bike.pose = (...a) => { pose(...a); this.update(); };
   }
   update() {
-    const B = this.B, p = this.T.p, own = B.hero?.own, on = own && (p.hands || p.bars || p.sardana || p.barTurn || p.castell || p.finger); if (!on) { if (this.was) { this.was = false; B.hands.matrixAutoUpdate = true; B.hands.position.set(0, 0, 0); B.hands.quaternion.identity(); B.hands.scale.setScalar(1); B.hands.updateMatrix(); B.hands.geometry.setDrawRange(0, Infinity); B.arms.geometry.setDrawRange(0, Infinity); if (this.solo) this.solo.visible = false; } return; }
+    const B = this.B, p = this.T.p, own = B.hero?.own, on = own && (p.hands || p.bars || p.sardana || p.barTurn || p.castell || p.finger); if (!on) { if (this.was) { this.was = false; B.hands.matrixAutoUpdate = true; B.hands.position.set(0, 0, 0); B.hands.quaternion.identity(); B.hands.scale.setScalar(1); B.hands.updateMatrix(); B.hands.geometry.setDrawRange(0, Infinity); B.arms.geometry.setDrawRange(0, Infinity); } return; }
     this.was = true; const u = Math.max(p.hands, p.sardana, p.castell * .9), b = p.barTurn ? 1 : p.bars * .3; this.now.multiplyMatrices(B.fork.matrix, B.head.matrix); const r = B.fork.rotation.y; B.fork.rotation.y = r + p.barTurn; B.fork.updateMatrix(); this.base.multiplyMatrices(B.fork.matrix, B.head.matrix); B.fork.rotation.y = r; B.fork.updateMatrix();
     this.lift.makeTranslation(0, u * .34 + b * .1, -u * .02 + b * .06); this.base.premultiply(this.lift); B.arms.turn.copy(this.base); B.hands.matrixAutoUpdate = false; B.hands.matrix.copy(this.now).invert().multiply(this.base); B.hands.matrixWorldNeedsUpdate = true;
-    if (p.finger > .02) { if (this.solo) { const g = B.hands.geometry, a = B.arms.geometry, n = g.index.count / 2, k = a.index.count / 2; g.setDrawRange(0, n); a.setDrawRange(k, k); this.solo.visible = true; this.raise(p.finger); } } else if (this.solo?.visible) { this.solo.visible = false; B.hands.geometry.setDrawRange(0, Infinity); B.arms.geometry.setDrawRange(0, Infinity); }
+    const g = B.hands.geometry, a = B.arms.geometry, off = p.finger > LEAVES && g.index; g.setDrawRange(0, off ? g.index.count / 2 : Infinity); a.setDrawRange(off ? a.index.count / 2 : 0, off ? a.index.count / 2 : Infinity);
   }
-  raise(k) { const e = k * k * (3 - 2 * k), at = this.solo.position; at.set(-.24, 1.0 + e * .42, -.13); this.fist.rotation.set(1.35, .15, .1, 'YXZ'); this.tip.position.set(.012, .098, -.012); this.tip.rotation.set(-.1, 0, -.04); this.arm.position.set(-.012, -.015, .035); this.arm.rotation.set(-.42, 0, -.12); }
 }
