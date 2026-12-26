@@ -22,8 +22,8 @@ export class Casters {
   *fleets() { for (const f of this.world.fleets) if (f.grid && f.a?.c && !f.o.live && !CAT[f.id]?.meta.place?.moves) yield f; }
   /** What throws a shadow and may move. x, z, r: where the picture lies; vehicles beyond it are left out. */
   moving(x, z, r) { if (this.turn++ % 20 === 0) this.mark(); const L = this.out, off = this.off; L.length = 0; off.clear(); for (const T of this.traffic.types) for (const c of [T.fleet?.a, T.fleet?.b]) if (c && !c.items.some(q => Math.hypot(q.x - x, q.z - z) < r)) for (const m of c.meshes) off.add(m); for (const o of this.scene.children) if (o.visible && !o.userData[STAND] && !off.has(o)) L.push(o); for (const q of this.world.marks) if (q.near?.visible && q.near.userData.movers) L.push(...q.near.userData.movers); return L; }
-  /** v: the View of a picture, level: 0 near, 1 middle. -> { list: [{ o, n: triangles, ready(), done() }], key } */
-  list(v, level) { const L = [], K = new Key(); this.houses(v, level, L, K); this.marks(v, level, L, K); this.street(v, level, L, K); this.clutter(v, level, L, K); this.green(v, level, L, K); return { list: L, key: K.v }; }
+  /** v: the View of a picture, level: 0 near without the leaves, 1 middle, 3 the leaves near by. -> { list: [{ o, n: triangles, ready(), done() }], key } */
+  list(v, level) { const L = [], K = new Key(); if (level < 3) { this.houses(v, level, L, K); this.marks(v, level, L, K); this.street(v, level, L, K); this.clutter(v, level, L, K); } if (level) this.green(v, level === 1, L, K); return { list: L, key: K.v }; }
   houses(v, level, L, K) {
     const [x, z, r] = v.round(40); for (const c of this.cells.live.values()) if (c.state === 'ready' && Math.hypot(Math.max(0, Math.abs(c.x - x) - 256), Math.max(0, Math.abs(c.z - z) - 256)) < r) for (const o of c.meshes) if (o.castShadow) { L.push({ o, n: corners(o) }); K.add(o.id); }
     for (const c of this.relief.near || []) { const [a, b] = c.m, A = a?.geometry && a, B = b?.geometry && b, o = level ? B || A : A || B; if (!o?.big || !v.holds(c.x, H(c.x, c.z), c.z, 24, 30)) continue; L.push({ o, n: corners(o) * .4 }); K.at(c); if (!level) K.add(o === A); }
@@ -49,12 +49,13 @@ export class Casters {
     const C = this.props.clutter, m = level ? C.b : C.a; if (!m) return; const [x, z, r] = v.round(3), who = C.grid.near(x, z, r).filter(q => !q.gone && !q.K.place.flat && v.holds(q.x, H(q.x, q.z) + (q.y || 0), q.z, 1, 3)); if (!who.length) return; const c = v.at; for (const q of who) q.d = Math.hypot(q.x - c.x, q.z - c.z); who.sort((a, b) => a.d - b.d); for (const q of who) K.at(q);
     let was; L.push({ o: m, n: 12000, ready() { was = m.list || []; C.fill(m, who, level ? 'b' : 'a'); return true; }, done() { C.fill(m, was, level ? 'b' : 'a'); } });
   }
-  green(v, level, L, K) {
+  /** wide: for the middle picture. */
+  green(v, wide, L, K) {
     const F = this.forest, by = new Map(), put = (k, o, n, r) => { const q = k.geo.userData[r], key = r + n; let e = by.get(k); if (!e) by.set(k, e = new Map()); if (!e.has(key)) e.set(key, { q, n, L: [] }); e.get(key).L.push(o); }, c = v.at, [x, z, r] = v.round(20);
-    for (const o of F.grid.near(x, z, r)) { const k = o.kind, q = k.o; if (q.shadow === false || !q.pic && level && ((q.see ?? 60) <= 50 || Math.hypot(o.x - c.x, o.z - c.z) > q.see)) continue; if (v.holds(o.x, H(o.x, o.z), o.z, (k.geo.userData.crown?.r ?? 1.5) * o.sx, (k.geo.userData.h ?? 3) * o.sy)) put(k, o, q.pic ? 1 : 0, 's'); }
-    const W = F.woods; if (W?.by) { const [X, Z, R] = level ? [c.x, c.z, Math.min(v.half, WOOD.b + 52)] : v.round(12); for (const o of W.near(X, Z, Math.min(R, 95))) if (level || v.holds(o.x, H(o.x, o.z), o.z, 4, 14)) put(o.kind, o, 2, 'c');
-      if (!level) { for (const o of W.bushes(c.x, c.z, 29)) if (o.kind.o.shadow !== false) put(o.kind, o, .3, 's'); for (const o of W.wild?.near(c.x, c.z, 0) || []) if (o.kind.o.shadow !== false) put(o.kind, o, o.kind.id === 'garrigue' ? .3 : 0, 's'); } }
-    for (const [k, E] of by) for (const [key, { q, n, L: all }] of E) { K.add(q[1]); for (const o of all) K.at(o); for (let i = 0; i < all.length; i += LEAVES) { const lot = all.slice(i, i + LEAVES), p = this.pool(level, q, i / LEAVES, () => new Copies(NOWHERE, k.geo, q, LEAVES, k.id + ':kept')); L.push({ o: p.m, n: q[1] / 3 * lot.length, ready() { p.begin(); for (const o of lot) p.add(o, n, 0); p.end(); return true; } }); } }
+    for (const o of F.grid.near(x, z, r)) { const k = o.kind, q = k.o; if (q.shadow === false || !q.pic && wide && ((q.see ?? 60) <= 50 || Math.hypot(o.x - c.x, o.z - c.z) > q.see)) continue; if (v.holds(o.x, H(o.x, o.z), o.z, (k.geo.userData.crown?.r ?? 1.5) * o.sx, (k.geo.userData.h ?? 3) * o.sy)) put(k, o, q.pic ? 1 : 0, 's'); }
+    const W = F.woods; if (W?.by) { const [X, Z, R] = wide ? [c.x, c.z, Math.min(v.half, WOOD.b + 52)] : v.round(12); for (const o of W.near(X, Z, Math.min(R, 95))) if (wide || v.holds(o.x, H(o.x, o.z), o.z, 4, 14)) put(o.kind, o, 2, 'c');
+      if (!wide) { for (const o of W.bushes(c.x, c.z, 29)) if (o.kind.o.shadow !== false) put(o.kind, o, .3, 's'); for (const o of W.wild?.near(c.x, c.z, 0) || []) if (o.kind.o.shadow !== false) put(o.kind, o, o.kind.id === 'garrigue' ? .3 : 0, 's'); } }
+    for (const [k, E] of by) for (const [key, { q, n, L: all }] of E) { K.add(q[1]); for (const o of all) K.at(o); for (let i = 0; i < all.length; i += LEAVES) { const lot = all.slice(i, i + LEAVES), p = this.pool(+wide, q, i / LEAVES, () => new Copies(NOWHERE, k.geo, q, LEAVES, k.id + ':kept')); L.push({ o: p.m, n: q[1] / 3 * lot.length, ready() { p.begin(); for (const o of lot) p.add(o, n, 0); p.end(); return true; } }); } }
     const m = W?.canopy.m; if (m && W.canopy.shade > 0) { L.push({ o: m, n: 60000 }); K.add(W.canopy.shade); }
   }
 }

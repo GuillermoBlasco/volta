@@ -1,10 +1,10 @@
-// The shadows of everything that stands still. They are drawn once and kept, in three pictures round the rider: near (dots of 2 cm), middle (6 cm) and far (plain walls only). A picture is drawn again, a few shapes a frame and unseen, when the rider has moved on,
+// The shadows of everything that stands still. They are drawn once and kept, in pictures round the rider: near (dots of 2 cm; the leaves have one for themselves, for they stir), middle (6 cm) and far (plain walls only). A picture is drawn again, a few shapes a frame and unseen, when the rider has moved on,
 // when something has come or gone, or when the sun has moved on, and takes the place of the old one when it is whole: at once if only the place has changed (then both are the same, dot for dot), softly otherwise. What to draw comes from casters.js, how it is read stands in chunks.js.
 import * as THREE from 'three';
 import { L } from './chunks.js'; import { U } from '../data.js'; import { H } from '../land.js'; import { G } from '../green/mat.js';
 
-const NEAR = 0, FAR = 2, SLOTS = 7, SOFT = .6, TURN = 4; // seconds: something came or went; the sun moved on
-const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }]; // half the width in metres; how far the rider may go from the middle, as a share of it; seconds by which the middle runs ahead
+const NEAR = 0, FAR = 2, LEAVES = 3, ALL = [0, 1, 2, 3], SLOTS = 9, SOFT = .6, TURN = 4; // seconds: something came or went; the sun moved on
+const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }, { half: 38, go: .23, lead: .6 }]; // half the width in metres; how far the rider may go from the middle, as a share of it; seconds by which the middle runs ahead
 const CLIMB = [[14, 1], [34, 2], [75, 4], [1e9, 6]]; // up to this height of the eye the near and the middle one are so many times as wide
 const TRIS = 14e4, DRAWS = 22; // of one frame
 
@@ -54,8 +54,8 @@ export class Kept {
   free() { const S = new Set([this.now, this.was, this.next].flatMap(q => q ? q.map(v => v?.slot) : [])); if (this.job) S.add(this.job.slot); return this.rts.findIndex((_, i) => !S.has(i)); }
   /** Tells the shaders where everything lies. */
   lay() {
-    for (const [q, M, B, S] of [[this.now, L.lNowM, L.lNowB, L.lNowS], [this.was, L.lWasM, L.lWasB, L.lWasS]]) { const v = q?.find(Boolean); if (!v) continue; M.value.set(v.r.x, v.r.y, v.r.z, 0, v.u.x, v.u.y, v.u.z, 0, v.d.x, v.d.y, v.d.z, 0, 0, 0, 0, 1); q.forEach((w, i) => { if (!w) return; column(B.value, i, [w.cx, w.cy, w.cz + w.top, w.slot]); column(S.value, i, [.5 / w.half, 1 / w.far, w.top, w.dot]); }); }
-    L.lNowB.value.elements[12] = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0;
+    for (const [q, M, B, S, F] of [[this.now, L.lNowM, L.lNowB, L.lNowS, L.lNowL], [this.was, L.lWasM, L.lWasB, L.lWasS, L.lWasL]]) { const v = q?.find(Boolean); if (!v) continue; M.value.set(v.r.x, v.r.y, v.r.z, 0, v.u.x, v.u.y, v.u.z, 0, v.d.x, v.d.y, v.d.z, 0, 0, 0, 0, 1); q.forEach((w, i) => { if (!w) return; const at = [w.cx, w.cy, w.cz + w.top, w.slot], size = [.5 / w.half, 1 / w.far, w.top, w.dot]; if (i === LEAVES) { column(F.value, 0, at); column(F.value, 1, size); } else { column(B.value, i, at); column(S.value, i, size); } }); }
+    L.lNowB.value.elements[12] = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0; L.lNowB.value.elements[13] = U.uTime.value; L.lNowB.value.elements[14] = U.uWind.value;
   }
   view(i, dir = this.dir) {
     const { p, v } = this, q = LEVELS[i], half = i === FAR ? q.half : q.half * this.climb, l = Math.hypot(v.x, v.z) * q.lead, k = l ? Math.min(l, half * .2) / l * q.lead : 0, x = p.x + v.x * k + (i === FAR ? this.ahead.x * 200 : 0), z = p.z + v.z * k + (i === FAR ? this.ahead.z * 200 : 0); return i === FAR ? new View(dir, x, H(x, z), z, half, this.size, 1200, 2400) : new View(dir, x, H(x, z), z, half, this.size);
@@ -66,9 +66,9 @@ export class Kept {
   work(tris, draws) {
     const J = this.job, { view: v, list } = J, first = !J.at, part = this.root.children = [], back = []; while (J.at < list.length && tris > 0 && draws > 0) { const e = list[J.at++]; if (e.ready && !e.ready()) continue; const o = e.o; if (!e.ready && !stands(o)) continue; part.push(o); back.push([o, o.visible, o.castShadow, e.done]); o.visible = o.castShadow = true; tris -= e.n; draws--; this.stats.tris += e.n; this.stats.calls++; }
     if (part.length || first) {
-      const { r, lamp } = this, sh = lamp.shadow, c = sh.camera, clear = r.clear, wind = U.uWind?.value; sh.map = this.rts[J.slot]; sh.mapSize.set(this.size, this.size); if (c.right !== v.half || c.far !== v.far) { c.left = c.bottom = -v.half; c.right = c.top = v.half; c.far = v.far; c.updateProjectionMatrix(); }
-      lamp.matrixWorld.makeTranslation(v.at.x + v.d.x * v.top, v.at.y + v.d.y * v.top, v.at.z + v.d.z * v.top); lamp.target.matrixWorld.makeTranslation(v.at.x, v.at.y, v.at.z); if (!first) r.clear = () => {}; if (U.uWind) U.uWind.value = 0; G.uStill.value = 1;
-      try { this.draw.call(r.shadowMap, [lamp], this.root, this.cam); } finally { r.clear = clear; if (U.uWind) U.uWind.value = wind; G.uStill.value = 0; for (const [o, vis, cast, done] of back) { o.visible = vis; o.castShadow = cast; done?.(); } }
+      const { r, lamp } = this, sh = lamp.shadow, c = sh.camera, clear = r.clear, wind = U.uWind.value; sh.map = this.rts[J.slot]; sh.mapSize.set(this.size, this.size); if (c.right !== v.half || c.far !== v.far) { c.left = c.bottom = -v.half; c.right = c.top = v.half; c.far = v.far; c.updateProjectionMatrix(); }
+      lamp.matrixWorld.makeTranslation(v.at.x + v.d.x * v.top, v.at.y + v.d.y * v.top, v.at.z + v.d.z * v.top); lamp.target.matrixWorld.makeTranslation(v.at.x, v.at.y, v.at.z); if (!first) r.clear = () => {}; U.uWind.value = 0; G.uStill.value = 1;
+      try { this.draw.call(r.shadowMap, [lamp], this.root, this.cam); } finally { r.clear = clear; U.uWind.value = wind; G.uStill.value = 0; for (const [o, vis, cast, done] of back) { o.visible = vis; o.castShadow = cast; done?.(); } }
     }
     return J.at >= list.length;
   }
@@ -78,9 +78,9 @@ export class Kept {
   }
   finish() { while (this.job && !this.work(1e9, 1e9)); if (this.job) this.land(); }
   /** Everything at once, for this sun: a new place, a sudden light, the first picture. */
-  all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; const old = this.now; this.now = old && old[0].d.equals(this.dir) ? old : [null, null, null]; for (const i of [0, 1, 2]) { this.begin(i, 'now', false); this.finish(); } }
+  all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; const old = this.now; this.now = old && old[0].d.equals(this.dir) ? old : ALL.map(() => null); for (const i of ALL) { this.begin(i, 'now', false); this.finish(); } }
   /** The sun will stand there: the pictures for it are drawn beside the old ones. dark: they are not to come in by themselves, see swap(). */
-  turn(dir, dark = false) { if (this.job?.to === 'next') this.job = null; this.next = Object.assign([null, null, null], { dir: dir.clone(), dark }); }
+  turn(dir, dark = false) { if (this.job?.to === 'next') this.job = null; this.next = Object.assign(ALL.map(() => null), { dir: dir.clone(), dark }); }
   get ready() { return !this.next || this.next.every(Boolean); }
   /** The new sun is up: from now on its pictures count. soft: over some seconds. */
   swap(soft) { const n = this.next; if (!n) return; this.next = null; if (this.job && this.job.to === 'now') this.job = null; this.was = soft ? this.now : null; this.fade = soft ? 1 : 0; this.over = TURN; this.now = [...n]; this.dir = n.dir; this.lay(); }
@@ -93,17 +93,17 @@ export class Kept {
     if (this.was) { this.fade = Math.max(0, this.fade - dt / (this.next?.dark ? .25 : this.over)); /* a new light needs the room */ if (!this.fade) this.was = null; } const want = high > 150 ? 0 : 1; if (this.now) this.on += Math.min(dt / SOFT, Math.max(-dt / SOFT, want - this.on)); this.lay();
   }
   /** For the film, which keeps the far picture only: round x, z, for this sun. */
-  update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = [null, null, null]; this.due = true; }
+  update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = ALL.map(() => null); this.due = true; }
   /** What is most in need of being drawn again: [level, soft, how much: over 1 it cannot wait], or null. */
   wanted() {
-    const y = H(this.p.x, this.p.z); let best = null, worst = 1; for (const i of [0, 1, 2]) { const v = this.now[i], q = LEVELS[i], off = i === FAR ? v.off(this.p.x + this.ahead.x * 200, y, this.p.z + this.ahead.z * 200) : v.off(this.p.x + this.v.x * .2, y, this.p.z + this.v.z * .2), wide = i !== FAR && Math.abs(v.half - q.half * this.climb) > 1, k = Math.max(off / q.go, wide ? 1.2 : 0, i === FAR && v.key !== this.walls.userData.turn ? 1.1 : 0); if (k > worst) { worst = k; best = [i, wide, k]; } }
-    if (!best && ++this.tick % 12 === 0) { const i = this.tick / 12 & 1, v = this.now[i]; if (this.casters.list(v, i).key !== v.key) best = [i, true, 1]; } return best;
+    const y = H(this.p.x, this.p.z); let best = null, worst = 1; for (const i of ALL) { const v = this.now[i], q = LEVELS[i], off = i === FAR ? v.off(this.p.x + this.ahead.x * 200, y, this.p.z + this.ahead.z * 200) : v.off(this.p.x + this.v.x * .2, y, this.p.z + this.v.z * .2), wide = i !== FAR && Math.abs(v.half - q.half * this.climb) > 1, k = Math.max(off / q.go, wide ? 1.2 : 0, i === FAR && v.key !== this.walls.userData.turn ? 1.1 : 0); if (k > worst) { worst = k; best = [i, wide, k]; } }
+    if (!best && ++this.tick % 12 === 0) { const i = [NEAR, 1, LEAVES][this.tick / 12 % 3], v = this.now[i]; if (this.casters.list(v, i).key !== v.key) best = [i, true, 1]; } return best;
   }
   /** Inside the drawing of the town: first some of what is due, then what moves. */
   frame(lights, cam) {
     this.cam = cam; const s = this.stats; s.tris = s.calls = 0; if (this.p) {
       const lost = this.now && this.high <= 150 && this.now[NEAR].off(this.p.x, H(this.p.x, this.p.z), this.p.z) > 3; if (!this.now || this.stale || lost) { this.stale = false; this.all(); this.lay(); } else {
-        if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [2, 1, 0].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
+        if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [FAR, 1, LEAVES, NEAR].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
         if (this.job) { const h = this.job.to === 'next' ? 1.6 : Math.min(4, 1 + 4 * Math.max(0, this.haste - 1.3)); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
     const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
     const c = sun.target.position; this.root.children = this.casters.moving(c.x, c.z, sun.shadow.camera.right * 1.42 + 8); this.draw.call(S, lights, this.root, cam);
