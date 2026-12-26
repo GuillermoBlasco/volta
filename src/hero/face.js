@@ -31,7 +31,7 @@ function carriers(d) {
   return { skinIndex: new THREE.BufferAttribute(bone, 4), skinWeight: new THREE.BufferAttribute(weight, 4, true) };
 }
 /** What lies below the edge of the collar is never seen; in front it is cut a little higher, for some come with a necklace. */
-const above = (index, P) => { const out = []; for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].some(k => P[index[i + k] * 3 + 1] * SCALE + EYES.y > (P[index[i + k] * 3 + 2] < .03 ? 1.518 : 1.482))) out.push(index[i], index[i + 1], index[i + 2]); return new THREE.BufferAttribute(new Uint16Array(out), 1); };
+const above = (index, P) => { const out = []; for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].some(k => P[index[i + k] * 3 + 1] * SCALE + EYES.y > (P[index[i + k] * 3 + 2] < .05 ? 1.518 : 1.482))) out.push(index[i], index[i + 1], index[i + 2]); return new THREE.BufferAttribute(new Uint16Array(out), 1); };
 /** How freely each point of the hair moves: 0 where its lock grows from the head, 1 from seven centimetres below on. */
 function looseness(index, P) {
   const up = Int32Array.from({ length: P.length / 3 }, (_, i) => i), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, top = new Map(), out = new Uint8Array(up.length);

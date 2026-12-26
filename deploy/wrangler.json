@@ -6,5 +6,9 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "../dist-public", "binding": "FILES" },
-  "r2_buckets": [{ "binding": "GAME", "bucket_name": "barcelona-by-bike" }]
+  "r2_buckets": [{ "binding": "GAME", "bucket_name": "barcelona-by-bike" }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "rooms", "new_sqlite_classes": ["Room"] }],
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "7001", "simple": { "limit": 150, "period": 60 } }],
+  "observability": { "enabled": false }
 }

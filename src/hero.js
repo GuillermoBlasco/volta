@@ -11,8 +11,8 @@ export class Hero {
   async load(q = 'play') { const cut = this.cut = cutOf(this.look.person), [, , cloth] = await Promise.all([this.need(q), this.need('far'), sheets(q === 'far' ? 'play' : q, cut), this.face ??= new Face(this, this.look.person).load().then(f => this.face = f)]); this.clothe(cloth); if (!this.hat) { this.helm = new Helmet(); this.hat = this.helm.mesh; this.hat.visible = false; this.body.bones[4].add(this.hat); this.face.wearing(this.helm); } this.use(q); this.body.rest(); this.ready = true; this.dye(); return this; }
   /** Puts new pictures on the clothes and lets go of the old ones. */
   clothe(cloth) { const m = looks().body; for (const k in cloth) { if (this.ready) m[k]?.dispose(); m[k] = cloth[k]; } }
-  /** The colours of jacket, helmet and hands. */
-  dye() { const { coat, helmet: hat } = this.look, tone = this.face.h.d.meta.tone.map(v => new THREE.Color().setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
+  /** The colours of jacket, helmet and hands. A helmet won in the game (src/play/hats.js) goes over the chosen one, a cap leaves none. */
+  dye() { const { coat, helmet } = this.look, hat = this.capOn ? null : this.won ?? helmet, tone = this.face.h.d.meta.tone.map(v => new THREE.Color().setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
   /** Turns into somebody else, or wears other colours; all at once, when everything is there. look: { person: a name in src/together/people.js, coat, helmet: colours, helmet null: none }. prepare(meshes): called before they are shown, to make them ready on the graphics card. */
   async become(look, prepare) {
     const want = this.look = { ...this.look, ...look }, old = this.face; if (old.id === want.person) return this.dye(), this;
