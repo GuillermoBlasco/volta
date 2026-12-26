@@ -28,7 +28,7 @@ The people in the case, dialogue and dollar figures are fictional, not pay data 
 
 ## The people who work there
 
-`src/norrsken/people-cast.js` says who they are: the five hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni) and the staff. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
+`src/norrsken/people-cast.js` says who they are: the five hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni), the staff, and Clàudia and Ferran at the pools. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
 
 A host is never a figure of the crowd: their face is fetched when one asks the lift for their floor or walks up the stairs to it, and it stays while one is there. A coworker in a chair is a figure in the colours of the person they become, and changes only out of the picture or behind a dark veil. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes for it (`gym` in the cast, `trains` in `looks.js`).
 

@@ -94,7 +94,7 @@ The engine sets flags too: `lift` or `stairs` (how the player came up; neither o
 
 `node tools/interview-voices.mjs <company>` counts, `--make` has the missing lines spoken (ELEVENLABS_API_KEY) into `OUT`. Who speaks: `tools/interview-cast.json`. Library voices only, never a copy of a real person's voice. Stage directions stay unspoken.
 
-`norrsken` instead of a company has the coworkers in Norrsken House speak (`src/norrsken/people-lines.js`). A line that several people may say is made once in the voice of each. The names of these lines are in `public/data/voices/int/norrsken.json`: 90 files, 8,300 letters.
+`norrsken` instead of a company has the coworkers in Norrsken House speak (`src/norrsken/people-lines.js`). A line that several people may say is made once in the voice of each. The names of these lines are in `public/data/voices/int/norrsken.json`: 92 files, 8,600 letters.
 
 `all --tries 8` takes in the interviews put together from adverts: the first try of every job first, then what only comes up when somebody rings again. `LEAVE` is the number of credits it stops at; run it again and it makes only what is missing. `eleven_v4` speaks the plays (.44 credits a letter), `eleven_v4_turbo` all others (.22).
 
