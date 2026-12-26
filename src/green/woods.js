@@ -7,12 +7,18 @@ import { hash, clamp, U } from '../data.js';
 import { KERB } from '../ground.js';
 import { H, owns, under } from '../land.js';
 import { phone } from '../lean.js';
-import { G, LIGHT, NOISE, TINT, WOOD } from './mat.js';
+import { G, LIGHT, MOONLIT, NOISE, TINT, WOOD } from './mat.js';
 import { above, reachFrom, riseOf } from '../sticky.js';
 
-export const KIND = { pine: 1, oak: 2, broadleaf: 3, cypress: 4, olive: 5, arbutus: 6 }, GROUND = { litter: 1, scrub: 2, meadow: 3, lawn: 4, bare: 5 };
+export const KIND = { pine: 1, oak: 2, broadleaf: 3, cypress: 4, olive: 5, arbutus: 6 }, GROUND = { litter: 1, scrub: 2, meadow: 3, lawn: 4, bare: 5, rim: 6 }; // rim: grass of the map within 15 m of scrub or bare earth. It is painted and grown over as wild ground, but the trees on it are the city's
 /** Radius of a crown: a + b * height, at most c. The shader below reads the same table. */
 const CROWN = [[0, 0, 0], [1.6, .17, 4.1], [1.7, .2, 4.2], [1.7, .2, 4.4], [.75, .03, 1.2], [1.6, .14, 2.8], [1.7, .16, 3]];
+/** How far the grass, shrubs and stones of wild.js stand round the rider. */
+export const WILD_REACH = 46;
+/** Trees below this height are drawn with the third shape of their kind, the young one. */
+export const YOUNG = 6.2;
+/** Which of the n shapes of its kind a tree is. forest.js asks the same in the shader. */
+export const shapeOf = (n, h, c) => (h < YOUNG ? 2 : Math.floor(c * 7.31 % 1 * 2)) % n;
 export const crownOf = (k, h) => Math.min(CROWN[k][2], CROWN[k][0] + CROWN[k][1] * h);
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAIntegerFormat, THREE.UnsignedByteType); t.internalFormat = 'RGBA8UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
 /** The square of trees that are drawn as pictures: its first tree east and south, how many a side. forest.js moves it. */
@@ -25,7 +31,7 @@ export const WOODS_GROUND = /* glsl */`
 #define WOODS_PARS
 uniform highp usampler2D tWoods; uniform highp vec4 uWoods;
 uvec4 woodAt(ivec2 c) { ivec2 s = textureSize(tWoods, 0); return c.x < 0 || c.y < 0 || c.x >= s.x || c.y >= s.y ? uvec4(0u) : texelFetch(tWoods, c, 0); }
-vec4 groundKind(uint g) { return g == 1u ? vec4(1., 0., 0., 0.) : g == 2u ? vec4(.35, .65, 0., 0.) : g == 3u ? vec4(0., 1., 0., 0.) : g == 4u ? vec4(0., 0., 1., 0.) : g == 5u ? vec4(0., 0., 0., 1.) : vec4(0.); }
+vec4 groundKind(uint g) { return g == 1u ? vec4(1., 0., 0., 0.) : g == 2u ? vec4(.35, .65, 0., 0.) : g == 3u ? vec4(0., 1., 0., 0.) : g == 4u ? vec4(0., 0., 1., 0.) : g == 5u ? vec4(0., 0., 0., 1.) : g == 6u ? vec4(0., .6, 0., .4) : vec4(0.); }
 vec4 groundOf(highp vec2 p) { highp vec2 q = (p - uWoods.xy) * uWoods.z - .5; ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c); f = f * f * (3. - 2. * f); return mix(mix(groundKind(woodAt(c).b), groundKind(woodAt(c + ivec2(1, 0)).b), f.x), mix(groundKind(woodAt(c + ivec2(0, 1)).b), groundKind(woodAt(c + 1).b), f.x), f.y); }
 #endif
 `;
@@ -61,15 +67,16 @@ canopyMat.onBeforeCompile = s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vP;\n' + VPARS).replace('#include <begin_vertex>', VPOS(false) + ' vP = vec3(transformed.x, transformed.y, transformed.z);').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#define WILD\n#include <common>\nvarying highp vec3 vP; varying float vTop; varying vec2 vSlope; uniform float uNight, uWet; uniform vec4 uEye; ${CANOPY} ${NOISE} ${TINT} vec3 wN; float wSky; vec3 S3(float r, float g, float b) { return pow(vec3(r, g, b) / 255., vec3(2.2)); }`).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + LIGHT)
     .replace('#include <map_fragment>', /* glsl */`
-      float px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))), near = smoothstep(5., 1.2, px); Crown c; if (px > 2.5) { highp vec2 q = (vP.xz - uWoods.xy) * uWoods.z; ivec2 e = ivec2(floor(q)); uvec4 v = woodAt(e); uint k = v.g & 7u; c.kind = k == 0u ? 7. : float(k); c.h = k == 0u ? max(vP.y, 1.) : float(v.r) * .125; c.r = 3.5; c.d = (q - vec2(e) - .5) * uWoods.w; c.y = vP.y; c.seed = woodHash(e); } /* a dot wider than half a crown: one square tells enough */ else { c = crown(vP.xz, 1.2); if (c.kind < .5) discard; }
+      float pa = length(dFdx(vP.xz)), pb = length(dFdy(vP.xz)), px = mix(max(pa, pb), sqrt(pa * pb), .7), near = smoothstep(5., 1.2, px), low_ = 0.; vec2 heave = vec2(0.); Crown c; if (px > 2.5) { highp vec2 q = (vP.xz - uWoods.xy) * uWoods.z; ivec2 e = ivec2(floor(q)); uvec4 v = woodAt(e); uint k = v.g & 7u; c.kind = k == 0u ? 7. : float(k); c.h = k == 0u ? max(vP.y, 1.) : float(v.r) * .125; c.r = 3.5; c.d = (q - vec2(e) - .5) * uWoods.w; c.y = vP.y; c.seed = woodHash(e); heave = vec2(float(woodAt(e + ivec2(1, 0)).r) - float(woodAt(e - ivec2(1, 0)).r), float(woodAt(e + ivec2(0, 1)).r) - float(woodAt(e - ivec2(0, 1)).r)) * .0125 * smoothstep(14., 5., px); low_ = clamp((max(float(woodAt(e + ivec2(1, 1)).r), float(woodAt(e - ivec2(1, 1)).r)) - float(v.r)) * .012, 0., .55) * smoothstep(14., 5., px); } /* a dot wider than half a crown: one square tells enough */ else { c = crown(vP.xz, 1.2); if (c.kind < .5) discard; }
       float g = clamp(dot(c.d, c.d) / (c.r * c.r), 0., 1.), n1 = px < 1.6 ? w3(vP * 1.05) : .5, n2 = px < .8 ? w3(vP.zyx * 2.6) : .5, n3 = px < .3 ? w3(vP * 6.5) : .5, leaf = mix(.5, n1 * .45 + n2 * .3 + n3 * .25, smoothstep(1.6, .3, px)), hue = wn(vP.xz / 47.), seed = fract(c.seed * 61.7);
       vec3 a = c.kind < 1.5 ? mix(S3(82., 90., 58.), S3(98., 102., 68.), hue) : c.kind < 2.5 ? mix(S3(58., 68., 42.), S3(68., 78., 48.), hue) : c.kind < 3.5 ? S3(76., 94., 50.) : c.kind < 4.5 ? S3(46., 60., 40.) : c.kind < 5.5 ? S3(112., 116., 94.) : c.kind < 6.5 ? S3(76., 86., 48.) : mix(S3(66., 74., 46.), S3(88., 86., 56.), seed);
       float e = .5; vec3 lp = vP * .95; vec2 lump = px < 1.4 ? vec2(w3(lp + vec3(e, 0., 0.)) - n1, w3(lp + vec3(0., 0., e)) - n1) * smoothstep(1.4, .4, px) : vec2(0.);
-      wN = normalize(vec3(c.d.x / c.r * 1.25 - lump.x * 1.5, .62 + .4 * (1. - g), c.d.y / c.r * 1.25 - lump.y * 1.5)); wN = normalize(mix(vec3(0., 1., 0.), wN, mix(.55, 1., near))); wN = normalize(wN - vec3(vSlope.x, 0., vSlope.y) * wN.y); // crowns on a slope: the hill keeps its light and its shady side
-      float deep = clamp(vP.y / max(c.h, .5), 0., 1.); wSky = mix(.62, smoothstep(.25, 1., deep) * (.45 + .75 * leaf) * (1. - .35 * g), mix(.35, 1., near)); // light tops, dark gaps
-      diffuseColor = vec4(a * mix(vec3(1.), treeTint(c.seed), .6) * vec3(.55, .58, .62) * (.22 + .85 * leaf) * mix(mix(.16, 1., smoothstep(.45, .95, deep)), 1., uEye.w) * /* from the saddle one looks under the crowns: there it is dark */ mix(1., .82, uWet), 1.);`)
+      wN = normalize(vec3(c.d.x / c.r * 1.25 - lump.x * 1.5, .62 + .4 * (1. - g), c.d.y / c.r * 1.25 - lump.y * 1.5)); wN = normalize(mix(vec3(0., 1., 0.), wN, mix(.55, 1., near))); wN = normalize(wN - vec3(heave.x, 0., heave.y) * .9); wN = normalize(wN - vec3(vSlope.x, 0., vSlope.y) * wN.y); // crowns on a slope: the hill keeps its light and its shady side
+      float deep = clamp(vP.y / max(c.h, .5), 0., 1.); wSky = mix(.62 * (1. - low_), smoothstep(.25, 1., deep) * (.45 + .75 * leaf) * (1. - .35 * g), mix(.35, 1., near)); // light tops, dark gaps
+      float stand_ = wn(vP.xz / 17.) * .5 + wn(vP.zx / 61. + 7.) * .5; a *= (.74 + .52 * stand_) * mix(.82, 1.2, seed * smoothstep(9., 3., px) + .5 * smoothstep(3., 9., px)) * ${MOONLIT}; // stands of older and younger wood
+      diffuseColor = vec4(a * mix(vec3(1.), treeTint(c.seed), .6 * smoothstep(9., 3., px)) * vec3(.8, .71, .6) * (.22 + .85 * leaf) * mix(mix(.16, 1., smoothstep(.45, .95, deep)), 1., uEye.w) * /* from the saddle one looks under the crowns: there it is dark */ mix(1., .82, uWet), 1.);`)
     .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(wN, 0.)).xyz), nonPerturbedNormal = normal; float faceDirection = 1.;')
-    .replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', 'reflectedLight.directDiffuse = greenLight(diffuseColor.rgb, normal, normalize(vViewPosition), .3, clamp(wSky, 0., 1.), 0., -vViewPosition, normal); if (uHz.x > 0.) reflectedLight.directDiffuse *= mix(1., hzCloud(cameraPosition.xz + (vec4(-vViewPosition, 0.) * viewMatrix).xz), .8);').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <aomap_fragment>', '').replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, .9);'); // alpha: a note to light/finish.js, no mirror here
+    .replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', 'gWild = 1.; reflectedLight.directDiffuse = greenLight(diffuseColor.rgb, normal, normalize(vViewPosition), .3, clamp(wSky, 0., 1.), 0., -vViewPosition, normal); if (uHz.x > 0.) reflectedLight.directDiffuse *= mix(1., hzCloud(cameraPosition.xz + (vec4(-vViewPosition, 0.) * viewMatrix).xz), .8);').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <aomap_fragment>', '').replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, .9);'); // alpha: a note to light/finish.js, no mirror here
 }; canopyMat.customProgramCacheKey = () => 'green-canopy';
 const canopyDepth = owns(new THREE.MeshDepthMaterial()); canopyDepth.onBeforeCompile = s => { Object.assign(s.uniforms, woodUniforms, { uGrid, uEye: G.uEye }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS).replace('#include <begin_vertex>', VPOS(true) + ' transformed.y *= .8;'); }; canopyDepth.customProgramCacheKey = () => 'green-canopy-depth';
 
@@ -78,11 +85,14 @@ let D = null; export const ready = () => !!D;
 export async function loadWoods(url = './data/woods.json') {
   if (D) return D; const f = await fetch(url).then(r => { if (!r.ok) throw new Error('woods ' + r.status); return r.json(); }), s = atob(f.data), z = new Uint8Array(s.length); for (let i = 0; i < z.length; i++) z[i] = s.charCodeAt(i); f.data = null;
   const q = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), n = f.nx * f.nz, a = new Uint8Array(n * 4); if (q.length !== n * 4) throw new Error('woods: not the file this game knows'); for (let k = 0; k < 4; k++) for (let i = 0, o = k * n; i < n; i++) a[i * 4 + k] = q[o + i];
+  for (let ring = 0; ring < 3; ring++) { const add = []; for (let j = 1, i = f.nx * 4 + 2; j < f.nz - 1; j++) for (let k = 0; k < f.nx; k++, i += 4) if (!a[i] && k && k < f.nx - 1) for (const o of [4, -4, f.nx * 4, -f.nx * 4]) { const g = a[i + o]; if (g === GROUND.scrub || g > 4) { add.push(i); break; } } for (const i of add) a[i] = GROUND.rim; }
   const t = new THREE.DataTexture(a, f.nx, f.nz, THREE.RGBAIntegerFormat, THREE.UnsignedByteType); t.internalFormat = 'RGBA8UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; woodUniforms.tWoods.value.dispose(); woodUniforms.tWoods.value = t; woodUniforms.uWoods.value.set(f.x0, f.z0, 1 / f.step, f.step); return D = { ...f, a };
 }
 const at = (i, j) => i < 0 || j < 0 || i >= D.nx || j >= D.nz ? -1 : (j * D.nx + i) * 4;
 /** Which ground lies at x, z (GROUND); 0: these are not our woods. */
-export const groundAt = (x, z) => { if (!D) return 0; const k = at(Math.floor((x - D.x0) / D.step), Math.floor((z - D.z0) / D.step)); return k < 0 ? 0 : D.a[k + 2]; };
+export const groundAt = (x, z) => { const g = wildAt(x, z); return g === GROUND.rim ? 0 : g; };
+/** The same, with the rim. */
+export const wildAt = (x, z) => { if (!D) return 0; const k = at(Math.floor((x - D.x0) / D.step), Math.floor((z - D.z0) / D.step)); return k < 0 ? 0 : D.a[k + 2]; };
 /** Every tree within r metres: f(x, z, height, kind, chance 0..1). */
 export function treesNear(x, z, r, f) {
   if (!D) return; const { a, x0, z0, step } = D; for (let j = Math.floor((z - r - z0) / step); j <= (z + r - z0) / step; j++) for (let i = Math.floor((x - r - x0) / step); i <= (x + r - x0) / step; i++) { const k = at(i, j); if (k < 0 || !a[k]) continue; const b = a[k + 1], X = x0 + i * step + ((b >> 3 & 3) + .5) * step / 4, Z = z0 + j * step + ((b >> 5 & 3) + .5) * step / 4; if ((X - x) ** 2 + (Z - z) ** 2 < r * r) f(X, Z, a[k] / 8, b & 7, hash(i, j)); }
@@ -105,6 +115,8 @@ export class Canopy {
   }
   /** Which squares hold anything at all, from 64 m up. */
   index() { const { a, nx, nz, x0, z0, step } = D; this.has = SIZES.map(s => ({ s, w: Math.ceil(nx * step / s), h: Math.ceil(nz * step / s) })); for (const l of this.has) l.a = new Uint8Array(l.w * l.h); const L = this.has[0]; for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) if (a[k] || a[k + 2] && a[k + 2] < 3 && a[k + 3] > 79) L.a[Math.floor((j + .5) * step / L.s) * L.w + Math.floor((i + .5) * step / L.s)] = 1; for (let q = 1; q < SIZES.length; q++) { const u = this.has[q - 1], v = this.has[q]; for (let j = 0; j < u.h; j++) for (let i = 0; i < u.w; i++) if (u.a[j * u.w + i]) v.a[(j >> 1) * v.w + (i >> 1)] = 1; } }
+  /** Is there anything of the woods within r metres of x, z, to the nearest 128 m? */
+  any(x, z, r) { if (!D) return false; if (!this.has) this.index(); const l = this.has[1]; for (let j = Math.max(0, Math.floor((z - r - D.z0) / l.s)); j <= Math.min(l.h - 1, (z + r - D.z0) / l.s); j++) for (let i = Math.max(0, Math.floor((x - r - D.x0) / l.s)); i <= Math.min(l.w - 1, (x + r - D.x0) / l.s); i++) if (l.a[j * l.w + i]) return true; return false; }
   update(cam) {
     if (!D) return; this.forest?.spread(cam); const up = clamp((cam.position.y - 25) / 60, 0, 1), rise = riseOf(cam.position.y), hole = reachFrom(NEAR[0], rise); if (!this.has) this.index(); const near = [], far = [], y = cam.position.y + under(cam), X = cam.position.x, Z = cam.position.z, reach = clamp(cam.position.y * 1.6, 75, 2600), fine = .42 + .73 * up, y0 = cam.position.y; cam.position.y = y; cam.updateMatrixWorld(); this.mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.mx); cam.position.y = y0; cam.updateMatrixWorld();
     const go = (q, i, j) => { const l = this.has[q]; if (i >= l.w || j >= l.h || !l.a[j * l.w + i]) return; const s = l.s, x = D.x0 + (i + .5) * s, z = D.z0 + (j + .5) * s, dx = Math.max(0, Math.abs(X - x) - s / 2), dz = Math.max(0, Math.abs(Z - z) - s / 2), g = H(x, z), dy = Math.max(0, y - g - 15), d = Math.hypot(dx, dz, dy); this.sp.center.set(x, g + 8, z); this.sp.radius = s * .78 + 16; const close = Math.hypot(dx, dz) < reach, seen = this.fr.intersectsSphere(this.sp); if (!seen && !close) return; if (!q && Math.hypot(Math.abs(X - x) + s / 2, Math.abs(Z - z) + s / 2) < hole) return; if (q && d < s * fine) { for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) go(q - 1, i * 2 + a, j * 2 + b); return; } (close ? near : far).push([x - s / 2, z - s / 2, s, d]); };
@@ -118,7 +130,7 @@ export class Woods {
   /** by: kind -> list of {kind, tall, wide}: what a tree of that kind looks like. */
   dress(by, scrub) { this.canopy.forest = this.f; this.by = by; this.scrub = scrub; }
   /** One tree as the forest draws it. */
-  tree(x, z, h, k, c) { const L = this.by[k], K = L[Math.floor(c * 7.31 % 1 * L.length)], u = K.geo.userData, sy = h / u.h, sx = crownOf(k, h) / (u.crown?.r ?? 3) * .97; return { x, z, y: KERB - .05, yaw: c * 57 % 6.283, sx, sy, tint: c, phase: c * 13 % 1, kind: K }; }
+  tree(x, z, h, k, c) { const L = this.by[k], K = L[shapeOf(L.length, h, c)], u = K.geo.userData, sy = h / u.h, sx = crownOf(k, h) / (u.crown?.r ?? 3) * .97; return { x, z, y: KERB - .05, yaw: c * 57 % 6.283, sx, sy, tint: c, phase: c * 13 % 1, kind: K }; }
   /** How far a trunk stands from the edge of the nearest road, up to 6 m. Asked once for each tree. */
   room(x, z) { const m = this.rooms ??= new Map(), k = Math.round(x * 2) * 65536 + Math.round(z * 2); let v = m.get(k); if (v === undefined) { const q = this.s.nearest(x, z, 16, 7); v = q ? clamp(q.d - this.s.w[q.e] / 2, 0, 6) : 6; if (m.size > 6000) m.clear(); m.set(k, v); } return v; }
   near(x, z, r) { const L = []; treesNear(x, z, r, (X, Z, h, k, c) => { const o = this.tree(X, Z, h, k, c); o.d = Math.hypot(X - x, Z - z); if (o.d < 45) { const w = this.room(X, Z) + .8, u = crownOf(k, h); if (u > w) o.sx *= Math.max(.5, w / u); } L.push(o); /* the city cuts back what hangs into the road */ }); return L.sort((a, b) => a.d - b.d); }

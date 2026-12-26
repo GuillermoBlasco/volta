@@ -7,6 +7,7 @@ import { Forest, Copies } from './forest.js';
 import { Lawn } from './lawn.js';
 import { load } from './mat.js';
 import * as P from './place.js';
+import { Wild } from './wild.js';
 import { Woods, loadWoods, groundAt, treesNear, KIND } from './woods.js';
 import { cellOf, unpackTrees, unpackPlants } from '../pack.js';
 
@@ -20,7 +21,7 @@ export class Greenery {
     await Promise.all([load(), loadWoods().catch(e => console.error('woods: ' + e.message))]); const F = this.forest, kinds = this.kinds = [];
     for (const k of P.KINDS) { const [id, v] = k.split('/'); if (!CAT[id]) { kinds.push(null); continue; } kinds.push(F.add(id, CAT[id])[+v]); if (kinds.length % 3 === 0) { say?.(); await new Promise(r => setTimeout(r)); } }
     this.pot = F.add('tree_pit', CAT.tree_pit); this.more = P.PLANTS.map(k => { const [id, v] = k.split('/'); return F.add(id, CAT[id])[+v]; }); this.drift = F.add('leaf_drift', CAT.leaf_drift); say?.();
-    { const k = id => F.add(id, CAT[id]), pine = k('aleppo_pine'), oak = k('wood_oak'), bush = k('arbutus'); F.woods = this.woods = new Woods(F, this.s, this.scene); F.dress({ [KIND.pine]: pine, [KIND.oak]: oak, [KIND.broadleaf]: k('nettle_tree'), [KIND.cypress]: k('cypress'), [KIND.olive]: k('olive_tree'), [KIND.arbutus]: bush }, k('scrub')); this.scene.userData.canopy = this.woods.canopy; say?.(); } // every kind is grown now, never while riding
+    { const k = id => F.add(id, CAT[id]), pine = k('aleppo_pine'), oak = k('wood_oak'), bush = k('arbutus'); F.woods = this.woods = new Woods(F, this.s, this.scene); F.dress({ [KIND.pine]: pine, [KIND.oak]: oak, [KIND.broadleaf]: k('nettle_tree'), [KIND.cypress]: k('cypress'), [KIND.olive]: k('olive_tree'), [KIND.arbutus]: bush }, k('scrub')); this.woods.wild = new Wild(this.woods, { grass: k('wild_grass'), shrub: k('garrigue'), agave: k('agave'), pear: k('prickly_pear'), stones: k('hill_stones') }); this.scene.userData.canopy = this.woods.canopy; say?.(); } // every kind is grown now, never while riding
     this.lawn = new Lawn(this.s, (geo, max, name) => { const c = new Copies(this.scene, geo, geo.userData.a, max, name); c.m.castShadow = false; return c; }); this.show(); return this;
   }
   *add(c) {
