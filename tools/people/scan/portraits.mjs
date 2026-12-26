@@ -81,6 +81,23 @@ const hairline = [
   [818, 409], [852, 455], [908, 515], [1024, 540], [1024, 646], [0, 646]
 ].map(([x, y]) => [2 * x, 2 * y]);
 
+function fairTone(data, i, coverage, flush = 0) {
+  const skin = coverage * soft(35, 145, data[i]) * soft(6, 30, data[i] - data[i + 2]);
+  if (!skin) return;
+  const lift = (value, gain) => byte(value + skin * gain * (255 - value) / (255 - value + 24));
+  data[i] = lift(data[i], 49);
+  data[i + 1] = lift(data[i + 1], 52 - 15 * flush);
+  data[i + 2] = lift(data[i + 2], 54 - 12 * flush);
+}
+
+export function fairHands(picture) {
+  const { data, w, h, n } = picture;
+  for (let y = Math.floor(h * .72); y < h; y++) for (let x = 0; x < w; x++) {
+    if (Math.abs(x / w - .5) > .24) fairTone(data, (y * w + x) * n, 1);
+  }
+  return picture;
+}
+
 function fairSkin(picture) {
   const { data, w, h, n } = picture;
   for (let x = 0; x < w; x++) {
@@ -89,17 +106,19 @@ function fairSkin(picture) {
       const from = ((edge - Math.round((y - edge) * .3)) * w + x) * n;
       data.copyWithin((y * w + x) * n, from, from + n);
     }
-    for (let y = 0; y < h * .55; y++) {
+    const skinEnd = x / w < .215 ? .59 : .73;
+    for (let y = 0; y < h * skinEnd; y++) {
       const i = (y * w + x) * n, v = y / h;
       const brow = soft(.274, .253, v) * soft(.207, .236, v) * soft(.13, .095, width);
       const scalp = Math.max(soft(.212, .163, v), soft(.118, .179, width) * soft(.341, .293, v), soft(.27, .32, width) * soft(.53, .44, v));
       const stubble = soft(.345, .413, v) * soft(.55, .47, v) * soft(.23, .165, width) * .1;
-      const hair = soft(210, 126, data[i]) * Math.max(scalp, brow * .68, stubble);
+      const strand = soft(210, 126, data[i]);
+      const hair = strand * Math.max(scalp, brow * .72, stubble);
       if (hair) blond(data, i, hair);
-      const face = soft(.175, .21, v) * soft(.25, .16, width) * soft(.55, .47, v);
-      data[i] = byte(data[i] + 10 * face);
-      data[i + 1] = byte(data[i + 1] + 11 * face);
-      data[i + 2] = byte(data[i + 2] + 12 * face);
+      const cheeks = bell(width - .104, .054) * bell(v - .347, .05);
+      const nose = bell(width, .037) * bell(v - .345, .04);
+      const lips = bell(width, .048) * bell(v - .408, .019);
+      fairTone(data, i, 1 - strand * scalp, cheeks + nose + lips);
     }
   }
   return picture;
@@ -146,5 +165,5 @@ const part = [
   [23, [30, 105, 11], [-12, 136, -17], [-62, 89, -17], [-63, 57, 8]]
 ];
 
-export const m06r = { shape: person => sculpt(person, gosvig), skin: fairSkin, cards: lightCurls, locks: curls, beard: ['Police_Male_07', .43], bareSkin: hairline };
+export const m06r = { shape: person => sculpt(person, gosvig), skin: fairSkin, cards: lightCurls, locks: curls, beard: ['Police_Male_07', .24], bareSkin: hairline };
 export const sm4r = { shape: person => sculpt(person, alvarez), skin: darkSkin, cards: pic => strands(pic, [75, 66, 60]), locks: part, beard: ['Police_Male_07', .99] };

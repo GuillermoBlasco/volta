@@ -1,6 +1,6 @@
 // Other clothes for a person of the library: another person's body under the same head (all men share one skeleton, all women another), and colours woven into the clothes' own picture, so that its folds stay as light and shade.
 import { normals } from './measure.mjs'; import { shape, evenSkin, frayRoots } from './groom.mjs';
-import { m06r, sm4r } from './portraits.mjs';
+import { fairHands, m06r, sm4r } from './portraits.mjs';
 import { comb } from './locks.mjs';
 const soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lum = (r, g, b) => r * .3 + g * .59 + b * .11, hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 /** Paints anew what `mask(r, g, b, u, v)` (0..1) picks; pattern(x, y) gives the colour, x and y in parts of the picture; depth: how strongly the light and shade of the old cloth stay. */
@@ -34,7 +34,7 @@ export const OUTFITS = {
   f03: { body: 'Female_Adult_17' }, fp1: { body: 'Female_Adult_15' }, sf1: { body: 'Female_Adult_07' }, sf2: { body: 'Female_Adult_08' }, mf3: { body: 'Medical_Female_02' },
   mm2: { body: 'Medical_Male_01' }, sm1: { body: 'Male_Adult_08', paint: plain(0x5f6f58) }, sm2: { body: 'Male_Adult_16', paint: plain(0x3f4a52) }, sm3: { body: 'Male_Adult_04' }, pm6: { body: 'Male_Adult_13' }, sm4: { body: 'Male_Adult_08', paint: plain(0xd9d4ca) }, m16: { paint: plain(0x8c3f36) }, f15: { paint: plain(0x5a6a72) },
   sm4r: { body: 'Male_Adult_16', paint: plain(0x32353c), ...sm4r },
-  m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(p)), ...m06r },
+  m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(fairHands(p))), ...m06r },
   mm2b: { body: 'Male_Adult_16', paint: plain(0x33383c), beard: ['Police_Male_07', 1] }, sm4b: { body: 'Male_Adult_02', beard: ['Police_Male_07', .85] }, m02b: { body: 'Male_Adult_08', paint: plain(0x6f7f8c), beard: ['Police_Male_07', .45] }, m06b: { beard: ['Male_Adult_04', .4] },
   pm6b: { body: 'Male_Adult_08', paint: plain(0xe2e0da), beard: ['Male_Adult_04', .45] }, sm1b: { body: 'Male_Adult_07', beard: ['Police_Male_07', .8] }, bm3b: { body: 'Male_Adult_09', beard: ['Police_Male_07', 1] }, bm4b: { beard: ['Male_Adult_05', .5] }, bm1w: { body: 'Male_Adult_08', paint: plain(0xf0eee8) }, bm5b: { beard: ['Male_Adult_04', .8] },
   sm2p: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0x5a3f78, dark: 0x2a2038, line: 0xe0b84a, size: .04 })) }, mm2g: { body: 'Male_Adult_08', paint: plain(0x9fb0bc) }, mm1g: { body: 'Male_Adult_02' }, m01k: { body: 'Male_Adult_10' }, m05p: { body: 'Male_Adult_08', paint: plain(0x54606a) }, m03g: { body: 'Business_Male_03' },
