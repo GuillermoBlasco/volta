@@ -1,5 +1,6 @@
 import { FIRMS, GROUND, LEVELS, LIFTS, level, toWorld, turned } from './plan.js';
 import { workplace } from './people.js';
+import { cast } from './people-cast.js';
 import { sportswear } from './people-kit.js';
 import { say } from './people-lines.js';
 import { lounger, poolAction } from './spa.js';
@@ -16,7 +17,7 @@ const euros = cents => `€${(cents / 100).toFixed(2)}`;
 const cancel = { text: 'Not now', quit: true };
 
 function order(I, after) {
-  const { foot, ui, G } = I;
+  const { foot, ui, G } = I, server = I.own()[0] < 32 ? 'barista' : 'barista2';
   const tab = (ui.saved.fika ??= { cups: 0, cents: 0 });
   const take = (name, cents) => {
     tab.cups++;
@@ -28,8 +29,8 @@ function order(I, after) {
     after?.();
   };
   foot.ask.show({
-    chat: true, who: 'Barista', title: 'FIKA Coffee',
-    text: say(I.own()[0] < 32 ? 'barista' : 'barista2'),
+    chat: true, voice: server, who: cast[server].name, title: 'FIKA Coffee',
+    text: say(server),
     small: `Your café tab: ${euros(tab.cents)}. A coffee restores your stamina.`,
     options: [...drinks.map(([name, cents]) => ({ text: name, note: euros(cents), go: () => take(name, cents) })), cancel],
   });
@@ -37,7 +38,7 @@ function order(I, after) {
 
 function reception({ foot }) {
   foot.ask.show({
-    chat: true, who: 'Reception', title: 'Norrsken House',
+    chat: true, voice: 'reception', who: cast.reception.name, title: 'Norrsken House',
     text: say('reception'),
     options: [
       {
@@ -83,7 +84,7 @@ export function visit(I) {
     F.glide();
     try {
       journey = { from, lift, amount: 0 };
-      await new Promise(resolve => setTimeout(resolve, 420));
+      await Promise.all([new Promise(resolve => setTimeout(resolve, 420)), I.members?.expect(l.id)]);
       await I.fade(() => {
         if (I.visit !== current || !I.on) return;
         doors.open(from, lift, 0);
@@ -133,7 +134,7 @@ export function visit(I) {
           'Inner Flow · Studio guide',
           () =>
             F.ask.show({
-              chat: true, title: 'Inner Flow Studio',
+              chat: true, voice: 'studio', title: 'Inner Flow Studio',
               text: say('studio'),
               options: [{ text: 'Thanks' }],
             }),

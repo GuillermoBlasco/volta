@@ -1,17 +1,20 @@
 import { Vector3 } from 'three';
 import { turned } from './entrance.js';
+import { FIRMS, level } from './plan.js';
+import { cast } from './people-cast.js';
+import { voices } from './people-voice.js';
 
-const cast = { remotely: 'nuria', enginy: 'm04', 'alinia-ai': 'f06', cooltra: 'm11', 'delfos-energy': 'f04' };
-const women = ['f03', 'f07', 'f15'], men = ['m16', 'm20', 'm01'];
-const female = p => p.id === 'mum' || /woman|_f$/.test(p.id);
-const faceOf = p => cast[p.firm?.id] ?? (female(p) ? women : men)[p.n % 3];
+const ANGLES = { enginy: -.81, 'delfos-energy': Math.PI / 12 };
+/** Metres: a storey this far above or below is the next one on the stairs; a coworker this near may be spoken to in a moment; one further than this is out of mind. */
+const NEXT_STOREY = 3.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const faceOf = p => (p.gym && cast[p.part].gym) || cast[p.part].face;
 
 function portrait(house, p, eye) {
   const F = house.foot, portrait = innerWidth < innerHeight, compact = innerWidth < 900 && innerHeight >= 500;
-  const angle = { enginy: -.81, 'delfos-energy': Math.PI / 12 }[p.firm?.id];
+  const angle = ANGLES[p.firm?.id];
   const yaw = angle == null ? Math.atan2(p.x - F.pos.x, F.pos.z - p.z) : turned(angle);
-  const sx = Math.sin(yaw), sz = -Math.cos(yaw), y = house.y + house.house.levels.get(house.id).info.y + eye;
+  const sx = Math.sin(yaw), sz = -Math.cos(yaw), y = house.y + level(p.storey).y + eye;
   const d = Math.min(1.04, house.floors.room(p.x, y, p.z, -sx, -sz, 1.12) - .035);
   if (d < .5) return;
   const shift = compact ? 0 : .105 * innerWidth / innerHeight;
@@ -23,87 +26,100 @@ function portrait(house, p, eye) {
   };
 }
 
-/** A single actor replaces a crowd row, never the row's owner. A late load cannot attach to a later visit. */
+/**
+ * People with a face of their own among the figures of the crowd. The five hosts are never figures: they are there as soon as their face is, and stay for as long as one is on their storey.
+ * Anybody else changes from figure to face only out of the picture or behind a dark veil. One face stands in one place at a time.
+ */
 export function closeUp(house) {
-  const F = house.foot, eye = new Vector3(), screen = new Vector3();
-  let slot, speaker, shot, line, ended = false;
+  const F = house.foot, eye = new Vector3(), screen = new Vector3(), voice = voices(house), slots = new Map();
+  let speaker, shot, card, clock = 0, ended = false;
 
-  function clear() {
-    if (shot && F.shot === shot) F.shot = null;
-    shot = speaker = line = null;
-    slot?.actor?.hush();
+  const floorOf = p => house.y + level(p.storey).y;
+  const dark = () => +getComputedStyle(house.veil).opacity > .97;
+  /** Whether any of a person, .45 m to each side, can stand between the left and the right edge of the picture. */
+  function inPicture(p, camera) {
+    screen.set(p.x, floorOf(p) + 1, p.z).applyMatrix4(camera.matrixWorldInverse);
+    return -screen.z > -.45 && Math.abs(screen.x) - .45 < Math.max(-screen.z, .1) * 1.05 / camera.projectionMatrix.elements[0];
   }
 
-  async function load(next) {
+  async function load(slot, seed) {
     let actor;
     try {
       const [{ Actor }, { face }] = await Promise.all([import('../play/interview/actors.js'), import('../people/face.js')]);
-      if (slot !== next) return;
-      actor = await Actor.load(next.id, { face, seed: next.person.n + 9, mood: 'warm, quick' });
+      if (slot.gone) return;
+      actor = await Actor.load(slot.id, { face, seed, mood: 'warm, quick' });
       actor.do('rest');
       actor.settle(.7);
       await house.G.firsts.ready(actor.root, house.scene);
-      if (slot !== next) return;
-      next.actor = actor;
+      if (slot.gone) return;
+      slot.actor = actor;
       actor = null;
     } catch (error) {
-      console.warn('Norrsken conversation', next.id, error);
+      slot.failed = true;
+      console.warn('Norrsken conversation', slot.id, error);
     } finally { actor?.dispose(); }
   }
-
-  function choose(p) {
-    const id = p && faceOf(p);
-    if (slot?.id === id && p) {
-      slot.person = p;
-      return;
+  function slotOf(id, seed) {
+    if (!slots.has(id)) {
+      const slot = { id, until: 0 };
+      slots.set(id, slot);
+      slot.loaded = load(slot, seed);
     }
-    slot?.actor?.dispose();
-    slot = p && { id, person: p };
-    if (slot) load(slot);
+    return slots.get(id);
+  }
+  function drop(slot) {
+    slot.gone = true;
+    slot.actor?.dispose();
+    slots.delete(slot.id);
   }
 
+  function release() {
+    if (shot && F.shot === shot) F.shot = null;
+    shot = speaker = null;
+  }
   function focus(p) {
     if (ended) return;
-    choose(p);
     speaker = p;
+    slotOf(faceOf(p), p.n + 9).person = p;
+  }
+  /** Fetches faces that will be wanted in a moment. Resolves when they are there, or after `patience` milliseconds. */
+  function fetch(faces, patience) {
+    const wait = new Promise(resolve => setTimeout(resolve, patience));
+    return Promise.race([wait, Promise.all(faces.map(id => {
+      const slot = slotOf(id, 9);
+      slot.until = clock + 12;
+      return slot.loaded;
+    }))]);
+  }
+  const expect = id => fetch(FIRMS.filter(f => f.level === id).map(f => cast[f.id].face), 1500);
+  const dress = (p, gym) => fetch([faceOf({ ...p, gym })], 2500);
+
+  function blink(slot) {
+    if (slot.cutting || house.busy) return;
+    slot.cutting = true;
+    const p = slot.person;
+    house.fade(() => { slot.cut = p; }).finally(() => { slot.cutting = false; });
+  }
+  /** Lets the actor of a slot take the place of the figure it is meant for, if nobody can see that happen. */
+  function move(slot, present, camera) {
+    const { person: p, shown, actor } = slot;
+    const watched = inPicture(p, camera) || (present.has(shown) && inPicture(shown, camera));
+    if (watched && slot.cut !== p && !dark()) {
+      if (speaker === p || (p.firm && distance(p, F.pos) < NEAR)) blink(slot);
+      return;
+    }
+    actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, 0);
+    actor.root.position.y = floorOf(p);
+    actor.look = slot.looks = null;
+    house.scene.add(actor.root);
+    slot.shown = p;
+    slot.cut = null;
+    actor.do(speaker === p ? 'talk' : 'rest');
+    actor.settle(.5);
   }
 
-  function reveal(next) {
-    if (next.cutting) return;
-    next.cutting = true;
-    house.fade(() => { next.ready = next.person; }).finally(() => { next.cutting = false; });
-  }
-
-  function draw(here, camera, dt) {
-    if (speaker && (!F.ask.now?.chat || !here.includes(speaker))) clear();
-    if (!speaker) {
-      const old = slot?.person;
-      if (old && (!here.includes(old) || distance(old, F.pos) > 14)) choose(null);
-      if (!slot) {
-        const near = here.find(p => p.firm && distance(p, F.pos) < 11);
-        if (near) choose(near);
-      }
-    }
-    const actor = slot?.actor, p = slot?.person;
-    if (!actor) return;
-    const talking = speaker === p, d = distance(p, F.pos);
-    if (slot.shown !== p) {
-      screen.set(p.x, house.y + house.house.levels.get(house.id).info.y + 1, p.z).project(camera);
-      const inView = screen.z < 1 && Math.abs(screen.x) < 1.25;
-      if ((d < 3.5 || inView) && !house.busy && slot.ready !== p) {
-        actor.root.visible = false;
-        if (talking) reveal(slot);
-        return;
-      }
-      actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, 0);
-      actor.root.position.y = house.y + house.house.levels.get(house.id).info.y;
-      eye.copy(camera.position);
-      actor.look = eye;
-      house.scene.add(actor.root);
-      slot.shown = p;
-      actor.do('rest');
-      actor.settle(.5);
-    }
+  function frame(slot, camera, dt) {
+    const { actor, shown: p } = slot, talking = speaker === p, d = distance(p, F.pos);
     if (talking && (!shot || shot.width !== innerWidth || shot.height !== innerHeight)) {
       shot = portrait(house, p, actor.headAt().y - actor.root.position.y);
       if (shot) {
@@ -111,33 +127,76 @@ export function closeUp(house) {
         F.blend = null;
       }
     }
-    if (shot) {
+    if (talking && shot) {
       eye.fromArray(shot.from);
       const { sun } = house.stage, dx = eye.x - shot.at[0], dz = eye.z - shot.at[2];
       sun.position.set(p.x + dx * 10 - dz * 5, eye.y + 6, p.z + dz * 10 + dx * 5);
       F.bike.hero.show(false);
     } else eye.set(F.pos.x, F.y + 1.63, F.pos.z);
-    if (talking && line !== F.ask.now.text) {
-      line = F.ask.now.text;
-      actor.hush();
-      actor.do('talk');
-      if (line) actor.speak(line, Math.max(1.15, line.split(/\s+/).length / 2.85));
-    }
-    const target = Math.atan2(eye.x - p.x, p.z - eye.z);
-    const turn = Math.atan2(Math.sin(target - p.yaw), Math.cos(target - p.yaw));
+    const looks = talking || d < 5;
+    if (looks !== slot.looks) actor.look = (slot.looks = looks) ? eye : null;
+    const target = Math.atan2(eye.x - p.x, p.z - eye.z), turn = Math.atan2(Math.sin(target - p.yaw), Math.cos(target - p.yaw));
     const facing = talking || (!p.sit && d < 2.6) ? p.yaw + (p.sit ? Math.max(-.45, Math.min(.45, turn)) : turn) : p.yaw;
     const gap = facing + actor.root.rotation.y;
     actor.root.rotation.y -= Math.atan2(Math.sin(gap), Math.cos(gap)) * (talking ? 1 : 1 - Math.exp(-8 * dt));
-    actor.root.visible = talking || distance(p, camera.position) > .58;
+    actor.root.visible = talking || (inPicture(p, camera) && distance(p, camera.position) > .58);
+    if (!actor.root.visible) return;
     actor.far(talking ? 1 : d);
     actor.update(dt);
-    return p;
   }
+
+  /**
+   * people: everybody on the storeys in sight; near: those on the visitor's own; friend: who came along for a break.
+   * Returns who must not be drawn as a figure.
+   */
+  function draw({ people, near, friend }, camera, dt) {
+    clock += dt;
+    if (speaker && (!F.ask.now?.chat || !near.includes(speaker))) release();
+    const present = new Set(people), wanted = new Set();
+    const close = near.filter(p => !p.firm && cast[p.part].face && distance(p, F.pos) < NEAR && inPicture(p, camera)).sort((a, b) => distance(a, F.pos) - distance(b, F.pos))[0];
+    for (const f of FIRMS) if (Math.abs(level(f.level).y - F.y + house.y) < NEXT_STOREY) wanted.add(slotOf(cast[f.id].face, 9));
+    for (const p of [...people.filter(p => p.firm && slots.has(faceOf(p))), close, friend, speaker]) {
+      if (!p) continue;
+      const slot = slotOf(faceOf(p), p.n + 9);
+      if (!p.firm || p === speaker || p === friend) wanted.add(slot);
+      const held = present.has(slot.person) && (slot.person === speaker || slot.person === friend);
+      if (p === speaker || (!held && (present.has(p) || !present.has(slot.person)))) slot.person = p;
+    }
+    const actors = new Set();
+    for (const slot of [...slots.values()]) {
+      const { actor, shown } = slot;
+      if (!wanted.has(slot) && clock > slot.until && (!present.has(shown) || (distance(shown, F.pos) > GONE && !inPicture(shown, camera)))) {
+        drop(slot);
+        continue;
+      }
+      if (!actor) continue;
+      if (slot.person !== shown && present.has(slot.person)) move(slot, present, camera);
+      if (present.has(slot.shown)) {
+        actors.add(slot.shown);
+        frame(slot, camera, dt);
+      } else actor.root.visible = false;
+    }
+    for (const p of people) if (p.firm && !slots.get(faceOf(p))?.failed) actors.add(p);
+
+    const slot = speaker && slots.get(faceOf(speaker)), actor = slot && slot.shown === speaker ? slot.actor : null;
+    if (card !== F.ask.now) {
+      card = F.ask.now;
+      for (const slot of slots.values()) {
+        slot.actor?.hush();
+        slot.actor?.do(slot.actor === actor ? 'talk' : 'rest');
+      }
+    }
+    voice.follow(actor, !!slot && !actor && !slot.failed, dt);
+    return actors;
+  }
+  /** Whether somebody is there to talk to. */
+  const there = p => !p.firm || slots.get(faceOf(p))?.shown === p || slots.get(faceOf(p))?.failed;
 
   function leave() {
     ended = true;
-    clear();
-    choose(null);
+    release();
+    voice.leave();
+    for (const slot of [...slots.values()]) drop(slot);
   }
-  return { focus, draw, leave };
+  return { focus, expect, dress, draw, there, leave };
 }

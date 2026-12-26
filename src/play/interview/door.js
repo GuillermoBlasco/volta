@@ -96,7 +96,7 @@ export class Door {
     const c = D.c, R = c.roles || [], own = plays(D.id), go = job => () => this.enter(D, job, host), rows = R.slice(0, 8).map(r => ({ text: r.title, note: r.long ? 'the long interview' : r.team || '', go: go(r) })), dream = progress.get().chosen === D.id; if (dream && own) rows.unshift({ text: 'They are waiting for you', note: 'your dream startup', go: go(null) });
     if (!rows.length) for (const f of (c.open || ['operations', 'software']).slice(0, 3)) rows.push({ text: `As ${AS[f]}`, go: go({ title: 'Open application', family: f }) });
     const small = R.length ? `${c.address ? clean(c.address) + '. ' : ''}${many(R.length)}. Which one do you ring for?` : 'Nothing is advertised here today. You can ring anyway.';
-    this.foot.ask.show({ bell: !host, chat: !!host, who: host?.name, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host?.text ?? c.what, small: host ? 'Practice only. The conversation and offers are fictional.' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
+    this.foot.ask.show({ bell: !host, chat: !!host, voice: host?.voice, who: host?.name, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host?.text ?? c.what, small: host ? 'Practice only. The conversation and offers are fictional.' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
   }
   async enter(D, job, host) {
     const { id, name } = D, dream = !job && progress.get().chosen === id;
