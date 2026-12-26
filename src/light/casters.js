@@ -50,8 +50,15 @@ export class Casters {
   green(v, wide, L, K) {
     const F = this.forest, by = new Map(), put = (k, o, n, r, d = 0) => { const q = k.geo.userData[r], key = r + n; let e = by.get(k); if (!e) by.set(k, e = new Map()); if (!e.has(key)) e.set(key, { q, n, d, L: [] }); e.get(key).L.push(o); }, c = v.at, [x, z, r] = v.round(20);
     for (const o of F.grid.near(x, z, r)) { const k = o.kind, q = k.o; if (q.shadow === false || !q.pic && wide && ((q.see ?? 60) <= 50 || Math.hypot(o.x - c.x, o.z - c.z) > q.see)) continue; if (v.holds(o.x, H(o.x, o.z), o.z, (k.geo.userData.crown?.r ?? 1.5) * o.sx, (k.geo.userData.h ?? 3) * o.sy)) { const d = q.pic ? Math.hypot(o.x - v.home[0], o.z - v.home[1]) : 0; if (d < SHADE) put(k, o, q.pic ? 1 : 0, d > FAR.b ? 'c' : 's', d > FAR.b ? 999 : 0); } }
-    const W = F.woods; if (W?.by) { const [X, Z, R] = wide ? [c.x, c.z, Math.min(v.half, WOOD.b + 52)] : v.round(12); for (const o of W.near(X, Z, Math.min(R, 95))) if (wide || v.holds(o.x, H(o.x, o.z), o.z, 4, 14)) put(o.kind, o, 2, 'c');
-      if (!wide) { for (const o of W.bushes(c.x, c.z, 29)) if (o.kind.o.shadow !== false) put(o.kind, o, .3, 's'); for (const o of W.wild?.near(c.x, c.z, 0) || []) if (o.kind.o.shadow !== false) put(o.kind, o, o.kind.id === 'garrigue' ? .3 : 0, 's'); } }
+    const W = F.woods;
+    if (W?.by) {
+      const reach = WOOD.b + (wide ? 52 : 11);
+      for (const o of W.near(v.x, v.z, reach)) if (wide || v.holds(o.x, H(o.x, o.z), o.z, 4, 14)) put(o.kind, o, 2, 'c');
+      if (!wide) {
+        for (const o of W.bushes(v.x, v.z, 29)) if (o.kind.o.shadow !== false) put(o.kind, o, .3, 's');
+        for (const o of W.wild?.near(v.x, v.z, 0) || []) if (o.kind.o.shadow !== false) put(o.kind, o, o.kind.id === 'garrigue' ? .3 : 0, 's');
+      }
+    }
     for (const [k, E] of by) for (const [, { q, n, d, L: all }] of E) { K.add(q[1]); for (const o of all) K.at(o); for (let i = 0; i < all.length; i += LEAVES) { const lot = all.slice(i, i + LEAVES), p = this.pool(+wide, q, i / LEAVES, () => new Copies(NOWHERE, k.geo, q, LEAVES, k.id + ':kept')); L.push({ o: p.m, n: q[1] / 3 * lot.length, ready() { p.begin(); for (const o of lot) p.add(o, n, d); p.end(); return true; } }); } }
     const m = W?.canopy.m; if (m && W.canopy.shade > 0) { L.push({ o: m, n: 60000 }); K.add(W.canopy.shade); }
   }

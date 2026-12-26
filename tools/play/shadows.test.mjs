@@ -24,25 +24,27 @@ for (const [hour, minute] of [[12, 0], [17, 50], [22, 0]]) test(`shadow directio
   } finally { clock.real(); clock.hold(false); }
 });
 
-function shadowScene() {
+function shadowScene(size = 4096) {
   const renderer = { shadowMap: { render() {}, autoUpdate: true } };
   const walls = new THREE.Scene();
   walls.userData.turn = 0;
   const casters = { frames: 0, list: () => ({ list: [], key: 0 }), moving() { this.frames++; return []; } };
   const cache = new Kept(renderer, new THREE.Scene(), null, casters, walls);
-  cache.size = 4096;
+  cache.size = size;
   cache.rts = Array.from({ length: 9 }, () => ({}));
   cache.tell = () => {};
   const spot = new THREE.Vector3(), ahead = new THREE.Vector3(0, 0, -1);
   const old = new THREE.Vector3(1, 1, 0).normalize(), next = new THREE.Vector3(1, 1, .04).normalize();
   const follow = () => { cache.last = performance.now() - 101; cache.follow(spot, ahead, 0, old, cache.size); };
-  const frame = () => { follow(); cache.frame([{ shadow: { autoUpdate: true, camera: { right: 82 } }, target: { position: spot } }], {}); };
+  const sun = { shadow: { autoUpdate: true, camera: { right: 82 } }, target: { position: spot } };
+  const camera = new THREE.PerspectiveCamera();
+  const frame = () => { follow(); renderer.shadowMap.render([sun], cache.scene, camera); };
   for (let i = 0; i < 10; i++) frame();
   return { cache, spot, next, follow, frame };
 }
 
-test('a fixed camera reuses the city and redraws moving objects each frame', () => {
-  const { cache, frame } = shadowScene();
+for (const size of [2048, 3072, 4096]) test('moving shadows update every frame at ' + size + ' pixels', () => {
+  const { cache, frame } = shadowScene(size);
   const jobs = cache.stats.jobs, moving = cache.casters.frames;
   for (let i = 0; i < 120; i++) frame();
   assert.equal(cache.stats.jobs, jobs);
@@ -95,4 +97,41 @@ test('removing a cell invalidates its distant shadow once and fades in its repla
   for (let i = 0; i < 10; i++) frame();
   assert.equal(cache.stats.jobs, jobs + 1);
   assert.equal(cache.was, null);
+});
+
+test('low morning sun keeps nearby woodland trees in the rider’s shadow map', async () => {
+  const { Casters } = await import('../../src/light/casters.js');
+  const { WOOD } = await import('../../src/green/mat.js');
+  const { cache } = shadowScene();
+  const view = cache.view(3, new THREE.Vector3(.837, .052, .547).normalize());
+  let area;
+  const woods = { by: {}, canopy: {}, near(...args) { area = args; return []; }, bushes: () => [] };
+  const forest = { woods, grid: { near: () => [] } };
+  const casters = new Casters({ houses: {}, props: { green: { forest } } });
+  casters.list(view, 3);
+  assert.deepEqual(area, [view.x, view.z, WOOD.b + 11]);
+});
+
+test('relief can cast from either detail level even outside the camera', async () => {
+  const { Casters } = await import('../../src/light/casters.js');
+  const { cache } = shadowScene();
+  const cell = { x: 0, z: 0, m: [] };
+  const relief = { near: [cell], stores: { on: [] } };
+  const casters = new Casters({ cells: { live: new Map() }, houses: { relief } });
+  const a = new THREE.Mesh(new THREE.BoxGeometry()), b = a.clone();
+  a.big = b.big = true;
+  const picked = level => {
+    const list = [];
+    casters.houses(cache.view(level), level, list, { add() {}, at() {} });
+    return list.map(entry => entry.o);
+  };
+  cell.m = [{ none: true }, b];
+  assert.deepEqual(picked(0), [b]);
+  cell.m = [a];
+  assert.deepEqual(picked(1), [a]);
+  cell.m = [a, b];
+  assert.deepEqual(picked(0), [a]);
+  assert.deepEqual(picked(1), [b]);
+  cell.m = [null, { none: true }];
+  assert.deepEqual(picked(1), []);
 });

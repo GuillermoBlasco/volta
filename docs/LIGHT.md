@@ -29,16 +29,17 @@ Every lit material takes part without being changed. three.js builds all its lit
 | middle | 132 m | 6 cm | all of that in the light model |
 | far | 620 m | 30 cm | plain walls (`Walls` in `town.js`); past it the town map |
 
-- **When a picture is drawn again**: the rider has gone a fifth of its half width; something in it has come or gone (`Casters.list().key`, looked at every 12 frames); the sun has moved on; or the eye has climbed (`CLIMB`: then near and middle are 2, 4, 6 times as wide). It is drawn unseen into a free layer, at most `TRIS` triangles and `DRAWS` shapes a frame, and swapped when it is whole. If only the place has changed, old and new agree dot for dot (the pictures lie on a fixed grid) and the swap is not seen; otherwise they change over in .6 s.
+- **When a picture is drawn again**: the rider has gone a fifth of its half width; something in it has come or gone (`Casters.list().key`, looked at every 12 frames); the sun has moved on; or the eye has climbed (`CLIMB`: then near and middle are 2, 4, 6 times as wide). It is drawn unseen into a free layer, in batches of about `TRIS` triangles or `DRAWS` shapes, larger when the rider approaches the edge, and swapped when it is whole. If only the place has changed, old and new agree dot for dot (the pictures lie on a fixed grid) and the swap is not seen; otherwise they change over in .6 s.
 - **The sun moves on every ten minutes of the city's clock** (`STEP_MS` in `src/play/day.js`), about 2.5 degrees. `Sky.lean` asks for pictures for the new place, and when they are whole, shadows, bounced light (`Town.drift`, `ease`), the light on the walls, the disc and the photograph go over together in four seconds.
 - **A new light** (`Sky.change`) draws them while the sun goes out; it stays out until they are whole.
 - **A new place** (map, metro, door): everything at once, in the first frame.
 - **What stands still** is decided in `src/light/casters.js`. It does not ask what is in sight. Whoever hides a thing that the eye cannot see does it with layers, never with `visible`: `visible` says that this thing, in this detail, exists.
+- Moving shadows update on every ride frame at every quality. Skipping a frame on Low can leave the rider’s shadow several metres behind after a stall.
 - **What moves** is everything in the scene that `mark()` does not know. A new system that stands still works without a change, but costs its triangles every frame until it is listed there. A model whose `animate(J, t)` takes the time counts as moving in its joints and as still in its root.
 - **How a dot asks**: the place itself and four round it. Where all five agree, that is the answer; only in a soft edge comes the search for how far off the thing is (12 looks) and the soft look itself (14). First the houses, then the leaves, then the middle or the far picture, last what moves: a dot in the shade of a house stops after five.
 - Above 150 m, and in the film, the one picture of the sun holds everything, as it did before 26 Dec.
 
-Cost (high, standing in the street): .2 to .3 million triangles a frame for what moves, nothing for the rest; riding at 14 m/s .04 million more on average, .4 at most. Nine layers of 4096 dots, 16 bits: 300 MB on the card.
+With traffic on High, the shadow pass drew 0.18–0.28 million triangles per frame at rest across four locations. On a 60 km/h ride along Passeig de Gràcia it averaged 0.43 million including updates. Nine 16-bit depth layers use 302 MB on High, 170 MB on Medium and 75 MB on Low.
 
 ## From one light to the next
 `Sky.set(key, rain)` changes at once (loading, film, tools). `Sky.change(key, rain)` takes 1.3 s and is what the game uses once it is seen; while a tool holds the game it is the same as `set`.
