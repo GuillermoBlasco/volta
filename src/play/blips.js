@@ -50,6 +50,12 @@ export class Blips {
   }
   picture(url) { let p = this.pictures.get(url); if (p === undefined) { this.pictures.set(url, null); const i = new Image(); i.onload = () => { if (!i.width) i.width = i.height = 64; this.pictures.set(url, i); this.version++; }; i.src = url; } return p || null; }
 
+  /** The picture of a landmark, standing on x, y, with a rim that lifts it off the map; size: device pixels of a square picture's side. Gives its width and height. */
+  stand(g, b, x, y, size, night) {
+    const m = b.mark, [sx, sy, w, h] = m.box, k = Math.min(size / Math.sqrt(w * h), size * 1.5 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), key = `mark ${m.id}|${W}|${night ? 1 : 0}`; let s = this.sprites.get(key);
+    if (!s) { const e = Math.max(1, size / 22), p = Math.ceil(e) + 1, c = new OffscreenCanvas(W + p * 2, H + p * 2), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; for (let i = 0; i < 12; i++) q.drawImage(m.image, sx, sy, w, h, p + Math.cos(i * Math.PI / 6) * e, p + Math.sin(i * Math.PI / 6) * e, W, H); q.globalCompositeOperation = 'source-in'; q.fillStyle = night ? '#0d1422' : '#fffdf6'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; q.drawImage(m.image, sx, sy, w, h, p, p, W, H); this.sprites.set(key, s = c); }
+    g.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height + size * .16)); return [W, H];
+  }
   /** Draws one sign at device pixels x, y; on the rim it is smaller and has a small arrow towards its place (turn, clockwise from up). */
   draw(g, b, x, y, r, { rim, turn = 0, night, t = 0 } = {}) {
     const I = ICONS[b.icon], q = rim ? Math.round(r * .82) : r; if (I.pulse) { const k = t * 1.6 % 1; g.globalAlpha = .55 * (1 - k); g.strokeStyle = I.c; g.lineWidth = r * .3; g.beginPath(); g.arc(x, y, r * (1 + k * 1.2), 0, 7); g.stroke(); g.globalAlpha = 1; }

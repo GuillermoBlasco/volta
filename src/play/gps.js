@@ -44,7 +44,7 @@ export class Gps {
   async load() {
     const [{ Tiles }, { MiniMap }, { BigMap }] = await Promise.all([import('./map-tiles.js'), import('./minimap.js'), import('./bigmap.js')]), [{ SIGHTS }, { HOUSES }, { project }] = await Promise.all([import('../places.js'), import('../modernista.js'), import('../city.js')]); await sheet();
     for (const [icon, L] of [['sight', SIGHTS], ['house', HOUSES]]) for (const s of L) { const [x, z] = project(s[1], s[2]); this.blips.add({ id: `${icon} ${s[0]}`, x, z, icon, label: s[0], data: { text: s[4], address: icon === 'house' ? s[3] : '' } }); }
-    this.tiles = new Tiles(this.streets, this.sp); this.mini = new MiniMap(this); this.big = new BigMap(this); const old = this.ui?.where?.querySelector('.mini'), home = this.ui?.where || this.root;
+    await this.marks(); this.tiles = new Tiles(this.streets, this.sp); this.mini = new MiniMap(this); this.big = new BigMap(this); const old = this.ui?.where?.querySelector('.mini'), home = this.ui?.where || this.root;
     this.box = el('div', 'gps-box'); this.next = el('div', 'gps-next off', '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path/></svg><div><p><b></b><small></small></p><span></span><i></i></div>', this.box); const plate = home.querySelector?.('.plate'); if (plate) this.box.append(plate); this.box.append(this.mini.el); if (old) { old.replaceWith(this.box); if (this.ui.dial) this.ui.dial = () => {}; } else home.prepend(this.box);
     this.mini.el.onclick = () => this.A?.map ? this.A.map() : this.big.show(); if (this.A?.map) this.takeMap(this.A); if (this.scene) { const { RoadLine } = await import('./road-line.js'); this.line = new RoadLine(this.scene, this.streets); } if (this.goal) this.route();
     await this.tiles.ready; await this.firms(); this.big.work?.ready(); if (this.goal) this.route();
@@ -53,6 +53,11 @@ export class Gps {
   takeMap(A) { const back = A.resume, pause = A.pause, ui = this.ui; A.map = () => { if (this.big.on) return A.resume(); pause(); if (ui.panel.classList.contains('off')) return; ui.close(); this.big.show(); }; A.resume = () => { this.big.hide(); back(); }; }
   /** An errand of the game is a goal like any other; the errand itself knows when it is done. */
   errand() { const J = this.game?.job, k = J ? `${J.x} ${J.z}` : ''; if (k === (this.job || '')) return; this.job = k; if (J) this.set({ x: J.x, z: J.z, name: J.j.b[0], kind: 'errand' }); else if (this.goal?.kind === 'errand') this.drop(); }
+  /** Landmarks stand on the maps as small pictures (tools/map-marks.mjs) in place of the star or house that others have. */
+  async marks() {
+    let L, image; try { const r = await fetch('./data/map-marks.json'); L = await r.json(); image = new Image(); image.src = './data/map-marks.webp'; await image.decode(); } catch (e) { console.warn('maps: no pictures of the landmarks', e); return; }
+    L.forEach((m, rank) => { const [x, z] = m.at, mark = { id: m.id, box: m.box, rank, image }, old = this.blips.get(m.sign); this.blips.add(old ? { ...old, x, z, mark } : { id: 'sight ' + m.name, x, z, icon: 'sight', label: m.name, data: {}, mark }); });
+  }
   /** Tells the search what there is; once, when the big map is first opened. */
   learn() { if (this.learnt) return; this.learnt = true; this.tiles.places([...known(this.blips)]); }
   /** The companies of public/data/companies.json; without the file the map has none. */
