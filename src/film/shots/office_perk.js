@@ -4,6 +4,6 @@ export default OFFICE('perk', {
   sign: { at: [-0.3, 1.72, -4.02] },
   look: { window: 'tall', props: ['plant_wall', 'lockers', 'phone_booth'] },
   people: [
-    { id: 'qid-rosa', at: [-.44, -.96], yaw: 172, squint: -.5, look: [[0, [-.4, .8, -.3]], [1.34, 'him']], smile: [[1.3, .1], [1.6, .8]], tilt: [[1.3, 0], [1.6, .14]], L: [[0, 'desk']], R: [[0, 'chin']] },
-    { id: 'seq-ines', at: [.40, -.95], yaw: 188, squint: -.5, look: [[0, [.5, .8, -.3]], [1.46, 'him']], brow: [[1.4, 0], [1.7, 1]], jaw: [[1.4, 0], [1.7, .25]], L: [[0, 'desk']], R: [[0, 'pen']] }],
+    { cast: 'm05', at: [-.44, -.96], yaw: 172, look: [[0, [-.4, .8, -.3]], [1.34, 'him']], mood: [[-1, 'thinking'], [1.38, 'smile', .8]], arms: [[-9, 'chin', 'R'], [-9, 'desk', 'L']] },
+    { cast: 'f11', at: [.40, -.96], yaw: 188, look: [[0, [.5, .8, -.3]], [1.46, 'him']], mood: [[-1, 'reading'], [1.5, 'surprise', .8]], arms: [[-9, 'pen', 'R']] }],
 });

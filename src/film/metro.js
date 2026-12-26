@@ -17,7 +17,7 @@ import { Hero } from '../hero.js';
 import { solve, lookTo } from '../hero/acts.js';
 import { STIR } from '../hero/skin.js';
 import { strike } from './keyart.js';
-import { Player } from './player.js';
+import { Resident } from './resident.js';
 import { gate, card } from './gate.js';
 import { smooth } from './track.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), RAD = Math.PI / 180;
@@ -55,7 +55,7 @@ function shine(r) {
 export async function metro(L, S) {
   const back = alone(), keep = [U.uNight, U.uWet, U.uDay].map(u => [u, u.value]), q = S.play; U.uNight.value = U.uWet.value = 0; U.uDay.value = 1; holdClock(); clockAt('20261223', 18.4 * 3600);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(1.5, 1.12, .74); // the last sun over the square, at the top of the steps
-  const below = { G: {}, foot: { pos: { x: 0, z: 0 } } }, [St, stock, ...others] = await Promise.all([build('urquinaona', below), shapes('2100'), ...(q.others || []).map((o, i) => new Player({ y: 0, seed: 11 + i * 3, ...o }).load())]);
+  const below = { G: {}, foot: { pos: { x: 0, z: 0 } } }, [St, stock, ...others] = await Promise.all([build('urquinaona', below), shapes('2100'), ...(q.others || []).map((o, i) => new Resident({ seed: 11 + i * 3, ...o }).load(L.renderer))]);
   St.group.position.set(0, 0, 0); St.group.rotation.set(0, 0, 0); scene.add(St.group); for (const z of [FAR, OUT]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 9), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide })); m.position.set(z < 0 ? -20 : 0, -.6, z); St.group.add(m); } St.group.updateMatrixWorld(true);
   const rooms = z => { if (rooms.now === z) return; rooms.now = z; const near = St.floors.round(z, 3); for (const [k, L] of St.zones) for (const o of L) o.visible = near.has(k); };
   rooms('h-tiquets'); const own = St.gateSets[q.gate.at], machine = gate(L.renderer, scene, [own.x - .46, own.y, own.z - .95], St.group.children.filter(o => o.name === 'wing').slice(q.gate.at * 2, q.gate.at * 2 + 2)); scene.add(machine.G);

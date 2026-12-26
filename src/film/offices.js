@@ -12,7 +12,7 @@ import { walk } from '../hero/acts.js';
 import { alone } from './office.js';
 import { Guest } from './metro.js';
 import { Pigeon } from './pigeon.js';
-import { Player } from './player.js';
+import { Resident } from './resident.js';
 import { drift } from './track.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), RAD = Math.PI / 180;
 /** Metres of the man and of his chair before the middle of the table, and where the bird stands on his left shoulder, seen from the joint of his arm. */
@@ -31,7 +31,7 @@ function clean(im, c, w, h) {
 }
 const picture = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no ' + src)); i.src = src; });
 
-/** S.play: { firm: a company of public/data/companies.json, sign: { at: [x, y, z], ink, plate: a colour behind it }, look: words of the room that the film changes, light: { sun, k, key }, people: [as in Player, ...] } */
+/** S.play: { firm: a company of public/data/companies.json, sign: { at: [x, y, z], ink, plate: a colour behind it }, look: words of the room that the film changes, light: { sun, k, key }, people: [as in Resident, ...] } */
 export async function offices(L, S) {
   const back = alone(), scene = new THREE.Scene(), q = S.play, firm = (await (await fetch('./data/companies.json')).json()).find(c => c.id === q.firm), script = await (await fetch(`./data/interviews/${q.firm}.json`)).json(), P = new Place('film-' + q.firm), look = { ...firm.look, sign: null, ...q.look }, was = structuredClone(SEAT);
   SEAT.you[1] = CHAIR - .02; ['a', 'b'].forEach((k, i) => { [SEAT[k][0], SEAT[k][1]] = q.people[i].at; }); try { meeting(P, { look, name: firm.name, color: firm.color, people: q.people.length, posters: script.posters, level: 9 }, firm.room); } finally { Object.assign(SEAT, was); }
@@ -39,7 +39,7 @@ export async function offices(L, S) {
     const im = await picture(`./data/logos/${firm.logo}`), r = im.naturalWidth / im.naturalHeight, [x, y, z] = q.sign.at; await document.fonts.load('700 40px Cabin');
     const W = 1.3, map = P.paint(1664, 1024, (c, a, b) => { const u = a / W, mark = .40 * u; c.clearRect(0, 0, a, b); if (q.sign.plate) { c.fillStyle = q.sign.plate; c.beginPath(); c.roundRect(0, 0, a, b, .02 * u); c.fill(); } c.save(); c.translate((a - mark * r) / 2, .07 * u); clean(im, c, mark * r, mark); c.restore(); c.font = `700 ${.225 * u}px Cabin, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = q.sign.ink ?? '#fff'; c.fillText(firm.name, a / 2, .63 * u); }), m = P.panel(W, .8, x, y, z, 0, { map, clear: true, rough: .5 }); m.castShadow = false; m.material.emissive.set(0xffffff); m.material.emissiveMap = map; m.material.emissiveIntensity = .4; }
   P.done(); scene.add(P.g); const out = await view(scene, true); out.show(P.out || { kind: 'day', height: 38 });
-  const people = await Promise.all(q.people.map((o, i) => new Player({ sit: .475, seed: 4 + i * 5, ...o }).load())); for (const p of people) scene.add(p.face);
+  const people = await Promise.all(q.people.map((o, i) => new Resident({ sit: .475, seed: 4 + i * 5, ...o }).load(L.renderer))); for (const p of people) scene.add(p.face);
   const man = new Guest(); await man.load(scene); man.role({ who: 'hidden', wind: 0, tray: [], cuff: 0 }); const bird = new Pigeon(scene); bird.role({ sits: 1, watch: q.watch ?? [0, 0], tall: .5 });
   // what shines in eyes, varnish and leather is this very room with its window
   const pm = new THREE.PMREMGenerator(L.renderer), hidden = [man.root, bird.m.root, ...people.map(p => p.face)], tone = L.renderer.toneMapping, rt = L.renderer.getRenderTarget(); for (const o of hidden) o.visible = false; L.renderer.toneMapping = THREE.NoToneMapping; let env = null; for (let i = 0; i < 2; i++) { const e = pm.fromScene(scene, .01, .05, 6000, { size: 256, position: V(0, 1.3, .1) }); env?.dispose(); env = e; scene.environment = env.texture; } scene.environmentIntensity = q.light?.env ?? .8; L.renderer.setRenderTarget(rt); L.renderer.toneMapping = tone; pm.dispose(); for (const o of hidden) o.visible = true;

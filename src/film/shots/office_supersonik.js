@@ -3,6 +3,6 @@ import { OFFICE } from './office_same.js';
 export default OFFICE('supersonik', {
   sign: { at: [-0.3, 1.72, -4.08], ink: '#0f201c', plate: '#f4f3ee' },
   people: [
-    { id: 'tit-marta', at: [-.44, -.96], yaw: 172, squint: -.5, look: [[0, [-.4, .8, -.3]], [.14, 'him']], brow: [[.1, 0], [.4, .9]], smile: .2, L: [[0, 'desk']], R: [[0, 'pen']] },
-    { id: 'perk-tom', at: [.40, -.95], yaw: 188, squint: -.5, look: [[0, [.5, .8, -.3]], [.26, 'him']], frown: [[.2, 0], [.5, .7]], L: [[0, 'desk']], R: [[0, 'chin']] }],
+    { cast: 'f12', at: [-.44, -.96], yaw: 172, look: [[0, [-.4, .8, -.3]], [.14, 'him']], mood: [[-1, 'reading'], [.16, 'oneBrow', .9]], arms: [[-9, 'pen', 'R']] },
+    { cast: 'm04', at: [.40, -.96], yaw: 188, look: [[0, [.5, .8, -.3]], [.26, 'him']], mood: [[-1, 'reading'], [.30, 'doubt']], arms: [[-9, 'chin', 'R'], [-9, 'desk', 'L']] }],
 });

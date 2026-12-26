@@ -12,9 +12,9 @@ export default {
     parts: [[0, 'steps'], [GATE, 'gate'], [TRAIN, 'platform'], [DOORS, 'doors']], tap: TAP, open: DOORS - .28, wind: TRAIN + .35,
     steps: { n: 7, T: .3 }, gate: { at: 1, x: 29.48, z: -82.50, from: [.36, 1.21, -.34], hand: [.41, 1.02, -.51], fingers: [[.05, .50, -.86], [-.05, .52, -.85]], palm: [[.75, -.55, -.35], [.42, -.76, -.48]], held: [15.2, 1.0, -2.0], light: [1.2, 2.4, -1.3], k: 3.0 },
     train: { in: TRAIN - .30, v: 19, stop: STOP, lamps: 130 }, wait: [4.22, 0, 27.05, -Math.PI / 2], helmet: 1, enter: { at: DOORS - .20, from: .2, v: 1.5, T: .46, x: 3.90, z: DOOR },
-    others: [ // far down the platforms; all of them invented people of the game
-      { id: 'qid-rosa', at: [-4.7, 37.2], yaw: 62, look: [[0, [-1.6, 1.4, 52]], [TRAIN + .7, [1.6, 1.4, 30]]], L: [[0, 'clutch']], R: [[0, 'hang']], blink: [2.2, 3.4] }, { id: 'eng-pol', at: [-4.45, 41.0], yaw: 95, look: [[0, [-3.4, .9, 40.9]]], L: [[0, 'paper']], R: [[0, 'paper']], blink: [2.6] },
-      { id: 'seq-ines', at: [4.75, 42.4], yaw: -70, look: [[0, [1.6, 1.2, 50]], [TRAIN + .5, [1.6, 1.4, 36]]], L: [[0, 'hang']], R: [[0, 'clutch']], blink: [2.9] }, { id: 'pre-ola', at: [-4.9, 31.8], yaw: 80, look: [[0, [0, 1.5, 44]], [TRAIN + .9, [1.6, 1.5, 28]]], L: [[0, 'hang']], R: [[0, 'hang']], blink: [2.0, 3.1] }],
+    others: [ // far down the platforms: people of the library
+      { cast: 'bf2', at: [-4.7, 37.2], yaw: 62, look: [[0, [-1.6, 1.4, 52]], [TRAIN + .7, [1.6, 1.4, 30]]], arms: [[-9, 'hang']], blink: [2.2] }, { cast: 'm10', at: [-4.45, 41.0], yaw: 95, look: [[0, [-3.4, .9, 40.9]]], arms: [[-9, 'phone', 'R']], blink: [2.6] },
+      { cast: 'f03', at: [4.75, 42.4], yaw: -70, look: [[0, [1.6, 1.2, 50]], [TRAIN + .5, [1.6, 1.4, 36]]], arms: [[-9, 'hang']], blink: [1.4] }, { cast: 'm13', at: [-4.9, 31.8], yaw: 80, look: [[0, [0, 1.5, 44]], [TRAIN + .9, [1.6, 1.5, 28]]], arms: [[-9, 'hang']], blink: [2.0] }],
   },
   cam: { f: 4, close: .05, hand: .25, keys: [key(0, [28.86, 10.80, -88.75], [28.10, 11.05, -91.3], 35), key(GATE, [28.82, 10.62, -88.65], [28.10, 10.78, -90.6], 34)] },
   cuts: [
