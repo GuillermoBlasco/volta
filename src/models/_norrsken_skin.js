@@ -29,7 +29,7 @@ void nPane() {
   if (k == 6.) { vec2 q = vec2(abs(p.x - .5 * (vEdge.x + vEdge.y)), p.y - vEdge.z); pane.line = max(pane.line, 1. - (1. - nBand(q.x, .05, pane.f.x)) * (1. - nBand(q.y, .09, pane.f.y)) * (1. - nBand(dx, .09, pane.f.x)) * (1. - nBand(vEdge.w - p.y, .1, pane.f.y))); }
   float tone = .97 + .06 * nSeed(vec2(pane.seed, 3.));
   pane.paint = k < 4.5 ? nRamp(k) * tone : k > 7.5 && k < 8.5 ? vec3(.030, .075, .095) * tone : k > 8.5 && k < 9.5 ? vec3(.045, .100, .125) * tone : k > 10.5 ? vec3(.014, .026, .070) : vec3(.010, .013, .014);
-  pane.f0 = k < 4.5 ? .06 : k == 7. ? .10 : k > 9.5 ? .04 : k > 7.5 ? .30 : .27;
+  pane.f0 = k < 4.5 ? .06 : k == 7. ? .10 : k > 9.5 ? .04 : k > 7.5 ? .30 : .36;
   if (k > 10.5) { pane.f0 = .06; pane.line = max(pane.line, .35 * nBars(p.y, .26, .012, pane.f.y)); }
   vec3 steel = k == 6. || k > 10.5 ? vec3(.62, .64, .63) : k > 7.5 ? vec3(.20, .24, .26) : vec3(.33, .325, .30);
   pane.paint = mix(pane.paint, steel, pane.line);
@@ -49,7 +49,7 @@ vec3 nShore(vec3 sky, vec2 p, vec3 r) {
 vec3 nRoom(vec2 p, vec3 d) {
   float k = pane.kind, tall = k > 7.5 ? 3.8 : 0., sill, lid;
   if (tall > 0.) { sill = floor(p.y / tall) * tall; lid = sill + 3.25; } else { sill = p.y < 4.1 ? 0. : p.y < 7.9 ? 4.1 : p.y < 11.7 ? 7.9 : p.y < 15.6 ? 11.7 : 15.6; lid = sill + (sill < 1. ? 3.55 : 3.3); }
-  vec3 noon = lSky * (1. - .96 * uNight), warm = vec3(1., .69, .38);
+  vec3 noon = lSky * vec3(.58, .68, .80) * (1. - .96 * uNight), warm = vec3(1., .69, .38);
   if (p.y > lid) return noon * vec3(.20, .24, .25) + warm * uNight * .02;
   float bay = floor(p.x / 8.5), id = nSeed(vec2(bay, sill * 3. + 11. + floor(tall))), awake = step(.24, id), z = .12, far = 7.4, near = max(max(pane.f.x, pane.f.y), 1e-3), sharp = smoothstep(.5, .12, near);
   float lampOn = mix(.35, awake * (.62 + .5 * fract(id * 7.)), uNight);
@@ -57,7 +57,7 @@ vec3 nRoom(vec2 p, vec3 d) {
   if (dir.y > 1e-3) { float c = (lid - p.y) / dir.y; if (c < t) { t = c; hit = 1; } } else if (dir.y < -1e-3) { float c = (sill - p.y) / dir.y; if (c < t) { t = c; hit = 2; } }
   vec3 q = vec3(p, 0.) + dir * t; float deep = q.z; vec3 fall = noon * (.72 * exp(-deep * .34) + .07), lamp = warm * lampOn * mix(.30, 1.0, uNight);
   vec3 c;
-  if (hit == 1) { float g = nBars(q.x, 2.83, 1.25, max(pane.f.x * (1. + deep * .2), .02)) * nBars(q.z - 1.6, 2.3, .16, max(pane.f.y * 4., .03)); c = vec3(.62, .60, .56) * (fall * .55 + lamp * .55); c += mix(vec3(1., .95, .86) * 1.1, warm * 3.2, uNight) * lampOn * 1.6 * mix(.022, g, sharp); }
+  if (hit == 1) { float g = nBars(q.x, 2.83, 1.25, max(pane.f.x * (1. + deep * .2), .02)) * nBars(q.z - 1.6, 2.3, .16, max(pane.f.y * 4., .03)); c = vec3(.62, .60, .56) * (fall * .55 + lamp * .55); c += mix(vec3(1., .95, .86) * .22, warm * 3.2, uNight) * lampOn * 1.6 * mix(.022, g, sharp); }
   else if (hit == 2) c = mix(vec3(.17, .155, .14), vec3(.26, .19, .12), step(.6, fract(id * 5.))) * (fall * 1.15 + lamp * .75);
   else { float h = q.y - sill, part = floor(q.x / 3.2), w = nSeed(vec2(part, sill + 5.)); vec3 wall = w < .35 ? vec3(.55, .52, .47) : w < .6 ? vec3(.42, .27, .15) : w < .8 ? vec3(.30, .34, .33) : vec3(.62, .60, .56); wall = mix(wall, vec3(.07, .12, .05), .75 * step(.78, nSeed(vec2(floor(q.x / 1.3), sill))) * smoothstep(1.9, 1.1, h)); c = wall * (fall * 1.2 + lamp * (.55 + .4 * smoothstep(0., 3., h))); }
   { float s = 1.7 / dir.z; if (s < t) { vec3 o = vec3(p, 0.) + dir * s; float h = o.y - sill, slot = o.x / 1.12, w = nSeed(vec2(floor(slot), sill + 1.)), top = .74 + (w > .35 ? .42 * step(.18, fract(slot)) * step(fract(slot), .78) : 0.) + (w > .82 ? .28 * step(.3, fract(slot)) * step(fract(slot), .62) : 0.); float in_ = smoothstep(top + near, top - near, h) * smoothstep(-.02, .05, h) * (h > .70 ? 1. : .55); c = mix(c, (h > .70 ? vec3(.05, .052, .055) : vec3(.20, .17, .14)) * (fall + lamp * .5), in_ * sharp); } }

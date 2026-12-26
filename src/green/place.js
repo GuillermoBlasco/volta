@@ -3,7 +3,7 @@
 import { hash, clamp, lerp } from '../data.js';
 import { noise } from './grow.js';
 // what each kind measures at scale 1: height, and how far the crown reaches towards the houses (street planes lean the other way)
-export const SIZE = { 'plane_tree/0': [20, 8], 'plane_tree/1': [16.5, 4.4], 'plane_tree/2': [15.5, 4], 'plane_tree/3': [7.5, 2.4], 'nettle_tree/0': [10, 4.3], 'tipuana/0': [10.5, 6.2], 'pagoda_tree/0': [9.5, 4.1], 'lime_tree/0': [11.5, 4.1], 'palm/0': [11.7, 3.5], 'palm/1': [15.5, 1.8], 'stone_pine/0': [11, 5.6], 'cypress/0': [11, 1.1], 'jacaranda/0': [8.5, 4], 'orange_tree/0': [3.9, 1.5], 'poplar/0': [15, 3.6], 'holm_oak/0': [8.5, 4.2], 'palm/2': [9.7, 1.9] };
+export const SIZE = { 'plane_tree/0': [20, 8], 'plane_tree/1': [16.5, 4.4], 'plane_tree/2': [15.5, 4], 'plane_tree/3': [7.5, 2.4], 'nettle_tree/0': [10, 4.3], 'tipuana/0': [10.5, 6.2], 'pagoda_tree/0': [9.5, 4.1], 'lime_tree/0': [11.5, 4.1], 'palm/0': [11.7, 3.5], 'palm/1': [15.5, 1.8], 'stone_pine/0': [11, 5.6], 'cypress/0': [11, 1.1], 'jacaranda/0': [8.5, 4], 'orange_tree/0': [3.9, 1.5], 'poplar/0': [15, 3.6], 'holm_oak/0': [8.5, 4.2], 'palm/2': [9.9, 2.3] };
 /** The species groups of the map, in order: shapes, heights when small, middle and large, and the range of green (0 cool and dark, 1 warm and light). A point of kind tree has v = group * 10 + size. */
 export const GROUPS = [
   null, // 0: other, chosen by street or by grove
