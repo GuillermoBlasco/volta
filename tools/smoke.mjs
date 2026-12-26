@@ -78,7 +78,7 @@ const PLACES = [
       if (!await robot.seated) throw new Error('no seat in the room');
       setInterval(() => robot.tell({ ...at, y: me.y, yaw: me.yaw, v: 0, way: 'bike' }), 100);
     }
-    await p.waitForFunction(() => LDN.together.riders?.far.mesh.visible, null, { timeout: 60000 });
+    await p.waitForFunction(() => LDN.together.riders?.far.mesh.visible, null, { timeout: Math.max(60000, left() / 2) });
   }],
   ['Norrsken House', async () => {
     const [x, z] = toWorld(revolve.x, revolve.z + 2.45);

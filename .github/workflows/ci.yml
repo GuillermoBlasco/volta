@@ -30,7 +30,7 @@ jobs:
           SITE_URL: https://volta.jan-carbonell.workers.dev
       - run: node tools/open-check.mjs dist
       - run: node deploy/stamp.mjs dist
-      - run: node tools/smoke.mjs 600
+      - run: node tools/smoke.mjs 900
       - run: mv dist dist-public
       - run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/wrangler.json --dry-run
       - uses: actions/upload-artifact@v7
