@@ -15,7 +15,7 @@ export function paleLockers(L, x0, x1, z, { y0 = L.y + 0.08, high = 2.3, rows = 
       const a = x0 + i * w + 0.005,
         b = y0 + r * h + 0.005,
         tone = 0.92 + 0.16 * hash(i + first, r),
-        c = [205, 172, 128].map(v => Math.min(255, Math.round(v * tone)));
+        c = [190, 163, 126].map(v => Math.min(255, Math.round(v * tone)));
       S.quad([a + w - 0.01, b, z - 0.02], [a, b, z - 0.02], [a, b + h - 0.01, z - 0.02], [a + w - 0.01, b + h - 0.01, z - 0.02], 'wood', { color: `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`, lit: true });
       S.box(a + 0.05, b + h / 2 - 0.012, z - 0.034, a + 0.13, b + h / 2 + 0.018, z - 0.02, 'black', { skip: 'Z', lit: false, color: '#26323a' });
     }
@@ -77,9 +77,11 @@ export function gym(L, Y) {
     [42.9, 2.6, 0.04],
     [41.7, 5.4, PI / 2 + 0.05],
     [49.6, 5.7, 0.5],
+    [46.9, 9.9, 0.08],
+    [50.25, 9.1, -0.04],
   ])
     L.put('adjbench', x, z, a);
-  L.put('platetree', 50.9, 6.4, 0.3);
+  L.put('platetree', 50.25, 10.9, 0.3);
   L.put('platetree', 41.35, 7.9, 1.2);
   L.put('medballs', 54.2, 10.4, PI / 2);
   for (let i = 0; i < 6; i++) L.put('kettlebell', 54.2, 4.3 + i * 0.26, 0, { scale: 0.85 + 0.09 * i });
@@ -128,11 +130,11 @@ function small(L) {
     [44.9, 2.3, 0, '#58714a'],
   ])
     S.at(x, y + h, z, 0, q => q.lathe([[0.034, 0], [0.036, 0.16], [0.02, 0.19], [0.02, 0.22], [1e-6, 0.225]], 'gloss', { color: c, sides: 14 }));
-  S.at(50.25, y, 7.6, 0, q => {
+  S.at(46.75, y, 8, 0, q => {
     q.lathe([[0.16, 0], [0.12, 0.05], [0.05, 0.1], [0.05, 0.62], [0.2, 0.72], [0.2, 0.75], [0.17, 0.75], [1e-6, 0.71]], 'black', { sides: 22 });
     q.disc(0, 0.735, 0, 0.165, 0.01, 'paint', { color: '#f3f1ec', sides: 20 });
   });
-  L.pillar(50.25, 7.6, 0.2, y, y + 0.75);
+  L.pillar(46.75, 8, 0.2, y, y + 0.75);
   for (const [px, pz, c] of [
     [54.42, 3.2, '#39485c'],
     [54.42, 3.65, '#7a3b34'],
@@ -203,12 +205,12 @@ export function cycle(L, C) {
   }
   const down = (px, pz, color) => {
     S.disc(px, L.top - 0.02, pz, 0.05, 0.03, 'glow', { color: color[0] > color[2] ? '#ff7a5a' : '#6f9bff' });
-    L.lamps.push({ kind: 'spot', x: px, y: L.top - 0.08, z: pz, r: 0.05, power: 1.5, color });
+    L.lamps.push({ kind: 'spot', x: px, y: L.top - 0.08, z: pz, r: 0.05, power: 2.6, color });
   };
   const red = [1, 0.13, 0.09];
   for (let px = C.x0 + 0.7; px < C.x1 - 0.3; px += 0.95) for (const pz of [0.42, C.z1 - 0.32]) down(px, pz, red);
   for (let pz = 1.2; pz < C.z1 - 0.6; pz += 0.95) for (const px of [C.x0 + 0.34, C.x1 - 0.34]) down(px, pz, red);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) L.lamps.push({ kind: 'area', x: C.x0 + 2 + i * 2.3, y: L.top - 0.1, z: 2 + j * 2.5, w: 0.5, d: 0.5, power: 0.75, color: [0.25, 0.8, 0.74] });
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) L.lamps.push({ kind: 'beam', x: C.x0 + 2 + i * 2.3, y: L.top - 0.1, z: 2 + j * 2.5, r: 0.05, power: 2.6, color: [0.12, 0.82, 0.76] });
   L.sign(word('Flow Cycle', 56, '#fff0cf'), C.x1 - 3.7, y + 2.55, C.z1 + 0.09, 0, 1.6, 0.34, { glow: true });
   L.marks.cycle = [x - 3, z];
 }

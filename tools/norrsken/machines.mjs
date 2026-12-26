@@ -11,7 +11,7 @@ const strut = (b, p, q, k = 0.035, color = IRON) => b.rod(p, q, k * 1.2, 'black'
 const discs = (b, x, y, z, s, radii, thick = 0.045) =>
   radii.forEach((r, i) => {
     const a = x + s * i * (thick + 0.012);
-    b.rod([a, y, z], [a + s * thick, y, z], r, 'rubber', { sides: 22, caps: true, color: DISC });
+    b.rod([a, y, z], [a + s * thick, y, z], r, 'gloss', { sides: 26, caps: true, color: DISC });
     b.rod([a - s * 0.002, y, z], [a + s * (thick + 0.004), y, z], r * 0.24, 'steel', { sides: 12, caps: true, color: '#8d9193' });
   });
 const tilted = a => new THREE.Matrix4().makeRotationX(a);
@@ -193,7 +193,7 @@ export const MACHINES = {
       for (let i = 0; i < 9; i++) {
         const x = -0.98 + i * 0.245,
           r = 0.052 + (1.02 - y) * 0.04 + i * 0.0025;
-        for (const k of [-0.115, 0.115]) b.rod([x, y + r + k * -0.27, z + k - 0.04], [x, y + r + k * -0.27, z + k + 0.04], r, 'rubber', { sides: 14, caps: true, color: DISC });
+        for (const k of [-0.115, 0.115]) b.rod([x, y + r + k * -0.27, z + k - 0.04], [x, y + r + k * -0.27, z + k + 0.04], r, 'gloss', { sides: 14, caps: true, color: DISC });
         b.rod([x, y + r, z - 0.09], [x, y + r, z + 0.09], 0.016, 'steel', { sides: 8 });
       }
     }
@@ -251,7 +251,7 @@ export const MACHINES = {
     b.box(-0.05, 0.5, -0.3, 0.05, 0.76, -0.42, 'gloss', { color: '#1b1e20' });
     b.cushion(0, 0.92, 0.22, 0.17, 0.06, 0.27, 'leather', { color: '#17181a', r: 0.028 });
     b.box(-0.07, 1.07, -0.57, 0.07, 1.17, -0.55, 'black');
-    b.quad([0.06, 1.08, -0.549], [-0.06, 1.08, -0.549], [-0.06, 1.16, -0.549], [0.06, 1.16, -0.549], 'glow', { color: '#7fa7b8' });
+    b.quad([0.06, 1.08, -0.549], [-0.06, 1.08, -0.549], [-0.06, 1.16, -0.549], [0.06, 1.16, -0.549], 'glow', { color: '#2c4048' });
     b.rod([-0.05, 0.22, -0.16], [0.05, 0.22, -0.16], 0.03, 'steel', { sides: 10, caps: true });
   },
   fridge(b) {

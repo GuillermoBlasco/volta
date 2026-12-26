@@ -94,8 +94,6 @@ void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 
   }
   float nv = max(dot(n, v), 0.), f = .035 + .965 * pow(1. - nv, 5.); vec3 r = textureLod(tRoom, reflect(-v, n), .6).rgb * uRoom, tone = mix(vec3(1.), vC, .5); float a = clamp(f + .035 + (1. - min(vC.r, min(vC.g, vC.b))) * .35, 0., .9); gl_FragColor = vec4((r * f + (vDay * uDay * uGain.x + vLamp * uLamp * uGain.y) * tone * .02) / a, a); }`;
 
-/** How a picture of the inside is developed: src/light/finish.js. key: how bright the eye wants the whole; open: how far deep shade is opened, here always and not as the street has it. */
-export const DEVELOPED = { con: 1.2, sat: 1.06, cool: 0, warm: 0.02, bloom: 0.06, key: 0.52, open: 1 };
 /** Numbers the shader reads; all skins of the house share them, so one change is a change everywhere. */
 export const HOUSE = {
   uEye: { value: new THREE.Vector3() },

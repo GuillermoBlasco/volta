@@ -7,9 +7,9 @@ export const DEEP = 27.4,
   SLANT = 0.729;
 export const endAt = z => TIP - z * SLANT;
 
-/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there; key: how bright the eye wants the whole there, if not as elsewhere (skin.js). */
+/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there. */
 export const LEVELS = [
-  { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], key: 0.3, name: 'Inner Flow', text: 'Spa and changing rooms' },
+  { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], name: 'Inner Flow', text: 'Spa and changing rooms' },
   { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
   { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
   { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI, Cooltra' },

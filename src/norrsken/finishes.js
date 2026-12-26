@@ -79,6 +79,7 @@ export const FINISH = {
   ceramic: { kind: 'plain', color: '#e9e2d3', rough: 0.35 },
   frost: { kind: 'plain', color: '#eef3f1', rough: 0.5 },
   haze: { kind: 'plain', color: '#dfe3e2', rough: 1 },
+  pooltile: { kind: 'paving', color: '#c3cfd0', rough: 0.35, size: [1.2, 0.6] },
   stonefloor: { kind: 'paving', color: '#c9c0b2', rough: 0.55, size: [1.2, 0.6] },
   spatile: { kind: 'paving', color: '#7d7264', rough: 0.42, wet: 0.16, size: [1.2, 0.6] },
   lattice: { kind: 'lattice', color: '#b9764c', rough: 0.8, size: [0.19, 0.2] },

@@ -87,8 +87,8 @@ function shala(L, H) {
     for (let i = 1; i < R.length; i++) S.rod([R[i - 1][0], h, R[i - 1][1]], [R[i][0], h, R[i][1]], 0.018, 'glow', { color: '#ffd59a', sides: 5 });
   }
   const R = line(-0.12, 40);
-  for (const h of [0.6, 1.6, 2.6]) for (let i = 0; i < R.length; i++) L.lamps.push({ kind: 'ball', x: R[i][0], y: h, z: R[i][1], r: 0.05, power: 0.27, reach: 2.5, color: [1, 0.88, 0.7] });
-  S.slab(circle(H.x, H.z, H.r - 0.3, 48), L.top - 0.3, 'paint', { up: false, color: '#ded3c0' });
+  for (const h of [0.6, 1.6, 2.6]) for (let i = 0; i < R.length; i++) L.lamps.push({ kind: 'ball', x: R[i][0], y: h, z: R[i][1], r: 0.05, power: 0.4, reach: 2.5, color: [1, 0.92, 0.78] });
+  S.slab(circle(H.x, H.z, H.r - 0.3, 48), L.top - 0.3, 'paint', { up: false, color: '#e6dfd0' });
   for (const k of [-2.4, 0, 2.4]) {
     const half = Math.sqrt((H.r - 0.5) ** 2 - k * k);
     S.box(H.x + k - 0.05, L.top - 0.306, H.z - half, H.x + k + 0.05, L.top - 0.3, H.z + half, 'black', { lit: false, skip: 'Y' });
@@ -171,9 +171,9 @@ export function studio(L) {
     color: '#8f6a48',
     holes: [hole, circle(H.x, H.z, H.r, 48), circle(Z.x, Z.z, Z.r, 40), oblong(Y.x0, 0.02, Y.x1, Y.z1), oblong(C.x0, 0.02, C.x1, C.z1)],
   });
-  S.slab(circle(H.x, H.z, H.r, 48), 0, 'oakfloor', { color: '#8a5f3a' });
-  S.slab(circle(Z.x, Z.z, Z.r, 40), 0, 'carpet', { color: '#c9bca6' });
-  S.slab(out, L.top, 'ceiling', { up: false, color: '#d8d0c2' });
+  S.slab(circle(H.x, H.z, H.r, 48), 0, 'oakfloor', { color: '#74502f' });
+  S.slab(circle(Z.x, Z.z, Z.r, 40), 0, 'carpet', { color: '#c4b298' });
+  S.slab(out, L.top, 'ceiling', { up: false, color: '#f1ede4' });
   for (const [a, b, c, d] of [
     [X, 0, stairs.x0, DEEP],
     [stairs.x0, 0, stairs.x1, stairs.z0],
