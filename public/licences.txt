@@ -264,3 +264,23 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+----- The inside of the Sagrada Familia
+
+The real building: Antoni Gaudi, after Francisco de Paula del Villar, and after
+him Francesc de Paula Quintana, Isidre Puig i Boada, Lluis Bonet i Gari,
+Francesc Cardoner i Blanch, Jordi Bonet i Armengol and Jordi Fauli, for the
+Junta Constructora de la Sagrada Familia. They have no part in this game and
+have not endorsed it. The room in the game is made by code; its windows and
+sculptures are simplified patterns of our own.
+
+Inspired by the walkthrough at https://openspires.com/sagrada; no files of it
+are used.
+
+Measures and facts were read, not copied, from pages of the temple. Its virtual
+tour and photographs on Wikimedia Commons were looked at; none of them is used.
+https://sagradafamilia.org/documents/20142/1820634/booklet+9.pdf/eb5ecb7a-b3ed-7066-8822-9995983ef6d5
+https://blog.sagradafamilia.org/en/columns-sagrada-familia-geometry-mechanics-materials-stone-forest/
+https://blog.sagradafamilia.org/en/stained-glass-light-colour-creation/
+https://sagradafamilia.org/en/history-of-the-temple
+https://sagradafamilia.org/en/web/guest/schedules-how-to-get
