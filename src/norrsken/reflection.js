@@ -1,0 +1,277 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { H, HEIGHT_KIND, kind } from '../land.js';
+import { INDEX } from '../hero/rig.js';
+import { MIST } from './mirrors.js';
+
+const GLASS = 1,
+  BODY = 2,
+  ORDER = 20,
+  FULL = 6.8,
+  GONE = 8.2,
+  REACH = 0.85,
+  TALL = 2.3,
+  TURN = 1.2,
+  NOD = 0.7;
+const UP = new THREE.Vector3(0, 1, 0);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const FLAT = 'varying vec3 at; void main() { at = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const BLEND = {
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.SrcAlphaFactor,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
+};
+
+function layer(name, order, options) {
+  const material = new THREE.ShaderMaterial({ name: `reflection ${name}`, vertexShader: FLAT, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', stencilWrite: true, ...options });
+  material.landKind = HEIGHT_KIND.absolute;
+  return { material, order: ORDER + order };
+}
+
+/** The passes over the glasses of one wall, in the order they are drawn; the body comes between the second and the third. The mist is the house's own picture laid over the body, all of it when the body is out of reach and only its pale grey when the body is near. */
+function layers({ floor, picture }, feet, seen) {
+  return [
+    layer('mark', 0, {
+      ...BLEND,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+      stencilRef: GLASS,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilZPass: THREE.ReplaceStencilOp,
+      uniforms: { uEye: picture.uniforms.uEye, feet, seen },
+      fragmentShader: `varying vec3 at; uniform vec3 uEye, feet; uniform float seen;
+        void main() {
+          vec3 way = at - uEye; vec2 off = uEye.xz + way.xz * (${floor.toFixed(3)} - uEye.y) / min(way.y, -1e-4) - feet.xz;
+          gl_FragColor = vec4(0., 0., 0., way.y < 0. ? seen * .5 * exp(-9. * dot(off, off)) : 0.);
+        }`,
+    }),
+    layer('room', 1, {
+      colorWrite: false,
+      depthFunc: THREE.AlwaysDepth,
+      stencilRef: GLASS,
+      stencilFunc: THREE.EqualStencilFunc,
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w * .99999; }',
+    }),
+    layer('glass', 3, { colorWrite: false, depthFunc: THREE.AlwaysDepth, stencilRef: GLASS, stencilFunc: THREE.EqualStencilFunc }),
+    layer('mist', 4, {
+      ...BLEND,
+      depthTest: false,
+      depthWrite: false,
+      stencilRef: BODY,
+      stencilFunc: THREE.LessEqualStencilFunc,
+      uniforms: { ...picture.uniforms, seen },
+      fragmentShader: `uniform float seen;\n${picture.fragmentShader.replace(
+        /\}\s*$/,
+        `float cover = 1. - ${(1 - MIST.share).toFixed(3)} * seen; gl_FragColor = vec4(mix(gl_FragColor.rgb, vec3(${MIST.color.join(', ')}) * ${MIST.share.toFixed(3)}, seen) / cover, cover); }`
+      )}`,
+    }),
+  ];
+}
+
+/** The walls with glasses: all glasses of a storey that lie in one plane count as one, for the body behind them is the same. */
+function walls(house) {
+  const found = new Map();
+  for (const [id, { group, info }] of house.levels)
+    group.traverse(mesh => {
+      const m = mesh.userData.mirror;
+      if (!m) return;
+      const key = `${id} ${m.x} ${m.side}`;
+      if (!found.has(key)) found.set(key, { id, x: m.x, side: m.side, floor: info.y, picture: mesh.material, group, glasses: [], shapes: [] });
+      found.get(key).glasses.push(m);
+      found.get(key).shapes.push(mesh.geometry);
+    });
+  return [...found.values()];
+}
+
+/** The player in the mirrors of the house. The body the player has at that moment is drawn a second time, turned over behind the glass, only where the glass can be seen. */
+export class Reflection {
+  /** house: the Norrsken of index.js, built. */
+  constructor(house) {
+    this.house = house;
+    this.hero = house.foot.bike.hero;
+    this.twins = new Map();
+    this.feet = { value: new THREE.Vector3() };
+    this.seen = { value: 0 };
+    this.body = new THREE.Group();
+    this.body.name = 'reflection';
+    house.scene.add(this.body);
+    this.walls = walls(house.house);
+    for (const wall of this.walls) {
+      const shape = mergeGeometries(wall.shapes);
+      wall.passes = new THREE.Group();
+      wall.passes.visible = false;
+      for (const { material, order } of layers(wall, this.feet, this.seen)) {
+        const mesh = new THREE.Mesh(shape, material);
+        mesh.renderOrder = order;
+        mesh.name = material.name;
+        wall.passes.add(mesh);
+      }
+      wall.group.add(wall.passes);
+    }
+    this.box = new THREE.Box3();
+    this.eye = new THREE.Vector3();
+    this.gaze = new THREE.Vector3();
+    this.over = new THREE.Matrix4();
+    this.true = new THREE.Matrix4();
+    this.back = new THREE.Matrix4();
+    this.turned = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
+    this.way = new THREE.Vector3();
+  }
+
+  /** The materials of the passes, for whoever makes shaders ready. */
+  get passes() {
+    return this.walls.map(w => w.passes);
+  }
+
+  /** The wall in whose glass the player shows to this eye, or null. eye, at: places of the eye and of the player's feet in the house; view: what the camera sees, in the house. */
+  wall(id, eye, at, view) {
+    return this.walls.find(w => {
+      const before = w.side * (eye.x - w.x),
+        far = w.side * (at.x - w.x);
+      if (w.id !== id || before < 0.05 || far < 0.05 || far > GONE) return false;
+      const share = before / (before + far),
+        cross = (from, to) => from + (to - from) * share,
+        z = [cross(eye.z, at.z - REACH), cross(eye.z, at.z + REACH)],
+        y = [cross(eye.y, at.y), cross(eye.y, at.y + TALL)];
+      return w.glasses.some(g => {
+        const z0 = Math.max(z[0], g.z[0]),
+          z1 = Math.min(z[1], g.z[1]),
+          y0 = Math.max(y[0], g.y[0]),
+          y1 = Math.min(y[1], g.y[1]);
+        if (z0 >= z1 || y0 >= y1) return false;
+        this.box.min.set(w.x - 0.01, y0, z0);
+        this.box.max.set(w.x + 0.01, y1, z1);
+        return view.intersectsBox(this.box);
+      });
+    });
+  }
+
+  /** Before each picture. Nothing shows while the player changes or showers (`private` on the act), whatever the camera sees. */
+  follow(id, camera, view) {
+    const { house, hero } = this,
+      { foot } = house,
+      local = house.house.group,
+      eye = local.worldToLocal(this.eye.copy(camera.position).setY(camera.position.y + (camera.userData.hold ?? 0))),
+      [x, z] = house.own(),
+      at = this.gaze.set(x, foot.y - house.y, z),
+      hidden = foot.act?.private || !hero.ready,
+      wall = hidden ? null : this.wall(id, eye, at, view);
+    for (const w of this.walls) w.passes.visible = w === wall;
+    this.body.visible = !!wall;
+    if (!wall) return;
+    const far = wall.side * (x - wall.x);
+    this.seen.value = clamp((GONE - far) / (GONE - FULL), 0, 1);
+    this.feet.value.set(2 * wall.x - x, 0, z);
+    this.over.makeScale(-1, 1, 1).setPosition(2 * wall.x, 0, 0).premultiply(local.matrixWorld).multiply(this.back.copy(local.matrixWorld).invert());
+    if (!hero.on) this.face(camera, wall.side * (eye.x - wall.x) + far);
+    hero.root.updateMatrixWorld(true);
+    this.dress(camera);
+  }
+
+  /** Seen through the player's own eyes the body does not know where they look: here the head goes with the eye instead of hanging as recorded, and the eyes meet themselves in the glass. far: metres from the eye to the body behind the glass. */
+  face(camera, far) {
+    const { body, root, face } = this.hero,
+      { neck, head, chest } = INDEX,
+      [spare, turn, neckTo, headTo] = this.turned,
+      way = camera.getWorldDirection(this.gaze),
+      look = this.way.copy(way).applyQuaternion(spare.copy(root.quaternion).invert()),
+      side = clamp(Math.atan2(-look.x, -look.z), -TURN, TURN),
+      up = clamp(Math.asin(clamp(look.y, -1, 1)), -NOD, NOD),
+      hangs = this.way.set(0, 0, -1).applyQuaternion(body.q[head]),
+      left = side - Math.atan2(-hangs.x, -hangs.z),
+      lift = up - Math.asin(clamp(hangs.y, -1, 1));
+    const share = k => {
+      const upright = turn.setFromAxisAngle(UP, side * k);
+      return spare.setFromAxisAngle(this.way.set(1, 0, 0).applyQuaternion(upright), lift * k).multiply(turn.setFromAxisAngle(UP, left * k));
+    };
+    neckTo.copy(share(0.4)).multiply(body.q[neck]);
+    headTo.copy(share(1)).multiply(body.q[head]);
+    body.bones[neck].quaternion.copy(spare.copy(body.q[chest]).invert()).multiply(neckTo);
+    body.bones[head].quaternion.copy(neckTo.invert()).multiply(headTo);
+    root.updateMatrixWorld(true);
+    const mood = body.mood;
+    if (!mood) return;
+    way.multiplyScalar(Math.max(1, far)).add(camera.position);
+    body.mood = { ...mood, at: root.worldToLocal(way) };
+    face.on = true;
+    face.follow(far * Math.tan((camera.fov * Math.PI) / 360));
+    face.on = false;
+    body.mood = mood;
+  }
+
+  /** Every piece the hero wears now, whoever put it there. */
+  worn(camera) {
+    const { hero } = this,
+      { on } = hero,
+      pieces = [];
+    if (!on) hero.show(true);
+    hero.root.traverseVisible(o => {
+      if (o.isMesh && o.layers.test(camera.layers)) pieces.push(o);
+    });
+    if (!on) hero.show(false);
+    return pieces;
+  }
+
+  dress(camera) {
+    const pieces = this.worn(camera);
+    for (const [piece, twin] of this.twins)
+      if (!pieces.includes(piece)) {
+        twin.removeFromParent();
+        this.twins.delete(piece);
+      }
+    for (const piece of pieces) {
+      const twin = this.twins.get(piece) ?? this.twin(piece);
+      twin.geometry = piece.geometry;
+      twin.material = piece.material;
+      twin.receiveShadow = piece.receiveShadow;
+      this.place(piece, twin);
+    }
+  }
+
+  /** A second mesh with the shape, stuff and bones of the first. Its place comes from place() alone. What a piece works out from its own place before it is drawn (the eyes do), it works out here from the place behind the glass. */
+  twin(piece) {
+    const twin = piece.isSkinnedMesh ? new THREE.SkinnedMesh(piece.geometry, piece.material) : new THREE.Mesh(piece.geometry, piece.material);
+    if (piece.isSkinnedMesh) twin.bind(piece.skeleton, piece.bindMatrix);
+    twin.name = `reflection of ${piece.name}`;
+    twin.frustumCulled = false;
+    twin.renderOrder = ORDER + 2;
+    twin.updateMatrixWorld = () => {};
+    twin.onBeforeRender = (...a) => {
+      const own = piece.matrixWorld;
+      piece.matrixWorld = twin.matrixWorld;
+      piece.onBeforeRender(...a);
+      piece.matrixWorld = own;
+      Object.assign(twin.material, { stencilWrite: true, stencilRef: GLASS, stencilFunc: THREE.LessEqualStencilFunc, stencilZPass: THREE.IncrementStencilOp });
+    };
+    twin.onAfterRender = (...a) => {
+      Object.assign(twin.material, { stencilWrite: false, stencilRef: 0, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.KeepStencilOp });
+      piece.onAfterRender(...a);
+    };
+    this.twins.set(piece, twin);
+    this.body.add(twin);
+    return twin;
+  }
+
+  /** The shaders lift a thing by the ground at its origin, which is another one behind the glass. */
+  place(piece, twin) {
+    const lifted = kind(piece.material) === HEIGHT_KIND.origin,
+      own = this.true.copy(piece.matrixWorld),
+      e = own.elements,
+      m = twin.matrixWorld.elements;
+    if (lifted) e[13] += H(e[12], e[14]);
+    twin.matrixWorld.multiplyMatrices(this.over, own);
+    if (lifted) m[13] -= H(m[12], m[14]);
+    if (twin.isSkinnedMesh) twin.bindMatrixInverse.copy(piece.matrixWorld).invert();
+  }
+
+  /** The player has left the house: nothing here may hold on to the body. */
+  rest() {
+    for (const w of this.walls) w.passes.visible = false;
+    for (const twin of this.twins.values()) twin.removeFromParent();
+    this.twins.clear();
+  }
+}
