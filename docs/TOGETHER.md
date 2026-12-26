@@ -26,6 +26,18 @@ Each browser draws its own city, traffic, pedestrians, light and weather. Player
 - **Heights** are those of the flat town, as everywhere in the game: the receiver's own ground lifts them.
 - **Alone.** The game asks for a room only if the page says there are some (`<meta name="rooms">`, put in by `deploy/stamp.mjs`). If nobody answers it asks again ever more seldom, 11 times in ten minutes. Nothing is ever shown about it.
 
+## Car reservation
+
+Protocol v2 keeps the 18-byte packet. Byte 15 uses way 5 for `car`. Only cars encode byte 10 in signed half metres per second. The other ways still use quarter metres per second. Cars send zero for crank. In byte 16, `CAR_FLAGS.brake` (1) means brake lamps, `flash` (2) means a headlamp flash and `slide` (4) means a handbrake slide. Bits 8, 16 and 32 are free. The first `you` greeting includes `now`, the server time in milliseconds since the Unix epoch.
+
+**Rolling updates.** The page asks for `cars: true` in its v2 greeting. The room confirms it in `you` and keeps the choice on the socket, including across sleep. If a page did not ask, the room sends that page drivers as `inside` (way 4), which the old street and maps already hide. If a room did not confirm, the new page sends its own driver as `inside` on that connection only. The slot, time, position and gesture count stay intact. The driver reappears when they switch to a known way. Packets for ways 0–4 are unchanged. Neither the clock nor the new field is required to join.
+
+A car joins the next room within 220 m and leaves it beyond 255 m. Track limits are per way. The car profile allows the full encoded speed. It still shares the bicycle coasting and correction settings until there is driving data to tune them.
+
+The game ignores ways without a renderer. `together.register('car', draw)` returns a function that unregisters it. Each frame, `draw(cars, dt, street)` receives smoothed samples, elapsed seconds and the traffic list. Both lists are reused. Clear any remaining models when the group becomes empty. Append one traffic outline to `street` for each car on the ground.
+
+An outline has `{ x, z, fx, fz, hl, hw, v }` for centre in metres, unit forward vector, half length and half width in metres and speed in m/s. Even offline, `traffic.riders[0]` is the local player. Assign the local car outline there while driving, keep it current and restore `traffic.riders[0] = traffic.bike` on exit. The local client does not yet send or draw cars.
+
 ## Arriving together
 
 The first player keeps the ordinary start. At the opening and on a map landing, `src/together/starts.js` checks the current room before announcing the new position. A new arrival prompts stationary players to send their positions again. The flight and the controls keep running. Moving cancels the search. If earlier arrivals have yet to send after 1.6 seconds, each gets a place in the search order.

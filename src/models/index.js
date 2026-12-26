@@ -627,7 +627,7 @@ export const CREDITS = [
   "by": "Greg Zaal and Jarod Guest",
   "licence": "CC0",
   "url": "https://polyhaven.com/a/qwantani_sunset_puresky",
-  "changed": "kept the sky half, raised the sun by three degrees, warmed, brightest parts held back and the sun itself smoothed away, saved as a small picture",
+  "changed": "kept the sky half, raised the sun by three degrees, warmed, brightest parts held back and the sun itself smoothed away, saved as a small picture; the range of its light that such a picture cannot hold in a second one",
   "usedBy": [
    "photograph"
   ]
@@ -638,7 +638,7 @@ export const CREDITS = [
   "by": "Greg Zaal and Jarod Guest",
   "licence": "CC0",
   "url": "https://polyhaven.com/a/syferfontein_18d_clear_puresky",
-  "changed": "kept the sky half, raised the sun by two degrees, warmed a little, brightest parts held back and the sun itself smoothed away, saved as a small picture",
+  "changed": "kept the sky half, raised the sun by two degrees, warmed a little, brightest parts held back and the sun itself smoothed away, saved as a small picture; the range of its light that such a picture cannot hold in a second one",
   "usedBy": [
    "photograph"
   ]
@@ -649,7 +649,7 @@ export const CREDITS = [
   "by": "Greg Zaal and Jarod Guest",
   "licence": "CC0",
   "url": "https://polyhaven.com/a/kloppenheim_07_puresky",
-  "changed": "kept the sky half, coloured cooler, darkened, brightest parts held back, saved as a small picture",
+  "changed": "kept the sky half, coloured cooler, darkened, brightest parts held back, saved as a small picture; the range of its light that such a picture cannot hold in a second one",
   "usedBy": [
    "photograph"
   ]
@@ -660,7 +660,7 @@ export const CREDITS = [
   "by": "Greg Zaal",
   "licence": "CC0",
   "url": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
-  "changed": "kept the sky half, raised the sun to a midday height, colours a little stronger, brightest parts held back and the sun itself smoothed away, saved as a small picture",
+  "changed": "kept the sky half, raised the sun to a midday height, colours a little stronger, brightest parts held back and the sun itself smoothed away, saved as a small picture; the range of its light that such a picture cannot hold in a second one",
   "usedBy": [
    "photograph"
   ]
@@ -671,7 +671,7 @@ export const CREDITS = [
   "by": "Jarod Guest and Sergej Majboroda",
   "licence": "CC0",
   "url": "https://polyhaven.com/a/overcast_soil_puresky",
-  "changed": "kept the sky half, colours muted, darkened to match the rain, saved as a small picture",
+  "changed": "kept the sky half, colours muted, darkened to match the rain, saved as a small picture; the range of its light that such a picture cannot hold in a second one",
   "usedBy": [
    "photograph"
   ]
@@ -815,6 +815,116 @@ export const CREDITS = [
   "licence": "CC0",
   "url": "https://polyhaven.com/a/stone_tile_wall",
   "changed": "single tiles cut out, enlarged, colour removed, laid again as Portland stone",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-cloth",
+  "name": "Rough Linen",
+  "by": "colormass and Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/rough_linen",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of cloth",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-hands",
+  "name": "Fingerprints 002",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Fingerprints002",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of smears on glass, chrome and paint",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-leather",
+  "name": "Brown Leather",
+  "by": "Rob Tuytel",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/brown_leather",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of leather",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-metal",
+  "name": "Metal 009",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Metal009",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of bare metal",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-plaster",
+  "name": "Beige Wall 001",
+  "by": "Dimitrios Savva and Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/beige_wall_001",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of render and concrete",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-plastic",
+  "name": "Plastic 010",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Plastic010",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of plastic",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-rubber",
+  "name": "Rubber 004",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Rubber004",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of tyres and grips",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-stone",
+  "name": "Brushed Concrete 2",
+  "by": "Dario Barresi and Dimitrios Savva",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/brushed_concrete_2",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of stone and brick",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-weather",
+  "name": "SurfaceImperfections 017",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/SurfaceImperfections017",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of dried rain on car paint and roofs",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-surface-wood",
+  "name": "Fine Grained Wood",
+  "by": "Rob Tuytel",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fine_grained_wood",
+  "changed": "slopes, roughness and height only, brought to one mean and spread, as the close-up look of wood",
   "usedBy": [
    "photograph"
   ]

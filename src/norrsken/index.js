@@ -12,7 +12,7 @@ import { visit } from './visit.js';
 import { membersOf } from './members.js';
 import { floorMap } from './map.js';
 
-const effect = { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06 };
+const effect = { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06, open: 1 };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const entrance = toWorld(revolve.x, revolve.z + 2.45);
 const courts = new Box3(new Vector3(1, 0, 0), new Vector3(24, 16, 28));

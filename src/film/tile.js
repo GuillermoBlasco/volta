@@ -1,4 +1,4 @@
-// PROTOTYPE: the panot of the logo (after src/cover/cover.js), its letters, and how both are laid in stone or on the screen.
+// The panot of the logo (after src/cover/cover.js), its letters, and how both are laid in stone or on the screen.
 import { clamp, lerp, hash } from '../data.js';
 /** The letters of VOLTA in a box 100 high: [x, path]; the O, a tile of 100, stands at OAT. */
 export const LETTERS = [[0, 'M0 0H33L53 61 73 0H106L74 90 64 100H42L32 90Z', 106], [219.2, 'M0 0H32V70H76V100H10L0 90Z', 76], [296.1, 'M0 0H88V30H60V100H28V30H0Z', 88], [368.1, 'M42 0H64L74 10 106 100H73L68 83H38L33 100H0L32 10ZM45.500 58H60.500L53 32Z', 106]], OAT = 112.6, WIDE = 474.1;

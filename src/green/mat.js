@@ -61,7 +61,7 @@ export const LIGHT = `
       #endif
     #endif
     if (lit) { float nl = dot(N, dl.direction), leafy = step(.001, thin), fl = dot(F, dl.direction), front = mix(max(nl, 0.), max(nl * .7 + .3, 0.) * mix(1., clamp(fl * 1.6 + .75, 0., 1.35), .75), leafy), back = max(-fl, 0.) * (.75 + .6 * pow(max(dot(-V, dl.direction), 0.), 4.)); sh = mix(sh, 1., leafy * (.02 + .06 * sky + .24 * gWild * uNight));
-      vec3 H = normalize(dl.direction + V); o += dl.color * sh * (alb * front + alb * vec3(1.2, 1.36, .42) * back * thin * 1.3 + vec3(gloss) * (pow(max(dot(N, H), 0.), 22.) + .5 * pow(max(abs(dot(F, H)), 0.), 40.)) * step(-.2, nl)); }
+      vec3 H = normalize(dl.direction + V); o += dl.color * sh * (alb * front * .92 + alb * vec3(1.16, 1.2, .5) * back * thin * 1.05 + vec3(gloss) * (pow(max(dot(N, H), 0.), 22.) + .5 * pow(max(abs(dot(F, H)), 0.), 40.)) * step(-.2, nl)); }
     vec3 ir = vec3(0.);
     #if NUM_HEMI_LIGHTS > 0
       ir += getHemisphereLightIrradiance(hemisphereLights[0], N);

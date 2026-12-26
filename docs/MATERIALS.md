@@ -21,6 +21,14 @@ Every model hands back `parts: { slot: [shapes] }`. The slot decides how a shape
 
 Black (`0x000000`) in the `clear` slot does not mean black glass. It means soft shadow, see `contact`.
 
+## Scanned surfaces
+
+Close up, every slot wears a scan of the real thing: slopes, roughness and height, laid over what its recipe in `SURF` draws. All scans lie in one texture array (`tGr`), so a slot costs one look more and no texture unit.
+
+- `src/surfaces.js` lists them, with the metres that one tile covers. `node tools/surfaces.mjs <folder>` joins the maps of ambientCG and Poly Haven (CC0) into `public/data/surfaces.webp` and `surfaces-h.webp`, all brought to one mean and one spread. Add the credit in `src/credits/tx-surface-<id>.json` and run `node tools/catalogue.mjs`.
+- `SCAN('metal', bump, dull, crease, coat)` in a recipe lays one on: how steep, how uneven in its shine, how dark its hollows, how much shine it takes off a varnish.
+- Streets, walls, trees, clothes and people bring scans or pictures of their own (`src/road/stone.js`, `src/facade/surface.js`, `src/green/mat.js`, `src/hero/`, `src/people/crowd.js`).
+
 ## Tools in the kit
 
 - `k.reflective(material)` gives any standard or physical material of your own the street reflections (used by the scanned cars). Call it after setting `onBeforeCompile` and `customProgramCacheKey`.
@@ -45,7 +53,7 @@ export function build(k, detail) {
 
 ## How reflections work
 
-There are no cube cameras. A strip picture of London house fronts, drawn at load, is placed on both sides of the current street. For each pixel the shader finds where the reflected ray meets the houses, the sky above the roofs or the road, with the sun and lit windows taken into account. This works for materials with a roughness under about .6.
+What stands in the picture itself is followed there (`src/light/gloss.js`). For the rest there are no cube cameras: a strip picture of London house fronts, drawn at load, is placed on both sides of the current street. For each pixel the shader finds where the reflected ray meets the houses, the sky above the roofs or the road, with the sun and lit windows taken into account. This works for materials with a roughness under about .6.
 
 ## Vehicles
 

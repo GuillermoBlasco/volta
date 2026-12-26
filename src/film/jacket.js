@@ -8,7 +8,7 @@ const signs = () => { const c = document.createElement('canvas'); c.width = 4096
 /** face: a person of src/people/face.js who wears courier(); brand: 'amazon' or 'none'. */
 export function jacket(face, brand) {
   const J = face.d.b.J, side = i => J[i].map((v, k) => k ? (v + J[i + 4][k]) / 2 : (Math.abs(v) + Math.abs(J[i + 4][k])) / 2), S = side(7), E = side(8), H = side(9), N = J[4], C = J[3], m = face.mats.cloth[0], own = m.onBeforeCompile, tex = signs(), on = brand === 'amazon' ? 1 : 0;
-  m.customProgramCacheKey = () => `filmJacket-${face.who}-${brand}`; m.roughness = .72;
+  m.customProgramCacheKey = () => `filmJacket5-${face.who}-${brand}`; m.roughness = .72;
   m.onBeforeCompile = s => { /* ours first: the cloth of face.js puts its own code in place of the same marks */ s.uniforms.tSign = { value: tex };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vArm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vArm = 0.; for (int i = 0; i < 4; i++) { float b = skinIndex[i]; if ((b > 6.5 && b < 9.5) || (b > 10.5 && b < 13.5)) vArm += skinWeight[i]; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -24,7 +24,7 @@ vec3 jSeam(vec3 c, float d, float along, float show) { float g = exp(-d * d / 1.
     if (cloth > .5) {
       float d1 = (L - arm0 - .07) * lm, d0 = y0 - r.y, d = sl > .5 ? d1 : d0, band = sl > .5 ? jLine(d1, bw) * step(.9, L) : jLine(d0, bw), low = sl > .5 ? jIn(-d1) * step(.9, L) : jIn(-d0); /* each with its own edge: where sleeve meets body the two must not be smoothed into one another */ c = mix(blue, slate, low); c = mix(c, silver * (.86 + .14 * hex), band); jSh = band; jH += band * .0004;
       float al = sl > .5 ? atan(r.z - S.z, r.x) * .05 : r.x + r.z; c = jSeam(c, d - bw, al, 1.); c = jSeam(c, -d - bw, al, 1.); { /* a dark panel under the arm */ float pan = S.x - .050 - ax + max(0., r.y - S.y + .15) * .5; if (sl < .5 && r.y < S.y - .085) { c = mix(c, slate, jIn(pan)); jSh *= 1. - jIn(pan); c = jSeam(c, -pan, r.y, 1.); } } if (sl > .5 && L < .9) c = blue;
-      c = jSeam(c, hole, r.y, step(.2, vArm) * step(${f(S[1] - .10)}, r.y)); c = jSeam(c, r.z - ${f(J[2][2] + .01)}, r.y, (1. - sl) * step(.1, ax)); c *= shade; /* folds and shade of the cloth */ } else c = shade;
+      c = jSeam(c, hole, r.y, step(.2, vArm) * step(${f(S[1] - .10)}, r.y)); c = jSeam(c, r.z - ${f(J[2][2] + .01)}, r.y, (1. - sl) * step(.1, ax)); c *= shade; /* folds and shade of the cloth */ } else c = vec3(.013, .016, .022) * (.6 + 1.2 * smoothstep(0., .5, dot(shade, vec3(.33))));
     if (gl_FrontFacing == false) c = slate * shade; /* the lining */
     /* cloth is never flat: it puckers along the zip and the armholes, and waves a little everywhere */
     if (cloth > .5) { float n = sin(r.y * 61. + 5. * sin(r.x * 23. + r.z * 17.)) * sin(r.x * 47. + 3. * sin(r.y * 29.)), pz = exp(-max(0., ax - .013) / .016) * front * (1. - sl), ph = exp(-abs(hole) / .014) * step(.2, vArm); jH += .0009 * n + .0008 * pz * sin(r.y * 232. + 1.7 * sin(r.y * 71.)) + .0008 * ph * sin(r.y * 251. + 2.1 * sin(r.y * 63.)); jH += .00006 * near * sin((r.x + r.y + r.z) * 2900.) * sin((r.x - r.y + r.z) * 2900.); }
@@ -40,6 +40,8 @@ vec3 jSeam(vec3 c, float d, float along, float show) { float g = exp(-d * d / 1.
 #include <roughnessmap_fragment>`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nvec3 jN = normal;')
       .replace('#include <lights_physical_fragment>', `if (jOn > .5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1), hx = dFdx(jH), hy = dFdy(jH); if (max(abs(hx), abs(hy)) > .0009) hx = hy = 0.; /* a jump is an edge, not a slope */ normal = normalize(abs(det) * normal - sign(det) * (hx * R1 + hy * R2) * .8); roughnessFactor = mix(roughnessFactor, .34, jSh); }
-#include <lights_physical_fragment>`); own(s); };
+#include <lights_physical_fragment>`); own(s);
+    /* a low orange sun would turn this blue to green: the eye takes most of its colour off, and the sun shows as a warm sheen on the nap instead */
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (jOn > .5) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= mix(.3, 1., smoothstep(.03, .12, max(material.diffuseColor.g, material.diffuseColor.b))); } /* dark cloth would mirror the orange sky as brown */').replace('if (gSkin > .5) {', 'vec3 jSun = directLight.color; if (jOn > .5) { float l = dot(jSun, vec3(.36, .50, .14)); directLight.color = l * vec3(.98, .97, 1.04); float rim = pow(1. - clamp(dot(geometryNormal, geometryViewDir), 0., 1.), 3.); reflectedLight.directSpecular += jSun * dotNL * (.006 + .05 * rim) * smoothstep(.03, .12, max(material.diffuseColor.g, material.diffuseColor.b)) * vec3(1., .72, .5); } if (gSkin > .5) {'); };
   m.needsUpdate = true; return tex;
 }
