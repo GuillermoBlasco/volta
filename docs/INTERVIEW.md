@@ -90,7 +90,15 @@ The engine sets flags too: `lift` or `stairs` (how the player came up; neither o
 
 ### Voices
 
-`public/data/voices/int/<company>/<node>.mp3`; words from `says` number k: `<node>.<k>.mp3`; what you say for option k: `<node>-<k>.mp3`. List the names without `.mp3` in `public/data/voices/int/<company>/index.json`. Lines without a file are timed subtitles, and the lips follow the letters.
+`src/play/interview/voices.js` names a line by who says it (`a`, `b`, `desk`, `bar`, `you-f`, `you-m`) and its words; `public/data/voices/int/<company>.json` tells which file that is. The files lie in `data-voices/` beside the game, not in the repository: in the R2 bucket for the public site, in the folder of a private build. A line without a file is a timed subtitle, and the lips follow the letters. Change a word, and the line falls silent until it is made again.
+
+`node tools/interview-voices.mjs <company>` counts, `--make` has the missing lines spoken (ELEVENLABS_API_KEY) into `OUT`. Who speaks: `tools/interview-cast.json`. Library voices only, never a copy of a real person's voice. Stage directions stay unspoken.
+
+`all --tries 8` takes in the interviews put together from adverts: the first try of every job first, then what only comes up when somebody rings again. `LEAVE` is the number of credits it stops at; run it again and it makes only what is missing. `eleven_v4` speaks the plays (.44 credits a letter), `eleven_v4_turbo` all others (.22).
+
+Spoken are the eleven plays and the first try of all 292 advertised jobs. Still silent: about one interviewer's line in ten from the second try on, and all interviews without an advert (131 companies, `Open application`), which the tool does not take in yet.
+
+The public build has other words where a founder is spoken of, so the tool voices both texts. Only files the public build may ask for go into the public bucket.
 
 ## An office that looks like the real one
 
