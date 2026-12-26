@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Texture, Vector2, Vector3 } from 'three';
 import { turned } from './entrance.js';
 import { FIRMS, level } from './plan.js';
 import { cast } from './people-cast.js';
@@ -10,15 +10,28 @@ const NEXT_STOREY = 3.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const faceOf = p => (p.gym && cast[p.part].gym) || cast[p.part].face;
 
-/** Gives the graphics card the pictures of somebody one by one, a picture a frame: all of them at once would hold up the game. */
+const rest = () => new Promise(resolve => setTimeout(resolve, 16));
+
+/** Gives the graphics card the pictures of somebody band by band, half a million points a frame: a whole one of 2048 by 2048 holds up the game for longer than two frames. */
 async function upload(root, renderer) {
-  const pictures = new Set();
+  const pictures = new Set(), at = new Vector2();
   root.traverse(({ material }) => {
     for (const m of [material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(u => u.value)]) if (v?.isTexture && v.image && !v.isRenderTargetTexture) pictures.add(v);
   });
   for (const picture of pictures) {
+    const { image, source } = picture, { width, height } = image, band = Math.floor(2 ** 19 / width), whole = !(image instanceof ImageBitmap) || height <= band;
+    source.dataReady = whole;
     renderer.initTexture(picture);
-    await new Promise(resolve => setTimeout(resolve, 16));
+    source.dataReady = true;
+    const { generateMipmaps } = picture;
+    for (let y = 0; !whole && y < height; y += band) {
+      const part = new Texture(await createImageBitmap(image, 0, y, width, Math.min(band, height - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      picture.generateMipmaps = generateMipmaps && y + band >= height;
+      renderer.copyTextureToTexture(part, picture, null, at.set(0, y));
+      part.image.close();
+      await rest();
+    }
+    await rest();
   }
 }
 
@@ -61,8 +74,10 @@ export function closeUp(house) {
       const [{ Actor }, { face }] = await Promise.all([import('../play/interview/actors.js'), import('../people/face.js')]);
       if (slot.gone) return;
       actor = await Actor.load(slot.id, { face, seed, mood: 'warm, quick' });
+      await rest();
       actor.do('rest');
       actor.settle(.7);
+      await rest();
       await upload(actor.root, house.G.renderer);
       await house.G.firsts.ready(actor.root, house.scene);
       if (slot.gone) return;
@@ -75,7 +90,7 @@ export function closeUp(house) {
   }
   function slotOf(id, seed) {
     if (!slots.has(id)) {
-      const slot = { id, until: 0 };
+      const slot = { id, until: 0, still: 0, turn: slots.size };
       slots.set(id, slot);
       slot.loaded = queue = queue.then(() => slot.gone || load(slot, seed));
     }
@@ -132,6 +147,7 @@ export function closeUp(house) {
     actor.settle(.5);
   }
 
+  /** Turns, shows and moves the actor of a slot. Someone far away moves in every second or fourth picture only. */
   function frame(slot, camera, dt) {
     const { actor, shown: p } = slot, talking = speaker === p, d = distance(p, F.pos);
     if (talking && (!shot || shot.width !== innerWidth || shot.height !== innerHeight)) {
@@ -156,7 +172,10 @@ export function closeUp(house) {
     actor.root.visible = talking || (inPicture(p, camera) && distance(p, camera.position) > .58);
     if (!actor.root.visible) return;
     actor.far(talking ? 1 : d);
-    actor.update(dt);
+    slot.still += dt;
+    if (++slot.turn % (talking || d < 6 ? 1 : d < 16 ? 2 : 4)) return;
+    actor.update(Math.min(slot.still, .1));
+    slot.still = 0;
   }
 
   /**
