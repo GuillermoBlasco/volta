@@ -8,7 +8,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | Tab | the pigeon | the pigeon, and back again | | |
 | W S, up down | pedal; brake, at a stop walk back | walk | up and down the answers | arrows move the map |
 | A D, left right | steer; in the air spin | turn; while the mouse is held by a click into the picture, walk sideways | slider, sides | arrows move the map |
-| Shift | sprint | run | | |
+| Shift | full speed, up to 40 km/h | run | | |
 | Space | hop, hold for higher | jump; tackle when the ring is green | say it, go on | |
 | E | dock within reach, else get off when standing | the nearest of: open question's first answer, police desk, company door, own bike, a bike at a dock, a bench or a chair of a terrace; at a bus stop wave, on board tap the card and sit | say it, go on | |
 | 1 to 6 | tricks J K L I O U | 1 to 4: answers | 1 to 9: answers | |
