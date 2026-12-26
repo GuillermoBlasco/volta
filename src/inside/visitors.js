@@ -3,11 +3,11 @@ import { angleTo, clamp, damp } from '../data.js'; import { H } from '../land.js
 import { free, toOwn, toWorld, turned } from './plan.js';
 const MOST = 46, STEP = 3.75, rnd = Math.random, BODY = .3;
 
-/** Places one can stroll between, and which of them see each other: { list: [{ x, z, to: [index] }], way(a, b) }. */
-export function paths(P) {
-  const X = P.outline.map(q => q[0]), Z = P.outline.map(q => q[1]), list = [], at = new Map(); for (let i = Math.ceil(Math.min(...X) / STEP); i * STEP < Math.max(...X); i++) for (let j = Math.ceil(Math.min(...Z) / STEP); j * STEP < Math.max(...Z); j++) for (const [dx, dz] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) { const x = i * STEP + dx, z = j * STEP + dz; if (!free(P, x, z, .75)) continue; at.set(i + ',' + j, list.length); list.push({ x, z, i, j, to: [] }); break; }
+/** Places one can stroll between, and which of them see each other: { list: [{ x, z, to: [index] }], way(a, b) }. breath: lets a picture pass, for this takes a fifth of a second. */
+export async function paths(P, breath) {
+  const X = P.outline.map(q => q[0]), Z = P.outline.map(q => q[1]), list = [], at = new Map(); for (let i = Math.ceil(Math.min(...X) / STEP); i * STEP < Math.max(...X); i++, await breath()) for (let j = Math.ceil(Math.min(...Z) / STEP); j * STEP < Math.max(...Z); j++) for (const [dx, dz] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) { const x = i * STEP + dx, z = j * STEP + dz; if (!free(P, x, z, .75)) continue; at.set(i + ',' + j, list.length); list.push({ x, z, i, j, to: [] }); break; }
   const clear = (a, b) => { const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / .3); for (let k = 0; k <= n; k++) if (!free(P, a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n, .5)) return false; return true; };
-  for (const a of list) for (const [di, dj] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const k = at.get((a.i + di) + ',' + (a.j + dj)); if (k !== undefined && clear(a, list[k])) { a.to.push(k); list[k].to.push(list.indexOf(a)); } }
+  for (const a of list) { for (const [di, dj] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const k = at.get((a.i + di) + ',' + (a.j + dj)); if (k !== undefined && clear(a, list[k])) { a.to.push(k); list[k].to.push(list.indexOf(a)); } } await breath(); }
   // only what hangs together counts: a corner nobody can reach is no goal
   let best = []; const seen = new Set(); list.forEach((_, s) => { if (seen.has(s)) return; const L = [s]; seen.add(s); for (let i = 0; i < L.length; i++) for (const k of list[L[i]].to) if (!seen.has(k)) { seen.add(k); L.push(k); } if (L.length > best.length) best = L; }); const ok = new Set(best);
   return { list, goals: best, near(x, z) { let b = -1, bd = 1e9; for (const k of ok) { const d = Math.hypot(list[k].x - x, list[k].z - z); if (d < bd) { bd = d; b = k; } } return b; }, way(a, b) { const from = new Map([[a, -1]]), L = [a]; for (let i = 0; i < L.length && !from.has(b); i++) for (const k of list[L[i]].to) if (!from.has(k)) { from.set(k, L[i]); L.push(k); } if (!from.has(b)) return []; const W = []; for (let k = b; k !== -1; k = from.get(k)) W.push(list[k]); return W.reverse(); } };
@@ -17,7 +17,8 @@ export function paths(P) {
 export function hours(day) { if (/^(1225|1226|0101|0106)$/.test(day.slice(4))) return [9, 14]; return new Date(Date.UTC(+day.slice(0, 4), day.slice(4, 6) - 1, +day.slice(6))).getUTCDay() ? [9, 18] : [10.5, 18]; }
 
 export class Visitors {
-  constructor(I) { const P = I.room.plan; /* they keep off the steps of the altar */ this.plan = P.treads?.length ? { ...P, obstacles: [...P.obstacles, { ring: P.treads[0].ring, h: 0 }] } : P; this.I = I; this.P = I.G.traffic.people; this.F = I.foot; this.mine = []; this.on = false; this.paths = paths(this.plan); this.seats = new Set(); }
+  static async make(I, breath) { const P = I.room.plan, /* they keep off the steps of the altar */ plan = P.treads?.length ? { ...P, obstacles: [...P.obstacles, { ring: P.treads[0].ring, h: 0 }] } : P; return new Visitors(I, plan, await paths(plan, breath)); }
+  constructor(I, plan, paths) { this.plan = plan; this.paths = paths; this.I = I; this.P = I.G.traffic.people; this.F = I.foot; this.mine = []; this.on = false; this.seats = new Set(); }
   /** Full in the hours the temple is open to visitors, a handful when it is not. */
   get want() { const { day, s } = now(), [a, b] = hours(day); return Math.round(MOST * (s > a * 3600 && s < b * 3600 ? 1 : .22)); }
   enter() { const P = this.P; if (this.on || !P.crowd) return; this.on = true; this.kept = P.p; this.seen = P.crowd.visible; P.p = this.mine = []; P.lent = true; this.I.scene.add(P.crowd); P.crowd.visible = true; for (let i = 0; i < this.want; i++) this.come(); }

@@ -1,7 +1,7 @@
 // The light of the temple: puts the panes into the walls, follows the sun of Barcelona, and hands the stones what they need. Read docs/INSIDE-LIGHT.md.
 import * as THREE from 'three'; import { U, clamp } from '../data.js'; import { L } from '../light/chunks.js'; import { aloof } from '../land.js';
 import * as Clock from '../transit/clock.js'; import { daylight, skyFrom } from './sun.js'; import { flood, onWall, openings } from './windows.js'; import { WALLS, RAYS, FIELD } from './rays.js';
-import { panesOf, glassMaterial, sunGlass, sheet, Bake, skyBehind } from './glass.js'; import { Field } from './field.js'; import { lightUp } from './lit.js'; import { Lamps, fittings } from './lamps.js'; import { shafts } from './shafts.js';
+import { panesOf, glassMaterial, sunGlass, sheet, Bake, skyBehind } from './glass.js'; import { Field } from './field.js'; import { lightUp } from './lit.js'; import { Lamps, fittings } from './lamps.js'; import { shafts } from './shafts.js'; import { through } from '../firsts.js';
 
 const areaOf = r => Math.abs(r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
 /** What a pane gives to the stones near it. The eye forgives that blue glass lets through less light than gold: all tones wash with nearly the same strength. */
@@ -90,7 +90,7 @@ export class TempleLight {
 
 /** Called once by src/inside/furnish.js, when the group of the room stands at its place. I: the Inside, r: the room, breath: lets a picture pass. Gives a part of the room like the others; see docs/INSIDE-LIGHT.md. */
 export async function light(I, r, breath = () => new Promise(q => setTimeout(q))) {
-  const T = new TempleLight(I.G.renderer, r), S = I.stage; for (const q of T.steps(Clock.moment())) { await q; await breath(); } S.taken = true; I.scene.fog.density = .0002;
+  const T = new TempleLight(I.G.renderer, r), S = I.stage; for (const q of T.steps(Clock.moment())) { await q; await (I.G.firsts.hasty ? breath() : through(I.G.renderer.getContext())); } S.taken = true; I.scene.fog.density = .0002;
   return {
     light: T, group: T.group, swap: () => T.swap(), enter() { T.enter(); }, street() { const ms = Clock.moment(); T.keep(ms, Math.max(U.uWet.value, drift(ms))); }, drop() { T.dispose(); },
     frame(dt) {
