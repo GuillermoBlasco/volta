@@ -10,7 +10,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 - **By bike:** tricks, runs and dares, errands, Bicing fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
-- **In an electric car:** up to 180 km/h, with a live map on its screen. Walkers leap aside; lamp posts do not.
+- **In an electric car:** up to 180 km/h, with a live map on its screen. Walkers leap aside; lamp posts do not. Six races on the map, and rivals who dare you at red lights.
 - **Companies that are hiring:** find them on the map, ring the bell, go up and try the job interview. It is a game: the talk is made up, the adverts were real on the day given in each.
 - **The light of the moment:** Barcelona's own time and sun, or morning, midday, golden hour and night, dry or in the rain.
 

@@ -1,5 +1,7 @@
 # Driving
 
+Races have a page of their own: [RACES](RACES.md).
+
 A fourth way to be in the city, beside bike, walk and pigeon: an electric car. `N`, the car button at the bottom right, or `E` beside a charging point. The car comes to the nearest street; whoever gets out leaves it standing there and can get in again.
 
 While one drives, `bike.pos` is where the car is, as it is where she is on foot. So maps, cells, light and traffic follow it without knowing of cars. The bike and the person are sunk 80 m below the street, not hidden: the lamp of the bike is one of the scene's lights, and it is lent to the car as its headlamps.

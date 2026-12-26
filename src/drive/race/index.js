@@ -8,7 +8,7 @@ import { Marks } from './marks.js';
 import { Board } from './board.js';
 import { Dare } from './dare.js';
 
-const RED = 10, NEAR = 9, SLOW = 16, CLEAR = 70, ME = 'You', HASTE = .07, EASE = .26, PARKED = 8.5;
+const RED = 10, NEAR = 9, SLOW = 16, CLEAR = 70, ME = 'You', HASTE = .06, EASE = .3, STRETCH = 520, DAY = .07, PARKED = 8.5;
 
 /** Races against drivers of the game. One is always in one state: null, 'coming' (the way is looked for), 'red', 'go' or 'done'. Everybody starts at the same green light and only the gates count: any way between them is allowed. */
 export class Races {
@@ -34,7 +34,7 @@ export class Races {
       const G = D.gps(); await G.tiles.ready; const route = await layRoute(race, (...a) => G.tiles.ask(...a)); if (!await D.seated()) { this.state = null; return; }
       this.way = route.way; this.way.seconds = this.way.len / 27; this.gates = route.gates; const q = route.way.pts, yaw = Math.atan2(q[4] - q[0], q[1] - q[5]); D.stand(q[0], q[1], yaw); await this.arrive(q[0], q[1]); D.traffic.clear(); this.line = racingLine(route.way, D.streets);
       const spots = grid(this.line, race.rivals + 1, o => D.obstacles.free(o), D.body), mine = Math.min(spots.length - 1, Math.ceil(spots.length * .6)); if (!spots.length) throw new Error('no room for the grid of ' + id);
-      const me = spots.splice(mine, 1)[0], crew = this.crew(race, spots.length); this.rivals = spots.map((s, i) => { const r = new Rival(crew[i], i, { traffic: D.traffic, streets: D.streets, obstacles: D.obstacles, line: this.line }); r.place(s); return r; });
+      const me = spots.splice(mine, 1)[0], crew = this.crew(race, spots.length); this.rivals = spots.map((s, i) => { const r = new Rival(crew[i], i, { traffic: D.traffic, streets: D.streets, obstacles: D.obstacles, line: this.line }); r.place(s); r.pilot.skill *= 1 - hash(this.turn * 5 + i, 23) * DAY; return r; }); /* a good day or a bad one */
       D.traffic.racers = this.rivals.map(r => r.item); D.stand(me.x, me.z, me.yaw); D.glide(1.2); this.start = me; this.t = -RED; this.gate = 0; this.time = 0; this.done = []; this.talk = 0; this.near = this.count(D.body, { gate: 0 }); for (const r of this.rivals) r.gate = 0;
       this.prizes = PRIZES; G.follow(route.way, this.gates.at(-1), race.name); D.held = true; this.state = 'red'; this.board.racing(true); this.mark(); emit('race', { id, state: 'red' });
     } catch (e) { console.error(e); this.stop(); D.ui.toast('This race cannot start', 'Try another one.', '', 3000); }
@@ -63,7 +63,7 @@ export class Races {
   drivers(dt, go) {
     const all = this.all();
     for (const r of this.rivals) {
-      let drives = go; if (r.gate >= this.gates.length) { const last = this.done.findIndex(d => d[0] === r); r.pilot.prefer = 9; r.pilot.pace = .42; if (this.line[r.pilot.i].way > this.way.len - 6 - last * PARKED) { r.pilot.pace = 0; drives = false; } } else r.pilot.pace = 1 + clamp((this.count(r.body, r) - this.near) / 900, -EASE, HASTE); /* whoever is out of sight in front takes it easier, whoever is far behind tries harder */
+      let drives = go; if (r.gate >= this.gates.length) { const last = this.done.findIndex(d => d[0] === r); r.pilot.prefer = 9; r.pilot.pace = .42; if (this.line[r.pilot.i].way > this.way.len - 6 - last * PARKED) { r.pilot.pace = 0; drives = false; } } else r.pilot.pace = 1 + clamp((this.count(r.body, r) - this.near) / STRETCH, -EASE, HASTE); /* whoever is out of sight in front takes it easier, whoever is far behind tries harder */
       r.step(dt, all, drives); if (this.through(r.body, r) || r.gate < this.gates.length && this.line[r.pilot.i].way > this.gates[r.gate].m + 25) { r.gate++; if (r.gate === this.gates.length) this.done.push([r, this.time]); }
     }
   }
