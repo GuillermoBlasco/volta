@@ -22,11 +22,11 @@ export const steady = () => pass({ tC: v(null), tF: v(null), tH: v(null), tGo: v
     return max(s / (w.x * w0.y + w0.x * w.y + w.x * w.y + w3.x * w.y + w.x * w3.y), 0.);
   }
   void main() {
-    vec2 p = u * inner.xy + jit; ivec2 m = ivec2(inner.xy) - 1, c = ivec2(floor(p)), near = clamp(c, ivec2(0), m); float deep = 1., w = 0., sky = 0., best = 0., brief = 0., big = outer.x * inner.z;
+    vec2 p = u * inner.xy + jit; ivec2 m = ivec2(inner.xy) - 1, c = ivec2(floor(p)), near = clamp(c, ivec2(0), m); float deep = 1., w = 0., sky = 0., open = 0., shut = 1., best = 0., brief = 0., big = outer.x * inner.z;
     vec3 s = vec3(0.), a = vec3(0.), b = vec3(0.), lo = vec3(1e9), hi = vec3(-1e9);
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
       ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); vec3 l = dot_(q); float d = texelFetch(tD, q, 0).r; vec2 o = (vec2(c + ivec2(x, y)) + .5 - p) * mix(1., big, .6); float k = exp(-2.29 * dot(o, o));
-      s += l * k; w += k; sky += step(.99999, d) * k; best = max(best, k); brief = max(brief, -texelFetch(tF, q, 0).b * k); a += l; b += l * l; lo = min(lo, l); hi = max(hi, l); if (d < deep) { deep = d; near = q; }
+      s += l * k; w += k; sky += step(.99999, d) * k; open = max(open, step(.99999, d)); shut = min(shut, step(.99999, d)); best = max(best, k); brief = max(brief, -texelFetch(tF, q, 0).b * k); a += l; b += l * l; lo = min(lo, l); hi = max(hi, l); if (d < deep) { deep = d; near = q; }
     }
     s /= w; sky /= w; vec2 go = moved(near, deep), from = u - go;
     if (fresh > .5 || min(from.x, from.y) < 0. || max(from.x, from.y) > 1.) { gl_FragColor = vec4(wild(rgb(s)), sky); return; }
@@ -34,7 +34,7 @@ export const steady = () => pass({ tC: v(null), tF: v(null), tH: v(null), tGo: v
     vec3 mid = (lo + hi) * .5, half_ = max((hi - lo) * .5, 1e-4), off = (old - mid) / half_; float out_ = max(abs(off.x), max(abs(off.y), abs(off.z))); if (out_ > 1.) old = mid + (old - mid) / out_;
     float k = mix(.07, .14, clamp(speed * .15, 0., 1.)) * mix(.35, 1., best); k = mix(k, min(1., k * 1.6), clamp((out_ - 1.) * .5, 0., 1.));
     k = max(k, brief * .7);
-    gl_FragColor = vec4(wild(clamp(rgb(mix(old, s, k)), 0., .9921)), mix(h.a, sky, max(k, .15)));
+    gl_FragColor = vec4(wild(clamp(rgb(mix(old, s, k)), 0., .9921)), mix(clamp(h.a, shut, open), sky, k));
   }`);
 
 /** The places inside a dot at which it is looked at, one after the other: evenly spread whichever number of them one takes. */
