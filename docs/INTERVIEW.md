@@ -94,6 +94,12 @@ The engine sets flags too: `lift` or `stairs` (how the player came up; neither o
 
 `node tools/interview-voices.mjs <company>` counts, `--make` has the missing lines spoken (ELEVENLABS_API_KEY) into `OUT`. Who speaks: `tools/interview-cast.json`. Library voices only, never a copy of a real person's voice. Stage directions stay unspoken.
 
+`all --tries 8` takes in the interviews put together from adverts: the first try of every job first, then what only comes up when somebody rings again. `LEAVE` is the number of credits it stops at; run it again and it makes only what is missing. `eleven_v4` speaks the plays (.44 credits a letter), `eleven_v4_turbo` all others (.22).
+
+Spoken are the eleven plays and the first try of all 292 advertised jobs. Still silent: about one interviewer's line in ten from the second try on, and all interviews without an advert (131 companies, `Open application`), which the tool does not take in yet.
+
+The public build has other words where a founder is spoken of, so the tool voices both texts. Only files the public build may ask for go into the public bucket.
+
 ## An office that looks like the real one
 
 `buildRoom(kind, o)` and `buildSet('reception' | 'desk', o)` take `o.look`. With anything in it besides `base` (and `note`) they build the office from it; without, the five rooms stay as they are. Every field may be missing: the rest comes from `BASE` in `office.js`, unknown words are ignored.
