@@ -64,7 +64,7 @@ export const KHEM = 55.5;
 export function skirt(X, y, z, open) {
   const x = ab(X), t = clamp((96 - y) / 40, 0, 1), g = Math.atan2(x, z), k = sstep(.05, .9, t);
   const back = 5.8 * sstep(.12, .8, t) * sstep(0, -9, z) * (1 - .45 * sstep(5, 19, x));
-  let d = ring(x, y, z, lerp(cutOf(17.4, 16.9), 24.5, t ** .9), lerp(12.4, 14.8, t ** .9) + back, lerp(-1.4, .45, t)) - k * (.85 * Math.cos(g * 7 + .6) + .4 * Math.cos(g * 13));
+  let d = ring(x, y, z, lerp(cutOf(17.4, open ? 16.9 : 18.1), 24.5, t ** .9), lerp(12.4, 14.8, t ** .9) + back, lerp(-1.4, .45, t)) - k * (.85 * Math.cos(g * 7 + .6) + .4 * Math.cos(g * 13));
   d = smin(d, ell(x, y, z, 7.9, 92.5, -5.6, 8.3, 8.8, 7.1), 4);
   d = smax(d, y - 104, .6); if (!open) d = smax(d, KHEM - y, .3); return under(d, x, y, z) * .85;
 }
