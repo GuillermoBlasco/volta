@@ -18,6 +18,12 @@ Find **Norrsken House Barcelona** on the map, at Passeig del Mare Nostrum 15. Wa
 3. Walk up to any lift and select floor 2. Check that the small map changes. Use **E** under the Remotely sign to start the AI Engineer practice interview. Walk out of the interview to return to the same floor. This is a fictional exercise, not a job listing or a transcript.
 4. Check the other company signs. Use the main stair menu between adjacent floors above ground. The open Orbit and spa stairs can also be crossed on foot. Leave through the revolving door or the beach exit by FIKA. The street map and crowd should return.
 
+## Remotely practice interview
+
+The first choice is about a developer in Argentina negotiating pay with a US startup. The next steps put you on the client team as a forward-deployed engineer: follow a voice order through the AI and kitchen printer, take a timed call, then hand the system over. Check that the pay outcome changes when you share the range and that the monitor waits for your answer before highlighting the error. Try all three reception hints on repeat visits.
+
+The people in the case, dialogue and dollar figures are fictional, not pay data or a real client story. See Remotely’s [developer programme](https://www.remotely.works/developers), [pay and fee structure](https://www.remotely.works/pricing) and [AI work](https://www.remotely.works/deploy-ai). Run `node tools/interview.mjs remotely` for both difficulty levels. Check the answer labels in the full city as well as the standalone interview, because the city also loads the time and weather controls.
+
 ## How the house is made
 
 `src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. The seventh group (9) holds the shared glass courts, not another destination.

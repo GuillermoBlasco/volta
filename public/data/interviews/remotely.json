@@ -6,9 +6,9 @@
  "room": "glass",
  "gift": "mug",
  "facts": [
-  "Helps companies hire senior AI engineers to join their teams (remotely.works/hire)",
-  "Builds AI systems with the people who do the work, then prepares a team to run them (remotely.works/deploy-ai)",
-  "Matches developers in Latin America with US startups (remotely.works/developers)"
+  "Helps developers in Latin America and Europe find better-paid roles with US companies.",
+  "Developers negotiate their pay directly. The company pays a separate management fee (remotely.works/pricing).",
+  "Forward-deployed engineers build and test AI systems with client teams, then help them take ownership (remotely.works/deploy-ai)."
  ],
  "slots": {
   "product": "the engineer matching service",

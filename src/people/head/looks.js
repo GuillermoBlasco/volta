@@ -82,6 +82,6 @@ export const LOOKS = {
   f08l: { likeness: true, from: 'Female_Adult_08', sex: 'f', years: 32, wears: 'smart', bare: .6, lash: .6, lashC: 0x2c1f14, tired: .2, seed: 105, dye: [2.3, .022], ...GREEN },
   m01k: { likeness: true, from: 'Male_Adult_01', sex: 'm', years: 26, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .1, seed: 106, ...BROWN },
   m05p: { likeness: true, from: 'Male_Adult_05', sex: 'm', years: 52, wears: 'smart', bare: .3, lash: .3, lashC: 0x1c120c, tired: .4, seed: 107, ...BROWN },
-  sm4r: { likeness: true, from: 'Sports_Male_04', sex: 'm', years: 38, wears: 'smart', bare: .3, lash: .45, lashC: 0x17130f, tired: .25, seed: 108, dye: [.72, 0], ease: { browInnerUp: .12, mouthSmileLeft: .16 }, ...DARK },
-  m06r: { likeness: true, from: 'Male_Adult_06', sex: 'm', years: 29, wears: 'free', bare: .35, lash: .35, lashC: 0x694932, tired: .15, seed: 109, dye: [2.45, .05], airy: true, folds: .35, ease: { eyeWideLeft: .18, eyeWideRight: .16, mouthSmileRight: .14 }, ...BLUE },
+  sm4r: { likeness: true, from: 'Sports_Male_04', sex: 'm', years: 38, wears: 'smart', bare: .3, lash: .5, lashC: 0x17130f, tired: .14, seed: 108, dye: [.46, 0], ease: { browInnerUp: .12, eyeWideLeft: .23, eyeWideRight: .24, mouthSmileLeft: .2, mouthSmileRight: .15 }, ...DARK },
+  m06r: { likeness: true, from: 'Male_Adult_06', sex: 'm', years: 29, wears: 'free', bare: .35, lash: .38, lashC: 0x694932, tired: .1, seed: 109, dye: [2.05, .025], airy: true, folds: .45, ease: { eyeWideLeft: .28, eyeWideRight: .29, browDownLeft: .08, browDownRight: .1, mouthSmileRight: .16 }, ...BLUE },
 };
