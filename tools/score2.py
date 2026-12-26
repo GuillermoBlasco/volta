@@ -120,8 +120,8 @@ for k in range(8): sp(i, down - 2 + k / 4, (69, 68, 69, 72, 71, 69, 68, 64)[k] +
 hit(i, down, 33, 1); stab(i, down, (57, 64, 69, 72, 76), .9); stab(i, down + .5, (56, 64, 68, 71), .7)
 [bass(i, n - .5 + q, m, .2, .8) for q, m in ((0, 33), (.25, 37))]; DRM.put(roll(.42 * B, .5), T(i, n - .45))
 crowd = C.babble(n * B, 24); crowd *= 1 - .35 * ease((sec(n * B)[:crowd.shape[1]] - down * B) / .1); ST.put(crowd, T(i), .8); bed(AIR, crowd, i, 0, .55); bed(AIR, C.tyres(down * B, .8, .7), i, 0, .55); AIR.put(C.freewheel(down * B, lambda u: 17 + 5 * np.sin(6 * u), .5), T(i), .5, .1); ST.put(C.scooter(1.5, .7), T(i, 1.7), .8)
-for q, d in ((0, .13), (.5, .30)): ST.put(C.horn(d, .8), T(i, honk + q, 0), .9, .45); AIR.put(C.horn(d, .8), T(i, honk + q, 0), .5, .45)
-ST.put(C.clip('robbed-ca-01'), T(i, thief - .1), .55, -.55); ST.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .9, -.35); AIR.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .5, -.2); AIR.put(C.tumble(1), T(i, down), 2.6, -.05); ST.put(C.tumble(1), T(i, down), .7); AIR.put(C.coin(.9), T(i, down + .5), 1.2, .1)
+ST.put(C.horn(.13, .8), T(i, honk, 0), .9, .45); AIR.put(C.horn(.13, .8), T(i, honk, 0), .5, .45)
+ST.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .9, -.35); AIR.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .5, -.2); AIR.put(C.tumble(1), T(i, down), 2.6, -.05); ST.put(C.tumble(1), T(i, down), .7); AIR.put(C.coin(.9), T(i, down + .5), 1.2, .1)
 
 # ---------- 8. on one wheel: the riff climbs a step with every beat, and the points tick up
 POINTS = [76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103, 105]
@@ -294,7 +294,7 @@ for k, (m, p) in enumerate(((57, -.7), (64, .6), (61, -.2), (69, .8), (57, -.5))
 found = lambda id: next((f for f in (os.path.join(VOX, id + '.wav'), os.path.join(VOX, id + '.mp3'), os.path.join(VOX, 'robot', id + '.stand-in.wav')) if os.path.exists(f)), None)
 def voiced(x): e = np.sqrt(np.mean(x[:len(x) // 2400 * 2400].reshape(-1, 2400) ** 2, 1)); return (np.nonzero(e > e.max() * .2)[0][-1] + 1) * .05  # until the last loud twentieth of a second
 def says(id, who, words, how, shot, at, most, **k): PLACE.append(dict(id=id, who=who, words=words, how=how, shot=shot, at=at, most=most, needs=len(C.clip(found(id))) / SR if found(id) else most, **k))
-PLACE = []; EXTRA = {'r1': dict(pan=-.35, gain=3.5, duck=2), 'd1': dict(pan=.1), 'p1': dict(pan=.1, gain=5.5, duck=3), 'i5': dict(duck=4), 'z1': dict(gain=5, duck=5), 'z2': dict(gain=4, duck=4.5)}
+PLACE = []; EXTRA = {'r1': dict(pan=-.35, gain=3.5, duck=2), 'r2': dict(pan=-.30, gain=4, duck=5), 'd1': dict(pan=.1), 'p1': dict(pan=.1, gain=5.5, duck=3), 'i5': dict(duck=4), 'z1': dict(gain=5, duck=5), 'z2': dict(gain=4, duck=4.5)}
 LINES_ = [(s['id'], l) for s in SHOTS for l in s.get('lines', [])] + [('pigeon', dict(id='p1', who='Bald man', at=cue('pigeon', 'splat') * B + .10, most=.8, words='Ecs!', how='One short cry, looking up.')),
     ('flight', dict(id='z1', who='Voice', at=(tug + 1) * B, most=1.75, words='Ho, ho, ho.', how='The deep voice of the interview, now laughing out loud over the town. Exactly one "ho" every 0.6 seconds, on the beat.')), ('flight', dict(id='z2', who='Voice', at=(moon + .5) * B, most=1.5, words='Bon Nadal!', how='Same breath, big and warm, Catalan (bon nə-DAL).'))]  # who says what and when: the table is the same for sound, lips (tools/film/mouths.py) and subtitles; what it does not have yet stands here
 for shot, l in LINES_: l['id'] in [p['id'] for p in PLACE] or says(l['id'], l['who'], l['words'], l.get('how', ''), shot, T(shot) + l['at'], l['most'], **EXTRA.get(l['id'], {}), **({'clip': l['clip']} if 'clip' in l else {}))
@@ -337,7 +337,11 @@ a0, a1 = T('macba', slow, 0), T('macba', land, 0); k = gate(a0 + .03, a1 - .02, 
 
 dip, deep, talk, said = np.zeros(len(clock)), np.zeros(len(clock)), np.zeros((2, len(clock))), []; echo = Bus(); inside = Bus()
 for p in PLACE:
-    f = found(p['id']) or p.get('clip'); a, m = p['at'], p['most']; x = C.clip(f) if f else None; loud_ = voiced(x) if f else m; dip = np.maximum(dip, gate(a, a + loud_, .10, .22)); deep = np.maximum(deep, gate(a, a + loud_, .12, .30) * p.get('duck', 0))
+    f = found(p['id']) or p.get('clip'); a, m = p['at'], p['most']; x = C.clip(f) if f else None
+    if f and f == p.get('clip') and len(x) > round(m * SR):
+        x = x[:round(m * SR)]
+        x[-480:] *= ease(np.arange(480) / 480)[::-1]
+    loud_ = voiced(x) if f else m; dip = np.maximum(dip, gate(a, a + loud_, .10, .22)); deep = np.maximum(deep, gate(a, a + loud_, .12, .30) * p.get('duck', 0))
     if not f: continue
     x = C.loudspeaker(x) if p['shot'] == 'phone' and 'stand-in' not in f else x; said.append(p['id']); long = len(x) / SR; z = C.stereo(x, p.get('pan', {'Marta': -.35, 'Oriol': .35}.get(p['who'], 0))) * 1.5 * db(p.get('gain', 0)); k = int(a * SR); m_ = min(z.shape[1], len(clock) - k); talk[:, k:k + m_] += z[:, :m_]; (inside if p['shot'] in ('interview', 'phone') else echo).put(x, a, 1.4 * db(p.get('gain', 0)), p.get('pan', 0) * .6)
     if long > m + .1: print('%s lasts %.2f s; its place is %.2f s' % (p['id'], long, m))
