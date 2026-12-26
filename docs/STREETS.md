@@ -67,6 +67,20 @@ node tools/placed.mjs cone --fresh     the same after you changed meta.place. Al
 | `river` | along the river wall |
 | `road` | on the road itself: `across: [from, to]` as shares of the width (-.5 left kerb, .5 right kerb). Only `flat` things: nothing solid may stand in the lane |
 | `bay` | instead of a car in a residents' bay |
+| `real` | where the city's records have it, see below |
+
+## Where things really are
+`tools/places.py` reads OpenStreetMap and the tables of Open Data BCN and writes `public/data/extras.json`: one list for each kind of thing, `[lat, lon, more]`. Only the bake reads it.
+
+    uv run --with osmium --with pyshp --with shapely --with pyproj python tools/places.py <data/raw>     # 3 minutes; then node tools/bake.mjs
+
+A model with `at: 'real'` takes its places from the list of its own name, or from the list named in `of`. `spots` says what is tried for each entry, best first: `bay` (a stretch of kerb in the place of parked cars; needs `road: q => ...`, which entries stand in the road), `here` (the very spot, then rings up to `reach` metres round it), `kerb` (along the nearest pavement, up to 14 m either way). `each: q => n` is how many stand in a row for an entry; where there is no room for all, half of them are tried. `quarter` also tries it turned by a right angle. `alone` leaves the entry out where a landmark of our own stands already. `water: true` is for what rises out of a pond.
+
+- **Street bins** (`src/clutter/bins.js`) are single containers, one kind for each stream. `Placer.containers()` stands them in the rows the map has, in the road or on a pavement.
+- **Terraces**: the tables of a licence, shared out over `terrassa` (five) and `terrassa_petita` (two).
+- **Motorcycle bays** and **taxi ranks** are rows of the car park, kinds `m` and `t`.
+- **Statues and sculptures** we have no model of get the nearest likeness (`likeness()` in the tool): a stand-in, not a portrait. The well known ones are landmarks with a model of their own. Murals and wall plaques are left out.
+- Things that take room from parked cars are worked out for the cells round about as well, so that a street that crosses the rim comes out alike on both sides.
 
 What you need not think about: nothing is ever put on a road (except `road`, `bay`), in a doorway, on a crossing (or its dropped kerb), at a dock, in a wall, in a railing or on top of another object. If you get few places, `placed.mjs` prints how many: relax `walk`, `chance` or `apart` first.
 
@@ -140,5 +154,6 @@ Sizes are width x depth x height in metres. The things already made are `bike_st
 
 ## Traffic signs and buses
 - `node tools/signs.mjs [folder with the map] [--land folder]` writes `public/data/signs.json`; `src/signs.js` draws it cell by cell and `src/models/senyal.js` holds the faces. The city's own inventory (Open Data BCN) says what stands where, the street graph which way it looks and whether it is true there. No new sign goes up by chance: add a rule to `suits()` or `put()` in the tool, and a face with the same name to `FACES`.
+- `node tools/zones.mjs <trams.csv>` writes `public/data/zones.json`: the colour of the parking bays on each side of a street, blue, green or loading, from the city's table; a side it does not name is white. It names streets by number as well.
 - `python3 tools/buslines.py <gtfs.zip> ...` writes `public/data/buslines.json`, the streets that real bus lines use. It names streets by number, so run it, too, after the map is made anew: a file for another map is ignored.
 - `node tools/right.mjs [traffic] [parked] [signs]` checks that everybody keeps to the right and that the signs tell the truth.
