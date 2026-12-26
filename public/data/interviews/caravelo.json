@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_woman",
    "name": "Júlia Isern",
    "title": "Runs the subscription side",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Beatriz Lozano",
    "title": "Looks after the airlines",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Hugo"
  },
  "posters": [

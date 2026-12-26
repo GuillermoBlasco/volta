@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Pilar Gallego",
    "title": "Runs the camp sites",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Vasco Farinha",
    "title": "Hands out the pitches",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Biel"
  },
  "posters": [

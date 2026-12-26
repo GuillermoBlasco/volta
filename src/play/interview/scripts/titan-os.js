@@ -3,10 +3,10 @@ export default {
   company: 'titan-os', name: 'Titan OS', also: ['Titan'], color: '#5b2be0',
   role: { title: 'Global Business Development Manager, Apps & FAST', team: 'Content partners', url: 'https://apply.workable.com/j/F2D9EEAF93', seen: '2026-12-25' }, room: 'glass',
   people: {
-    jacinto: { cast: 'tit-jacinto', name: 'Jacinto Roca', title: 'Founder and CEO', voice: { gender: 'm', age: 47, accent: 'neutral European', mood: 'amused, a dealer' } },
-    marta: { cast: 'tit-marta', name: 'Marta Soler', title: 'Heads content partners', invented: true, voice: { gender: 'f', age: 42, accent: 'Barcelona', mood: 'elegant, merciless' } },
+    jacinto: { person: 'bm4b', name: 'Jacinto Roca', title: 'Founder and CEO', voice: { gender: 'm', age: 47, accent: 'neutral European', mood: 'amused, a dealer' } },
+    marta: { name: 'Marta Soler', title: 'Heads content partners', invented: true, voice: { gender: 'f', age: 42, accent: 'Barcelona', mood: 'elegant, merciless' } },
   },
-  receptionist: { cast: 'office_man', name: 'Quim' },
+  receptionist: { gender: 'm', name: 'Quim' },
   posters: ['No ego', 'Make things happen', 'Who has the remote?'], boardTitle: 'Row one, place one',
   goals: [{ text: 'Get the remote control into your own hand', flag: 'remote' }, { text: 'Do not give the first place away for nothing', flag: '!gift' }, { text: 'Find out why anybody builds a second television company', flag: 'second' }],
   hints: [

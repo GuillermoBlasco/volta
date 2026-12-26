@@ -3,11 +3,11 @@ export default {
   company: 'amenitiz', name: 'Amenitiz', color: '#ffb400',
   role: { title: 'Senior Product Marketing Manager', team: 'Product marketing', url: 'https://jobs.ashbyhq.com/amenitiz/45c2b923-0395-4681-a8f1-fa8c71da5978', seen: '2026-12-25' }, room: 'garden',
   people: {
-    alexandre: { cast: 'ame-alexandre', name: 'Alexandre Guinefolleau', title: 'Co-founder and CEO', voice: { gender: 'm', age: 38, accent: 'neutral European', mood: 'courteous, demanding' } },
-    emmanuelle: { cast: 'ame-emma', name: 'Emmanuelle Guinefolleau', title: 'Co-founder', voice: { gender: 'f', age: 38, accent: 'neutral European', mood: 'lively, precise' } },
-    giulia: { cast: 'ame-giulia', name: 'Giulia Ferri', title: 'Sells to hotels in Italy', invented: true, voice: { gender: 'f', age: 35, accent: 'light Italian', mood: 'loud, warm, impatient' } },
+    alexandre: { person: 'bm1w', name: 'Alexandre Guinefolleau', title: 'Co-founder and CEO', voice: { gender: 'm', age: 38, accent: 'neutral European', mood: 'courteous, demanding' } },
+    emmanuelle: { person: 'f08l', name: 'Emmanuelle Guinefolleau', title: 'Co-founder', voice: { gender: 'f', age: 38, accent: 'neutral European', mood: 'lively, precise' } },
+    giulia: { name: 'Giulia Ferri', title: 'Sells to hotels in Italy', invented: true, voice: { gender: 'f', age: 35, accent: 'light Italian', mood: 'loud, warm, impatient' } },
   },
-  receptionist: { cast: 'suit_man', name: 'Oleguer' },
+  receptionist: { gender: 'm', name: 'Oleguer' },
   posters: ['Fourteen rooms', 'One tap that drips', 'Three minutes for you'], boardTitle: 'Room 7',
   goals: [{ text: 'Write a line that a hotel owner would read to the end', flag: 'line' }, { text: 'Do not say "all-in-one solution"', flag: '!allinone' }, { text: 'Get Giulia on your side', flag: 'giulia' }],
   hints: [

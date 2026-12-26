@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "seq-ines",
    "name": "Olga Blanch",
    "title": "Runs the installation teams",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Guillem Arumí",
    "title": "Chief installer",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "polo_man",
+  "gender": "m",
   "name": "Fidel"
  },
  "posters": [

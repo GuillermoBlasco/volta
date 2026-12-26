@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "suit_man",
    "name": "Manel Sentís",
    "title": "Runs the watch",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "recep_woman",
    "name": "Priya Singh",
    "title": "Hunts for lost events",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Teo"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Martí Noguera",
    "title": "Runs the wholesale table",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "pre-ola",
    "name": "Zofia Nowak",
    "title": "Tests everything wet",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Guim"
  },
  "posters": [

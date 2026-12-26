@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Bernat Colomer",
    "title": "Runs the client operations",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "seq-ines",
    "name": "Rosario Yuste",
    "title": "Finds what the shelves have lost",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Mariona"
  },
  "posters": [

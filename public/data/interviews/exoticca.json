@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "perk-tom",
    "name": "Ferran Jover",
    "title": "Runs the trip factory",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Imma Linares",
    "title": "Builds itineraries",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Teo"
  },
  "posters": [

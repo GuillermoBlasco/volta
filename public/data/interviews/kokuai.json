@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "seq-ines",
    "name": "Inés Baena",
    "title": "Runs product and clinics",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Josep Arquer",
    "title": "Teaches the assistant to read",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "tourist_woman",
+  "gender": "f",
   "name": "Aina"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Élise Lambert",
    "title": "Runs the scent lab",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "office_man",
    "name": "Pol Ivars",
    "title": "Teaches Aura to listen",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Jana"
  },
  "posters": [

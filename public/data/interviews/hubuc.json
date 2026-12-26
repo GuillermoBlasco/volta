@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "suit_man",
    "name": "Xavi Mateu",
    "title": "Runs the card floor",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "hijab_woman",
    "name": "Nadia Mahfouz",
    "title": "Follows the money home",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Joel"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Óscar Jiménez",
    "title": "Runs the school",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Paula Iriarte",
    "title": "Looks after the learners",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Benet"
  },
  "posters": [

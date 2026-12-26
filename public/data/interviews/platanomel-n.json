@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Jan Marfany",
    "title": "Runs the plain parcels",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "shopper_woman",
    "name": "Lola Medina",
    "title": "Answers the shy questions",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Martín"
  },
  "posters": [

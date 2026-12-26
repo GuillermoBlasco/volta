@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Roger Terrades",
    "title": "Runs the test kitchen",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "recep_woman",
    "name": "Aitana Vives",
    "title": "Works on the bite",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Unai"
  },
  "posters": [

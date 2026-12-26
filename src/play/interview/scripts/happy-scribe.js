@@ -3,11 +3,11 @@ export default {
   company: 'happy-scribe', name: 'HappyScribe', also: ['Happy Scribe'], color: '#2b5cff',
   role: { title: 'AI Engineer, Speech Intelligence', team: 'Intelligence', url: 'https://jobs.ashbyhq.com/happyscribe.com/047e1542-06d3-451a-b8ed-0e42e13b9c87', seen: '2026-12-25' }, room: 'garden',
   people: {
-    andre: { cast: 'hs-andre', name: 'André Bastié', title: 'Co-founder', voice: { gender: 'm', age: 35, accent: 'neutral European', mood: 'quick, bright' } },
-    marc: { cast: 'hs-marc', name: 'Marc Assens', title: 'Co-founder', voice: { gender: 'm', age: 35, accent: 'neutral European', mood: 'calm, curious' } },
-    lena: { cast: 'hs-lena', name: 'Lena Vogt', title: 'Linguist, owns the test set', invented: true, voice: { gender: 'f', age: 38, accent: 'light German', mood: 'dry, exact' } },
+    andre: { person: 'sm2p', name: 'André Bastié', title: 'Co-founder', voice: { gender: 'm', age: 35, accent: 'neutral European', mood: 'quick, bright' } },
+    marc: { person: 'm06b', name: 'Marc Assens', title: 'Co-founder', voice: { gender: 'm', age: 35, accent: 'neutral European', mood: 'calm, curious' } },
+    lena: { name: 'Lena Vogt', title: 'Linguist, owns the test set', invented: true, voice: { gender: 'f', age: 38, accent: 'light German', mood: 'dry, exact' } },
   },
-  receptionist: { cast: 'student_f', name: 'Txell' },
+  receptionist: { gender: 'f', name: 'Txell' },
   posters: ['Show me the error rate', 'Who labelled this?', 'Silence is also data'], boardTitle: 'What did it hear?',
   goals: [{ text: 'Get Lena to take off her headphones', flag: 'headphones' }, { text: 'Do not promise one hundred percent', flag: '!hundred' }, { text: 'Find out why they always say no to investors', flag: 'why_no' }],
   hints: [

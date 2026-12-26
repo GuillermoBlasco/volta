@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Pilar Izquierdo",
    "title": "Runs the control room",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Samir Haddad",
    "title": "Builds the agents",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Mercè"
  },
  "posters": [

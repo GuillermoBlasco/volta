@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Pol Recasens",
    "title": "Runs the evening routes",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng_man",
    "name": "Lamine Ochoa",
    "title": "Draws the routes",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Encarna"
  },
  "posters": [

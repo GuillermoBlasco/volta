@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "seq-ines",
    "name": "Meritxell Capdevila",
    "title": "Runs the customer care",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng-pol",
    "name": "Guillem Dalfó",
    "title": "Lays the fibre up to the sofa",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Consol"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Toni Caballé",
    "title": "Runs the night service",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Lía Cunill",
    "title": "Rings the guests at two in the morning",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Feliu"
  },
  "posters": [

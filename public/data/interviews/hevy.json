@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Nora Bertran",
    "title": "Runs the app team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Rosa Alemany",
    "title": "Answers the community",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "runner_man",
+  "gender": "m",
   "name": "Dídac"
  },
  "posters": [

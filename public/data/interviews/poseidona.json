@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Estel Albareda",
    "title": "Runs the extraction",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Enric Bruguera",
    "title": "Takes it to the bakers",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "sweeper",
+  "gender": "m",
   "name": "Manel"
  },
  "posters": [

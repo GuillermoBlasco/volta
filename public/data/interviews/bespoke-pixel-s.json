@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "sat-aina",
    "name": "Laia Castellví",
    "title": "Runs the production",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Teo Yin",
    "title": "Makes the hero move",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Assumpta"
  },
  "posters": [

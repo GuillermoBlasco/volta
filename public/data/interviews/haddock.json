@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Blai Orriols",
    "title": "Runs the restaurant floor of the firm",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Chiara Pellicer",
    "title": "Reads delivery notes",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Nil"
  },
  "posters": [

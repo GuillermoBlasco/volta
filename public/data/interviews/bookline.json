@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Ariadna Freixa",
    "title": "Runs the office on Muntaner",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Bruno Grimaldi",
    "title": "Teaches the voice to listen",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Pep"
  },
  "posters": [

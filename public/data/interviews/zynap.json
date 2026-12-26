@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "seq-ines",
    "name": "Mireia Campmany",
    "title": "Runs the platform side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Adrià Contreras",
    "title": "Breaks in, with written permission",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Glòria"
  },
  "posters": [

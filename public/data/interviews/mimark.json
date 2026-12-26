@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Assumpta Genís",
    "title": "Runs the laboratory",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Lluc Espinosa",
    "title": "Guards the samples",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Remei"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Montse Vergés",
    "title": "Runs the family team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Pau Segura",
    "title": "Looks after the blocking rules",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Neus"
  },
  "posters": [

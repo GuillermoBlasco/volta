@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Queralt Monfort",
    "title": "Runs the wagon team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Nacho Navarro",
    "title": "Breaks the build before lunch",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Vera"
  },
  "posters": [

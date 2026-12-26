@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Pilar Codina",
    "title": "Runs the client side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Hèctor Dorado",
    "title": "Keeps the portfolios in balance",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Remigia"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Judit Miquel",
    "title": "Runs the keys",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Omar Ndiaye",
    "title": "Sends the plumber",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Arnau"
  },
  "posters": [

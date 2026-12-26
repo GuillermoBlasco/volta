@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Pol Ferrando",
    "title": "Runs the app and the claims",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Queralt Estrada",
    "title": "Settles claims",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Lídia"
  },
  "posters": [

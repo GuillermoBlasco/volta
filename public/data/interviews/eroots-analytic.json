@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "sat-aina",
    "name": "Queralt Balaguer",
    "title": "Runs the grid studies",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Martí Abril",
    "title": "Builds the calculating engine",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "beach_man",
+  "gender": "m",
   "name": "Unai"
  },
  "posters": [

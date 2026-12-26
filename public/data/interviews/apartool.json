@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Pilar Arenas",
    "title": "Runs the booking team",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Samir Benali",
    "title": "Finds flats for groups",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Gerard"
  },
  "posters": [

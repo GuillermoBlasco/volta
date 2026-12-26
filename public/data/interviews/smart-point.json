@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Agnès Vila",
    "title": "Runs the buildings",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Isidre Tomàs",
    "title": "Looks after the lockers",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Judit"
  },
  "posters": [

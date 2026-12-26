@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "tit-marta",
    "name": "Teresa Juncosa",
    "title": "Runs flowers and people",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Imran Hussain",
    "title": "Answers for the bouquets",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Olga"
  },
  "posters": [

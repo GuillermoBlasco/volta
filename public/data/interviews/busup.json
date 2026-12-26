@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_f",
    "name": "Mireia Huguet",
    "title": "Runs routes and people",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Paco Hidalgo",
    "title": "Talks to the bus operators",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Neus"
  },
  "posters": [

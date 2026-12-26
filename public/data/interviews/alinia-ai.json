@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "suit_man",
    "name": "Valentí Ricart",
    "title": "Runs the rulebook",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "pre-ola",
    "name": "Zofia Petrov",
    "title": "Trains the judges",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Mercè"
  },
  "posters": [

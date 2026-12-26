@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Nil Mundó",
    "title": "Runs the bowls",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "linen_woman",
    "name": "Aurélie Monnier",
    "title": "Works out the portions",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Cira"
  },
  "posters": [

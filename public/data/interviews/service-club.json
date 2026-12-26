@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Víctor Mendoza",
    "title": "Runs the first six weeks",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "hs-lena",
    "name": "Hanna Meier",
    "title": "Rides along",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Pepa"
  },
  "posters": [

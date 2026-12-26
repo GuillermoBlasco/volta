@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Ona Figueras",
    "title": "Runs the workshop and the app",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Ferran Elias",
    "title": "Makes it loud",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Bruna"
  },
  "posters": [

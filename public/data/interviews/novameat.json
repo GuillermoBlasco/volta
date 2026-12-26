@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Valentina Acosta",
    "title": "Runs the pilot plant",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Gemma Borrell",
    "title": "Looks after texture",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "guardia",
+  "gender": "m",
   "name": "Fermí"
  },
  "posters": [

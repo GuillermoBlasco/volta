@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Lourdes Guasch",
    "title": "Runs the product and the numbers",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Elisa Greco",
    "title": "Finds the missing three cents",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Bernat"
  },
  "posters": [

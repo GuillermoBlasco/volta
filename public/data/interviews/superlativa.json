@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Amina Carreras",
    "title": "Runs the brand",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "chore_man",
    "name": "Pol Duch",
    "title": "Drives from pharmacy to pharmacy",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Tecla"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Quim Barceló",
    "title": "Runs the city of Barcelona",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "office_man",
    "name": "Youssef Amrani",
    "title": "Runs the workshop",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "boss_woman",
+  "gender": "f",
   "name": "Lourdes"
  },
  "posters": [

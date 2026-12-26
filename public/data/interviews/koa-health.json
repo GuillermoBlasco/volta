@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Julián Sastre",
    "title": "Runs the care programme",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "qid-rosa",
    "name": "Carme Vallverdú",
    "title": "Writes the exercises",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Eloi"
  },
  "posters": [
