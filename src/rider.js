@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U } from './data.js';
 import { materials, contact } from './kit.js'; import { HERO } from './hero.js';
-import { STIR, image, texture, relief, buf, handSkin, OCCLUDE } from './hero/skin.js'; import { DROPS } from './hero/wet.js';
+import { based } from './land.js'; import { STIR, image, texture, relief, buf, handSkin, OCCLUDE } from './hero/skin.js'; import { DROPS } from './hero/wet.js';
 const AT = [.3335, 1.0968, 0], attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 // ---------- from the bar they were sculpted on, which ran along z, to this one, which runs outwards: the fingers go with the grip, the hand bends at the palm so that the wrist still lies towards her
 const GRIP_IN = [.205, 1.163, -.195], GRIP_OUT = [.345, 1.145, -.118], HOLD = -.1335 /* middle of the fingers on the old bar */, ALONG = .064 /* and on the new grip, from its inner end */, SLANT = -.2, BEND = -.72;
@@ -22,7 +22,27 @@ export function sleeves() { const q = new THREE.Mesh(new THREE.BufferGeometry(),
 const get = async n => { const r = await fetch(`./data/hero-${n}.json`); if (!r.ok) throw new Error('hero-' + n + ' ' + r.status); return r.json(); };
 /** Fills both meshes. */
 export async function load(H, S) {
+  const rude = Promise.all([get('rude'), image('./data/hero-rude.webp'), relief('./data/hero-rude-n.webp')]); rude.catch(() => {});
   const [g, gc, gn, s, sc, sn] = await Promise.all([get('grip'), image('./data/hero-grip.webp'), relief('./data/hero-grip-n.webp'), get('sleeve'), image('./data/hero-sleeve.webp'), relief('./data/hero-sleeve-n.webp')]); H.geometry = handGeo(g); H.material = handSkin(texture(gc, true), gn); const t = texture(sc, true), y = sn; t.wrapS = y.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; S.geometry = sleeveGeo(s); S.material = wool(t, y, S);
+  H.rude = await rude.then(([f, c, n]) => rudeArm(f, handSkin(texture(c, true), n), s, t, y)).catch(e => { console.error('rude', e); return null; });
+}
+/** The middle of her left fist on the grip, in the frame of the handlebars. */
+export const GRASP = MID.clone().setX(-MID.x);
+const STREET = 1.55; // src/land.js takes the middle of a lifted thing for the height of the street
+/** Her left arm by itself with the middle finger up, for src/play/salute.js: metres from the knuckles, x to the right, y up, z towards her eyes. The hand is tools/hero/rude.mjs, the sleeve the same cloth as on the bar. */
+function rudeArm(f, skin, s, map, normalMap) {
+  const g = new THREE.BufferGeometry(), S = { turn: new THREE.Matrix4(), fold: new THREE.Vector2() }; g.setAttribute('position', attr(Float32Array.from(new Int16Array(buf(f.pos)), v => v * 1e-5), 3)); g.setAttribute('normal', attr(new Int8Array(buf(f.nrm)), 3, true)); g.setAttribute('uv', attr(new Uint16Array(buf(f.uv)), 2, true)); g.setAttribute('thin', attr(new Uint8Array(buf(f.thin)), 1, true)); g.setIndex(attr(new Uint16Array(buf(f.ix)), 1));
+  const o = new THREE.Group(); o.add(new THREE.Mesh(g, based(skin)), new THREE.Mesh(sleeveGeo(s, [-1], upright(s, f.cuff)).rotateX(Math.PI / 2), based(wool(map, normalMap, S)))); for (const m of o.children) { m.geometry.translate(0, STREET, 0); m.position.y = -STREET; m.frustumCulled = false; m.receiveShadow = true; } return o;
+}
+/** Sleeve and cuff off the bar and along a forearm that hangs from the raised wrist: away from the hand, then outwards and towards her. Every ring of the cloth keeps its folds. */
+const OLD_WRIST = [.3285, 1.1443], BELOW = .164 /* how much farther from the knuckles than from the middle of the bar */, ELBOW = [.34, .3], SLIM = .87 /* this wrist to the one on the bar */;
+function upright(f, cuff) {
+  const { mu, mv } = f, w = mu + 1, P = Float32Array.from(new Int16Array(buf(f.pos))), N = Float32Array.from(new Int8Array(buf(f.nrm))), K = Float32Array.from(new Int16Array(buf(cuff))), v = V3(), C = [], S = [], put = (A, i, k) => A.set([v.x * k, v.y * k, v.z * k], i * 3), frame = d => { const x = V3().crossVectors(UP, d).normalize(); return new THREE.Matrix4().makeBasis(x, V3().crossVectors(d, x), d); };
+  for (let i = 0; i <= mv; i++) { const c = V3(); for (let j = 0; j < mu; j++) c.add(v.fromArray(P, (i * w + j) * 3)); C.push(c.multiplyScalar(1 / mu / 2e4)); }
+  for (let i = 0; i <= mv; i++) { const n = Math.min(12, i, mv - i), c = V3(); for (let j = i - n; j <= i + n; j++) c.add(C[j]); S.push(c.multiplyScalar(1 / (2 * n + 1))); }
+  const at = V3(S[0].x - OLD_WRIST[0], S[0].y - OLD_WRIST[1], S[0].z + BELOW); let gone = 0;
+  for (let i = 0; i <= mv; i++) { const from = S[Math.min(mv, i + 4)].clone().sub(S[Math.max(0, i - 4)]).normalize(), b = ease((gone - .02) / .16), to = V3(ELBOW[0] * b, ELBOW[1] * b, 1).normalize(); if (i) { const l = S[i].distanceTo(S[i - 1]); gone += l; at.addScaledVector(to, l); } const R = frame(to).multiply(frame(from.lerp(V3(0, 0, 1), 1 - ease(i / 10)).normalize()).transpose()); for (let j = i * w; j < (i + 1) * w; j++) { v.fromArray(P, j * 3).multiplyScalar(1 / 2e4).sub(S[i]).multiplyScalar(SLIM + (1 - SLIM) * ease(i / mv * 2)).applyMatrix4(R).add(at); put(P, j, 2e4); v.fromArray(N, j * 3).applyMatrix4(R); put(N, j, 1); } }
+  for (let i = 0; i < K.length; i += 3) { const [x, y, z] = K.subarray(i, i + 3); K.set([-x, z, -y], i); } return { P, N, B: new Float32Array(P.length), K };
 }
 function handGeo(f) {
   const n = f.v, p = new Int16Array(buf(f.pos)), m = new Int8Array(buf(f.nrm)), u = new Uint16Array(buf(f.uv)), t = new Uint8Array(buf(f.thin)), ix = new Uint16Array(buf(f.ix)), P = new Float32Array(n * 6), N = new Int8Array(n * 6), a = V3(), d = V3(), W = new Uint16Array(n * 4), T = new Uint8Array(n * 2), I = new Uint16Array(ix.length * 2);
@@ -31,9 +51,9 @@ function handGeo(f) {
 }
 /** aH: how far a point follows the bars. by: where it goes when the arm is drawn in. what: x 0 cloth, 1 lining, 2 the knitted cuff under it; y which arm */
 const OVER = 12, low = t => .1 * Math.max(0, (t - .42) / .58) ** 1.6;
-function sleeveGeo(f) {
-  const { mu, mv } = f, { P: p, N: m, B: b, K: knit } = relay(f), P = [], N = [], T = [], H = [], B = [], K = [], I = [], w = mu + 1, V = new THREE.Vector3();
-  for (const s of [-1, 1]) {
+function sleeveGeo(f, arms = [-1, 1], laid = relay(f)) {
+  const { mu, mv } = f, { P: p, N: m, B: b, K: knit } = laid, P = [], N = [], T = [], H = [], B = [], K = [], I = [], w = mu + 1, V = new THREE.Vector3();
+  for (const s of arms) {
     const grid = (rows, a) => { for (let i = 0; i < rows - 1; i++) for (let j = 0; j < a - 1; j++) { const q = base + i * a + j, r = q + a; s < 0 ? I.push(q, r, q + 1, q + 1, r, r + 1) : I.push(q, q + 1, r, q + 1, r + 1, r); } }; let base = P.length / 3;
     const c = [0, 0, 0]; for (let j = 0; j < mu; j++) for (let k = 0; k < 3; k++) c[k] += p[j * 3 + k] / 2e4 / mu; const put = (i, j, sh, dz, what) => { const q = (i * w + j) * 3; for (let k = 0; k < 3; k++) { const v = p[q + k] / 2e4, x = v + (c[k] - v) * sh + (k === 2 ? dz : k === 1 ? dz * .3 : 0); P.push(k ? x : x * s); N.push(m[q + k] / 127 * (k ? 1 : s) * (what ? -1 : 1)); B.push(b[q + k] / 2500 * (k ? 1 : s)); } T.push(j / mu, i / mv); H.push(Math.min(1, Math.max(0, 1.06 - i / mv * 1.9)) ** 1.5); K.push(what, s); };
     for (const [sh, dz] of [[.2, .035], [.13, .0015]]) for (let j = 0; j < w; j++) put(0, j, sh, dz, 1); for (let j = 0; j < w; j++) put(0, j, .05, -.0012, 0); for (let i = 0; i <= mv; i++) for (let j = 0; j < w; j++) put(i, j, 0, 0, 0);
