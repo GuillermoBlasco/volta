@@ -1,5 +1,5 @@
 // The flight, with the Catalan string behind the bike as if it were the sleigh. He pushes off, the wheels lift on beat 1, and from beat 2 the slack rope draws tight piece by piece: every parcel jerks up from the hilltop. Beside him over the lit city, the whole string in the picture. Then behind him: he rides off with all the gifts to the Tibidabo and into the night; his trail writes "Bon Nadal" and "Merry Xmas" over the mountain, and he passes the moon and is a spark.
-import { VIEW } from './17_carmel.js';
+import { VIEW, HILLTOP } from './17_carmel.js';
 import { OVER, STAND } from './18_coat.js';
 const UP = .6, BESIDE = 1.8, MOON = 3.6, END = 7.8; // seconds: the wheels leave the ground (beat 1), the cuts (beats 3 and 6)
 const RAD = Math.PI / 180, at = (s, y, side = 0) => { const [x, z] = OVER.along(s), [a, b] = OVER.along(s + 1); return [x - (b - z) * side, y, z + (a - x) * side]; }; // metres down the slope from where he stood, up from the ground, to the right
@@ -15,7 +15,7 @@ const COURSE = [[600, 815], [975, 800], [1270, 760], [1500, 680], [1710, 560], [
 const far = t => 11 * Math.exp(.66 * t), AWAY = Array.from({ length: 22 }, (_, i) => { const t = i * .2; return [MOON + t, seen(...pass(t / .6), far(t))]; });
 export default {
   id: 'flight', file: '19_flight', beats: 13, sea: 1, time: [[0, 'wish']], sun: { az: 279, el: 24 }, traffic: 0, leaves: 0, haze: .5, lights: 1.8, clear: false, centre: OVER.STOP, cells: { reach: 3600, max: 150 }, marks: { reach: 5200 },
-  build: [['grade', { con: 1.5, sat: 1.16, cool: .8, warm: .5, bloom: .08, key: .26 }], ['heaven', { low: 0x4d3b4c, band: 0x1f2a50, high: 0x070e26, k: .6, moon: { az: then(279, DISC.az), el: then(10, DISC.el), r: then(2.9, DISC.r), k: 1.15, halo: .7 }, stars: 2.2 }], ['prune', [...VIEW, [-760, -3548, 16], [-790, -3550, 26]]], ['fairLights'],
+  build: [['grade', { con: 1.5, sat: 1.16, cool: .8, warm: .5, bloom: .08, key: .26 }], ['heaven', { low: 0x4d3b4c, band: 0x1f2a50, high: 0x070e26, k: .6, moon: { az: then(279, DISC.az), el: then(10, DISC.el), r: then(2.9, DISC.r), k: 1.15, halo: .7 }, stars: 2.2 }], ['prune', [...VIEW, [-760, -3548, 16], [-790, -3550, 26]]], ['clearing', HILLTOP], ['fairLights'],
     ['trail', { from: UP, to: BESIDE, rate: 320, k: .7, size: .02, seen: [0, BESIDE] }], ['trail', { from: BESIDE - 1.2, to: MOON, rate: 260, k: .7, size: .024, spread: .3, way: 1, with: [-45, 1.5, 6], seen: [BESIDE, MOON] }], ['trail', { from: MOON - .5, to: END, rate: 900, k: .9, size: .026, spread: .16, life: 1.3, weight: .5, far: 24, after: 9.8, way: 2, clear: 4, seen: [MOON, 99] }], ['flare', seen(1828, 118, far(END - MOON)), { size: 9.5, k: [[7.3, 0], [7.66, 1], [END, 1]] }],
     ['haul', { eyes: [[0, [-.6, .3]], [.5, [-.6, .3]], [.8, [0, .8]]], blink: [.35, 1.22, 2.5, 3.3], bird: [[1.9, [2.3, 1.2, -9.5]], [2.5, [2.0, .9, -4.6]], [3.0, [2.1, 1.5, -1.2]], [3.59, [2.6, 2.9, 3.4]]], ways: [
       { way: 0, from: 0, to: BESIDE + .1, seen: [0, BESIDE], ...STAND, lamps: [[[-2.6, 2.6, 1.6], 7, 0xffdcb4]], moon: [[279, 30, .6, 0xb8ccff]] },

@@ -66,6 +66,11 @@ export const PROPS = {
     const o = new THREE.Object3D(), F = L.props.green?.forest; if (!F) return o; const near = (x, z) => at.some(a => Math.hypot(x - a[0], z - a[1]) < a[2]), cut = [], back = fell(at); for (const c of L.cells.live.values()) { const far = c.green && c.meshes.find(m => m.name === 'green:far')?.geometry.attributes.aQ; let i = 0; for (const q of c.green || []) { const k = q.kind.o.pic ? i++ : -1; if (!near(q.x, q.z)) continue; cut.push([q, q.sx, q.sy, k < 0 ? null : far, k]); } }
     const put = (q, x, y, A, k) => { q.sx = x; q.sy = y; if (A) { A.array[k * 4] = x; A.array[k * 4 + 1] = y; A.needsUpdate = true; } }; for (const [q, , , A, k] of cut) put(q, 0, 0, A, k); F.last = null; o.dispose = () => { for (const [q, x, y, A, k] of cut) put(q, x, y, A, k); back(); F.last = null; }; return o;
   },
+  /** Takes high grass, shrubs, agaves and large stones of the wild ground out of the way for one shot: [[x, z, radius], ...]. Low grass and small stones stay. */
+  clearing(L, at) {
+    const o = new THREE.Object3D(), F = L.props.green?.forest, W = F?.woods?.wild; if (!W) return o; const forget = () => { W.tiles.clear(); W.at = null; F.last = null; }, free = q => q.near || !at.some(a => Math.hypot(q.x - a[0], q.z - a[1]) < a[2] + .45 * q.sx);
+    W.tile = (i, j) => W.constructor.prototype.tile.call(W, i, j)?.filter(free) ?? null; forget(); o.dispose = () => { delete W.tile; forget(); }; return o;
+  },
   /** Cobbles laid over a square: corners [[x, z], ...], and the compass direction of the courses. */
   cobbles(L, P, yaw = 0) {
     const s = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), a = g.attributes.position, uv = g.attributes.uv, c = Math.cos(yaw * RAD), k = Math.sin(yaw * RAD); for (let i = 0; i < a.count; i++) { a.setY(i, .132); uv.setXY(i, (a.getX(i) * c + a.getZ(i) * k) / 2, (a.getX(i) * k - a.getZ(i) * c) / 2); } const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...setts(), roughness: .78, color: 0xe6ddd2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.geometry = cutGeometry(g, 0, 0); lies(m.material); m.receiveShadow = true; m.frustumCulled = false; return m;
