@@ -5,6 +5,7 @@ import { L, HAZE } from './light/chunks.js';
 import { Town, FarShade } from './light/town.js';
 import { Finish, LOOK } from './light/finish.js';
 import { Beams } from './light/beams.js'; import { H, LAND, landUniforms } from './land.js';
+import { above } from './sticky.js';
 export { Finish };
 
 // A dry day by the Mediterranean, late spring, 41.4 degrees north: the sun comes up over the sea, stands high in the south, and goes down behind Collserola.
@@ -28,10 +29,10 @@ async function picture(id) {
 export class Sky {
   constructor(renderer, scene, noise) {
     this.r = renderer; this.scene = scene; this.wet = 0; this.wetTo = 0;
-    this.u = { lGlow: L.lGlow, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, cov: { value: .5 }, grey: { value: 0 }, env: { value: 0 }, night: U.uNight, t: U.uTime, tN: { value: noise }, tP: { value: noise }, pic: { value: 0 }, turn: { value: 0 }, pg: { value: new THREE.Vector3(1, 1, 1) }, eg: { value: 1 }, haze: { value: new THREE.Color() } };
+    this.u = { lGlow: L.lGlow, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, cov: { value: .5 }, grey: { value: 0 }, env: { value: 0 }, night: U.uNight, t: U.uTime, tN: { value: noise }, tP: { value: noise }, pic: { value: 0 }, turn: { value: 0 }, pg: { value: new THREE.Vector3(1, 1, 1) }, eg: { value: 1 }, haze: { value: new THREE.Color() }, stars: { value: 1 } /* the film may put them out: they are square, close up */ };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(6000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 zen, hor, glow, sunC, dir; uniform float cov, grey, night, t, env, pic, turn, eg; uniform vec3 pg, haze; uniform vec4 lGlow; uniform sampler2D tN, tP; ${HAZE}
+      fragmentShader: `varying vec3 d; uniform vec3 zen, hor, glow, sunC, dir; uniform float cov, grey, night, t, env, pic, turn, eg; uniform float stars; uniform vec3 pg, haze; uniform vec4 lGlow; uniform sampler2D tN, tP; ${HAZE}
       float cl(vec2 p) { return texture2D(tN, p).r * .55 + texture2D(tN, p * 2.7 + .3).g * .28 + texture2D(tN, p * 7.1).r * .12 + texture2D(tN, p * 19.).a * .05; }
       vec3 photo(vec3 v, float s) { // clouds sway a little with the wind, but never next to the sun
         v = normalize(v + vec3(.8, 0., .6) * .07 * sin(t * .009) * (v.y + .04) * (1. - smoothstep(.8, .985, s))); vec2 q = vec2(fract((atan(v.x, -v.z) - turn) / 6.2831853 + .5) * ${(1 - 2 * PAD).toFixed(7)} + ${PAD.toFixed(7)}, clamp(1. - asin(clamp(v.y, 0., 1.)) / 1.5707963, .0005, .9995));
@@ -42,7 +43,7 @@ export class Sky {
         if (v.y > .012) { vec2 p = v.xz / (v.y + .11) * .062 + t * .00016; float n = cl(p), k = mix(cov, .3, grey), a = smoothstep(k, k + .17, n), n2 = cl(p + dir.xz * .012), sh = clamp((n - n2) * 6. + .62, 0., 1.); vec3 lit = mix(mix(hor, zen, .3) * .82, sunC * .62 + hor * .42, sh); lit = mix(lit, vec3(dot(hor, vec3(.33))) * mix(.62, .96, sh), grey); lit += glow * pow(s, 5.) * .3 * (1. - a * .6); lit *= mix(1., .55, night); c = mix(c, lit, a * smoothstep(.012, .13, v.y) * .95); } return c; }
       void main() { vec3 v = normalize(d), c = vec3(0.); float y = max(v.y, 0.), s = max(dot(v, dir), 0.); if (pic < 1.) c = drawn(v, y, s);
         if (pic > 0.) { vec3 p = photo(v, s); float q = length(v - dir), k = (1. - grey) * (1. - night * .75);
-          if (night > .5) { vec3 g = floor(v * 260.); float st = fract(sin(dot(g, vec3(12.98, 78.23, 37.7))) * 43758.5); p += vec3(.8, .85, 1.) * step(.9988, st) * .3 * y * (1. - smoothstep(.3, .46, dot(p / pg, vec3(.3, .59, .11)))); }
+          if (night > .5) { vec3 g = floor(v * 260.); float st = fract(sin(dot(g, vec3(12.98, 78.23, 37.7))) * 43758.5); p += vec3(.8, .85, 1.) * step(.9988, st) * .3 * stars * y * (1. - smoothstep(.3, .46, dot(p / pg, vec3(.3, .59, .11)))); }
           if (env > .5) p *= eg; else { float b = dot(p / pg, vec3(.3, .59, .11)), up = 1. - night, low = 1. - smoothstep(.15, .55, dir.y); p = mix(p, pg * 1.1, grey * .5 * up) * (1. + .35 * grey * up); // the small file could not hold how bright a sunlit cloud is, but a clear sky must not turn white; air near the ground is pale
             p *= mix(1., 1.12 + .3 * smoothstep(.5, 1.4, b) * (1. - grey), up); p = mix(p, vec3(dot(p, vec3(.3, .59, .11))) * mix(vec3(1., 1.02, 1.05), hor / dot(hor, vec3(.3, .59, .11)), .7) * 1.25, up * (.42 * exp(-y * 5.) + .1) * (1. - .5 * low)); p = mix(p, mix(vec3(1.), glow, .45) * 1.7, up * (1. - grey) * (.26 * pow(s, 12.) + .03 * pow(s, 2.)) * (1. - .75 * low)); p += sunC * k * (smoothstep(.0088, .0068, q) * 26. + (exp(-q * 60.) * 7. * up + exp(-q * 85.) * 1.6 * night + exp(-q * 13.) * mix(1.1, .45, night) + exp(-q * 4.) * .16 * up) * (1. - night * .7)); }
           c = mix(c, p, pic); } if (env < .5) c = mix(c, hazeAt(v, haze, dir, lGlow), exp(-y * 16.)); else c = mix(c, haze, exp(-y * 20.));
@@ -99,9 +100,10 @@ export class Sky {
   }
   follow(at, fx, fz, high = 0) { // keep the shadow box on the rider, snapped to its own texels
     if (!this.asked) this.load(); if (this.at && this.show < 1) { this.show = Math.min(1, (performance.now() - this.at) / 900); this.u.pic.value = this.show * this.show * (3 - 2 * this.show); }
-    this.setReach(high > 60 ? 900 : high > 14 ? 260 : 82); const h = this.half, a = high > 14 ? 0 : h * .62, tx = at.x + fx * a, tz = at.z + fz * a, s = h * 2 / (this.res || 4096), d = this.dir; const r = new THREE.Vector3(0, 1, 0).cross(d).normalize(), u = new THREE.Vector3().crossVectors(d, r); const c = new THREE.Vector3(tx, H(tx, tz), tz), cr = Math.round(c.dot(r) / s) * s, cu = Math.round(c.dot(u) / s) * s, cd = c.dot(d); c.copy(r).multiplyScalar(cr).addScaledVector(u, cu).addScaledVector(d, cd);
-    this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(d, h > 300 ? 800 : 420); const cam = this.sun.shadow.camera; const f = h > 300 ? 1900 : 900; if (cam.far !== f) { cam.far = f; cam.updateProjectionMatrix(); } if (high < 60) this.sun.shadow.autoUpdate = true; /* the horizon stops the shadow map high up, and starts it again only if a frame falls between 20 and 60 m: after a jump to the street all sun shadows stayed those of the air */
-    this.sun.shadow.normalBias = h > 300 ? 1.3 : h > 100 ? .25 : .035; this.town?.tick(); this.beams.update(this.cars, at.x, at.z, this.t.night > .5 && high < 60); if (high < 200) this.far?.update(at.x + fx * 200, at.z + fz * 200, d); const q = this.res || 4096; L.lSh.value.x = .5 / h; L.lSh.value.y = 1 / (f - 1); L.lQ.value.set(q > 3500 ? 3 : 1, this.far && q > 2500 ? 1 : 0, q > 2500 ? 1 : 0, 1);
+    // the shadow box grows with height in steps of a fourteenth, too small to be seen; it used to jump from 82 to 260 to 900 m
+    const want = clamp(high * 6.2, 82, 900); if (Math.abs(want - this.half) > this.half * .07 || want === 82 || want === 900) this.setReach(want); const h = this.half, a = h * .62 * (1 - clamp((high - 9) / 20, 0, 1)), tx = at.x + fx * a, tz = at.z + fz * a, s = h * 2 / (this.res || 4096), d = this.dir; const r = new THREE.Vector3(0, 1, 0).cross(d).normalize(), u = new THREE.Vector3().crossVectors(d, r); const c = new THREE.Vector3(tx, H(tx, tz), tz), cr = Math.round(c.dot(r) / s) * s, cu = Math.round(c.dot(u) / s) * s, cd = c.dot(d); c.copy(r).multiplyScalar(cr).addScaledVector(u, cu).addScaledVector(d, cd);
+    this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(d, h > 300 ? 800 : 420); const cam = this.sun.shadow.camera; const f = h > 300 ? 1900 : 900; if (cam.far !== f) { cam.far = f; cam.updateProjectionMatrix(); } if (high < 145) this.sun.shadow.autoUpdate = true; /* the horizon stops the shadow map high up, and starts it again only if a frame falls between 20 and 60 m: after a jump to the street all sun shadows stayed those of the air */
+    this.sun.shadow.normalBias = .035 * (h / 82) ** 1.52; this.town?.tick(); this.beams.update(this.cars, at.x, at.z, this.t.night > .5 && !above('beams', high, 90)); if (high < 200) this.far?.update(at.x + fx * 200, at.z + fz * 200, d); const q = this.res || 4096; L.lSh.value.x = .5 / h; L.lSh.value.y = 1 / (f - 1); L.lQ.value.set(q > 3500 ? 3 : 1, this.far && q > 2500 ? 1 : 0, q > 2500 ? 1 : 0, 1);
     this.scene.fog.density = this.fog;
   }
 }
