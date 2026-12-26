@@ -9,7 +9,7 @@ export default {
   build: [['grade', { con: 1.72, sat: 1.36, cool: 1.5, warm: .9, bloom: .07, key: .36 }], ['sunglow', { az: 320.5, el: 7.6 }], ['lamp', { p: [-1.5, 3.2, -2.4], at: [0, 1.75, -.35], angle: .2, soft: 1, k: 90, c: 0xffa860 }], ['motes', { at: [...at(42, 0)].flatMap((v, i) => i ? [0, v] : [v]), size: [16, 1.9, 16], n: 700 }], ['folk', [
     P('student_f', 38.5, 5.6, both), P('dad', 40.2, 6.1, both), P('teen', 35.6, 5.5, { R: 'cheer' }), P('tourist_man', 33.3, 6.2, { R: 'film', has: ['phone'], L: 'cheer' }), P('biker_woman', 31.8, 5.4, both),
     P('office_woman', 37.5, -4.2, both), P('tourist_woman', 35.2, -4.7, both), P('chore_man', 33.0, -4.1, { R: 'cheer' }), P('shopper_woman', 39.6, -4.9, { R: 'film', has: ['phone'] })]]],
-  lead: { who: 'rosie', ride: { pts: [on(-20), on(-10), on(0), on(10), on(20)], speed: V, start: 20 - V * T }, wheelie: 20, coast: .4, gust: 1, sway: [-.05, .05, .14], pose: { smile: 1.12, open: .35, crook: 0, brow: 1, wide: .7, squint: .1, blink: 0, lens: .85, head: [.04, 0, .1] } },
+  lead: { who: 'rosie', ride: { pts: [on(-20), on(-10), on(0), on(10), on(20)], speed: V, start: 20 - V * T }, wheelie: 20, coast: .4, gust: .5, sway: [0, 0, 0], pose: { smile: 1.05, open: .1, crook: 0, brow: .5, wide: 0, squint: .35, blink: 0, lens: .85, head: [.04, 0, .1] } },
   key: { p: [-1.2, 1.9, 2.8], at: 1.4, k: 26, c: 0xffe6cf, angle: .42, reach: 9 },
   cam: { f: .85, close: .05, hand: 0, keys: [{ t: 0, on: 'lead', p: [-.95, .34, 1.5], look: [.6, 1.12, 0], mm: 17.5, focus: 2.35, roll: 5 }] },
 };

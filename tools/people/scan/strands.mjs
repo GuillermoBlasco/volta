@@ -60,7 +60,7 @@ export function hairMask(picture, tone, bare) {
   const closed = soften(seen, w, h, Math.round(5 * unit)), whole = soften(Float32Array.from(seen, (k, i) => k || closed[i] > .5 ? 1 : 0), w, h, Math.round(2 * unit));
   const found = whole.map((k, i) => smooth(.25, .75, k) * Math.min(1, .3 + like[i] + smooth(.7, 1, k)));
   if (!bare) return found;
-  const drawn = soften(Float32Array.from({ length: w * h }, (_, i) => inside(bare, (i % w + .5) / w * 2048, (Math.floor(i / w) + .5) / h * 2048) ? 0 : 1), w, h, Math.round(unit));
+  const drawn = soften(Float32Array.from({ length: w * h }, (_, i) => inside(bare, (i % w + .5) / w * 2048, (Math.floor(i / w) + .5) / h * 2048) ? 0 : 1), w, h, Math.round(2 * unit));
   return found.map((k, i) => i < .6 * w * h ? drawn[i] : k);
 }
 
