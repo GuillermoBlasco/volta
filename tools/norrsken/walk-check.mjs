@@ -136,6 +136,8 @@ while (queue.length) {
 }
 const reached = ([a, b]) => [-1, 0, 1].some(u => [-1, 0, 1].some(v => open.has(`${Math.round(a * 4) + u},${Math.round(b * 4) + v}`)));
 for (const [name, r] of Object.entries(marks.rooms)) for (const at of [r.at, r.door].filter(Boolean)) if (!reached(at)) say(`spa: nobody gets to ${name} at ${at}`);
+for (const [name, c] of Object.entries(marks.change))
+  for (const at of [c.locker.stand, c.shower.front, c.shower.stand]) if (!reached(at)) say(`${name}, changing: nobody gets to ${at}`);
 for (const [name, b] of Object.entries(marks.beds)) if (![0, 1, 2, 3, 4, 5, 6, 7].some(k => reached([b.x + Math.cos((k * Math.PI) / 4) * 1.05, b.z + Math.sin((k * Math.PI) / 4) * 1.4]))) say(`spa: nobody gets to the couch ${name}`);
 /** Room for one who stands there, and a clear line between two places on one storey. */
 const stands = (id, [x, z], who) => {
