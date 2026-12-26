@@ -1,5 +1,5 @@
 {
-  "about": "The cut of the launch film (131 beats, 78.6 seconds). beat: seconds. lines: what is said in a shot; at and most in seconds from its start: sound (score2.py), lips (tools/film/mouths.py) and subtitles read them here. Each shot: length in beats, title, and cues in beats from its start (a negative cue counts from its end). tools/score2.py follows every number here. off: true keeps a shot out of the cut until its picture is there (score2.py with=<id> plays it all the same); take the word away when the page stands in src/film/shots/index.js.",
+  "about": "The cut of the launch film (134 beats, 80.4 seconds). beat: seconds. lines: what is said in a shot; at and most in seconds from its start: sound (score2.py), lips (tools/film/mouths.py) and subtitles read them here. Each shot: length in beats, title, and cues in beats from its start (a negative cue counts from its end). tools/score2.py follows every number here. off: true keeps a shot out of the cut until its picture is there (score2.py with=<id> plays it all the same); take the word away when the page stands in src/film/shots/index.js.",
   "beat": 0.6,
   "shots": [
     { "id": "sea",       "beats": 4,  "title": "Over the sea",                         "cues": { "gull": 0.6, "grid": 2.5 } },

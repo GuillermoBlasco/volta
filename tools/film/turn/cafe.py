@@ -254,14 +254,28 @@ TINT = np.array([.92, 1.02, 1.18])
 def bars(c, u):
     """Dark flight feathers and the band at the end of the tail; every feather of the model has 45 points."""
     at = np.flatnonzero((u[:, 2] > .5) & (u[:, 2] < 1.5)); v = u[at, 1]; k = np.arange(len(at)) // 45; ink = np.array([.040, .044, .055]); band = lambda a, b: np.clip((v - a) / .06, 0, 1) * np.clip((b - v) / .06, 0, 1); d = np.where(k < 20, .88, band(.70, .95)); c[at] = c[at] * (1 - d[:, None]) + ink * d[:, None]; return c
-def pose(n):
-    old = bpy.data.objects.get('pigeon')
-    if old: g = old.data; bpy.data.objects.remove(old); bpy.data.meshes.remove(g)
+def geometry(n):
     raw = open(os.path.join(DIR, 'bird', f'{n}.bin'), 'rb').read(); nv, nf = np.frombuffer(raw, 'u4', 2); o = 8; take = lambda k: np.frombuffer(raw, 'f4', nv * k, o).reshape(nv, k); p = take(3); o += nv * 12; c = take(3); o += nv * 12; u = take(4); o += nv * 16; f = np.frombuffer(raw, 'u4', nf * 3, o).reshape(-1, 3).astype(int)
     c = c.copy(); soft = u[:, 2] < 1.5; c[soft] *= TINT; c = bars(c, u); bony = np.flatnonzero(~soft); _, one, back = np.unique(np.round(np.c_[p[bony], c[bony]], 6), axis=0, return_index=True, return_inverse=True); weld = np.arange(nv); weld[bony] = bony[one[back.ravel()]]; f = weld[f]; thigh = ~soft & (np.abs(c - [.1529, .1746, .2122]).max(1) < .004); c[thigh] *= .44; legs = down(p[thigh]); cere = ~soft & (c.min(1) > .55); c[cere] *= .62; a = fledge(p, c, u); fv, fc, fu, fs = np.concatenate([a[0], legs[0]]), np.concatenate([a[1], legs[1]]), np.concatenate([a[2], legs[2]]), np.concatenate([a[3], np.full(len(legs[0]), .8)]); ff = np.concatenate([a[4], legs[3] + len(a[0])]); mat = np.where(u[:, 2] > 1.5, 1, 0); eye = (u[:, 2] > 1.5) & (((c[:, 0] > .4) & (c[:, 1] < .09) & (c[:, 2] < .02)) | (c.max(1) < .003)); mat[eye] = 2; v = np.concatenate([p, fv]); col = np.concatenate([c, fc]); spot = np.concatenate([np.c_[u[:, :2], u[:, 3]], fu]); spot[:nv][u[:, 2] < .5, 0] = .2
-    g = bpy.data.meshes.new('pigeon'); g.vertices.add(len(v)); g.vertices.foreach_set('co', np.c_[v[:, 0], -v[:, 2], v[:, 1]].astype('f4').ravel()); loops = np.concatenate([f.ravel(), (ff + nv).ravel()]); size = np.concatenate([np.full(len(f), 3), np.full(len(ff), 4)]); g.loops.add(len(loops)); g.loops.foreach_set('vertex_index', loops.astype('i4')); g.polygons.add(len(size)); g.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(size)[:-1]]).astype('i4'))
+    return np.c_[v[:, 0], -v[:, 2], v[:, 1]].astype('f4'), nv, f, ff, mat, col, fs, spot
+
+def pose(n, motion=None):
+    old = bpy.data.objects.get('pigeon')
+    if old: g = old.data; bpy.data.objects.remove(old); bpy.data.meshes.remove(g)
+    v, nv, f, ff, mat, col, fs, spot = geometry(n)
+    g = bpy.data.meshes.new('pigeon'); g.vertices.add(len(v)); g.vertices.foreach_set('co', v.ravel()); loops = np.concatenate([f.ravel(), (ff + nv).ravel()]); size = np.concatenate([np.full(len(f), 3), np.full(len(ff), 4)]); g.loops.add(len(loops)); g.loops.foreach_set('vertex_index', loops.astype('i4')); g.polygons.add(len(size)); g.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(size)[:-1]]).astype('i4'))
     for m in FEATHERS: g.materials.append(m)
     g.polygons.foreach_set('material_index', np.concatenate([mat[f[:, 0]], np.zeros(len(ff), int)]).astype('i4')); g.update(calc_edges=True); g.shade_smooth(); a = g.attributes.new('tone', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[col, np.ones(len(col))].astype('f4').ravel()); a = g.attributes.new('soft', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.r_[np.zeros(nv), fs].astype('f4')); a = g.attributes.new('spot', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', spot.astype('f4').ravel()); o = bpy.data.objects.new('pigeon', g); C.objects.link(o)
+    if motion:
+        before, after = motion
+        velocity = (geometry(after)[0] - geometry(before)[0]) * .5
+        o.shape_key_add(name='Basis')
+        shutter = o.shape_key_add(name='Shutter')
+        shutter.data.foreach_set('co', (v + velocity).ravel())
+        shutter.slider_min = -1
+        shutter.driver_add('value').driver.expression = 'frame - 1'
+        o.cycles.use_deform_motion = True
+
 def press(states):
     for c, state in zip('PLAY', states): LIT[c].set(*state)
 
@@ -286,6 +300,17 @@ elif JOB == 'plate': press(T['frames'][-1][2]); shoot('room.png')
 else:
     done = set()
     if JOB == 'bird': region(BIRD)
-    for n, view, k in T['frames']:
+    if JOB == 'near':
+        r.use_motion_blur = True
+        r.motion_blur_shutter = 1
+        S.frame_set(1)
+    selected = set(N[4:])
+    for i, (n, view, k) in enumerate(T['frames']):
+        if selected and n not in selected: continue
         if n in done or (view > 0) != (JOB == 'near') or not N[2] <= n < N[3]: continue
-        done.add(n); come(view); pose(n); press(k); shoot(f"{JOB}/{n}.png")
+        motion = None
+        if view and 0 < i < len(T['frames']) - 1:
+            prev, nxt = T['frames'][i - 1], T['frames'][i + 1]
+            if prev[1] == view == nxt[1] and n not in (prev[0], nxt[0]):
+                motion = prev[0], nxt[0]
+        done.add(n); come(view); pose(n, motion); press(k); shoot(f"{JOB}/{n}.png")
