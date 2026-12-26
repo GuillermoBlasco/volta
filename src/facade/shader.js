@@ -1,11 +1,13 @@
 // Draws every ordinary wall. Street fronts are drawn from a record in a data texture (written by layout.js), so that the
 // picture here and the real mouldings laid over it (relief.js) agree to the centimetre. Yards, roofs and old stone need no record.
 import * as THREE from 'three';
-import { WORN, ROOMS, SHOP, rooms } from './shops.js';
+import { WORN, ROOMS, rooms } from './shops.js';
+import { OPENINGS } from './openings.js';
 import { U } from '../data.js';
 import { wallSurface } from './surface.js';
+import { owns } from '../land.js';
 
-/** Surfaces shared by the walls and by the mouldings: brick, painted stucco, Portland stone and the rest, with their weather. */
+/** Surfaces shared by the walls and by the mouldings: brick, painted stucco, stone and the rest, with their weather. */
 export const SKIN = /* glsl */`
 uniform highp sampler2DArray tWall; uniform sampler2D tNoise; uniform float uNight, uWet, uDay; vec4 sWear = vec4(0., .5, 0., .5);
 float h1(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
@@ -27,7 +29,7 @@ vec3 skin(float kind, vec3 base, vec2 p, vec4 nA, vec4 nB, float dirt, float far
     float crust = smoothstep(.55, .85, W.g * .3 + nA.r * .5 + W.r * .22 + (dirt - .5) * .2); c *= mix(vec3(1.), vec3(.52, .5, .47), crust * dirt * .6); c *= mix(1., .8 + .4 * nA.r, dirt) * (1. - .16 * dirt * W.r); rough = .88; }
   else if (kind < 5.5) { c = base * (.8 + .35 * nA.r) * (.94 + .12 * nB.r) * (.95 + .1 * W.a) * (1. - .2 * W.r * dirt); n.xy = (W.aa - .5) * .14 * (1. - far); }
   else if (kind < 7.5) { c = base * (.9 + .2 * nA.r); rough = .42; }
-  else if (kind < 8.5) { vec2 t = p / vec2(.3, .15), f = fract(vec2(t.x + mod(floor(t.y), 2.) * .5, t.y)); float j = max(step(f.x, .025), step(f.y, .05)) * (1. - far); c = base * (.88 + .22 * h1(floor(t.x + mod(floor(t.y), 2.) * .5), floor(t.y))) * (1. - .4 * j) * (1. - .3 * blot * dirt); rough = .16 + .5 * j; n.xy = (vec2(h1(floor(t.x), t.y - f.y), h1(floor(t.y), 3.)) - .5) * .05 * (1. - far); }
+  else if (kind < 8.5) { vec2 t = p / vec2(.2, .1), f = fract(vec2(t.x + mod(floor(t.y), 2.) * .5, t.y)); float j = max(step(f.x, .025), step(f.y, .05)) * (1. - far); c = base * (.88 + .22 * h1(floor(t.x + mod(floor(t.y), 2.) * .5), floor(t.y))) * (1. - .4 * j) * (1. - .3 * blot * dirt); rough = .16 + .5 * j; n.xy = (vec2(h1(floor(t.x), t.y - f.y), h1(floor(t.y), 3.)) - .5) * .05 * (1. - far); }
   else if (kind < 9.5) { c = base * (.65 + .7 * texture2D(tNoise, p * 2.3).a); rough = .12; }
   else if (kind < 10.5) { float b = fract(p.x / .14); c = base * (.75 + .5 * texture2D(tNoise, vec2(p.x * 3., p.y * .25)).r) * (1. - .5 * step(b, .05) * (1. - far)); rough = .7; }
   else { vec3 raw = bricks(vec3(.27, .17, .1), p, g, 0., .6, far, n, m); c = base * (.94 + .1 * nA.r) * mix(.8, 1., m) * (1. - dirt * (.22 * blot + .22 * W.r)); float bare = smoothstep(.7, .78, W.g * .7 + W.a * .22 + dirt * .1) * .85; c = mix(c, raw, bare); n.xy *= .75; rough = mix(.6, .9, bare); }
@@ -46,7 +48,7 @@ vec3 shopRoom(); // in shops.js
 vec3 roomLook(vec2 q, vec2 hs, vec3 rd, float id, float depth, float shop) {
   if (shop > .5 && depth != 6.) return shopRoom(); // everything at street level; only offices upstairs are drawn here
   vec3 o = vec3(q, 0.), d = rd; d.z = min(d.z, -.05); vec3 lo = vec3(-hs.x, -hs.y, -depth), hi = vec3(hs.x, hs.y, 0.), t = (mix(lo, hi, step(0., d)) - o) / d; float k = min(min(t.x, t.y), t.z); vec3 p = o + d * k; vec3 c; float glow = 0.;
-  float fine = 1. - smoothstep(9., 26., length(vWp - cameraPosition) + k), hu = h1(id, 3.); vec3 wallc = shop > 2.5 ? mix(vec3(.8, .78, .74), vec3(.6, .55, .5), hu) : shop < .5 ? mix(vec3(.6, .55, .46), vec3(.44, .46, .46), hu) : hu < .5 ? vec3(.76, .73, .66) : hu < .64 ? vec3(.42, .3, .2) : hu < .78 ? vec3(.36, .42, .36) : hu < .88 ? vec3(.27, .32, .4) : vec3(.6, .3, .22); wallc *= .72 + .35 * h1(id, 4.); float fy = p.y + hs.y;
+  float fine = 1. - smoothstep(9., 26., length(vWp - landEye) + k), hu = h1(id, 3.); vec3 wallc = shop > 2.5 ? mix(vec3(.8, .78, .74), vec3(.6, .55, .5), hu) : shop < .5 ? mix(vec3(.6, .55, .46), vec3(.44, .46, .46), hu) : hu < .5 ? vec3(.76, .73, .66) : hu < .64 ? vec3(.42, .3, .2) : hu < .78 ? vec3(.36, .42, .36) : hu < .88 ? vec3(.27, .32, .4) : vec3(.6, .3, .22); wallc *= .72 + .35 * h1(id, 4.); float fy = p.y + hs.y;
   if (k == t.y) { if (d.y > 0.) { vec2 g = vec2(p.x, p.z) / vec2(shop > 3.5 ? 1.2 : 1.7, 1.5); vec2 f = fract(g) - .5; float L = shop > 3.5 ? bxm(f, vec2(.4, .08), .02) : smoothstep(.09, .05, length(f)); c = vec3(.6, .58, .54) * .7; if (shop > .5) glow = L * 1.9; else c += .5 * uNight * L; } else { c = shop > 1.5 ? mix(vec3(.34, .24, .15), vec3(.42, .4, .37), step(.5, h1(id, 6.))) : vec3(.3, .24, .18); c *= .8 + .25 * step(.5, fract(p.x * 4.)) * fine; } }
   else { bool back = k == t.z; float u = back ? p.x : p.z; c = wallc * (back ? 1. : .8);
     if (shop < .5 && back) { float pic = bxm(p.xy - vec2(h1(id, 5.) - .5, .15), vec2(.32, .24), .01); c = mix(c * (1. - .25 * step(fy, .9)), vec3(.24, .27, .26), pic); } }
@@ -61,8 +63,13 @@ vec3 roomLook(vec2 q, vec2 hs, vec3 rd, float id, float depth, float shop) {
   return c * exp(p.z * .17);
 }`;
 
+/** A house stands level on the height of the street at its door. Below this height (metres) its walls are drawn out or pressed together, so that doors, shops and plinths meet the pavement all along a sloping street; relief.js does the same with the mouldings. */
+export const SILL = 3.4;
+/** Where a point at height y of a level house really is, if the ground there lies d above its base. */
+export const settle = (y, d) => y >= SILL ? y : y + Math.min(d, SILL - 1.2) * (1 - y / SILL);
 const FACADE = /* glsl */`
-varying vec2 vP; flat varying vec3 vW; flat varying vec4 vS; flat varying vec2 vId; flat varying vec4 vC; varying vec3 vWp; flat varying vec3 vWn;
+#define SILL ${SILL.toFixed(2)}
+varying vec3 vPr; vec2 vP; flat varying vec3 vW; flat varying vec4 vS; flat varying vec2 vId; flat varying vec4 vC; varying vec3 vWp; flat varying vec3 vWn;
 uniform highp sampler2D tFront; uniform sampler2D tSign; vec3 fCol, fEmis, fN; float fRough, fMetal, fGlass, fStreet, fSunny; vec3 fHouse;
 ${SKIN}
 ${SOAK}
@@ -93,7 +100,7 @@ float aHouse = 0.; vec3 aCloth; // which house, since one household buys its bli
 vec3 room() {
   aCloth = vec3(0.); if (aM > 2.5) return roomLook(aQ, aH, gD, aId, aDeep, aShop) * aT; bool office = aM > 1.5; vec2 r = aQ, hs = aH; vec3 rd = gD; float id = aId, lamp = aLamp, iz = 1. / max(.08, -rd.z), b = h1(id, 5.7), a = h1(id, 3.3), cur = 0., fold = 1., thin = .3; if (h1(id, 7.7) < .6) b = h1(aHouse, 5.7); vec2 r2 = r + rd.xy * iz * .1, px = fwidth(r2), sm = smoothstep(vec2(.18, .2), vec2(.45, .55), px / vec2(.12, .045)); /* folds and slats too fine for the picture turn into their average, or they shimmer */ float up = hs.y - r2.y, tall = hs.y * 2.; float w = texture2D(tNoise, vec2(r2.x * .9 + id * 7., r2.y * .06 + id)).r - .5;
   vec3 cc = srgb(vec3(.86, .84, .78)); if (h1(aHouse, 2.2) > .45) { float t = h1(aHouse, 2.9); cc = srgb(t < .2 ? vec3(.62, .6, .56) : t < .36 ? vec3(.68, .56, .38) : t < .5 ? vec3(.46, .2, .17) : t < .64 ? vec3(.3, .38, .33) : t < .78 ? vec3(.27, .32, .42) : t < .9 ? vec3(.8, .74, .62) : vec3(.38, .34, .33)); }
-  if (office) { if (b < .55) { cur = step(up, tall * (a < .3 ? 1. : a)); fold = mix(.7 + .3 * step(.3, fract(r2.y / .05)), .91, sm.y); cc = srgb(vec3(.74, .74, .72)); thin = .45; } }
+  if (office) { if (b < .3) { cur = step(up, tall * (a < .3 ? 1. : a)); fold = mix(.7 + .3 * step(.3, fract(r2.y / .05)), .91, sm.y); cc = srgb(vec3(.62, .62, .6)); thin = .45; } }
   else if (b < .2) { float e = tall * (a < .16 ? .97 : .08 + .75 * a * a); cur = step(up, e); fold = (1. - .3 * smoothstep(.03, .0, e - up)) * (1. + .1 * w); thin = .6; cc = mix(cc, srgb(vec3(.86, .84, .78)), step(.3, h1(aHouse, 6.1))); } // a roller blind, at any height
   else if (b < .29) { float e = tall * (a < .5 ? .98 : a * .8), t = r2.y / .042; cur = step(up, e) * mix(mix(1., .72, smoothstep(.55, .75, fract(t))), .9, sm.y); fold = mix(.72 + .45 * fract(t), .94, sm.y); thin = .4; cc = srgb(vec3(.84, .83, .79)); } // slats
   else if (b < .57) { float tie = h1(id, 9.) < .22 && tall > hs.x * 3. ? .2 * smoothstep(.0, .34, r2.y / tall + .5) * smoothstep(1., .42, r2.y / tall + .5) : 0., wd = min(hs.x, .75), L = wd * (.14 + .6 * a) * (1. - tie), R = wd * (.14 + .6 * h1(id, 3.9)) * (1. - tie); if (h1(id, 4.7) < .09) L = R = hs.x * 1.02; float e = r2.x < 0. ? r2.x + hs.x - L : hs.x - R - r2.x; cur = step(e + w * .07, 0.); fold = .66 + .4 * (1. - sm.x) * sin((r2.x * 52. + 9. * w) + 2.2 * sin(r2.x * 19. + id * 9.)) * (.6 + .4 * h1(id, 1.)); thin = .3; } // curtains, seldom drawn alike
@@ -109,13 +116,13 @@ vec3 room() {
 }
 ${WORN}
 ${ROOMS}
-${SHOP}
+${OPENINGS}
 void front() {
   int R = int(vId.x) * 65536 + int(vId.y); vec2 p = vP; float H = vW.y, top = H - p.y, aa = max(fwidth(p.x), fwidth(p.y)) * .7 + 1e-4, far = smoothstep(.04, .22, aa); vec4 r0 = fr(R), r1 = fr(R + 1), b0 = fr(R + 2), b1 = fr(R + 3); float seed = r0.y, dirt = r1.z; vec3 base = srgb(vC.rgb), trim = hexc(r1.x), fc = hexc(r1.y);
-  vec3 V = vWp - cameraPosition, wn = normalize(vWn), tg = normalize(cross(vec3(0., 1., 0.), wn)); vec3 rd = normalize(vec3(dot(V, tg), V.y, dot(V, wn))); float iz = 1. / max(.08, -rd.z);
+  vec3 V = vWp - landEye, wn = normalize(vWn), tg = normalize(cross(vec3(0., 1., 0.), wn)); vec3 rd = normalize(vec3(dot(V, tg), V.y, dot(V, wn))); float iz = 1. / max(.08, -rd.z);
   vec4 nA = texture2D(tNoise, p / 17. + seed * .37), nB = texture2D(tNoise, p / 3.1 + seed * .71); int nf = int(r0.z), k = int(dot(step(b0, vec4(p.y)), vec4(1.)) + dot(step(b1, vec4(p.y)), vec4(1.))); bool over = k >= nf; if (over) k = nf - 1; float yb = k < 1 ? vW.z : k < 5 ? b0[k - 1] : b1[k - 5], fl = float(k); if (r0.w > 0. && k == nf - 1 && !over) { float s = floor((p.y - yb) / r0.w); yb += s * r0.w; fl += s; }
-  int F = R + 4 + k * 4; vec4 f0 = fr(F), f1 = fr(F + 1), f2 = fr(F + 2), f3 = fr(F + 3); float y = p.y - yb, kind = f0.w, mat = over ? r0.x : mod(f3.y, 16.), rust = over ? 0. : floor(f3.y / 16.) / 100.;
-  vec3 own = over || f3.x < 0. ? base : hexc(f3.x); if (mat < 1.5) { // brickwork mended at different times, the new bricks toothed into the old; the parapet is often a later rebuild
+  int F = R + 4 + k * 4; vec4 f0 = fr(F), f1 = fr(F + 1), f2 = fr(F + 2), f3 = fr(F + 3); float y = p.y - yb, kind = f0.w, mat = over ? r0.x : mod(f3.y, 16.), rust = over ? 0. : floor(f3.y / 16.) / 100.; bool low = !over && kind > 4.5; if (low && y < f1.x) { mat = f1.z; rust = 0.; }
+  vec3 own = over || f3.x < 0. ? base : hexc(f3.x); if (low && y < f1.x) own = hexc(f1.y); if (mat < 1.5) { // brickwork mended at different times, the new bricks toothed into the old; the parapet is often a later rebuild
     vec2 z = (floor(p / vec2(.3375, .15)) + .5) * vec2(.3375, .15), cl = z / vec2(4.9, 4.1) + seed * .37, id = floor(cl), q = abs(fract(cl) - vec2(.3) - .4 * vec2(h1(id.x, id.y + 4.), h1(id.y, id.x + 5.))); float o = h1(id.x + 7., id.y + seed), s = step(.74, o) * step(q.x, .1 + .16 * h1(id.x, seed)) * step(q.y, .05 + .16 * h1(id.y, seed + 1.)); own *= mix(vec3(1.), mix(vec3(.72, .74, .78), vec3(1.28, 1.17, 1.), h1(o, 3.)), s);
     float reb = h1(seed, 51.); if (reb < .45 && H - z.y < .75 + 1.1 * h1(seed, 52.)) own *= reb < .2 ? vec3(1.22, 1.14, 1.04) : reb < .32 ? vec3(1.12, .92, .82) : vec3(.74, .75, .78); }
   vec3 n; float rough; vec3 surf = skin(mat, own, p, nA, nB, dirt, far, n, rough); vec4 wear = sWear;
@@ -127,9 +134,9 @@ void front() {
   if (r1.w > 0. && under >= 0.) surf *= mix(.5, 1., smoothstep(0., .42, under)); if (top < .14 && mat < 4.) surf = trim * (.72 + .35 * nB.r);
   if (uWet > .01) surf = soaked(surf, mat, clamp(.5 + 1.1 * (st - .4) + .5 * run, .25, 1.) * smoothstep(.1, 1.3, under + (nB.g - .5) * .6 + step(under, 0.) * 9.));
   float band = f2.w; if (!over && band > 0. && y < band) { surf = trim * (.8 + .22 * nB.r); n = vec3(0., 0., 1.); }
-  fCol = surf; fN = normalize(n); fRough = rough; if (over || kind > 3.5) return;
+  if (low) surf *= 1. - .4 * smoothstep(.02, .0, abs(y - f1.x)); fCol = surf; fN = normalize(n); fRough = low ? max(rough, .36) : rough; /* cladding at street level is rubbed dull */ if (over || kind > 3.5 && kind < 4.5) return;
+  if (low) { int e = R + int(f3.w), n1 = int(f0.z); for (int j = 0; j < 14; j++) { if (j >= n1) break; vec4 a = fr(e + j * 4); if (abs(p.x - a.x) < a.y + .12 && y < a.z + .12) { opening(a, fr(e + j * 4 + 1), fr(e + j * 4 + 2), fr(e + j * 4 + 3), p.x - a.x, y, rd, iz, aa, nB, seed, float(j), trim); break; } } return; }
   float x = p.x - f0.x, bw = f0.y, i = floor(x / bw), lx = x - (i + .5) * bw; if (x < 0. || i >= f0.z) return;
-  if (kind > .5 && kind < 1.5) { shop(int(f3.w) + R + int(i) * 2, lx, y, bw, f1.y, i, rd, iz, aa, nB, seed, f1.x); return; }
   float glz = f2.x, sur = f2.y, cols = mod(glz, 16.), rows = mod(floor(glz / 16.), 16.), meet = mod(floor(glz / 256.), 2.), fw = mod(floor(glz / 512.), 32.) * .01, lights = max(1., floor(glz / 16384.));
   if (kind > 2.5) { // curtain wall: glass between thin posts, with a solid strip at each floor
     float mw = f1.x, sp = smoothstep(f1.z + aa, f1.z - aa, y), id = h1(i + seed, fl); float gx = (fract((lx + bw * .5) / bw * cols) - .5) * bw / cols, e = bw / cols * .5 - abs(gx); float mu = max(smoothstep(mw + aa, mw - aa, e), ln(y - f1.z, .025, aa)); if (rows > 1.) mu = max(mu, ln(y - f1.z - (f1.y) * .72, .02, aa)); behind(vec2(gx, y - f1.z - f1.y * .5), vec2(bw / cols * .5, f1.y * .5), h1(floor(x / bw * cols / 2.) + seed, fl), 1., true, (1. - mu) * (1. - sp));
@@ -162,29 +169,30 @@ void walls() {
   fEmis = vec3(0.); fN = vec3(0., 0., 1.); fMetal = 0.; fRough = .9; fGlass = 0.; fStreet = 0.; if (!gl_FrontFacing) { fCol = srgb(vC.rgb) * .5; fCol = mix(vec3(dot(fCol, vec3(.3, .6, .1))), fCol, .5); return; } if (vS.x > 39.5) { front(); return; }
   float mt = vS.x, use = vS.y, lm = vS.z, seed = vId.y, W = vW.x, H = vW.y, y0 = vW.z; vec2 p = vP; vec3 base = srgb(vC.rgb); float aa = max(fwidth(p.x), fwidth(p.y)) * .7 + 1e-4, far = smoothstep(.04, .22, aa); vec4 nA = texture2D(tNoise, p / 17. + seed * .013), nB = texture2D(tNoise, p / 3.1 + seed * .007);
   if (mt >= 19.5) { // roofs
-    if (mt < 20.5) { // flat: felt in sheets, asphalt, gravel, pale membrane or lead rolls, with patches, puddle marks and a gutter behind the parapet (vW.xy half sizes, vW.z 1 when the roof is a plain rectangle)
-      bool lie = vW.x > .5 && vW.z > .5; vec2 e2 = vW.xy - abs(p); float k = h1(seed, 17.), big = step(260., vW.x * vW.y * 4.), e = lie ? min(e2.x, e2.y) : 4., lum = dot(base, vec3(.3, .6, .1)), wide = 1., line = .012; vec3 c = base;
-      if (k < .3) c = srgb(vec3(.33, .335, .34)); else if (k < .46) c = srgb(vec3(.45, .43, .4)); else if (k < .62) { c = srgb(vec3(.55, .52, .46)) * (1. + .5 * (texture2D(tNoise, p * 1.7).r - .5) * (1. - far)); line = 0.; } else if (k < .78) { c = mix(srgb(vec3(.47, .51, .55)), srgb(vec3(.7, .7, .68)), big); wide = mix(.65, 1.6, big); line = .03; } else if (k < .9) c = srgb(vec3(.42, .44, .38)); else c = base * 1.15;
-      c *= .82 + .36 * lum / .2 * .5; float sh = floor(p.x / wide), sr = floor(p.y / 7. + h1(sh, seed)); c *= 1. + (h1(sh + seed, sr) - .5) * .16 * step(.001, line); c *= 1. - .4 * ln((fract(p.x / wide) - .5) * wide, line, aa) * step(.001, line);
-      c *= (.7 + .44 * nA.r) * (.88 + .24 * nB.r); float pd = texture2D(tNoise, p / 23. + seed * .031).g; c *= 1. - .26 * smoothstep(.52, .6, pd) + .16 * smoothstep(.035, .0, abs(pd - .52)); // where water stands, and the pale rim it leaves
-      vec2 pc = floor(p / vec2(5.3, 4.1) + seed * .37); if (h1(pc.x + seed, pc.y) > .8) { vec2 q = abs(fract(p / vec2(5.3, 4.1) + seed * .37) - .5); c *= mix(1., .62 + .8 * h1(pc.y, pc.x + seed), step(q.x, .15 + .2 * h1(pc.x, 3.)) * step(q.y, .14 + .24 * h1(pc.y, 5.))); }
-      if (lie) { c *= 1. - .42 * smoothstep(1.3, .1, e) * (.6 + .8 * nB.g); c = mix(c, srgb(vec3(.62, .62, .6)) * (.7 + .4 * nA.r), smoothstep(aa, -aa, e - .3) * .55); if (big > .5) c *= 1. - .3 * smoothstep(.45, .0, abs(p.y + vW.y * .3 * (h1(seed, 4.) - .5))); }
-      fCol = c; fRough = k > .62 && k < .78 ? .6 : .95; }
+    if (mt < 20.5) { // the flat roof of Barcelona: rows of thin clay tiles with wider joints every few metres; or red waterproof paint, gravel, grey sheets (vW.xy half sizes, vW.z 1 when the roof is a plain rectangle)
+      bool lie = vW.x > .5 && vW.z > .5; vec2 e2 = vW.xy - abs(p); float k = h1(seed, 17.), e = lie ? min(e2.x, e2.y) : 4.; bool red = base.r > base.b * 1.9, clay = red && k < .8; vec3 c = base;
+      if (clay) { vec2 t = p / vec2(.28, .14); float row = floor(t.y), u = t.x + mod(row, 2.) * .5; vec2 f = fract(vec2(u, t.y)); float id = h1(floor(u) + seed, row); c *= mix(.8 + .4 * id, 1., far); c = mix(c, c * .62 + .05, (1. - far) * max(step(f.y, .1), step(f.x, .05))); vec2 j = abs(fract(p / vec2(4.6, 5.3) + seed * .13) - .5) * vec2(4.6, 5.3); c *= 1. - .3 * max(ln(j.x, .03, aa), ln(j.y, .03, aa)); }
+      else if (red) c *= .92 + .16 * step(.5, fract(p.x + .3 * nB.r)) * (1. - far); else if (k < .5) c *= 1. + .5 * (texture2D(tNoise, p * 1.7).r - .5) * (1. - far); else { float sh = floor(p.x), sr = floor(p.y / 7. + h1(sh, seed)); c *= (1. + (h1(sh + seed, sr) - .5) * .16) * (1. - .35 * ln(fract(p.x) - .5, .012, aa)); }
+      c *= (.74 + .4 * nA.r) * (.88 + .24 * nB.r); c = mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.02, .98, .9), .45 * smoothstep(.45, .75, nA.g)); float pd = texture2D(tNoise, p / 23. + seed * .031).g; c *= 1. - .2 * smoothstep(.52, .6, pd) + .12 * smoothstep(.035, .0, abs(pd - .52)); // sun-bleached and grey with dust; where water stands, and the pale rim it leaves
+      vec2 pc = floor(p / vec2(5.3, 4.1) + seed * .37); if (h1(pc.x + seed, pc.y) > .86) { vec2 q = abs(fract(p / vec2(5.3, 4.1) + seed * .37) - .5); c *= mix(1., .72 + .6 * h1(pc.y, pc.x + seed), step(q.x, .15 + .2 * h1(pc.x, 3.)) * step(q.y, .14 + .24 * h1(pc.y, 5.))); }
+      if (lie) { c *= 1. - .3 * smoothstep(1., .1, e) * (.6 + .8 * nB.g); c = mix(c, srgb(vec3(.72, .67, .58)) * (.7 + .4 * nA.r), smoothstep(aa, -aa, e - .14) * .6); }
+      fCol = c; fRough = .92; }
     else if (mt < 21.5 || mt > 22.5) { vec2 c = p / vec2(.28, .22); float row = floor(c.y), u = c.x + mod(row, 2.) * .5, id = h1(floor(u), row); vec2 f = fract(vec2(u, c.y)); fCol = base * mix(.72 + .5 * id, 1., far) * (1. - (1. - far) * .55 * max(step(f.y, .09), step(f.x, .05))) * (.75 + .5 * nA.r); fN.y = (1. - far) * .12; fRough = mt > 22.5 ? .85 : .62; float moss = smoothstep(.56, .7, nA.g); fCol = mix(fCol, srgb(vec3(.42, .43, .27)), moss * .35);
       if (vW.x > .5) { float hz = max(length(vWn.xz), .1), up = p.y - vW.z / hz, cx = p.x / 3.4 + seed * .11, id2 = h1(floor(cx), seed), x = (fract(cx) - .5) * 3.4, y = up - 1.15; fCol = mix(fCol, srgb(vec3(.42, .44, .46)), smoothstep(.22 + aa, .22 - aa, up)); if (id2 > .68) { float o = bxm(vec2(x, y), vec2(.48, .62), aa), g = bxm(vec2(x, y), vec2(.38, .52), aa); fCol = mix(fCol, srgb(vec3(.3, .31, .32)), o); fCol = mix(fCol, vec3(.05, .07, .09), g); fRough = mix(fRough, .08, g); fEmis = g * step(.86, id2) * uNight * vec3(1., .7, .4) * .4; } } }
     else { float seam = ln(fract(p.x / .7) - .5, .03, aa / .7); fCol = base * (.75 + .4 * nA.r) * (1. - seam * .3); fRough = .5; fMetal = .25; }
     return;
   }
-  vec3 V = vWp - cameraPosition, wn = normalize(vWn), tg = normalize(cross(vec3(0., 1., 0.), wn)); vec3 rd = normalize(vec3(dot(V, tg), V.y, dot(V, wn))); float iz = 1. / max(.08, -rd.z), top = H - p.y; vec3 trim = srgb(vec3(.8, .78, .72)), stone = srgb(vec3(.79, .76, .69)), n; bool party = use > 8. && mt < 1.5 && W > 4.5 && H < 900.;
+  vec3 V = vWp - landEye, wn = normalize(vWn), tg = normalize(cross(vec3(0., 1., 0.), wn)); vec3 rd = normalize(vec3(dot(V, tg), V.y, dot(V, wn))); float iz = 1. / max(.08, -rd.z), top = H - p.y; vec3 trim = srgb(vec3(.8, .78, .72)), stone = srgb(vec3(.79, .76, .69)), n; bool party = use > 8. && mt < 2.5 && W > 4.5 && H < 900.;
   if (mt > 3.5 && mt < 4.5) { // glass towers
     if (use > 8.) { fCol = base; return; } float pw = mix(1.35, 1.8, h1(seed, 2.)), fh = 3.8; vec2 c = vec2(p.x / pw, p.y / fh), id = floor(c), f = fract(c); vec2 a = aa / vec2(pw, fh); float sp = smoothstep(.24 + a.y, .24 - a.y, f.y), mu = max(ln(f.x, .03, a.x), ln(f.x - 1., .03, a.x)); mu = max(mu, ln(f.y - .245, .012, a.y)); float cell = h1(id.x + seed, id.y);
     vec3 tint = mix(srgb(vec3(.2, .28, .32)), base * .5, .55); fCol = mix(tint * (.75 + .5 * mix(cell, .5, far)), base * .8, sp * .65); fCol = mix(fCol, srgb(vec3(.33, .35, .36)) * mix(.6, 1.5, h1(seed, 5.)), mu * .85); fMetal = mix(.72, .3, max(mu, sp)); fRough = mix(.06, .4, max(mu, sp * .7)); fN = normalize(vec3((h1(id.x, id.y + seed) - .5) * .018, (h1(id.y, id.x) - .5) * .018, 1.));
     float lit = step(.62 - .1 * h1(id.y, seed), h1(floor(id.x / 3.) + seed, id.y + 3.)); fEmis = mix(vec3(1., .85, .6), vec3(.8, .92, 1.), h1(id.y, seed)) * lit * (1. - sp) * (1. - mu) * uNight * .5; return;
   }
-  float kind = mt > 5.5 && mt < 6.5 ? 3. : mt, sd = h1(seed, 61.); if (party && sd < .34) { kind = sd < .24 ? 2. : 5.; base = srgb(sd < .1 ? vec3(.8, .78, .72) : sd < .24 ? vec3(.68, .66, .61) : vec3(.6, .59, .56)); } // some bare sides have been rendered over
-  fCol = skin(kind, base, p, nA, nB, kind < 1.5 ? .85 : .6, far, n, fRough); if (party) { // what the house next door left behind: the line of its roof, the breasts of its chimneys, mended brick
-    float xc = W * (.35 + .3 * h1(seed, 62.)), pit = .45 + .5 * h1(seed, 63.), sc = p.y - (H - .8 - 2.6 * h1(seed, 64.)) + abs(p.x - xc) * pit, wob = (nB.r - .5) * .22; if (sd > .5) { fCol = mix(fCol, srgb(vec3(.63, .6, .54)) * (.7 + .5 * nB.g), smoothstep(.11 + aa, .11 - aa, abs(sc + wob)) * .6); fCol *= mix(1., .8, smoothstep(.05, -.05, sc + wob)); }
-    float fl = abs(p.x - xc) - .75 - .3 * h1(seed, 65.); fCol *= 1. - .3 * smoothstep(.3, -.2, fl + wob) * smoothstep(-3., 6., p.y - y0) * step(.4, h1(seed, 66.)); fCol *= mix(1.12, .8, smoothstep(.35, .65, texture2D(tNoise, p / 29. + seed * .017).b)); }
+  float kind = mt > 5.5 && mt < 6.5 ? 3. : mt, sd = h1(seed, 61.); if (party) { if (sd < .3) { kind = 1.; base = srgb(sd < .15 ? vec3(.62, .4, .29) : vec3(.68, .47, .35)); } else if (sd < .5) { kind = 5.; base = srgb(sd < .4 ? vec3(.62, .59, .53) : vec3(.7, .66, .58)); } else if (sd < .64) base = srgb(vec3(.69, .42, .31)); } // a party wall left bare: thin red brick, cement, terracotta paint against the damp, or the render of the yards
+  fCol = skin(kind, base, p, nA, nB, kind < 1.5 ? .85 : .6, far, n, fRough); if (party) { // what the house next door left behind: the line of its roof, and the walls of its rooms in their paint and kitchen tiles
+    float yr = H - .8 - 7. * h1(seed, 64.) * h1(seed, 64.), wob = (nB.r - .5) * .3, was = smoothstep(.08 + aa, -.08 - aa, p.y - yr + wob); vec2 g = vec2(p.x / 3.4 + h1(seed, 62.), (yr - p.y) / 3.1), id = floor(g), q = abs(fract(g) - .5); float u = h1(id.x + seed, id.y + 3.), on = was * step(.45, h1(seed, 63.)) * step(id.y, 3.5); vec3 rc = u < .18 ? vec3(.55, .68, .7) : u < .34 ? vec3(.76, .66, .42) : u < .48 ? vec3(.74, .55, .48) : u < .62 ? vec3(.62, .7, .58) : u < .74 ? vec3(.82, .8, .74) : vec3(0.);
+    if (rc.r > .01) { float in1 = smoothstep(.47, .455, q.x + wob * .05) * smoothstep(.46, .445, q.y + wob * .05); rc = srgb(rc) * (.7 + .5 * nB.g); if (u < .18 || u > .62) rc *= 1. - .25 * max(step(fract(p.x / .15), .07), step(fract(p.y / .15), .07)) * (1. - far); fCol = mix(fCol, rc, in1 * on * (.5 + .35 * step(.4, nB.a))); }
+    fCol *= 1. - .3 * on * max(smoothstep(.485, .5, q.x), smoothstep(.485, .5, q.y)); fCol = mix(fCol, srgb(vec3(.63, .57, .48)) * (.7 + .5 * nB.g), smoothstep(.12 + aa, .12 - aa, abs(p.y - yr + wob)) * .6 * step(.3, h1(seed, 63.))); fCol *= mix(1.1, .8, smoothstep(.35, .65, texture2D(tNoise, p / 29. + seed * .017).b)); }
  if (mt > 6.5) { fMetal = mt < 7.5 ? .35 : 0.; fRough = .5; } if (mt == 5.) fCol *= 1. - .2 * ln(fract(p.y / 3.35) - .02, .008, aa / 3.35); fN = normalize(n);
   float soot = smoothstep(.45, .75, texture2D(tNoise, vec2(p.x / 2.3, p.y / 19.) + seed * .003).r); fCol *= 1. - (kind < 1.5 ? .22 : .1) * soot * step(mt, 6.5); if (uWet > .01) fCol = soaked(fCol, kind, clamp(.45 + soot * .5 + sWear.r * .3, 0., 1.)); if (mt < 6.5 && y0 < 1.) fCol *= mix(.62, 1., smoothstep(0., .9, p.y)); if (use > 8. || mt > 6.5) return;
   if (mt > 5.5) { // churches and other old stone: tall lancets
@@ -199,19 +207,22 @@ void walls() {
   vec2 hs = vec2(mt == 5. ? bw * .42 : .5, fl < 0. ? .8 : mt == 5. ? fh * .25 : (fh - 1.3) * .5), q = vec2(x, fl < 0. ? p.y - 1.9 : p.y - gf - fl * fh - .8 - hs.y); if (mt < 1.5) { float s = step(abs(q.x), hs.x + .1) * step(hs.y, q.y) * step(q.y, hs.y + .23); fCol = mix(fCol, base * .8 * (.8 + .4 * nB.r), s); } fCol = mix(fCol, trim * .7, step(abs(q.x), hs.x + .08) * step(-hs.y - .09, q.y) * step(q.y, -hs.y));
   float win = bxm(q, hs, aa); if (win < .01) return; vec2 r = q + rd.xy * iz * .12; bool rev = abs(r.x) > hs.x || abs(r.y) > hs.y; vec3 c; float g = 0.; if (rev) c = fCol * (r.y > hs.y ? .35 : .6); else { float f = max(smoothstep(hs.x - .05 - aa, hs.x - .05 + aa, abs(r.x)), smoothstep(hs.y - .05 - aa, hs.y - .05 + aa, abs(r.y))); f = max(f, max(ln(r.y, .025, aa), ln(r.x, .013, aa))); c = mix(vec3(.012), mt == 5. ? vec3(.08) : srgb(vec3(.8, .8, .76)), f); behind(r, hs, h1(bi + seed, fl), .8, false, (1. - f) * win); g = 1. - f; } vec3 kn = fN; fCol = mix(fCol, c * (.6 + .4 * smoothstep(0., .22, hs.y - r.y)), win); fRough = mix(fRough, mix(.4, .05, g), win); fN = normalize(mix(kn, vec3(0., 0., 1.), win)); glass(g * win, vec2(bi + seed, fl + step(0., r.y) * .5), rd, p.y);
 }
-void facade() { gK = 0.; aM = 0.; aHouse = vId.y; walls(); if (gK > .001) mirror(); if (aM > .5) { fEmis += room(); fCol += aCloth; } }`;
+void facade() { vP = vPr.xy; if (vPr.z < 50. && vP.y < SILL) vP.y = (vP.y - vPr.z) * SILL / (SILL - vPr.z); gK = 0.; aM = 0.; aHouse = vId.y; walls(); if (gK > .001) mirror(); if (aM > .5) { fEmis += room(); fCol += aCloth; } }`;
 
 /** Windows shine more than bare glass in a lab, and at street level they mirror the houses opposite, not the sky. */
 export const MIRROR = 'material.specularColor = mix(material.specularColor, vec3(.12), fGlass); material.specularColorBlended = mix(material.specularColorBlended, vec3(.12), fGlass);';
 export const ACROSS = '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nif (fStreet > .01) { vec3 o = normalize((vec4(normal, 0.) * viewMatrix).xyz), up = getIBLIrradiance(normalize((viewMatrix * vec4(-o.x * .8, .6, -o.z * .8, 0.)).xyz)); vec3 e = up; \n#if NUM_DIR_LIGHTS > 0\n e += directionalLights[0].color * fSunny;\n#endif\n radiance = mix(radiance, e * fHouse * .3183, fStreet); }\n#endif';
 export const surfaces = T => ({ tWall: { value: T.wall ??= wallSurface() }, tNoise: { value: T.noise }, uNight: U.uNight, uWet: U.uWet, uDay: U.uDay });
 
+const DOWN = 'float landOwn = aLand.x; bool foot = abs(normal.y) < .5 && position.y < .001; if (foot) transformed.y = min(aLand.y, 0.) - 1.; '; // aLand: the height of the house, and how far the ground at this corner lies above it (worked out in buildings.js: a look at the land for every dot of a wall costs 2 ms a frame); the wall goes down into the ground on the low side
+let dark; /** The walls' shadows. */
+export const wallDepth = () => { if (dark) return dark; dark = owns(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); dark.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat landOwn = aLand.x;'); }; dark.customProgramCacheKey = () => 'walls-depth'; return dark; };
 export function wallMat(T, signTex, frontTex) {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .9 }); m.shadowSide = THREE.DoubleSide; m.name = 'walls';
+  const m = owns(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .9 })); m.shadowSide = THREE.DoubleSide; m.name = 'walls';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, surfaces(T), { tSign: { value: signTex }, tFront: frontTex, tRooms: { value: rooms() } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv; attribute vec3 aW; attribute vec4 aS; attribute vec2 aId; attribute vec4 aC; varying vec2 vP; flat varying vec3 vW; flat varying vec4 vS; flat varying vec2 vId; flat varying vec4 vC; varying vec3 vWp; flat varying vec3 vWn;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = aUv; vW = aW; vS = aS; vId = aId; vC = aC; vWp = position; vWn = normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#define SILL ' + SILL.toFixed(2) + '\nattribute vec2 aUv; attribute vec3 aW; attribute vec4 aS; attribute vec2 aId; attribute vec4 aC; attribute vec2 aLand; varying vec3 vPr; flat varying vec3 vW; flat varying vec4 vS; flat varying vec2 vId; flat varying vec4 vC; varying vec3 vWp; flat varying vec3 vWn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + DOWN + 'vPr = vec3(aUv, abs(normal.y) < .5 && aW.z < .01 ? min(aLand.y, SILL - 1.2) : 99.); if (foot) vPr.y = transformed.y; vW = aW; vS = aS; vId = aId; vC = aC; vWp = transformed; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + FACADE)
       .replace('#include <color_fragment>', 'facade(); diffuseColor.rgb = fCol;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(fRough, fRough * .55, uWet * step(.3, fRough));')
