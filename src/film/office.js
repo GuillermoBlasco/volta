@@ -22,7 +22,7 @@ import { duskOutside, lastSun, readingLamp, sunlitAir, wander } from './evening.
 const REAL = BRAND === 'amazon', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, TOP = TABLE.h, FIRM = 'NIT DE REIS LOGISTICS', PLATE = V(.10, TOP, .06), PAPER = V(-.42, TOP + .003, -.41), GUEST = V(0, 0, 1.0);
 
 /** Who sits there: heads of the Rocketbox library, src/people/rocket.js. */
-const HEADS = { marta: { iris: 0x55604a, tone: [1.24, 1.30, 1.36], strands: { lift: -.011 }, glasses: [0, .001, -.0095] }, oriol: { size: .97, iris: 0x5a3a22, strands: { lift: -.006, root: 0x24160d, tip: 0x4c3220 } } };
+const HEADS = { marta: { iris: 0x55604a, tone: [1.24, 1.30, 1.36], strands: false, locks: { id: 'berta', from: [0, 1.61268, -.02912] }, glasses: [0, .001, -.0095], arms: .86 }, oriol: { size: .97, iris: 0x5a3a22, strands: { lift: -.006, root: 0x24160d, tip: 0x4c3220 } } };
 
 // ---------- the light of the town must not reach in here: no roofs around, no lamps, no far shade
 export function alone() {

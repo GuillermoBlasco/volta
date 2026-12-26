@@ -2,6 +2,7 @@
 // Files come from tools/people/rocketbox (dump.py, pack.py), see docs/FACES.md.
 import * as THREE from 'three';
 import { eyeLook, skinLook, tex, withLight, USED, LIT } from './face.js';
+import { hair } from './head/hair.js';
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** What an old word of the face is in the library's movements: [[movement, how much], ...]. The library's full smile lifts the corner of the mouth by 4 mm, a real one by 10: hence more than 1. */
 const WORDS = {
@@ -63,16 +64,21 @@ function neckless(cloth, from) {
   const g = cloth.geometry.clone(), I = g.index.array, P = g.attributes.position, slot = g.attributes.slot, keep = []; for (let t = 0; t < I.length; t += 3) { const own = [I[t], I[t + 1], I[t + 2]]; if (!own.every(i => slot.getX(i) === 1 && P.getY(i) > from && Math.abs(P.getX(i)) < .16)) keep.push(...own); }
   g.setIndex(keep); cloth.geometry = g;
 }
-/** face: a loaded person of face.js. id: a head in public/data/people/heads. o: { size, iris (colour), ring (iris to eyeball), tone: [r, g, b] times the skin, strands: { lift, root, tip } the hair of the body's own file on the new skull, or false: the library's cards, hair: { tint, gloss } of these; lean, slim, glasses: metres they move forward }. */
+/** Locks grown for a head of the library (src/people/head/hair.js), carried by the head bone; brows and lashes stay those of the face. id: their file. from: the middle of the eyes in that file. */
+async function locksOf({ id, from }, sk, eyes, size) {
+  const w = hair(id); await w.ready; for (const m of [...w.root.children]) if (m.name === 'face' || m.name === 'bed') m.removeFromParent(); const g = new THREE.Group(), seat = new THREE.Matrix4().makeTranslation(...eyes).scale(new THREE.Vector3(size, size, size)).multiply(new THREE.Matrix4().makeTranslation(...from.map(v => -v)));
+  g.name = 'face-locks'; g.matrixAutoUpdate = false; g.add(w.root); const move = g.updateMatrixWorld.bind(g); g.updateMatrixWorld = force => { g.matrix.fromArray(sk.boneMatrices, 5 * 16).multiply(seat); g.matrixWorldNeedsUpdate = true; move(force); }; return g;
+}
+/** face: a loaded person of face.js. id: a head in public/data/people/heads. o: { size, iris (colour), ring (iris to eyeball), tone: [r, g, b] times the skin, strands: { lift, root, tip } the hair of the body's own file on the new skull, or false: the library's cards, hair: { tint, gloss } of these, or locks: { id, from } instead of both; lean, slim, glasses: metres they move forward, arms: how wide their arms stand behind the hinges (1) }. */
 export async function crown(face, id, o = {}) {
   await face.ready; const H = await load(id), old = face.d.b.eyes, eyes = [0, 1, 2].map(k => (old[0][k] + old[1][k]) / 2), size = o.size ?? 1, J = face.d.b.J, foot = H.meta.neck.map((v, k) => v * size + eyes[k]), seat = { size, eyes, slim: o.slim ?? 0, lean: o.lean ?? [0, 0, J[4][2] - foot[2]] }, sk = face.skeleton;
   const before = [...face.children], bare = before.find(m => m.name === 'face-skin').geometry, locks = before.find(m => m.name === 'face-hair'), keep = o.strands === false ? null : locks; for (const m of before) if (m !== keep && ['face-skin', 'face-mouth', 'face-eye', 'face-hair'].includes(m.name)) m.removeFromParent(); for (const k of ['skin', 'mouth', 'eye']) face.mats[k] = [];
   const weights = H.meta.keys.map(() => 0), add = (name, g, mat, kind) => { const m = new THREE.SkinnedMesh(g, mat); m.name = 'face-' + name; m.bindMode = THREE.DetachedBindMode; m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = kind !== 'eye' && name !== 'lash'; m.receiveShadow = kind !== 'eye'; if (g.morphAttributes.position) m.morphTargetInfluences = weights; (face.mats[kind] ||= []).push(mat); face.add(m); return m; };
   const skin = skinLook(H.colour, H.relief); skin.uniforms.uOwnMouth.value = 1; skin.side = THREE.FrontSide; if (o.tone) skin.color.setRGB(...o.tone); const own = shape(H, 'skin', seat); add('skin', own, skin, 'skin'); if (keep) { keep.geometry = regrow(keep.geometry, bare, own, [0, eyes[1] + .030, eyes[2] + .085], o.strands); const u = keep.material.uniforms; if (o.strands?.root) u.uRoot.value.set(o.strands.root); if (o.strands?.tip) u.uTip.value.set(o.strands.tip); }
   const centres = H.meta.eyes.map(c => c.map((v, k) => v * size + eyes[k])), r = H.meta.ball[0] * size * .985; centres.forEach((c, k) => { const m = eyeLook(o.iris ?? 0x4a5a48); m.uniforms.uR.value = r; m.uniforms.uRing.value = o.ring ?? .40; m.uniforms.uWhite.value = .78; add('eye', ball(c, r, k), m, 'eye'); });
-  if (!keep) add('cards', shape(H, 'hair', seat), cardLook(H.hair, o.hair), 'cards'); if (H.meta.parts.lash) add('lash', shape(H, 'lash', seat), cardLook(H.hair, { tint: 0x2c211b, gloss: 0, cut: .55 }), 'cards');
+  if (o.locks) face.add(await locksOf(o.locks, sk, eyes, size)); else if (!keep) add('cards', shape(H, 'hair', seat), cardLook(H.hair, o.hair), 'cards'); if (H.meta.parts.lash) add('lash', shape(H, 'lash', seat), cardLook(H.hair, { tint: 0x2c211b, gloss: 0, cut: .55 }), 'cards');
   neckless(before.find(m => m.name === 'face-cloth'), J[4][1] - .10);
-  if (o.glasses) for (const m of face.children) if (m.name === 'face-frame' || m.name === 'face-lens') { m.geometry = m.geometry.clone().translate(...o.glasses); }
+  if (o.glasses) for (const m of face.children) if (m.name === 'face-frame' || m.name === 'face-lens') { const g = m.geometry = m.geometry.clone().translate(...o.glasses), P = g.attributes.position; let front = 1; for (let i = 0; i < P.count; i++) front = Math.min(front, P.getZ(i)); if (o.arms) for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (1 + (o.arms - 1) * smooth(front + .012, front + .05, P.getZ(i)))); }
   face.d = { ...face.d, b: { ...face.d.b, eyes: centres } }; const moves = face.d.j.moves, at = Object.fromEntries(H.meta.keys.map((k, i) => [k, i])), apply = face.apply.bind(face);
   face.apply = () => { apply(); weights.fill(0); moves.forEach((word, i) => { const v = face.weights[i]; if (v) for (const [key, k] of WORDS[word] || []) weights[at[key]] += v * k; }); for (const [key, v] of Object.entries(face.more || {})) if (key in at) weights[at[key]] += v; for (const k in at) weights[at[k]] = cl(weights[at[k]], 0, LIDS[k] ?? 2.3); }; face.apply(); return face;
 }
