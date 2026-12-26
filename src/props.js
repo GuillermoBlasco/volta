@@ -10,6 +10,7 @@ import { Parking } from './parking.js';
 import { openLists } from './road/open.js';
 import { Clutter, KINDS, notices } from './clutter/index.js';
 import { weather } from './clutter/age.js';
+import { district } from './facade/quarters.js';
 const Q = Math.PI / 2, face = o => o.yaw + Q; // the map's angles point at the road; models look along -z
 
 // id: [how near the full model shows, how far the light one does, how many; width of the obstacle]
@@ -35,12 +36,16 @@ const STREET = {
   fruit_stall: [{ near: 34, far: 170 }, 1],
   news_stand: [{ near: 34, far: 200 }, 1],
   road_works: [{ near: 50, far: 260 }, 1.5],
-  dock_point: [{ near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }],
-  boris_bike: [{ near: 13, far: 190, maxNear: 26, maxFar: 420 }],
-  dock_terminal: [{ near: 40, far: 300 }, .3],
+  bicing_dock: [{ near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }],
+  bicing_bike: [{ near: 13, far: 190, maxNear: 26, maxFar: 420 }],
+  bicing_totem: [{ near: 40, far: 300 }, .3],
 };
 
-// nothing that has stood in a London pavement for twenty years is quite upright: radians, and how many are far worse
+// The lists keep the names roads, people and trees know them by; this is what is drawn for each: [model, places].
+const OLD_TOWN = new Set(['gotic', 'raval', 'born', 'barceloneta']), oldTown = o => OLD_TOWN.has(district(o.x, o.z)), split = (L, f, a, b) => [[a, L.filter(f)], [b, L.filter(o => !f(o))]];
+const DRAWN = { traffic_light: 'semafor', bus_stop: 'parada_bus', tube_entrance: 'metro_entrada', litter_bin: 'paperera', bollard: 'pilona' };
+const drawn = (id, L) => id === 'street_lamp' ? split(L, oldTown, 'fanal_antic', 'fanal_eixample') : id === 'park_bench' ? split(L, o => hash(o.x * 10 | 0, o.z * 10 | 0) < .16, 'cadira', 'banc_fusta') : [[DRAWN[id] || id, L]];
+// nothing that has stood in a pavement for twenty years is quite upright: radians, and how many are far worse
 const LEAN = { k2: [.004], k6: [.007], pillar_box: [.006], street_lamp: [.009, .04], dolphin_lamp: [.004], park_bench: [.008], bollard: [.03, .1], litter_bin: [.018, .06], belisha_beacon: [.012, .04], traffic_light: [.01, .05], bus_stop: [.005], news_stand: [.006], cafe_set: [.006] };
 const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach((o, i) => { const g = k => hash(i, k) + hash(i, k + 1) - 1, w = a * (hash(i, 77) < bad ? 3.2 : 1); o.pitch = g(70) * w * 1.6; o.roll = g(73) * w * 1.6; }); };
 
@@ -98,12 +103,12 @@ export class Props {
   static unpack(o) { const L = { docks: o.docks.map(([yaw, sign, s]) => ({ yaw, sign: sign || null, slots: Array.from({ length: s.length / 2 }, (_, i) => [s[i * 2], s[i * 2 + 1]]) })) }; for (const k in o) if (!['docks', 'rows', 'things'].includes(k)) L[k] = loosen(o[k]); L.rows = o.rows || []; L.things = {}; for (const k in o.things) L.things[k] = loosen(o.things[k]); return L; }
   async build(say, baked) {
     const { K, w, s: S } = this, L = baked ? Props.unpack(baked) : await this.furnish(this.layout()), at = (x, z, yaw, o = {}) => ({ x, y: KERB, z, yaw, state: {}, ...o }), add = async (id, list, o, r) => { if (!list.length) return null; if (r) for (const q of list) S.post(q.x, q.z, r); const f = await w.add(id, list, o); say?.(); return f; }; this.L = L; openLists(this, L);
-    for (const [id, [o, r]] of Object.entries(STREET)) { lean(id, L[id] || []); weather(await add(id, L[id] || [], o, r)); }
+    for (const [id, [o, r]] of Object.entries(STREET)) { lean(id, L[id] || []); for (const [m, list] of drawn(id, L[id] || [])) weather(await add(m, list, o, r)); }
     this.clutter = new Clutter(this.scene);
     const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k], fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.road = S.nearest(d.x, d.z, 40); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); this.docks.push(d); });
-    weather(this.dockPosts = await add('dock_point', posts, { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false })); this.dockBikes = await add('boris_bike', bikes, { near: 13, far: 190, maxNear: 26, maxFar: 420 }); await add('dock_terminal', kio, { near: 40, far: 300 }, .3);
+    weather(this.dockPosts = await add('bicing_dock', posts, { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false })); this.dockBikes = await add('bicing_bike', bikes, { near: 13, far: 190, maxNear: 26, maxFar: 420 }); await add('bicing_totem', kio, { near: 40, far: 300 }, .3);
     this.green = await new Greenery(this).build(say); this.parking = new Parking(S, this.scene, this.T); this.parking.lay(L.rows); await this.parking.build(f => this.still(f)); say?.(); await Promise.all(Object.entries(L.things).map(([id, l]) => this.thing(id, l))); for (const f of this.stills || []) if (CAT[f.id]?.meta.place) weather(f);
-    this.clutter.add('notice', notices(L.street_lamp)); await this.clutter.load(() => { say?.(); return new Promise(r => setTimeout(r)); });
+    this.clutter.add('notice', notices(L.street_lamp.filter(oldTown))); await this.clutter.load(() => { say?.(); return new Promise(r => setTimeout(r)); });
   }
   async still(f) { f = await f.load(); if (f) { this.w.fleets.push(f); (this.stills ??= []).push(f); } return f; }
   /** Puts up all the copies of one placed model. */
@@ -126,7 +131,7 @@ export class Props {
   signals(x, z, t, all) { const D = this.D ??= new THREE.Object3D(), C = this.C ??= new THREE.Color(), m = this.lights; let n = 0; D.rotation.set(0, 0, 0); D.scale.setScalar(1); if (!all) for (const o of this.sigGrid.near(x, z, 340)) { if (Math.hypot(o.x - x, o.z - z) > 340 || n > 1790) continue; const st = lightState(greenGroup(o.raw), t); for (let i = 0; i < 3; i++) { const on = i === 0 ? st === 0 || st === 3 : i === 1 ? st === 1 || st === 3 : st === 2, k = on ? 2.6 : .045, c = [[1, .05, .03], [1, .5, .03], [.05, 1, .35]][i]; const h = 3.14 - i * .28, R = o.roll || 0; D.position.set(o.x + Math.sin(o.yaw) * .25 - R * Math.cos(o.yaw) * h, KERB + h, o.z - Math.cos(o.yaw) * .25 + ((o.pitch || 0) - R * Math.sin(o.yaw)) * h); D.updateMatrix(); m.setMatrixAt(n, D.matrix); m.setColorAt(n++, C.setRGB(c[0] * k, c[1] * k, c[2] * k)); } } m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 // 7 bytes a thing: centimetres east and south in 20 bits each, and 65536 steps of turning; heights go in front when they are not the kerb's
-const X0 = 4800, Z0 = 3000, b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
+const X0 = 5000, Z0 = 5000, b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 function squeeze(L) { const a = new Uint8Array(L.length * 7), ys = L.map(q => q.top ?? q.y ?? KERB), odd = ys.some(y => Math.abs(y - KERB) > .001); L.forEach((q, i) => { const x = Math.round((q.x + X0) * 100), z = Math.round((q.z + Z0) * 100), y = Math.round(q.yaw / 6.283185 * 65536) & 65535; a.set([x & 255, x >> 8 & 255, x >> 16 & 15 | (z & 15) << 4, z >> 4 & 255, z >> 12 & 255, y & 255, y >> 8], i * 7); }); return odd ? [b64(a), ys.every(y => y === ys[0]) ? ys[0] : ys.map(y => Math.round(y * 100) / 100)] : b64(a); }
 function loosen(p) { const [t, ys] = Array.isArray(p) ? p : [p, KERB], s = atob(t), n = s.length / 7, c = i => s.charCodeAt(i), out = new Array(n); for (let i = 0, o = 0; i < n; i++, o += 7) out[i] = { x: (c(o) | c(o + 1) << 8 | (c(o + 2) & 15) << 16) / 100 - X0, y: Array.isArray(ys) ? ys[i] : ys, z: (c(o + 2) >> 4 | c(o + 3) << 4 | c(o + 4) << 12) / 100 - Z0, yaw: (c(o + 5) | c(o + 6) << 8) / 65536 * 6.283185, id: i, state: {} }; return out; }
 function gridOf(list) { const g = new Grid(48); for (const o of list) g.add(o, o.x, o.z, o.x, o.z); return g; }
