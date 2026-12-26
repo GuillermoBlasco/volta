@@ -1,8 +1,8 @@
 # The launch film
 
-"Who is riding?" A film of 75.6 seconds, 126 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
+"Who is riding?" A film of 78.6 seconds, 131 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
 
-The shots in their order: `sea`, `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `window`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
+The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
 
 ## Make it again
 
@@ -103,14 +103,15 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 ## The new pieces of the cut
 
 - **Display.** `hud` lays the game's display over a shot (`src/film/hud.js`): meter, points, trick, map, ways to go, speed. All of it is a function of the shot's time; the map is the game's own. A test checks that the points go on from shot to shot.
-- **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`, `window`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`.
-- **The girl (`eyes`, `window`).** Drawn in Blender Cycles, 60 pictures a second:
+- **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`.
+- **The girl (`eyes`).** She looks up, knows him, looks at her sleeping grandmother and beams; the grown-ups round her see only their phones. Drawn in Blender Cycles, 216 pictures, 60 a second, some 12 s each:
 
-      blender -b --factory-startup -P tools/blender/girl.py -- eyes work/plates/eyes [--frames 1-144/2,2-144/2] [--size 1920x1080] [--samples 128]
-      blender -b --factory-startup -P tools/blender/window.py -- work/plates/window [--frames 1-252/2,2-252/2] [--samples 64]
+      blender -b --factory-startup -P tools/blender/girl.py -- eyes work/plates/eyes [--frames 1-216/2,2-216/2] [--size 1920x1080] [--samples 96]
       blender -b --factory-startup -P tools/blender/girl.py -- still out.png --smile .2      one picture to judge the face
 
-  Pictures already there are left alone, so a stopped job goes on. Her head is `Female_Child_01` of the Rocketbox library, made a little younger in `younger()`; broken fringe, combed sides, loose locks and short hairs (`hair()`) and the two plaits (`Plaits`, made anew for every turn of the head) grow from it. `BROWN` is the colour of her hair, `TIE` where a plait begins. The lashes stand on the lids themselves (`rooted()`), so they go with a blink.
+  Pictures already there are left alone, so a stopped job goes on: empty the folder after a change. `eyes_pose()` is her acting, with the cues of the cut table. Her head is `Female_Child_01` of the Rocketbox library, made a little younger in `younger()`; `grin()` makes a true smile out of the bones of her mouth, for the library's own is 4 mm wide. Broken fringe, combed sides, loose locks and short hairs (`hair()`) and the two plaits (`Plaits`, made anew for every turn of the head) grow from it. The lashes stand on the lids themselves (`rooted()`), so they go with a blink. `tools/blender/car.py` holds the train, the grandmother and the commuters.
+- **The inside of the temple (`inside`).** `set: 'temple'` (`src/film/temple.js`) is the room of docs/INSIDE.md with its own light, at the hour the shot names (`play.hour`). Places are those of the temple's frame.
+- **What he brings (`coat`, `flight`).** `GOODS` in `src/film/string.js`: turrons of Foix de Sarria and presents, nothing else. The look comes from the shop's Christmas catalogue: gold board, brown satin, the bar of burnt cream with FOIX pressed into it. The mark (`public/data/film-foix.webp`) belongs to the shop.
 - **The doorbell (`panel`, `phone`).** Sets `panel` and `phone` are stages of their own; panel, door phone and hand come from `src/play/interview`. The phone's screen is a second scene, filmed live through a fish eye. The hand is the MakeHuman base mesh (CC0), exported by `tools/film/bell_hand.mjs`.
 - **The stairs.** `set: 'well'` is the round stairwell of `src/play/interview/stairwell.js`, lit by `bell_well.js`. `PACE` in the shot's page gives footfalls a second; his steps, coat and the camera follow from it. Sun through the windows is a spot lamp that carries the picture of the glass; his clothes take only its brightness, because orange on navy turns crimson.
 - **Marta and Oriol.** `crown()` in `src/people/rocket.js` seats a head of the library (`src/people/head/`, docs/HEADS.md: `berta` and `oriol`) on a person of the fine grade, whose body, jacket, hands and poses stay. `HEADS` in `src/film/office.js` says how: `calm` lets the lids sink a little, `lock` takes away a strand that hangs into the face.
@@ -142,8 +143,8 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 writes `work/film/score.wav`, `score.png` (spectrogram, loudness) and `score-scratch.mp4` (a card for each shot, on the beat). `tools/score2.cut.json` is the only table: length of each shot in beats, and cues such as `lock`, `splat`, `stamp` in beats from its start (negative: from its end). Change a number and music, noises and places for voices follow. `interview=34 out=other` tries another length without touching the table.
 
 - `score2_band.py`: instruments and rooms. `score2_city.py`: noises. `score2.py`: the score, the places for voices, the mix.
-- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). The band hides it until the coat falls. Its first three notes sound far away at the fogged window and get no answer; on the hill the horns finish the line. After half a beat of silence it comes whole. The second half starts at `lift` and is counted back from `title` in `turn`, so that the last "fum" lights the name; `score2.py` chooses how often the call is sung. No sleigh bells before the coat.
-- The film opens with the band over the sea. `eyes` and `window` are nearly silent: train, heart, her breath on the glass, a finger on wet glass. `snap` has the crack of the fingers and a run of small bells.
+- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). The band hides it until the coat falls. Its first three notes sound far away in the train, when she knows him, and get no answer; on the hill the horns finish the line. After half a beat of silence it comes whole. The second half starts at `lift` and is counted back from `title` in `turn`, so that the last "fum" lights the name; `score2.py` chooses how often the call is sung. No sleigh bells before the coat.
+- The film opens with the band over the sea. Inside the temple one chord takes the place of the band. `eyes` is nearly silent: train, a heart that misses a beat, her breath, a small laugh. `snap` has the crack of the fingers and a run of small bells.
 - The lines and their times go to `work/film2/voices.json`. Recordings go to `work/film2/voices/<id>.wav`; stand-ins lie in `robot/`. "Qui és?" is a stand-in, made with `uv run --with numpy,praat-parselmouth tools/film/mouths.py`.
 
 ## Key art
@@ -157,6 +158,6 @@ The pictures behind the game's first screen, one for each way to go: `key_bike`,
 
 ## Credits
 
-- Heads: "Male_Adult_03" (Santa), "Female_Child_01" (the girl), "Female_Adult_02" (her grandmother), "Female_Adult_05" (Marta), "Medical_Male_01" (Oriol), "Business_Male_05" (the figure in the train), Microsoft Rocketbox avatar library, MIT licence (`docs/licences/rocketbox-MIT.txt`).
+- Heads: "Male_Adult_03" (Santa), "Female_Child_01" (the girl), "Female_Adult_02" (her grandmother), "Female_Adult_05" (Marta), "Medical_Male_01" (Oriol), "Business_Male_02", "Female_Adult_09", "Female_Adult_11", "Male_Adult_08" (the commuters), Microsoft Rocketbox avatar library, MIT licence (`docs/licences/rocketbox-MIT.txt`).
 - Letters: Great Vibes, The Great Vibes Pro Project Authors, SIL Open Font License 1.1 (`docs/licences/great-vibes-OFL.txt`).
 - Moon: NASA's Scientific Visualization Studio, CGI Moon Kit (Lunar Reconnaissance Orbiter), public domain.
