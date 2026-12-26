@@ -48,7 +48,7 @@ export class Inside {
   /** The page was closed while she was in here: the next ride offers to go on where it ended. */
   recall() { const G = this.G, at = this.saved.at, look = setInterval(() => { if (this.on || !this.saved.at) return clearInterval(look); if (G.mode !== 'ride' || G.pigeon.busy?.() || bird.on || this.foot.ask.open || this.foot.away) return; clearInterval(look); this.foot.ask.show({ title: 'Back into the Sagrada Família?', text: 'You were inside when you left.', options: [{ text: 'Go in', go: () => this.visit(at) }, { text: 'Stay in the street', go: () => { this.saved.at = null; this.ui.save(); } }] }); }, 700); }
   /** Puts her on the floor at a place of the frame, looking along yaw. */
-  stand(x, z, yaw = 0) { const F = this.foot, [X, Z] = toWorld(x, z); F.land(this.room.floors, X, Z, this.y, turned(yaw)); F.blend = null; this.safe = [X, Z]; this.G.walk.head = F.yaw; this.G.bike.look = this.G.bike.camPitch = 0; }
+  stand(x, z, yaw = 0) { const F = this.foot, [X, Z] = toWorld(x, z); F.land(this.room.floors, X, Z, this.y, turned(yaw)); F.blend = null; this.safe = [X, Z]; this.G.walk.head = F.yaw; this.G.bike.look = 0; this.G.bike.camPitch = .2; }
 
   // ---- hands
   key(k) {

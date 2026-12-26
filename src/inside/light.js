@@ -11,7 +11,7 @@ const V = (...a) => ({ value: new THREE.Vector3(...a) }), N = v => ({ value: v }
 export function drift(ms) { const t = ms / 2.1e5, n = k => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); }, i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f), v = n(i % 9973) * (1 - s) + n((i + 1) % 9973) * s; return .8 * clamp((v - .62) / .2, 0, 1); }
 /** How a picture is developed in here (src/light/finish.js). */
 export const LOOK_INSIDE = { con: 1.72, sat: 1.12, cool: .35, warm: .15, bloom: .08, key: .4 }, EXPOSURE = 1.8;
-export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.72 + .1 * (1 - D.day), key: .24 + .24 * D.day, bloom: .08 + .05 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
+export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.72 + .1 * (1 - D.day), key: .24 + .3 * D.day, bloom: .08 + .05 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
 
 export class TempleLight {
   /** room: what src/inside/room.js gives, when it is ready and room.group stands where it shall be. Nothing is drawn yet: that is what steps() does. */

@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 const FPS = 24, HOUR = +(process.env.HOUR || 13), DAY = process.env.DAY || '20261221', ease = x => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 /** Seconds, way of looking (own yaw, 0 to the Nativity side) and up, from and to; walk: her feet go. */
-const WALK = [{ s: 2.2, yaw: [Math.PI, Math.PI], up: [.02, .06] }, { s: 9.5, walk: true, yaw: [Math.PI, Math.PI], up: [.06, .16] }, { s: 4, yaw: [Math.PI, Math.PI * 1.5], up: [.16, .14] }, { s: 4.5, walk: true, yaw: [Math.PI * 1.5, Math.PI * 1.5], up: [.14, .2] }, { s: 5, yaw: [Math.PI * 1.5, Math.PI * 2.5], up: [.2, .5] }, { s: 3.5, yaw: [Math.PI * 2.5, Math.PI * 2.5], up: [.5, .12] }];
+const Q = Math.PI / 2, WALK = [{ s: 1.6, yaw: [2 * Q, 2 * Q], up: [.12, .2] }, { s: 12.2, walk: true, yaw: [2 * Q, 2 * Q], up: [.2, .24] }, { s: 3.2, yaw: [2 * Q, 3 * Q], up: [.24, .22] }, { s: 2.2, walk: true, yaw: [3 * Q, 3 * Q], up: [.22, .26] }, { s: 3, yaw: [3 * Q, 3 * Q], up: [.26, .85] }, { s: 5, yaw: [3 * Q, 5 * Q], up: [.85, .3] }, { s: 3, yaw: [5 * Q, 5 * Q], up: [.3, .2] }];
 export default async t => {
   const dir = path.join(t.out, 'film-' + HOUR); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); let n = 0;
   const frame = async () => { await t.run(fps => { LDN.step(1 / fps, 1 / (2 * fps)); LDN.hold(false); return new Promise(r => requestAnimationFrame(() => { LDN.hold(true); r(); })); }, FPS); await t.p.screenshot({ path: path.join(dir, String(n++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 90 }); };
