@@ -34,7 +34,7 @@ Protocol v2 keeps the 18-byte packet. Byte 15 uses way 5 for `car`. Only cars en
 
 A car joins the next room within 220 m and leaves it beyond 255 m. Track limits are per way. The car profile allows the full encoded speed. It still shares the bicycle coasting and correction settings until there is driving data to tune them.
 
-The game ignores ways without a renderer. `together.register('car', draw)` returns a function that unregisters it. Each frame, `draw(cars, dt, street)` receives smoothed samples, elapsed seconds and the traffic list. Both lists are reused. Clear any remaining models when the group becomes empty. Append one traffic outline to `street` for each car on the ground.
+The game ignores ways without a renderer; `src/drive/others.js` draws the cars. `together.register('car', draw)` returns a function that unregisters it. Each frame, `draw(cars, dt, street)` receives smoothed samples, elapsed seconds and the traffic list. Both lists are reused. Clear any remaining models when the group becomes empty. Append one traffic outline to `street` for each car on the ground.
 
 An outline has `{ x, z, fx, fz, hl, hw, v }` for centre in metres, unit forward vector, half length and half width in metres and speed in m/s. Even offline, `traffic.riders[0]` is the local player. Assign the local car outline there while driving, keep it current and restore `traffic.riders[0] = traffic.bike` on exit. The local client does not yet send or draw cars.
 
