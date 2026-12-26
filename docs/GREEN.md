@@ -33,11 +33,11 @@ Metres, foot at 0, 0, 0, y up. With several shapes: `green = { variants: 3, make
 | `hang` | curtains of this length (willow) |
 | `lush`, `thick` | light inside the crown; how much each card shades those below |
 
-Limits: 10,500 triangles near, about a third of that thinned. At most 17 shapes with `pic` in all (16 x 10 pictures of 256 px, nine each); there are 15 now. For more, raise `ROWS` in `forest.js`.
+Limits: 10,500 triangles near, about a third of that thinned. At most 24 shapes with `pic` in all (16 x 14 pictures of 256 px, nine each); there are 24 now, so the sheet is full. For more, raise `ROWS` in `forest.js`.
 
 A leaf on the sheet is drawn at its true size for a card of about 1 m: with `size` over 1.3 the leaves look like dinner plates.
 
-Then: 1. `node tools/catalogue.mjs`. 2. `node tools/shoot.mjs rowan_tree`. 3. In `src/green/place.js` add `'rowan_tree/0': [height, crown radius]` at the **end** of `SIZE` and choose it in `trees()`. 4. `node tools/green-place.mjs` works everything out in the real game and writes `public/data/green.json`.
+Then: 1. `node tools/catalogue.mjs`. 2. `node tools/shoot.mjs rowan_tree`. 3. In `src/green/place.js` add `'rowan_tree/0': [height, crown radius]` at the **end** of `SIZE` and choose it in `trees()`. 4. `node tools/bake.mjs` works everything out in the real game and writes it into the cells' `.street.json`.
 
 ## Add a plant, pot or bed
 
@@ -58,9 +58,7 @@ export const build = (k, detail) => stand(green, detail);
 
 `see`: it has faded out by this many metres. `max`, `maxMid`: most copies near and thinned. `shadow: false` for flat or tiny things. Flowers are painted pale: tint `flowerA` (round heads) or `flowerB` (open trumpets), up to 2. `sky` (0 to 1) darkens the inside. The solid heart of a hedge or ball takes `{ kind: 'leafy' }` as its last argument: it is painted with leaves, so gaps between the cards never show a bare box. `rank` (0 to 1): low ranks stay when the plant thins. Random numbers come only from `b.r(a, b)`.
 
-Kinds that hang: the back of `window_box` and `ivy_wall` is at z = 0 and they face -z; `hanging_basket` clamps to a post at x = z = 0 with its arm 1.1 m up. Add the name at the end of `PLANTS` in `place.js` and place it in `plants()` with `put(kind, x, z, yaw, size, height)`, then run `node tools/green-place.mjs`.
-
-To place plants from other code (a facade with sills, say) before `props.build` has finished, set `props.greenExtra = [[kind, x, z, height above the pavement, yaw, size, tint 0..1], ...]`; `kind` is a name from `PLANTS` with its shape number, such as `'window_box/0'`. An unknown name stops the game loading.
+Kinds that hang: the back of `window_box` and `ivy_wall` is at z = 0 and they face -z; `hanging_basket` clamps to a post at x = z = 0 with its arm 1.1 m up. Add the name at the end of `PLANTS` in `place.js` and place it in `plants()` with `put(kind, x, z, yaw, size, height)`, then run `node tools/bake.mjs`.
 
 ## How it works
 
@@ -80,4 +78,29 @@ Added in the night of 23 December:
 
 The leaf and bark sheets are painted by `tools/green-paint.js`; `node tools/green-bake.mjs` writes them to `public/data/green-*.webp`. Only the fine height detail in the bark comes from a photograph, the CC0 one already in `tx-bark-h.webp`.
 
-Run `node tools/green-place.mjs` again whenever lamps, cafes, benches, docks or walls move.
+Run `node tools/bake.mjs` again whenever lamps, cafes, benches, docks or walls move.
+
+## The woods on the hills
+
+Collserola, Montjuïc and the parks on the hills are not planted by `place.js`. `public/data/woods.json` (5 MB) knows one tree for every square of 5 m, measured from the air by the ICGC's laser scan: place, height, kind, the ground under it and the undergrowth. `src/green/woods.js` reads the bytes and hands the same bytes to the shaders, so every distance shows the same tree:
+
+| from the rider | what stands there |
+|---|---|
+| to 12 m | the whole tree; bushes (`scrub`) to 29 m |
+| to 38 m (`WOOD` in `mat.js`) | the same tree with a quarter of its cards, each larger |
+| to 230 m, from the air 575 m round the spot looked at | its picture, placed by the vertex shader out of the texture (`woodTree()`): no work for the processor |
+| everywhere beyond, to the rim of the file | the canopy: one skin over the crowns, in squares of 64 m to 1 km. Under the pictures it lies lower and is the dark between the trunks for a rider; whoever is more than 4 to 14 m up sees the ground there instead |
+
+- `crown()` in the shader, `crownOf()` and `CROWN` in `woods.js`, and `CROWN` in `tools/woods.py` say how wide a crown is. Change all or none.
+- `groundAt(x, z)` is 0 where the woods are not ours. Elsewhere the city's own trees are left out, except those in a pit in the pavement.
+- `lawn.js` paints litter, scrub, lawn and bare earth by `groundOf()`, over the map's grass and gravel.
+- `WILD` before `LIGHT` leaves out the town's light maps, which wrap round and mean nothing beyond the window.
+
+Make it again (needs 25 GB of scan; `tools/woods_scan.py` says where from), then check it:
+
+    python tools/woods_scan.py laz/ scan/
+    python tools/woods.py pictures wms/
+    python tools/woods.py pack scan/ wms/
+    python tools/woods.py check scan/        # crown cover and height against the scan, place by place
+    node tools/woods-check.mjs               # is the file sound, does a trunk stand on a road
+    node tools/woods_look.mjs <tag>          # the same twenty pictures every time; MS=1 times a frame
