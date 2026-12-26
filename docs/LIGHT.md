@@ -35,6 +35,7 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **A new place** (map, metro, door): everything at once, in the first frame.
 - **What stands still** is decided in `src/light/casters.js`. It does not ask what is in sight. Whoever hides a thing that the eye cannot see does it with layers, never with `visible`: `visible` says that this thing, in this detail, exists.
 - **What moves** is everything in the scene that `mark()` does not know. A new system that stands still works without a change, but costs its triangles every frame until it is listed there. A model whose `animate(J, t)` takes the time counts as moving in its joints and as still in its root.
+- **How a dot asks**: the place itself and four round it. Where all five agree, that is the answer; only in a soft edge comes the search for how far off the thing is (12 looks) and the soft look itself (14). First the houses, then the leaves, then the middle or the far picture, last what moves: a dot in the shade of a house stops after five.
 - Above 150 m, and in the film, the one picture of the sun holds everything, as it did before 26 Dec.
 
 Cost (high, standing in the street): .2 to .3 million triangles a frame for what moves, nothing for the rest; riding at 14 m/s .04 million more on average, .4 at most. Nine layers of 4096 dots, 16 bits: 300 MB on the card.
@@ -51,7 +52,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 
 ## Knobs
 - `TIMES` in `src/sky.js`, one line per hour: `si` sun, `amb` skylight, `exp` exposure, `fog` haze; `look`: `con` contrast (slope of the curve; 1.8 is a phone, 1.5 is soft), `sat` colour, `cool` blue in shade, `warm` in light, `bloom` glow, `key` how bright the eye wants the street.
-- `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. `lNow*` and `lWas*`: where the kept shadows lie, and those that are going out. Rain scales the sun and sky in `Sky.set`.
+- `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Where the kept shadows lie stands in a block of its own (`Keep`, written by `Kept.lay` and `tell`), so that no shader has to be told one by one. Rain scales the sun and sky in `Sky.set`.
 - Lamp brightness, colour and reach: `lampLight` in `town.js`.
 - Quality: high = all; medium = plain shadow edges, no contact shadows, the rest on; low = no corner shade, mirrors, eye or edge smoothing. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
 
@@ -68,7 +69,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - Compare a change of the light with the film: `node tools/film.mjs still "sea@1" "carmel@2" ...` gives the same picture every time, to the last point.
 - `horizon.js` stops the sun's shadow map above 60 m and starts it again only if a frame falls between 20 and 60 m. After a jump from the air to the street (map, tests, `tools/views.mjs`) no person, car, tree or lamp cast a shadow. `Sky.follow` now starts it again itself. Pictures taken before 23 Dec lack sun shadows, and timings taken before then lack their cost.
 - Whatever a shared text block says twice stands twice in 400 shaders, and a first visitor waits for it: the first version of the kept shadows, with four copies of each search, made all shaders take half as long again. Keep each search inside one loop, and measure with a shader the computer has never seen (write a new number into it).
-- A renderer of its own that draws lit things with shadows (a workshop, a sample) must call `shadeless(renderer)` once; `Sky` does it.
+- A renderer of its own that draws lit things with shadows (a workshop, a sample) must call `shadeless(renderer)` once; `Sky` does it. Binding point 0 for uniform blocks belongs to `Keep`.
 - In shaders, every loop needs a fixed length. A loop that ended at a uniform cost 7 to 10 ms a frame here. Switch work off with an `if` around the loop instead.
 - Names starting `l` plus a capital (`lW`, `lN`, `lV`, `lSky`) are taken inside lit shaders. `lW` and `lN` (world place and normal) can be used after `lights_fragment_begin`.
 - Two texture units of the sixteen are used here, on top of three.js's own three (shadow, environment, lookup). A material may use at most eleven of its own; pack more into an array texture.
