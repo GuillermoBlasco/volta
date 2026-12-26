@@ -48,6 +48,8 @@ GitHub Actions builds the public site, checks for private content, starts the ga
 
 The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired.
 
+A pull request that passes leaves a mark for exactly the files it was tested with. If a merge brings `main` to those same files, `main` builds them again but does not start the game a second time (`.github/tested.sh`).
+
 ## Find your way around
 
 | Where | What |
