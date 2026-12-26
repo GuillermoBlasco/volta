@@ -1,7 +1,7 @@
 // Which things that stand still throw a shadow into a kept picture (kept.js), whatever the eye sees of them, and in which detail. Houses, mouldings, stores and landmarks lend the shapes that stand there; of trees, street furniture, parked cars and clutter there are copies of its own, laid out for the picture alone.
 // Whatever is not marked as standing still counts as moving and throws its shadow every frame: in doubt a thing is slow, never wrong.
 import * as THREE from 'three';
-import { Crowd } from '../kit.js'; import { matrix } from '../still.js'; import { Copies } from '../green/forest.js'; import { WOOD } from '../green/mat.js'; import { CAT } from '../models/index.js'; import { H } from '../land.js';
+import { Crowd } from '../kit.js'; import { matrix } from '../still.js'; import { Copies, SHADE } from '../green/forest.js'; import { WOOD, FAR } from '../green/mat.js'; import { CAT } from '../models/index.js'; import { H } from '../land.js';
 
 const NOWHERE = { add() {} }, MANY = 48, LEAVES = 32, STAND = 'still'; // copies in one draw; the mark in userData
 const corners = o => (o.geometry.index?.count ?? o.geometry.attributes.position?.count ?? 0) / 3;
@@ -49,13 +49,13 @@ export class Casters {
     const C = this.props.clutter, m = level ? C.b : C.a; if (!m) return; const [x, z, r] = v.round(3), who = C.grid.near(x, z, r).filter(q => !q.gone && !q.K.place.flat && v.holds(q.x, H(q.x, q.z) + (q.y || 0), q.z, 1, 3)); if (!who.length) return; const c = v.at; for (const q of who) q.d = Math.hypot(q.x - c.x, q.z - c.z); who.sort((a, b) => a.d - b.d); for (const q of who) K.at(q);
     let was; L.push({ o: m, n: 12000, ready() { was = m.list || []; C.fill(m, who, level ? 'b' : 'a'); return true; }, done() { C.fill(m, was, level ? 'b' : 'a'); } });
   }
-  /** wide: for the middle picture. */
+  /** wide: for the middle picture. Trees are whole near by, a few large cards further off, and beyond SHADE they throw none: through that much air their shade is only a haze. Near and far are measured from v.home, so that no tree changes while one rides. */
   green(v, wide, L, K) {
-    const F = this.forest, by = new Map(), put = (k, o, n, r) => { const q = k.geo.userData[r], key = r + n; let e = by.get(k); if (!e) by.set(k, e = new Map()); if (!e.has(key)) e.set(key, { q, n, L: [] }); e.get(key).L.push(o); }, c = v.at, [x, z, r] = v.round(20);
-    for (const o of F.grid.near(x, z, r)) { const k = o.kind, q = k.o; if (q.shadow === false || !q.pic && wide && ((q.see ?? 60) <= 50 || Math.hypot(o.x - c.x, o.z - c.z) > q.see)) continue; if (v.holds(o.x, H(o.x, o.z), o.z, (k.geo.userData.crown?.r ?? 1.5) * o.sx, (k.geo.userData.h ?? 3) * o.sy)) put(k, o, q.pic ? 1 : 0, 's'); }
+    const F = this.forest, by = new Map(), put = (k, o, n, r, d = 0) => { const q = k.geo.userData[r], key = r + n; let e = by.get(k); if (!e) by.set(k, e = new Map()); if (!e.has(key)) e.set(key, { q, n, d, L: [] }); e.get(key).L.push(o); }, c = v.at, [x, z, r] = v.round(20);
+    for (const o of F.grid.near(x, z, r)) { const k = o.kind, q = k.o; if (q.shadow === false || !q.pic && wide && ((q.see ?? 60) <= 50 || Math.hypot(o.x - c.x, o.z - c.z) > q.see)) continue; if (v.holds(o.x, H(o.x, o.z), o.z, (k.geo.userData.crown?.r ?? 1.5) * o.sx, (k.geo.userData.h ?? 3) * o.sy)) { const d = q.pic ? Math.hypot(o.x - v.home[0], o.z - v.home[1]) : 0; if (d < SHADE) put(k, o, q.pic ? 1 : 0, d > FAR.b ? 'c' : 's', d > FAR.b ? 999 : 0); } }
     const W = F.woods; if (W?.by) { const [X, Z, R] = wide ? [c.x, c.z, Math.min(v.half, WOOD.b + 52)] : v.round(12); for (const o of W.near(X, Z, Math.min(R, 95))) if (wide || v.holds(o.x, H(o.x, o.z), o.z, 4, 14)) put(o.kind, o, 2, 'c');
       if (!wide) { for (const o of W.bushes(c.x, c.z, 29)) if (o.kind.o.shadow !== false) put(o.kind, o, .3, 's'); for (const o of W.wild?.near(c.x, c.z, 0) || []) if (o.kind.o.shadow !== false) put(o.kind, o, o.kind.id === 'garrigue' ? .3 : 0, 's'); } }
-    for (const [k, E] of by) for (const [key, { q, n, L: all }] of E) { K.add(q[1]); for (const o of all) K.at(o); for (let i = 0; i < all.length; i += LEAVES) { const lot = all.slice(i, i + LEAVES), p = this.pool(+wide, q, i / LEAVES, () => new Copies(NOWHERE, k.geo, q, LEAVES, k.id + ':kept')); L.push({ o: p.m, n: q[1] / 3 * lot.length, ready() { p.begin(); for (const o of lot) p.add(o, n, 0); p.end(); return true; } }); } }
+    for (const [k, E] of by) for (const [, { q, n, d, L: all }] of E) { K.add(q[1]); for (const o of all) K.at(o); for (let i = 0; i < all.length; i += LEAVES) { const lot = all.slice(i, i + LEAVES), p = this.pool(+wide, q, i / LEAVES, () => new Copies(NOWHERE, k.geo, q, LEAVES, k.id + ':kept')); L.push({ o: p.m, n: q[1] / 3 * lot.length, ready() { p.begin(); for (const o of lot) p.add(o, n, d); p.end(); return true; } }); } }
     const m = W?.canopy.m; if (m && W.canopy.shade > 0) { L.push({ o: m, n: 60000 }); K.add(W.canopy.shade); }
   }
 }
