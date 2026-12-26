@@ -127,8 +127,7 @@ export function closeUp(house) {
       if (speaker === p || (p.firm && distance(p, F.pos) < NEAR)) blink(slot);
       return;
     }
-    const reach = p.gaze != null ? .055 : 0;
-    actor.place(p.x + Math.sin(p.yaw) * reach, p.z - Math.cos(p.yaw) * reach, p.yaw * 180 / Math.PI, p.sit, reach ? .738 : 0);
+    actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, p.gaze != null ? .738 : 0);
     actor.root.position.y = floorOf(p);
     actor.look = slot.looks = null;
     house.scene.add(actor.root);

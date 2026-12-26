@@ -17,7 +17,7 @@ const staff = [
 ];
 const SEATED = /^(taskchair|hallchair|barnchair|clubchair|redchair|orangechair|canechair|tanchair|sofa|wicker)$/;
 const members = ['f', 'm', 'm', 'f', 'm', 'f', 'm'];
-const bagSlot = { polo_man: 7, linen_woman: 7, office_woman: 8 };
+const BAG = 7;
 
 /** Borrow the existing crowd for one visit. Every storey keeps the same people while it can be seen, so nobody appears or leaves as one climbs. Return the original people and all allocated animation rows on exit. */
 export function membersOf(house) {
@@ -55,7 +55,7 @@ export function membersOf(house) {
     floors.delete(id);
   }
   function place(here, floor, part, [x, z], facing, seat, role) {
-    const forward = seat?.name === 'sofa' ? 0.3 : 0;
+    const forward = seat?.name === 'sofa' ? .3 : seat?.name === 'taskchair' ? .055 : 0;
     const [X, Z] = toWorld(x + forward * Math.sin(facing), z - forward * Math.cos(facing)), yaw = turned(facing);
     const sit = seat ? seat.y - floor.y : 0;
     const { body: id, wear } = cast[part], key = seat ?? part, outfit = outfits.get(key);
@@ -63,8 +63,8 @@ export function membersOf(house) {
     if (!p) return;
     p.pal = outfit?.pal ?? wear ?? p.pal;
     outfits.set(key, { id, pal: p.pal, scale: p.scale, wide: p.wide, seed: p.seed });
-    const colours = palette(p.id, p.pal, Math.floor(p.seed * 100)), bag = bagSlot[p.id];
-    if (bag) colours[bag * 4 + 3] = -1;
+    const colours = palette(p.id, p.pal, Math.floor(p.seed * 100));
+    if (p.id === 'student_f' || p.id === 'linen_woman') colours[BAG * 4 + 3] = -1;
     people.crowd.colours(p.row, colours);
     Object.assign(p, { storey: here.id, part, topic: topic(here.id, z, p.n) }, role);
     here.people.push(p);
@@ -75,8 +75,9 @@ export function membersOf(house) {
       here.seats.push(seat);
       if (seat.name === 'taskchair') {
         p.gaze = .24;
+        p.C = { ...p.C, lean: .23 };
         p.R = p.L = p.s0.R = p.s0.L = 'table';
-        p.s0.at = [-.096, .096].map(x => [x, .8 / p.scale, -.478 / p.scale]);
+        p.s0.at = [-.096, .096].map(x => [x, .79 / p.scale, -.375 / (p.scale * p.wide)]);
       }
       if (seat.name === 'hallchair') {
         p.has.push('coffeeL');
