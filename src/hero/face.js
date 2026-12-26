@@ -44,13 +44,13 @@ function looseness(index, P) {
 const sunlit = share => `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[0].z -= .0002 * ${share};\n#endif`;
 /** The same for the hair that is painted on the head. */
 function clear(m) { const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herSkin'; m.onBeforeCompile = s => { was(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <shadowmap_vertex>', sunlit('smoothstep(.05, .4, texture2D(tMask, uv).g)')); }; }
-/** Short hair in the wind: the ends lift outwards and flutter, the roots stay. Under a helmet what stands above its rim is left out. */
+/** Short hair in the wind: the ends lift outwards and flutter, the roots stay. Left out are what stands above the rim of a helmet, and the ends behind the lobes of the ears, which hung there like rings. */
 function loosen(m) {
   const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herCards';
   m.onBeforeCompile = s => {
     was(s); Object.assign(s.uniforms, STIR);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform float uStir, uFlap, uHelm; uniform vec3 uSway; varying float vCut;')
-      .replace('#include <skinning_vertex>', `{ float ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += loose * (out_ * uStir * (.0020 + .0018 * sin(ph) + .0010 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .0025) * uStir + uSway * .04); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', sunlit('1.'));
+      .replace('#include <skinning_vertex>', `{ float ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += loose * (out_ * uStir * (.0020 + .0018 * sin(ph) + .0010 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .0025) * uStir + uSway * .04); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', sunlit('1.'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut;').replace('#include <map_fragment>', 'if (vCut > .5) discard;\n#include <map_fragment>');
   };
 }
@@ -58,6 +58,7 @@ function loosen(m) {
 export class Face {
   /** hero: her bones and the group she is drawn in */
   constructor(hero) { this.hero = hero; this.on = false; this.point = new THREE.Vector3(); }
+  /** The cards of the hair throw no shadow, or patches lay on her head: the hair modelled below them does. */
   async load() {
     const h = this.h = head('rosie'), { hero } = this; await h.ready;
     const S = h.S, rest = h.rest.slice(); fitNeck(rest, S.c.skin); h.rest = rest; h.now.set(rest);
@@ -67,14 +68,14 @@ export class Face {
     for (const g of [h.near, h.far, mouth.geometry, hair.geometry]) for (const k in share) g.setAttribute(k, share[k]);
     hair.geometry.setAttribute('loose', looseness(hair.geometry.index.array, rest)); clear(skin.material); loosen(hair.material);
     this.meshes = [skin, mouth, hair]; for (const m of this.meshes) { hero.root.add(m); m.bind(this.skel, new THREE.Matrix4()); }
-    inverse[0].decompose(h.skull.position, h.skull.quaternion, h.skull.scale); bones[0].add(h.skull); h.root = hero.root; hair.castShadow = false; // the hair modelled on the head throws the shadow: single cards would throw patches on each other
+    inverse[0].decompose(h.skull.position, h.skull.quaternion, h.skull.scale); bones[0].add(h.skull); h.root = hero.root; hair.castShadow = false;
     skin.onBeforeRender = renderer => { this.renderer = renderer; };
     this.show(false); return this;
   }
   show(on) { this.on = on; if (!this.h) return; for (const m of this.meshes) m.visible = on; this.h.skull.visible = on; }
-  /** After every move of the bones: takes over the expression of the pose (Body.face). far: the camera's distance times half its field, or nothing for a close shot. */
+  /** After every move of the bones: takes over the expression of the pose (Body.face). far: the camera's distance times half its field, or nothing for a close shot. Pores are painted here, between two pictures: painting while one is drawn leaves its textures unbound and turns her black. */
   follow(far = 0) {
-    const { h, hero } = this, f = hero.body.mood; if (this.renderer && !h.paper) h.paint(this.renderer); // between two pictures, never while one is being drawn: that leaves its textures unbound
+    const { h, hero } = this, f = hero.body.mood; if (this.renderer && !h.paper) h.paint(this.renderer);
     if (!this.on || !f || far > TINY) return;
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;

@@ -27,12 +27,12 @@ function around({ data, w, h, n }, side, radius) {
 }
 /** Places of the shared picture where colour lies too thick: painted blush, the shade beside the corners of the mouth, the shade under the jaw. [u, v, width, height, how much is taken away]; the left half, the right one is its mirror. */
 const PATCHES = [[.409, .362, .052, .050, .72], [.447, .416, .016, .022, .62], [.5, .455, .050, .012, .30], [.40, .505, .16, .040, .50]];
-/** Evens the skin and makes it a little fairer. tint: how much of red, green and blue. */
+/** Evens the skin and makes it a little fairer. tint: how much of red, green and blue. Beside the chest, where the picture is black, skin goes on, for clothes that show more of it. */
 export const evenSkin = (tint = [1.02, 1.055, 1.10]) => p => {
   const { data, w, h, n } = p, near = around(p, 256, 4), tone = [0, 1, 2].map(k => (near(.44, .345, k) + near(.56, .345, k) + near(.46, .47, k) + near(.54, .47, k)) / 4);
   for (let y = Math.floor(.12 * h); y < .94 * h; y++) for (let x = 0; x < w; x++) {
     const u = x / w, v = y / h, o = (y * w + x) * n, side = Math.min(u, 1 - u); let less = 0;
-    if (v > .60 && side > .36 && data[o] + data[o + 1] + data[o + 2] < 190) { for (let k = 0; k < 3; k++) data[o + k] = tone[k] * .94; continue; } /* beside the chest the picture is black: skin goes on there, for clothes that show more of it */
+    if (v > .60 && side > .36 && data[o] + data[o + 1] + data[o + 2] < 190) { for (let k = 0; k < 3; k++) data[o + k] = tone[k] * .94; continue; }
     if (v > .86) continue;
     for (const [a, b, wide, high, much] of PATCHES) less = Math.max(less, much * bell(side - a, wide) * bell(v - b, high));
     if (less > .01) for (let k = 0; k < 3; k++) data[o + k] = Math.max(0, Math.min(255, data[o + k] + less * (tone[k] - near(u, v, k))));
