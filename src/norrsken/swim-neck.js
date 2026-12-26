@@ -20,7 +20,7 @@ function locks(h) {
     group[root(d)] = root(a);
   }
   const front = new Set();
-  for (let i = 0; i < c.skin; i++) if (h.d.rest[3 * i + 2] < .137) front.add(root(i));
+  for (let i = 0; i < c.skin; i++) if (h.d.rest[3 * i + 2] < .11) front.add(root(i));
   const hair = new Set();
   for (let i = 0; i < c.skin; i++) if (!front.has(root(i))) hair.add(i);
   return hair;
@@ -34,7 +34,7 @@ function cut(h) {
   for (let i = 0; i < c.n; i++) {
     const p = point(h.d.rest, i);
     distance[i] = p.y - 1.515 - .033 * clamp((p.z + .021) / .061);
-    if (i < c.skin && !hair.has(i)) fade[i] = clamp(1 - distance[i] / .034);
+    if (i < c.skin && !hair.has(i)) fade[i] = clamp(1 - distance[i] / (p.z > .065 ? .016 : .034));
   }
   for (let i = 0; i < near.length; i += 3) {
     const tri = [near[i], near[i + 1], near[i + 2]];
