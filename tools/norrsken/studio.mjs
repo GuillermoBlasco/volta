@@ -19,8 +19,8 @@ function round(L, x, z, r, at, wide, out, inner, o = {}) {
   L.fences(line(0.07, 26), L.y, y1, true);
   const a = [line(0)[0], line(0.14)[0]],
     b = [line(0).at(-1), line(0.14).at(-1)];
-  L.solid.wall(a[0], a[1], L.y, y1, 'wood', { color: OAK, lit: false });
-  L.solid.wall(b[1], b[0], L.y, y1, 'wood', { color: OAK, lit: false });
+  L.solid.wall(a[1], a[0], L.y, y1, 'wood', { color: OAK, lit: false });
+  L.solid.wall(b[0], b[1], L.y, y1, 'wood', { color: OAK, lit: false });
   L.solid.wall(b[0], a[0], L.y + 2.25, y1, inner, { ...o.in, lit: false });
   L.solid.wall(a[1], b[1], L.y + 2.25, y1, out, { ...o.out, lit: false });
 }
@@ -236,6 +236,13 @@ export function studio(L) {
   }
   S.wall([stairs.x0, stairs.z1], [stairs.x0, stairs.z0], y1, 0, 'paint', { color: '#d6c4ab' });
   S.wall([stairs.x1, stairs.z0], [stairs.x1, stairs.z1], y1, 0, 'paint', { color: '#d6c4ab' });
+  for (const [a, b] of [
+    [[stairs.x0, stairs.z0], [stairs.x0, stairs.z1]],
+    [[stairs.x1, stairs.z1], [stairs.x1, stairs.z0]],
+    [[stairs.x1, stairs.z0], [stairs.x0, stairs.z0]],
+  ])
+    S.wall(a, b, y1, -1, 'paint', { color: '#cbb79c' });
+  S.wall([stairs.x1, stairs.z1], [stairs.x0, stairs.z1], -1.02, 0, 'paint', { color: '#d6c4ab' });
   L.steps([(stairs.x0 + stairs.x1) / 2, stairs.z0], [(stairs.x0 + stairs.x1) / 2, stairs.z1], stairs.x1 - stairs.x0, 0, y1, 'stone', { steps: n });
   L.fence([stairs.x0, stairs.z0], [stairs.x0, stairs.z1], y1, 1.1);
   L.fence([stairs.x1, stairs.z0], [stairs.x1, stairs.z1], y1, 1.1);

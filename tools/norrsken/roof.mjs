@@ -306,6 +306,7 @@ function tables(L) {
   }
   for (const x of [x0, x1]) {
     S.wall([x, x === x0 ? from : z1], [x, x === x0 ? z1 : from], y, y + 1.26, 'oldwood', { color: WEATHERED });
+    S.wall([x, x === x0 ? z1 : from], [x, x === x0 ? from : z1], y, y + 1.26, 'oldwood', { color: WEATHERED });
     L.fence([x, from], [x, z1], y, y + 2.6);
   }
   L.glass.quad([x0, y + 1.26, z1], [x1, y + 1.26, z1], [x1, y + 2.9, z1], [x0, y + 2.9, z1], 'gloss', { color: '#dcefe9' });

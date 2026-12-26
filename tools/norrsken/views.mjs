@@ -25,6 +25,7 @@ export const VIEWS = {
   shala: { from: [59, 1.6, 14.4], at: [64, 1.6, 5], fov: 84, levels: [0] },
   cycle: { from: [72.4, 1.7, 7.9], at: [80, 1, 3.6], fov: 76, levels: [0] },
   zendo: { from: [57.6, 1.6, 18.6], at: [59.6, 1.7, 25], fov: 84, levels: [0] },
+  spadown: { from: [44.6, 1.6, 15.4], at: [48.6, 0.4, 20.4], fov: 74, levels: [-1, 0] },
   spalobby: { from: [31, -2.7, 11.6], at: [33.4, -2.9, 16.4], fov: 74, levels: [-1] },
   spaway: { from: [37, -2.7, 15.2], at: [56, -3, 15.3], fov: 66, levels: [-1, 0] },
   spastairs: { from: [51, -2.7, 26.4], at: [46.6, -2.4, 20], fov: 78, levels: [-1, 0] },

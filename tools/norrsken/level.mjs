@@ -284,6 +284,8 @@ export class Level {
       s = h.to;
     }
     part(s, l, y0, y1);
+    B.wall(at(0, -t), at(0, t), y0, y1, finish, { color, lit: false });
+    B.wall(at(l, t), at(l, -t), y0, y1, finish, { color, lit: false });
     if (solid) {
       let q = 0;
       for (const h of H)
@@ -353,7 +355,7 @@ export class Level {
     return this.fence(hinge, to, y0, y1);
   }
 
-  /** A walled room of the plan: { x0, z0, x1, z1, door: [side, 0..1], glass: 'ns..' }. */
+  /** A walled room of the plan: { x0, z0, x1, z1, door: [side, 0..1], glass: 'ns..' }. hinge: at which end of the opening the door hangs, 1 the first, -1 the last, if not the nearer wall. */
   room(r, o = {}) {
     const { x0, z0, x1, z1 } = r,
       D = o.wide || 0.95,
@@ -380,7 +382,7 @@ export class Level {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         k = r.door?.[0] === side ? r.door[1] : null,
         c = k === null ? 0 : Math.max(D / 2 + 0.08, Math.min(l - D / 2 - 0.08, (side === 's' || side === 'w' ? 1 - k : k) * l)),
-        holes = k === null ? [] : [{ from: c - D / 2, to: c + D / 2, leaf: k > 0.5 === (side === 'n' || side === 'e') ? -1 : 1, trim: 'wood', trimcolor: OAK }];
+        holes = k === null ? [] : [{ from: c - D / 2, to: c + D / 2, leaf: r.hinge || (k > 0.5 === (side === 'n' || side === 'e') ? -1 : 1), trim: 'wood', trimcolor: OAK }];
       if (r.glass?.includes(side)) this.screen(a, b, { holes: holes.map(h => ({ ...h, swing: -1.45 })), color: o.frame });
       else this.wall(a, b, { holes, finish: o.finish || 'paint', back: o.back || o.finish || 'paint', color: o.color, backcolor: o.backcolor });
     }

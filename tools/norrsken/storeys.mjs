@@ -164,6 +164,7 @@ function hallway(L) {
     z1 = STAIRS.z0,
     y = L.top - 0.3;
   lobby(L, String(L.id), false);
+  L.wall([x1, 8.55], [STAIRS.x0, 8.55], { finish: 'paint', color: '#f1ece2', back: 'dark' });
   S.slab(LOBBY, y, 'white', { up: false });
   S.box(x1 - 0.15, L.y + 2.72, z0, x1 + 0.15, L.top, z1, 'paint', { color: '#f1ece2' });
   S.wall([STAIRS.x0, z1], [STAIRS.x0, z0], y, L.top, 'white', { lit: false });

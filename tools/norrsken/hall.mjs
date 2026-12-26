@@ -90,7 +90,7 @@ function drum(L) {
       [
         [1e-6, 2.29],
         [r + 0.1, 2.28],
-      ].reverse(),
+      ],
       'white',
       { sides: 48 }
     );
@@ -404,7 +404,7 @@ export function hall() {
 
   lobby(L, '0');
   S.slab(oblong(24, 11, X, 16.2), L.top - 0.35, 'darkslats', { up: false });
-  S.wall([24, 16.2], [24, 11], L.top - 0.35, L.top, 'white');
+  S.wall([24, 11], [24, 16.2], L.top - 0.35, L.top, 'white');
   for (let i = 0; i < 5; i++) L.put('gate', G.gates.x, G.gates.z0 + 0.1 + i * 1.18, PI / 2);
   for (let i = 0; i < 6; i++) L.downlight(25.6 + i * 2.3, 13.6, 1, 0.14, L.top - 0.37);
   for (let i = 0; i < 4; i++) L.marks['lane' + i] = [G.gates.x, G.gates.z0 + 0.69 + i * 1.18];
@@ -415,8 +415,9 @@ export function hall() {
   L.put('monitor', 24.5, 9.4, -PI / 2, { h: 1.07 });
   L.put('monitor', 24.5, 10.4, -PI / 2, { h: 1.07 });
   L.put('philo', 24.2, 10.75, 1, { h: 1.07, scale: 0.6, free: true });
-  S.wall([27.75, 11], [27.75, 8.4], 0, L.top, 'slats');
-  S.wall([27.75, 8.45], [24.7, 8.45], 0, L.top, 'slats');
+  S.wall([27.74, 8.4], [27.74, 11], 0, L.top, 'slats');
+  S.wall([24.7, 8.45], [27.75, 8.45], 0, L.top, 'slats');
+  S.wall([27.75, 8.44], [24.7, 8.44], 0, L.top, 'slats');
   L.fence([24.7, 8.42], [38.4, 8.42]);
   L.fence([27.75, 8.42], [27.75, 11]);
   L.fence([24.4, 10.94], [27.8, 10.94]);

@@ -405,7 +405,7 @@ const SECOND = {
   ],
   rooms: [
     ...THIRD.rooms.filter(r => !/Library|Haven|3.[89]$/.test(r.name)).map(r => ({ ...r, name: r.name.replace(/3\./, '2.') })),
-    ...rooms(E3, [['Cooltra', 'office', [949, 714, 1059, 944], ['n', 0.2], { glass: 'nw' }]]),
+    ...rooms(E3, [['Cooltra', 'office', [949, 714, 1059, 944], ['n', 0.2], { glass: 'nw', hinge: -1 }]]),
   ],
   booths: THIRD.booths.filter(b => !/B3.(16|22|13|14)/.test(b.name)).map(b => ({ ...b, name: b.name.replace('3.', '2.') })),
   boxes: THIRD.boxes,

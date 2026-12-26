@@ -123,6 +123,7 @@ function ledge(L) {
     { color: '#c9c4b8' }
   );
   S.wall([TIP, 0.08], [X0, 0.08], y - 0.35, y + 0.35, 'white', { color: '#dfe7dd' });
+  S.wall([X0, 0.09], [TIP, 0.09], y - 0.35, y + 0.35, 'white', { color: '#dfe7dd' });
   S.slab(oblong(X0, -0.06, TIP - 0.1, 0.1), y + 0.35, 'steel', { color: '#c6cbc8', lit: false });
 }
 /** The smooth lower ceilings along both rows of windows. */
