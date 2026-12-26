@@ -1,4 +1,5 @@
 // All sound of an interview, made in code: the tone of the room, steps, the coffee machine, a small score that follows the meters, and the voices when their files are there.
+import { HOME, lineKey } from './voices.js';
 const RATE = 44100;
 export class Score {
   constructor(volume = .8) { this.vol = volume; this.t0 = 0; this.mood = .5; this.heat = 0; this.on = false; this.beat = 0; this.step = 0; this.voice = null; this.nodes = new Set(); }
@@ -32,10 +33,14 @@ export class Score {
   passed() { this.play(false); const B = [[0, 262], [0, 330], [0, 392], [.18, 262], [.36, 392], [.36, 523], [.72, 349], [.72, 440], [.72, 523], [1.08, 392], [1.08, 494], [1.08, 587], [1.44, 523], [1.44, 659], [1.44, 784], [1.44, 131]]; for (const [at, f] of B) { this.tone(f, at === 1.44 ? 2.8 : .42, .09, { type: 'sawtooth', at, to: this.brass(), attack: .02 }); } for (const at of [0, .36, .72, 1.08, 1.44]) { this.tone(70, .4, .4, { at, bend: .5 }); this.hiss(.2, 2200, .6, .16, 'highpass', at); } }
   failed() { this.play(false); [[0, 220], [0, 261.6], [.5, 207.7], [.5, 246.9], [1, 164.8], [1, 196], [1, 82.4]].forEach(([at, f]) => this.tone(f, at === 1 ? 3 : .7, .09, { type: 'triangle', at, attack: .03 })); this.tone(55, 1.4, .3, { at: 1, bend: .7 }); }
   brass() { if (!this.horn) { this.horn = this.c?.createBiquadFilter(); if (!this.horn) return null; this.horn.type = 'lowpass'; this.horn.frequency.value = 1700; this.horn.connect(this.fx); } return this.horn; }
-  /** Voice files that exist for this company; none is the usual case. */
-  async voices(company) { this.has = new Set(); this.dir = `./data/voices/int/${company}/`; try { const r = await fetch(this.dir + 'index.json'); if (r.ok) this.has = new Set(await r.json()); /* a page sent instead of a missing file does not parse */ } catch { /* no voices yet */ } }
-  /** Plays a line; gives { secs, loud } or null when there is no file or no sound yet. */
-  async speak(id) { if (!this.c || !this.has?.has(id)) return null; try { const b = await this.c.decodeAudioData(await (await fetch(this.dir + id + '.mp3')).arrayBuffer()), s = this.c.createBufferSource(), a = this.c.createAnalyser(), d = new Uint8Array(256); s.buffer = b; a.fftSize = 256; s.connect(a).connect(this.fx); s.start(); this.voice = s; return { secs: b.duration, loud: () => { a.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128)); return m / 90; } }; } catch { return null; } }
-  hush() { try { this.voice?.stop(); } catch { /* it had ended */ } this.voice = null; }
+  /** Which lines of this company have a voice: { key of the line: file }. Nobody speaks aloud where there is none. */
+  async voices(company) { this.lines = {}; this.heard = new Map(); try { const r = await fetch(`./data/voices/int/${company}.json`); if (r.ok) this.lines = await r.json(); /* a page sent instead of a missing file does not parse */ } catch { /* no voices yet */ } }
+  /** Asks for a line beforehand; resolves with the sound, or null when there is none. */
+  fetch(who, text) { const f = this.lines?.[lineKey(who, text)]; if (!f || !this.c) return null; if (!this.heard.has(f)) this.heard.set(f, fetch(`${HOME}${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => this.c.decodeAudioData(b)).catch(() => { this.heard.delete(f); return null; })); return this.heard.get(f); }
+  /** Plays a line; gives { secs, loud } or null when there is none, no sound yet, or it takes longer than a moment. The music steps back meanwhile. */
+  async speak(who, text) { const b = await Promise.race([this.fetch(who, text), new Promise(r => setTimeout(r, 1500, null))]), c = this.c; if (!b || !c) return null; this.hush(); const s = c.createBufferSource(), a = c.createAnalyser(), g = c.createGain(), d = new Uint8Array(256); s.buffer = b; a.fftSize = 256; g.gain.value = 1.5; s.connect(a).connect(g).connect(this.fx); s.start(); this.voice = s; this.back(.4); return { secs: b.duration, loud: () => { a.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128)); return m / 90; } }; }
+  /** How far the music stands back: 1 not at all. */
+  back(k) { this.music?.gain.setTargetAtTime(this.playing ? 1.25 * k : 0, this.c.currentTime, k < 1 ? .1 : .5); }
+  hush() { if (!this.voice) return; try { this.voice.stop(); } catch { /* it had ended */ } this.voice = null; if (this.c) this.back(1); }
   close() { this.playing = false; this.hush(); const c = this.c; this.c = null; this.bed = this.noise = this.hall = this.horn = null; c?.close().catch(() => {}); }
 }

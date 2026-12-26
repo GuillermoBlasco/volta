@@ -90,7 +90,9 @@ The engine sets flags too: `lift` or `stairs` (how the player came up; neither o
 
 ### Voices
 
-`public/data/voices/int/<company>/<node>.mp3`; words from `says` number k: `<node>.<k>.mp3`; what you say for option k: `<node>-<k>.mp3`. List the names without `.mp3` in `public/data/voices/int/<company>/index.json`. Lines without a file are timed subtitles, and the lips follow the letters.
+`src/play/interview/voices.js` names a line by who says it (`a`, `b`, `desk`, `bar`, `you-f`, `you-m`) and its words; `public/data/voices/int/<company>.json` tells which file that is. The files lie in `data-voices/` beside the game, not in the repository: in the R2 bucket for the public site, in the folder of a private build. A line without a file is a timed subtitle, and the lips follow the letters. Change a word, and the line falls silent until it is made again.
+
+`node tools/interview-voices.mjs <company>` counts, `--make` has the missing lines spoken (ELEVENLABS_API_KEY) into `OUT`. Who speaks: `tools/interview-cast.json`. Library voices only, never a copy of a real person's voice. Stage directions stay unspoken.
 
 ## An office that looks like the real one
 
