@@ -2,7 +2,8 @@
 # blender -b --factory-startup --python tools/film/turn/cafe.py -- <folder> <job> ...
 #   still <width> <samples> [frame] [left top right bottom]     the picture with the bird, to look at, or a part of it (of 1920 x 1080)
 #   plate <width> <samples>             room.png: everything but the bird; window and screen are holes
-#   bird <width> <samples> <from> <to>  bird/<n>.png: the part round the bird, one for each pose
+#   bird <width> <samples> <from> <to>  bird/<n>.png: the part round the bird, one for each pose from afar
+#   near <width> <samples> <from> <to>  near/<n>.png: the keyboard with the bird over it, the whole picture, one for each near pose
 # Places are metres, x right, y up, z towards us, as in story.mjs; P() turns them into Blender's.
 import bpy, bmesh, sys, os, json, math, random
 import numpy as np
@@ -11,6 +12,8 @@ A = sys.argv[sys.argv.index('--') + 1:]; DIR, JOB = A[0], A[1]; N = [int(a) for 
 P = lambda x, y, z: Vector((x, -z, y)); R = random.Random(5)
 EYE, MM, AXIS = (-.06, .32, .79), 40, (1290, 105)  # AXIS: where in the picture (1920 x 1080) the lens looks straight ahead; the back of the camera is shifted, so upright things stay upright
 BIRD = (360, 330, 1330, 1080)  # left, top, right, bottom
+WHOLE = JOB in ('still', 'near')  # city and screen are in the picture
+NEAR = {1: dict(eye=(.150, .175, .235), to=(.052, .024, .008), mm=62, stop=7.5), 2: dict(eye=(.030, .185, .270), to=(-.052, .026, .008), mm=62, stop=7.5)}  # the second and third camera: P and L, A and Y
 HINGE, LEAN = (-.060, .0165), math.radians(13)
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; C = S.collection
 
@@ -103,19 +106,29 @@ alu = surface('alu', rgb(0xa9a7a8), .36, .92, bump=(.05, .0002, lambda T: noise(
 dark = surface('well', (.006, .006, .007, 1), .5); black = surface('glass black', (.004, .004, .005, 1), .06, coat=.6); pad = surface('pad', rgb(0x9b9999), .28, .9)
 TOP = .0145; slab('base', .312, .221, .0115, .012, (0, .003, .0505), alu, .0016); slab('foot', .29, .20, .003, .01, (0, .0004, .0505), dark, 0)
 slab('well', .2775, .1125, .0004, .0035, (0, TOP - .0002, .0075), dark, 0); slab('padline', .1285, .0805, .0002, .005, (0, TOP - .0001, .1125), dark, 0); slab('pad', .1272, .0792, .0003, .0045, (0, TOP - .0001, .1125), pad, .0001)
-FONT = bpy.data.fonts.load(os.path.join(DIR, 'cabin.ttf')); cap = surface('cap', (.012, .012, .013, 1), .42, bump=(.05, .0002, lambda T: noise(T, 700, 2))); ink = glow('ink', (.92, .95, 1, 1), 1.15); inkW, capW, halo = glow('inkW', (1, .74, .34, 1), 1.15), surface('capW', (.012, .012, .013, 1), .42, Emission_Color=(1, .42, .10, 1), Emission_Strength=0.0), glow('halo', (1, .46, .12, 1), 0.0)
+FONT = bpy.data.fonts.load(os.path.join(DIR, 'cabin.ttf')); cap = surface('cap', (.012, .012, .013, 1), .42, bump=(.05, .0002, lambda T: noise(T, 700, 2))); ink = glow('ink', (.92, .95, 1, 1), 1.15)
 def word(s, x, z, size, mat, y=TOP + .0016):
     c = bpy.data.curves.new(s, 'FONT'); c.body = s; c.font = FONT; c.size = size; c.align_x = c.align_y = 'CENTER'; o = bpy.data.objects.new(s, c); C.objects.link(o); o.location = P(x, y, z); c.materials.append(mat); return o
-W = []
+class Lit:
+    """One of the four keys that spell PLAY: it goes down and shines from within."""
+    def __init__(s, c, x, z, w, d):
+        s.x, s.z = x, z; s.cap, s.ink, s.halo = surface('cap' + c, (.012, .012, .013, 1), .42, Emission_Color=(1, .42, .10, 1), Emission_Strength=0.0), glow('ink' + c, (1, .74, .34, 1), 1.15), glow('halo' + c, (1, .46, .12, 1), 0.0)
+        s.moves = [slab('key', w, d, .0013, .0018, (x, TOP + .0002, z), s.cap, .0003, 4), word(c, x, z + .0004, .0084, s.ink)]; s.rest = [o.location.z for o in s.moves]; s.rim = slab('halo', w + .0030, d + .003, .0001, .002, (x, TOP + .00021, z), s.halo, 0)
+    def set(s, down, light):
+        for o, z0 in zip(s.moves, s.rest): o.location.z = z0 - .0009 * down
+        s.rim.hide_render = light == 0; warm = min(1, light * 3); T, b = bsdf(s.cap); b.inputs['Emission Strength'].default_value = .16 * light; T = s.ink.node_tree.nodes['Emission']; T.inputs[0].default_value = tuple(a + (b - a) * warm for a, b in zip((.92, .95, 1, 1), (1, .74, .34, 1))); T.inputs[1].default_value = 1.15 + 9 * light; s.halo.node_tree.nodes['Emission'].inputs[1].default_value = 7 * light; s.lamp.location = P(s.x, TOP + .010, s.z + .006); s.lamp.data.energy = .055 * light
+LIT = {}
 def keys():
     X0, U, D = -.1365, .0190, .0024
-    rows = [(-.0400, .0098, [('esc', 1.5)] + [(f'F{i}', 1) for i in range(1, 13)] + [('', .85)]), (-.0212, .0163, [(c, 1) for c in '`1234567890-='] + [('delete', 1.35)]), (-.002, .0163, [('tab', 1.35)] + [(c, 1) for c in "QWERTYUIOP[]"] + [('\\', 1)]), (.0170, .0163, [('caps', 1.6)] + [(c, 1) for c in "ASDFGHJKL;'"] + [('return', 1.75)]), (.0360, .0163, [('shift', 2.1)] + [(c, 1) for c in 'ZXCVBNM,./'] + [('shift', 2.25)]), (.0550, .0163, [('fn', 1), ('ctrl', 1), ('opt', 1), ('cmd', 1.25), ('', 5.25), ('cmd', 1.25), ('opt', 1), ('<', .87), ('v', .87), ('>', .87)])]
+    rows = [(-.0400, .0098, [('esc', 1.5)] + [(f'F{i}', 1) for i in range(1, 13)] + [('', .85)]), (-.0212, .0163, [(c, 1) for c in "\u00ba1234567890'\u00a1"] + [('delete', 1.35)]), (-.002, .0163, [('tab', 1.35)] + [(c, 1) for c in 'QWERTYUIOP`+'] + [('return', 1)]), (.0170, .0163, [('caps', 1.6)] + [(c, 1) for c in 'ASDFGHJKL\u00d1\u00b4\u00c7'] + [('', .75)]), (.0360, .0163, [('shift', 1.1), ('<', 1)] + [(c, 1) for c in 'ZXCVBNM,.-'] + [('shift', 2.25)]), (.0550, .0163, [('fn', 1), ('ctrl', 1), ('opt', 1), ('cmd', 1.25), ('', 5.25), ('cmd', 1.25), ('opt', 1), ('<', .87), ('v', .87), ('>', .87)])]  # as in Spain
     for z, d, L in rows:
         k = (.273 / sum(w for _, w in L)); x = X0
         for s, w in L:
-            cx = x + w * k / 2; mine = s == 'W'; o = slab('key', w * k - D, d, .0013, .0018, (cx, TOP + .0002, z), capW if mine else cap, .0003, 4); q = []
-            if s: q = [word(s, cx, z + (.0004 if len(s) == 1 else .003), .0084 if len(s) == 1 else .0040, inkW if mine else ink)]
-            if mine: W.extend([o, *q, slab('halo', w * k + .0006, d + .003, .0001, .002, (cx, TOP + .00021, z), halo, 0)]); W.append(cx)
+            cx = x + w * k / 2
+            if s and s in 'PLAY': LIT[s] = Lit(s, cx, z, w * k - D, d)
+            else:
+                up = .0190 if (s, w) == ('', .75) else 0; slab('key', w * k - D, d + up, .0013, .0018, (cx, TOP + .0002, z - up / 2), cap, .0003, 4)  # the return key reaches over two rows
+                if s: word(s, cx, z + (.0004 if len(s) == 1 else .003), .0084 if len(s) == 1 else .0040, ink)
             x += w * k
 keys()
 hx, hy = HINGE; up = (0, math.cos(LEAN), -math.sin(LEAN)); LID = lambda x, v, n=0: (x, hy + up[1] * v + n * math.sin(LEAN), hx + up[2] * v + n * math.cos(LEAN))
@@ -127,7 +140,7 @@ def lid(name, w, v0, v1, r, n0, n1, mat, bevel):
 lid('lid', .312, 0, .2135, .011, -.0045, 0, alu, .0012); lid('bezel', .3085, .0018, .2118, .0095, 0, .0004, black, .0002)
 SCREEN = [(-.1500, .2065), (.1500, .2065), (.1500, .0190), (-.1500, .0190)]; tube('hinge', [(-.13, hy - .001, hx - .001), (.13, hy - .001, hx - .001)], .0042, dark)
 def screen():
-    m, T, out = nodes('screen'); im = bpy.data.images.load(os.path.join(DIR, 'screen.png')); uv = node(T, 'TexCoord').outputs['UV']; e = node(T, 'Emission', Color=node(T, 'TexImage', {'image': im}, Vector=uv).outputs[0], Strength=2.2); h = node(T, 'Holdout'); seen = node(T, 'LightPath').outputs['Is Camera Ray'] if JOB != 'still' else 0.0
+    m, T, out = nodes('screen'); im = bpy.data.images.load(os.path.join(DIR, 'screen.png')); uv = node(T, 'TexCoord').outputs['UV']; e = node(T, 'Emission', Color=node(T, 'TexImage', {'image': im}, Vector=uv).outputs[0], Strength=2.2); h = node(T, 'Holdout'); seen = node(T, 'LightPath').outputs['Is Camera Ray'] if not WHOLE else 0.0
     T.links.new(node(T, 'MixShader', _0=seen, _1=e.outputs[0], _2=h.outputs[0]).outputs[0], out.inputs[0]); o = mesh('screen', [P(*LID(x, v, .0006)) for x, v in SCREEN], [(0, 3, 2, 1)], m, smooth=False); u = o.data.uv_layers.new(); at = {0: (0, 1), 1: (1, 1), 2: (1, 0), 3: (0, 0)}
     for l in o.data.loops: u.data[l.index].uv = at[l.vertex_index]
 screen()
@@ -194,11 +207,13 @@ box('post', -1.40, -1.175, -1, 1.6, BACK - .05, BACK + .05, wood); box('sill', -
 
 # ---------- light: a warm lamp over the table, others in the room, the blue of the night from the window
 lamp('AREA', (-.75, .95, .50), (-.18, .04, -.03), WARM, 17, .20); lamp('AREA', (.85, .80, .10), (.15, .02, -.05), (1, .60, .30), 7.5, .16); lamp('AREA', (0, .75, -1.02), (0, 0, 0), BLUE, 9, 1.4); lamp('AREA', (.1, 1.3, 1.5), (0, 0, 0), (1, .74, .52), 6, .8); lamp('SPOT', (-1.1, .7, .2), (-.95, .1, -1.05), WARM, 7, .05, spot_size=1.5)
-wglow = lamp('POINT', (0, TOP + .010, -.002), (0, 0, 0), (1, .48, .14), 0, .006); wglow.visible_glossy = False; shade = glow('shade', (1, .60, .28, 1), 9)
+
+for k in LIT.values(): k.lamp = lamp('POINT', (0, TOP + .010, 0), (0, 0, 0), (1, .48, .14), 0, .006); k.lamp.visible_glossy = False
+fill = lamp('AREA', (0, .2, .2), (0, 0, 0), (1, .84, .70), 0, .10); shade = glow('shade', (1, .60, .28, 1), 9)
 for p in ((-1.2, 1.1, 1.2), (.4, 1.35, 1.6), (1.5, 1.0, .9), (-.5, 1.0, 2.2), (2.0, .9, 2.0)): ball('pendant', p, .085, shade)
 m, T, out = nodes('city'); im = bpy.data.images.load(os.path.join(DIR, 'city.png')); T.links.new(node(T, 'Emission', Color=node(T, 'TexImage', {'image': im}).outputs[0], Strength=1.0).outputs[0], out.inputs[0]); city = mesh('city', [P(-2.35, -1.05, -2.2), P(1.35, -1.05, -2.2), P(1.35, 1.03, -2.2), P(-2.35, 1.03, -2.2)], [(0, 1, 2, 3)], m, smooth=False); L = city.data.uv_layers.new()
 for l, q in zip(city.data.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): L.data[l.index].uv = q
-city.visible_camera = JOB == 'still'; w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.030, .017, .010, 1)
+city.visible_camera = WHOLE; w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.030, .017, .010, 1)
 
 # ---------- the pigeon
 def plumage():
@@ -228,8 +243,8 @@ def fledge(p, c, u):
     f = np.array([(i * 5 + j, i * 5 + j + 1, (i + 1) * 5 + j + 1, (i + 1) * 5 + j) for i in range(6) for j in range(4)]); return *(np.concatenate(o) for o in out), (f[None] + np.arange(count)[:, None, None] * 35).reshape(-1, 4)
 def down(p):
     """The feathered thighs: short feathers hanging over each other."""
-    out = [[], [], [], []]; rng = np.random.default_rng(9); half = np.median(p[:, 2]); base = 0; f = np.array([(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(3) for j in range(2)])
-    for q in (p[p[:, 2] < half], p[p[:, 2] >= half]):
+    out = [[], [], [], []]; rng = np.random.default_rng(9); half = len(p) // 2; base = 0; f = np.array([(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(3) for j in range(2)])
+    for q in (p[:half], p[half:]):
         lo, hi = q.min(0), q.max(0); c, e = (lo + hi) / 2, (hi - lo) / 2; n = 420; h = 1 - 2 * (np.arange(n) + .5) / n; a = np.arange(n) * 2.39996 + rng.uniform(-.2, .2, n); d = np.c_[np.sqrt(1 - h * h) * np.cos(a), h, np.sqrt(1 - h * h) * np.sin(a)]; root = c + d * e; side = np.cross(d, [0, 1, 0]); side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9; fall = np.cross(side, d); fall *= -np.sign(fall[:, 1:2]); fall = fall * .9 + [-.25, -.15, 0]
         for i, u in enumerate((0, .4, .8, 1)):
             for x in (-1, 0, 1): out[0].append(root + d * (.0002 + .0006 * u * u) + fall * u * .0070 + side * x * .0024 * (.6, 1, .8, .25)[i]); out[1].append(np.array([.150, .165, .195]) * (rng.uniform(.8, 1.15, (n, 1)) * (.85 + .2 * u))); out[2].append(np.tile([x * .5 + .5, u, 0], (n, 1)))
@@ -243,32 +258,34 @@ def pose(n):
     old = bpy.data.objects.get('pigeon')
     if old: g = old.data; bpy.data.objects.remove(old); bpy.data.meshes.remove(g)
     raw = open(os.path.join(DIR, 'bird', f'{n}.bin'), 'rb').read(); nv, nf = np.frombuffer(raw, 'u4', 2); o = 8; take = lambda k: np.frombuffer(raw, 'f4', nv * k, o).reshape(nv, k); p = take(3); o += nv * 12; c = take(3); o += nv * 12; u = take(4); o += nv * 16; f = np.frombuffer(raw, 'u4', nf * 3, o).reshape(-1, 3).astype(int)
-    c = c.copy(); soft = u[:, 2] < 1.5; c[soft] *= TINT; c = bars(c, u); bony = np.flatnonzero(~soft); _, one, back = np.unique(np.round(np.c_[p[bony], c[bony]], 6), axis=0, return_index=True, return_inverse=True); weld = np.arange(nv); weld[bony] = bony[one[back.ravel()]]; f = weld[f]; thigh = ~soft & (np.abs(c - [.2232, .2502, .2918]).max(1) < .012); c[thigh] *= .30; legs = down(p[thigh]); cere = ~soft & (c.min(1) > .55); c[cere] *= .62; a = fledge(p, c, u); fv, fc, fu, fs = np.concatenate([a[0], legs[0]]), np.concatenate([a[1], legs[1]]), np.concatenate([a[2], legs[2]]), np.concatenate([a[3], np.full(len(legs[0]), .8)]); ff = np.concatenate([a[4], legs[3] + len(a[0])]); mat = np.where(u[:, 2] > 1.5, 1, 0); eye = (u[:, 2] > 1.5) & (((c[:, 0] > .4) & (c[:, 1] < .09) & (c[:, 2] < .02)) | (c.max(1) < .003)); mat[eye] = 2; v = np.concatenate([p, fv]); col = np.concatenate([c, fc]); spot = np.concatenate([np.c_[u[:, :2], u[:, 3]], fu]); spot[:nv][u[:, 2] < .5, 0] = .2
+    c = c.copy(); soft = u[:, 2] < 1.5; c[soft] *= TINT; c = bars(c, u); bony = np.flatnonzero(~soft); _, one, back = np.unique(np.round(np.c_[p[bony], c[bony]], 6), axis=0, return_index=True, return_inverse=True); weld = np.arange(nv); weld[bony] = bony[one[back.ravel()]]; f = weld[f]; thigh = ~soft & (np.abs(c - [.1529, .1746, .2122]).max(1) < .004); c[thigh] *= .44; legs = down(p[thigh]); cere = ~soft & (c.min(1) > .55); c[cere] *= .62; a = fledge(p, c, u); fv, fc, fu, fs = np.concatenate([a[0], legs[0]]), np.concatenate([a[1], legs[1]]), np.concatenate([a[2], legs[2]]), np.concatenate([a[3], np.full(len(legs[0]), .8)]); ff = np.concatenate([a[4], legs[3] + len(a[0])]); mat = np.where(u[:, 2] > 1.5, 1, 0); eye = (u[:, 2] > 1.5) & (((c[:, 0] > .4) & (c[:, 1] < .09) & (c[:, 2] < .02)) | (c.max(1) < .003)); mat[eye] = 2; v = np.concatenate([p, fv]); col = np.concatenate([c, fc]); spot = np.concatenate([np.c_[u[:, :2], u[:, 3]], fu]); spot[:nv][u[:, 2] < .5, 0] = .2
     g = bpy.data.meshes.new('pigeon'); g.vertices.add(len(v)); g.vertices.foreach_set('co', np.c_[v[:, 0], -v[:, 2], v[:, 1]].astype('f4').ravel()); loops = np.concatenate([f.ravel(), (ff + nv).ravel()]); size = np.concatenate([np.full(len(f), 3), np.full(len(ff), 4)]); g.loops.add(len(loops)); g.loops.foreach_set('vertex_index', loops.astype('i4')); g.polygons.add(len(size)); g.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(size)[:-1]]).astype('i4'))
     for m in FEATHERS: g.materials.append(m)
     g.polygons.foreach_set('material_index', np.concatenate([mat[f[:, 0]], np.zeros(len(ff), int)]).astype('i4')); g.update(calc_edges=True); g.shade_smooth(); a = g.attributes.new('tone', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[col, np.ones(len(col))].astype('f4').ravel()); a = g.attributes.new('soft', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.r_[np.zeros(nv), fs].astype('f4')); a = g.attributes.new('spot', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', spot.astype('f4').ravel()); o = bpy.data.objects.new('pigeon', g); C.objects.link(o)
-REST = [o.location.z for o in W[:-1]]
-def press(down, light):
-    for o, z0 in zip(W[:2], REST): o.location.z = z0 - .0009 * down
-    T, b = bsdf(capW); b.inputs['Emission Strength'].default_value = .16 * light; inkW.node_tree.nodes['Emission'].inputs[1].default_value = 1.15 + 9 * light; halo.node_tree.nodes['Emission'].inputs[1].default_value = 7 * light; wglow.location = P(W[-1], TOP + .010, .004); wglow.data.energy = .055 * light
+def press(states):
+    for c, state in zip('PLAY', states): LIT[c].set(*state)
 
 # ---------- the camera and the pictures
 cam = bpy.data.cameras.new('c'); q = bpy.data.objects.new('c', cam); C.objects.link(q); S.camera = q; q.location = P(*EYE); q.rotation_euler = (math.pi / 2, 0, 0); cam.lens = MM; cam.sensor_width = 36; cam.shift_x = (960 - AXIS[0]) / 1920; cam.shift_y = (AXIS[1] - 540) / 1920; cam.clip_start = .05; cam.dof.use_dof = True; cam.dof.focus_distance = .815; cam.dof.aperture_fstop = 2.8; cam.dof.aperture_blades = 0
+def come(view):
+    """Puts the lens over the keyboard; view 0 is the first camera and stays as it is."""
+    if view: n = NEAR[view]; q.location = P(*n['eye']); d = P(*n['to']) - q.location; q.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); cam.lens = n['mm']; cam.shift_x = cam.shift_y = 0; cam.dof.focus_distance = d.length; cam.dof.aperture_fstop = n['stop']; S.view_settings.exposure = .45; fill.location = P(n['eye'][0] + .16, .17, .20); fill.rotation_euler = (P(n['to'][0], .06, -.01) - fill.location).to_track_quat('-Z', 'Y').to_euler(); fill.data.energy = .75
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices()
 for d in p.devices: d.use = d.type == 'METAL'
 S.render.engine = 'CYCLES'; Y = S.cycles; Y.device = 'GPU'; Y.samples = N[1]; Y.use_adaptive_sampling = True; Y.adaptive_threshold = .012; Y.use_denoising = True; Y.denoiser = 'OPENIMAGEDENOISE'; Y.denoising_use_gpu = True; Y.max_bounces = 9; Y.transmission_bounces = 9; Y.transparent_max_bounces = 12; Y.diffuse_bounces = 3; Y.glossy_bounces = 4; Y.caustics_refractive = Y.caustics_reflective = False; Y.sample_clamp_indirect = 6; Y.sample_clamp_direct = 0; Y.seed = 7
-V = S.view_settings; V.view_transform = 'AgX'; V.look = 'AgX - Medium High Contrast'; V.exposure = .0; r = S.render; r.film_transparent = JOB != 'still'; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; r.resolution_x = N[0]; r.resolution_y = round(N[0] * 9 / 16); r.resolution_percentage = 100
+V = S.view_settings; V.view_transform = 'AgX'; V.look = 'AgX - Medium High Contrast'; V.exposure = .0; r = S.render; r.film_transparent = not WHOLE; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; r.resolution_x = N[0]; r.resolution_y = round(N[0] * 9 / 16); r.resolution_percentage = 100
 def region(b): r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x = b[0] / 1920, b[2] / 1920; r.border_min_y, r.border_max_y = 1 - b[3] / 1080, 1 - b[1] / 1080
 def shoot(name): r.filepath = os.path.join(DIR, name); bpy.ops.render.render(write_still=True)
 def seen(x, y, z): d = EYE[2] - z; k = MM / 36 * 1920 / d; return [AXIS[0] + (x - EYE[0]) * k, AXIS[1] - (y - EYE[1]) * k, d]
 json.dump({'screen': [seen(*LID(x, v, .0006)) for x, v in SCREEN], 'bird': BIRD}, open(os.path.join(DIR, 'places.json'), 'w'))
-T = json.load(open(os.path.join(DIR, 'bird', 'bird.json'))) if os.path.exists(os.path.join(DIR, 'bird', 'bird.json')) else None; press(0, 0)
+T = json.load(open(os.path.join(DIR, 'bird', 'bird.json'))) if os.path.exists(os.path.join(DIR, 'bird', 'bird.json')) else None
 if JOB == 'still':
     if len(N) > 6: region(N[3:7])
-    f = T['frames'][N[2] if len(N) > 2 else 0]; pose(f[0]); press(*f[1:]); shoot(f"still-{N[2] if len(N) > 2 else 0}.png")
-elif JOB == 'plate': shoot('room.png')
-elif JOB == 'bird':
-    region(BIRD); done = set()
-    for f in T['frames']:
-        if f[0] in done or not N[2] <= f[0] < N[3]: continue
-        done.add(f[0]); pose(f[0]); press(*f[1:]); shoot(f"bird/{f[0]}.png")
+    n, view, k = T['frames'][N[2] if len(N) > 2 else 0]; come(view); pose(n); press(k); shoot(f"still-{N[2] if len(N) > 2 else 0}.png")
+elif JOB == 'plate': press(T['frames'][-1][2]); shoot('room.png')
+else:
+    done = set()
+    if JOB == 'bird': region(BIRD)
+    for n, view, k in T['frames']:
+        if n in done or (view > 0) != (JOB == 'near') or not N[2] <= n < N[3]: continue
+        done.add(n); come(view); pose(n); press(k); shoot(f"{JOB}/{n}.png")

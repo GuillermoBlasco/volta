@@ -245,8 +245,8 @@ for k in range(int(lift * 8)): m = SCALE[max(0, 15 - int(lift * 8)) + k]; sp(i, 
 [bow(i, 0, m, lift - .05, .85, p, 1.1, attack=.2, release=.05, tremolo=11, swell=lambda u: .35 + 1.1 * u * u) for m, p in ((40, .2), (52, .2), (59, .1), (62, -.1), (68, -.2), (76, -.3))]; horns(i, lift - 1, [(0, 52, .48, .8), (.5, 56, .45, 1)], 1.0)
 bed(AIR, C.freewheel(lift * B, lambda u: 10 + 45 * u, .8), i, 0, .7); bed(AIR, C.tyres(lift * B, .8), i, 0, .6); bed(AIR, C.wind(lift * B, lambda u: .4 + .7 * u, 1), i, 0, .9)
 
-# ---------- 21 and 22. in the air: the second half, in C, everybody. Beats count from the start of the flight. The last "fum" stands on the title: counted back from there, the call is sung as often as it fits, and what is left over the drums play alone
-AGAIN = [(q, m, d) for q, m, d in TURN if q >= 5]; END = L(i) + L('turn'); last = L(i) + cue('turn', 'title'); fum3 = last - 2; free = fum3 - 9 - lift; more = 4 if free >= 8 else 0; calls = int(free - more) // 2; rest = free - more - calls * 2
+# ---------- 21 and 22. in the air: the second half, in C, everybody. Beats count from the start of the flight. The first "fum" stands on the pigeon's first key: counted back from there, the call is sung as often as it fits, and what is left over the drums play alone
+AGAIN = [(q, m, d) for q, m, d in TURN if q >= 5]; END = L(i) + L('turn'); last = L(i) + cue('turn', 'title'); TAPS = SH['turn']['taps']; fum3 = L(i) + TAPS[0]; free = fum3 - 9 - lift; more = 4 if free >= 8 else 0; calls = int(free - more) // 2; rest = free - more - calls * 2
 if calls < 1: sys.exit('from the lift to the title the carol needs 13 beats; there are %.1f' % (last - lift))
 sung = lift + rest; verse = sung + calls * 2; TUNE = [x for k in range(calls) for x in move(CALL, sung + 2 * k)] + move(TURN, verse) + (move(AGAIN, verse + 4) if more else []); G = lambda b: T('flight', b); early = lambda b: b < L('flight')
 HARM = [(sung + 2 * k + q, c) for k in range(calls) for q, c in ((0, (36, 60, 64, 67)), (1, (35, 59, 62, 67)))] + [(verse + q, c) for q, c in ((0, (33, 57, 60, 64)), (1, (36, 60, 64, 67)), (2, (38, 57, 62, 65)), (3, (35, 59, 62, 68)), (4, (40, 56, 59, 64)), (5, (33, 57, 60, 64)), (6, (41, 57, 60, 65)), (7, (38, 57, 59, 65)), (8, (40, 56, 62, 64)))]
@@ -268,20 +268,21 @@ for k, b in enumerate(PARCELS):
     c = next((c for q, c in reversed(HARM) if q <= b), HARM[0][1]); up = sorted(m + o for m in c[1:] for o in (12, 24, 36))
     for j in range(3): m = up[min(len(up) - 1, k // 2 + j)]; t = G(b) + j * .032; PIZ.put(pizz(m, .9, 5), t, 1.25, -.6 + .2 * k); HRP.put(harp(m, .9), t, 1.2, -.6 + .2 * k)
     AIR.put(C.leather(.09, 1), G(b), 3.0, -.6 + .2 * k); AIR.put(C.plank(.8, 300 + 40 * k), G(b), 2.4, -.6 + .2 * k)
-# fum, fum, fum: the last one lights the title
-for q, m, d in FUM:
-    c = (40, 56, 59, 64, 68) if m == 68 else (33, 57, 60, 64, 69) if q < 2 else (33, 57, 61, 64, 69, 73, 76, 81); b = fum3 + q; end = q == 2; hold = END - b - .3 if end else .5; g = (.62, .74, 1)[int(q)]
-    DRM.put(timpani(c[0] + 12 if c[0] < 40 else 40, .9), G(b), .9 * g, -.2); DRM.put(drum(.9), G(b), .8 * g); bass(i, b, c[0], min(hold, 2), .9 * g); [pz(i, b, k, .8 * g) for k in c[1:] + (c[1] - 12, c[3] - 12)]; BEL.put(tubular(m, .9), G(b), .8 * g, .1); SLB.put(sleigh(.9), G(b), g, .3); cel(i, b, m + 12, .8)
-    [bow(i, b, k, hold, .72 * g, attack=.015 if not end else .03, release=.10 if not end else .5, swell=(lambda u: 1 - .72 * ease(u * 1.15)) if end else None) for k in c]; horns(i, b, [(0, m - 12, min(hold, 2.4), .8)], .9 * g)
+# fum, fum ... : the orchestra holds its breath, the pigeon plays four notes on the keys P, L, A, Y, a beat of quiet, the strings tremble, and the last fum lights the title
+for q, m, g, c in zip(TAPS, (81, 80, 83, 88), (2.1, 1.5, 1.9, 1.8), ((45, 60, 64), (40, 59, 64), (52, 62, 64), (40, 56, 62))):
+    b = L(i) + q; BEL.put(glock(m + 12, .95), G(b), g, .1); BEL.put(glock(m, .7), G(b), g * .45, .1); cel(i, b, m, .95, .1); cel(i, b, m + 12, .6, .1); [pz(i, b, k, .42) for k in c]; bass(i, b, c[0], .3, .3)
+start = cue('turn', 'play') + .5; [bow(i, L(i) + start, m, last - L(i) - start - .06, .9, p, 3.4, attack=.2, release=.04, tremolo=11, swell=lambda u: .2 + 1.0 * u * u) for m, p in ((52, .2), (59, .1), (62, -.1), (68, -.2), (76, -.3))]; DRM.put(roll(1.5 * B, .7), G(last - 1.5), 1.9); FX.put(plate(.5, .9, swell=1.6 * B), G(last - 1.6), 1.9)
+c = (33, 57, 61, 64, 69, 73, 76, 81); hold = END - last - .3; m = FUM[-1][1]
+DRM.put(timpani(40, .9), G(last), .9, -.2); DRM.put(drum(.9), G(last), .8); bass(i, last, c[0], min(hold, 2), .9); [pz(i, last, k, .8) for k in c[1:] + (c[1] - 12, c[3] - 12)]; BEL.put(tubular(m, .9), G(last), .8, .1); SLB.put(sleigh(.9), G(last), 1, .3); cel(i, last, m + 12, .8)
+[bow(i, last, k, hold, .72, attack=.03, release=.5, swell=lambda u: 1 - .72 * ease(u * 1.15)) for k in c]; horns(i, last, [(0, m - 12, min(hold, 2.4), .8)], .9)
 FX.put(plate(3.6, .6), G(last), .8); [hp_(i, last + .5 + k / 6, m, .5, -.6 + k * .1) for k, m in enumerate((57, 61, 64, 69, 73, 76, 81, 85, 88, 93))]; [BEL.put(glock(m, .5), G(last + q), .5, p) for q, m, p in ((1, 93, .5), (1.5, 97, -.4), (2, 100, .3))]
 for k in range(int(max(0, END - last - 2) * 2)): SLB.put(sleigh(.5), G(last + 1 + k / 2), .4 * .85 ** k, .35)
 if END - last >= 4.4: [cel(i, END - 2.5 + q, m, .45, .2) for q, m in ((0, 81), (.5, 80), (1, 81))]
 AIR.put(C.whoosh(1.1, .9), G(lift - .25) + .16, .9); bed(AIR, C.wind((L(i) - lift) * B, lambda u: .42 - .12 * u, .4), i, lift, .6); [AIR.put(C.wings(.5, 7, .6), G(q), .5, .3) for q in (lift + 1.4, moon + 2)]; bed(AIR, C.sparks((L(i) - lift) * B, .6), i, lift, .5); AIR.put(C.whoosh(1.3, .8), G(moon - 1), .8); write, whole = cue(i, 'write'), cue(i, 'whole'); bed(AIR, C.sparks((whole - write) * B, .9, 40), i, write, 1.0); [cel(i, write + k * (whole - write) / 16, m, .5, -.5 + k / 15) for k, m in enumerate((72, 76, 79, 84, 76, 79, 84, 88, 79, 84, 88, 91, 84, 88, 91, 96))]
 
-# ---------- 22. your turn: a room high over the town, a beak on a key, and the game runs
-i = 'turn'; n = L(i); peck, play, title = (cue(i, k) for k in ('peck', 'play', 'title')); bed(GL, C.babble(n * B, 7, bright=1300), i, 0, .35); bed(AIR, shape(C.wide(n * B * SR), both(hp(60), lp(500))), i, 0, .05)
-[AIR.put(C.modal(2350 * f, ((1, 1, .22), (2.6, .5, .12), (4.1, .2, .06)), .3, .3, 5000), T(i, q, 0), .035, -.6) for q, f in ((.4, 1), (.53, 1.08))]; [AIR.put(C.key(.3), T(i, q, 0), .35, .2) for q in (.9, 1.05, 1.3)]
-AIR.put(C.plank(1, 520), T(i, peck, 0), 4.5, .1); AIR.put(C.key(1), T(i, peck, 0), 4.0, .1); GL.put(C.key(1), T(i, peck, 0), .6, .1); AIR.put(C.game_start(1), T(i, play, 0), 4.0, .1); AIR.put(shape(C.freewheel((title + 2 - play) * B, 24, .8), both(hp(900), lp(5000))) * ease((sec((title + 2 - play) * B)[::-1]) / .5), T(i, play, 0) + .16, .7, .1)
+# ---------- 22. your turn: a room high over the town, a beak on four keys, and the game runs
+i = 'turn'; n = L(i); play, title = cue(i, 'play'), cue(i, 'title'); bed(GL, C.babble(n * B, 7, bright=1300), i, 0, .35); bed(AIR, shape(C.wide(n * B * SR), both(hp(60), lp(500))), i, 0, .05)
+[(AIR.put(C.plank(.7, 520), T(i, q, 0), 2.2, .1), AIR.put(C.key(1), T(i, q, 0), 3.0, .1), GL.put(C.key(1), T(i, q, 0), .5, .1)) for q in TAPS]; AIR.put(C.game_start(1), T(i, play, 0), 4.0, .1); AIR.put(shape(C.freewheel((title + 2 - play) * B, 24, .8), both(hp(900), lp(5000))) * ease((sec((title + 2 - play) * B)[::-1]) / .5), T(i, play, 0) + .16, .7, .1)
 AIR.put(C.whoosh(1.0, .7, 1), T(i, title) - .8, .7)
 for k, (m, p) in enumerate(((57, -.7), (64, .6), (61, -.2), (69, .8), (57, -.5))):  # the towers of the town answer, near and far
     if last + .5 + k * .62 < END - 2: FAR.put(tower(m, .7), G(last + .5 + k * .62) + R.uniform(-.03, .03), .5 - .05 * k, p)
@@ -330,7 +331,6 @@ s0, s1 = T('fall', stop, 0), T('fall', click, 0); music *= 1 - .97 * gate(s0 + .
 silent = lambda a, b: 1 - .9995 * gate(a, b, .05, .004); music *= silent(T('panel', press, 0) - .5 * B, T('stairs')) * silent(T('pigeon', plop, 0) - .02, T('pigeon', land, 0) - .004); after = T('pigeon', plop, 0); city *= 1 - .75 * gate(after + .22, T('pigeon', land, 0) - .004, .08, .004)
 k = gate(T('metro', tap_, 0), T('metro', train, 0) + .1, .4, .3) * .8; music = music * (1 - k) + shape(music, lp(420, 1)) * 1.3 * k  # heard from below the street
 a0, a1 = T('macba', slow, 0), T('macba', land, 0); k = gate(a0 + .03, a1 - .02, .03, .02); music = music * (1 - k) + shape(music, lp(900, 1)) * 1.25 * k
-c0 = T('turn', 0, 0); music *= 1 - .6 * gate(c0 + .02, T('turn', play, 0) + .35, .02, .5) * ease((clock - T('turn', peck, 0) + .12) / .1)  # room for the beak
 
 dip, deep, talk, said = np.zeros(len(clock)), np.zeros(len(clock)), np.zeros((2, len(clock))), []; echo = Bus(); inside = Bus()
 for p in PLACE:

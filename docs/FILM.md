@@ -1,6 +1,6 @@
 # The launch film
 
-"Who is riding?" A film of 78.6 seconds, 131 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
+"Who is riding?" A film of 80.4 seconds, 134 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
 
 The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
 
@@ -104,6 +104,7 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 
 - **Display.** `hud` lays the game's display over a shot (`src/film/hud.js`): meter, points, trick, map, ways to go, speed. All of it is a function of the shot's time; the map is the game's own. A test checks that the points go on from shot to shot.
 - **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`.
+- **The last shot (`turn`).** `tools/film/turn/make.sh` draws keyboard, table and pigeon into `work/plates/turn`; `src/film/cafe.js` lays them together. `taps` in the cut table are the beats of the four keys: beak, light and note all follow them (`story.mjs`, `score2.py`). The keyboard is the Spanish one.
 - **The girl (`eyes`).** She looks up, knows him, looks at her sleeping grandmother and beams; the grown-ups round her see only their phones. Drawn in Blender Cycles, 216 pictures, 60 a second, some 12 s each:
 
       blender -b --factory-startup -P tools/blender/girl.py -- eyes work/plates/eyes [--frames 1-216/2,2-216/2] [--size 1920x1080] [--samples 96]
@@ -143,7 +144,7 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 writes `work/film/score.wav`, `score.png` (spectrogram, loudness) and `score-scratch.mp4` (a card for each shot, on the beat). `tools/score2.cut.json` is the only table: length of each shot in beats, and cues such as `lock`, `splat`, `stamp` in beats from its start (negative: from its end). Change a number and music, noises and places for voices follow. `interview=34 out=other` tries another length without touching the table.
 
 - `score2_band.py`: instruments and rooms. `score2_city.py`: noises. `score2.py`: the score, the places for voices, the mix.
-- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). The band hides it until the coat falls. Its first three notes sound far away in the train, when she knows him, and get no answer; on the hill the horns finish the line. After half a beat of silence it comes whole. The second half starts at `lift` and is counted back from `title` in `turn`, so that the last "fum" lights the name; `score2.py` chooses how often the call is sung. No sleigh bells before the coat.
+- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). The band hides it until the coat falls. Its first three notes sound far away in the train, when she knows him, and get no answer; on the hill the horns finish the line. After half a beat of silence it comes whole. The second half starts at `lift` and is counted back from the first of `taps` in `turn`. There the orchestra falls silent, the pigeon plays four notes on the keys P, L, A and Y, and after a beat of quiet the last "fum" lights the name; `score2.py` chooses how often the call is sung. No sleigh bells before the coat.
 - The film opens with the band over the sea. Inside the temple one chord takes the place of the band. `eyes` is nearly silent: train, a heart that misses a beat, her breath, a small laugh. `snap` has the crack of the fingers and a run of small bells.
 - The lines and their times go to `work/film2/voices.json`. Recordings go to `work/film2/voices/<id>.wav`; stand-ins lie in `robot/`. "Qui és?" is a stand-in, made with `uv run --with numpy,praat-parselmouth tools/film/mouths.py`.
 
