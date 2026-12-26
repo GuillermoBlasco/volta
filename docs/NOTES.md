@@ -5,4 +5,4 @@
 
 # Startup run
 - Four shots after St Paul's (06b to 06e): Cheapside, Worship Street, Broadgate, Spitalfields. 16 beats, so the music still lands.
-- In the game: `src/startups.js`, the tour under Jobs, `node tools/test.mjs startups`.
+- In the game the companies of Barcelona have taken its place: `src/play/interview/door.js`, "Companies hiring" on the map. `node tools/test.mjs startups 1/4` tours all their doors.
