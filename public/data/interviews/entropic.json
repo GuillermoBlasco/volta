@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Arnau Lluch",
    "title": "Runs the design table",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng-pol",
    "name": "Matteo Lombardi",
    "title": "Builds the models",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Carlota"
  },
  "posters": [

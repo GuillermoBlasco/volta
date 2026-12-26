@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Biel Ayala",
    "title": "Runs the image team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "hijab_woman",
    "name": "Samira Azzouzi",
    "title": "Decides what counts as a kitchen",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "beach_man",
+  "gender": "m",
   "name": "Oleguer"
  },
  "posters": [

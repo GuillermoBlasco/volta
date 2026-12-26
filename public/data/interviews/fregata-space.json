@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Oriol Sunyer",
    "title": "Runs the pictures from above",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Teresa Vidiella",
    "title": "Reads the images",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Fina"
  },
  "posters": [

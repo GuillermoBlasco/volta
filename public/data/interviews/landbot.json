@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Sergi Cardona",
    "title": "Runs the bot builder",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Davide Cerruti",
    "title": "Writes the conversations",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Queta"
  },
  "posters": [

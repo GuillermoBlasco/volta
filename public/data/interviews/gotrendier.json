@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_woman",
    "name": "Valeria Juárez",
    "title": "Runs the marketplace",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Nil Jordà",
    "title": "Settles the quarrels",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Ximena"
  },
  "posters": [

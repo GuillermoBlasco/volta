@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Rubén Yusta",
    "title": "Runs the courses",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "recep_woman",
    "name": "Carme Clotet",
    "title": "Listens to the practice calls",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Noemí"
  },
  "posters": [

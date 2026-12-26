@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "tit-marta",
    "name": "Marina Bofill",
    "title": "Runs the customer projects",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Lluís Agustí",
    "title": "Checks the figures",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "tourist_man",
+  "gender": "m",
   "name": "Bru"
  },
  "posters": [

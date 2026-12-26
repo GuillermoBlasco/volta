@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Meritxell Pons",
    "title": "Runs the advances",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "office_man",
    "name": "Hamza Osei",
    "title": "Rings the ones who pay",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Glòria"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "polo_man",
    "name": "Jordi Argelich",
    "title": "Runs product and customers",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Noa Briones",
    "title": "Was an installer's planner, now builds the tool",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "waiter",
+  "gender": "m",
   "name": "Blai"
  },
  "posters": [

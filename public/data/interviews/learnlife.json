@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Liam Murphy",
    "title": "Runs the studios",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "shopper_woman",
    "name": "Candela Miró",
    "title": "Runs the workshop",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Lluïsa"
  },
  "posters": [

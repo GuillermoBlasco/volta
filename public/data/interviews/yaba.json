@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "recep_woman",
    "name": "Carlota Duran",
    "title": "Runs the brands",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "office_man",
    "name": "Omar Cisneros",
    "title": "Buys and tests the raw powders",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Roc"
  },
  "posters": [

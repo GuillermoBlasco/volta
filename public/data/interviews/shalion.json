@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "sat-aina",
    "name": "Blanca Corominas",
    "title": "Runs the platform",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng-pol",
    "name": "Dídac Yebra",
    "title": "Keeps the robots reading",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Fina"
  },
  "posters": [

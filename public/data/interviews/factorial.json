@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "recep_woman",
    "name": "Montse Nadal",
    "title": "Runs the Llacuna office",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Biel Mestre",
    "title": "Builds the holiday calendar",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Pol"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Biel Iborra",
    "title": "Runs science and delivery",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "office_man",
    "name": "Sergio Luque",
    "title": "Explains risk to banks",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Lola"
  },
  "posters": [

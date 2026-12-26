@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Quim Molas",
    "title": "Runs the accounting side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Neus Marsal",
    "title": "Teaches Kabi what a receipt is",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Aroa"
  },
  "posters": [

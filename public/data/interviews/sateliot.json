@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Laia Escoda",
    "title": "Runs the programme from the ground",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Dídac Grau",
    "title": "Talks to satellites",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Txell"
  },
  "posters": [

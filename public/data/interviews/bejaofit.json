@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "suit_man",
    "name": "Toni Ballester",
    "title": "Runs the training plans",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "hs-lena",
    "name": "Lara Zamora",
    "title": "Plans what people eat",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "waiter",
+  "gender": "m",
   "name": "Isma"
  },
  "posters": [

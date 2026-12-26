@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Frida Nyström",
    "title": "Runs the coins",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Youssef Mansouri",
    "title": "Finds the false steps",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Imma"
  },
  "posters": [

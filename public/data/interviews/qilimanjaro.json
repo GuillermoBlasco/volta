@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "perk-tom",
    "name": "Enric Calvet",
    "title": "Runs the laboratory",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Paula Descamps",
    "title": "Wires and cools the chips",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Pep"
  },
  "posters": [

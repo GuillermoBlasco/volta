@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Eric Pla",
    "title": "Runs the follow-ups",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Naiara Quer",
    "title": "Reads the call lists",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Lídia"
  },
  "posters": [

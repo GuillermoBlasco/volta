@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "perk-tom",
    "name": "Biel Fortuny",
    "title": "Runs the office by the sea",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "seq-ines",
    "name": "Teresa Wagner",
    "title": "Listens to gearboxes",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Aina"
  },
  "posters": [

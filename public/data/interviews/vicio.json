@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Fina Marquès",
    "title": "Runs the Friday kitchen",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Edu Nieto",
    "title": "Ages chips with a stopwatch",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Chus"
  },
  "posters": [

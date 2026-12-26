@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Yasmin Fuster",
    "title": "Runs the three studios",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "eng_man",
    "name": "Kike Galindo",
    "title": "Builds the playlists",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Martina"
  },
  "posters": [

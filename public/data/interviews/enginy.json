@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Giulia Rossi",
    "title": "Runs the first ten seconds of a mail",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Marc Olivé",
    "title": "Counts the answers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Txell"
  },
  "posters": [

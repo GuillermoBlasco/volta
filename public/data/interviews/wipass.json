@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Bruna Dot",
    "title": "Runs the hotel side",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "chore_man",
    "name": "Kerem Yilmaz",
    "title": "Connects the hotel systems",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Aurora"
  },
  "posters": [

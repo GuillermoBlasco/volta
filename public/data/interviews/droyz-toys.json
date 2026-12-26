@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Itziar Mendieta",
    "title": "Runs the shelf",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Dani Moreno",
    "title": "Gives the twins a character",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Unai"
  },
  "posters": [

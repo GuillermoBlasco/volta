@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Júlia Gasull",
    "title": "Runs the studies",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Iker Etxeberria",
    "title": "Reads every answer",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Noa"
  },
  "posters": [

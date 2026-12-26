@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Ferran Buxó",
    "title": "Runs the material trials",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "fac-nuria",
    "name": "Judit Argemí",
    "title": "Brings it to the customers' machines",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "runner_woman",
+  "gender": "f",
   "name": "Gina"
  },
  "posters": [

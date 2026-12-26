@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Arnau Cortada",
    "title": "Runs the field projects",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Chiara Costa",
    "title": "Teaches the models",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Imma"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Elsa Climent",
    "title": "Runs the venue projects",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Ferran Dorca",
    "title": "Rebuilds stadiums on the screen",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Txell"
  },
  "posters": [

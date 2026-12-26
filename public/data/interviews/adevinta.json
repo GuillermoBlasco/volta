@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Pau Gispert",
    "title": "Runs the Barcelona hub",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Dominika Wójcik",
    "title": "Reads small ads",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Ivet"
  },
  "posters": [

@@ -3,10 +3,10 @@ export default {
   company: 'perk', name: 'Perk', also: ['TravelPerk'], color: '#12b886',
   role: { title: 'Senior Software Engineer', team: 'Travel, Barcelona', url: 'https://jobs.ashbyhq.com/Perk/0886cec5-7c09-40b3-8e61-455a9a7ea789', seen: '2026-12-25' }, room: 'glass',
   people: {
-    avi: { cast: 'perk-avi', name: 'Avi Meir', title: 'Co-founder and CEO', voice: { gender: 'm', age: 44, accent: 'neutral', mood: 'easy, big smile, hard questions' } },
-    tomas: { cast: 'perk-tom', name: 'Tomás Reyes', title: 'Engineering manager', invented: true, voice: { gender: 'm', age: 41, accent: 'light Spanish', mood: 'gentle, thorough' } },
+    avi: { person: 'bm3b', name: 'Avi Meir', title: 'Co-founder and CEO', voice: { gender: 'm', age: 44, accent: 'neutral', mood: 'easy, big smile, hard questions' } },
+    tomas: { name: 'Tomás Reyes', title: 'Engineering manager', invented: true, voice: { gender: 'm', age: 41, accent: 'light Spanish', mood: 'gentle, thorough' } },
   },
-  receptionist: { cast: 'office_woman', name: 'Laia' },
+  receptionist: { gender: 'f', name: 'Laia' },
   posters: ['Be an owner', 'Seven stars, not five', 'Real work, please'], boardTitle: 'El Prat: closed',
   goals: [{ text: 'Get Maria home for the first day of school', flag: 'maria' }, { text: 'Never say "it works on my machine"', flag: '!machine' }, { text: 'Find out what a seventh star is', flag: 'seven' }],
   hints: [

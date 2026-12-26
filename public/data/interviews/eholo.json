@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Judith Savall",
    "title": "Runs the practice team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Nil Ubach",
    "title": "Builds the calendar",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Raquel"
  },
  "posters": [

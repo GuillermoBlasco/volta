@@ -3,11 +3,11 @@ export default {
   company: 'sateliot', name: 'Sateliot', color: '#0b1f4b',
   role: { title: '5G NTN Test Engineer (Junior)', team: 'Network integration and validation', url: 'https://careers.sateliot.com/jobs/8438605-5g-ntn-test-engineer-junior', seen: '2026-12-25' }, room: 'lab',
   people: {
-    jaume: { cast: 'sat-jaume', name: 'Jaume Sanpera', title: 'Co-founder and CEO', voice: { gender: 'm', age: 55, accent: 'neutral European', mood: 'calm, far-sighted' } },
-    marco: { cast: 'sat-marco', name: 'Marco Guadalupi', title: 'Co-founder and CTO', voice: { gender: 'm', age: 50, accent: 'neutral European', mood: 'enthusiastic teacher' } },
-    aina: { cast: 'sat-aina', name: 'Aina Bosch', title: 'Leads the test lab', invented: true, voice: { gender: 'f', age: 33, accent: 'Catalan', mood: 'practical, teasing' } },
+    jaume: { person: 'm13g', name: 'Jaume Sanpera', title: 'Co-founder and CEO', voice: { gender: 'm', age: 55, accent: 'neutral European', mood: 'calm, far-sighted' } },
+    marco: { person: 'mm2g', name: 'Marco Guadalupi', title: 'Co-founder and CTO', voice: { gender: 'm', age: 50, accent: 'neutral European', mood: 'enthusiastic teacher' } },
+    aina: { name: 'Aina Bosch', title: 'Leads the test lab', invented: true, voice: { gender: 'f', age: 33, accent: 'Catalan', mood: 'practical, teasing' } },
   },
-  receptionist: { cast: 'office_woman', name: 'Neus' },
+  receptionist: { gender: 'f', name: 'Neus' },
   posters: ['Nine minutes', 'No mast? Look up', 'Ordinary devices only'], boardTitle: 'Next pass: 8 min',
   goals: [{ text: 'Be ready when the satellite comes over', flag: 'pass' }, { text: 'Find the cow', flag: 'cow' }, { text: 'Do not say that it is not rocket science', flag: '!rocket' }],
   hints: [

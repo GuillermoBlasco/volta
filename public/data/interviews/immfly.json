@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Sergi Tusell",
    "title": "Runs the cabin team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "chore_man",
    "name": "Rachid Toumi",
    "title": "Fits the boxes into aircraft",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Noa"
  },
  "posters": [

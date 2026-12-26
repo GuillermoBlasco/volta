@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Chiara Fusco",
    "title": "Runs the beans and the machines",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Oriol Girbau",
    "title": "Tastes everything first",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Rut"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Montse Jané",
    "title": "Runs the Zona Franca site",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "recep_woman",
    "name": "Irene Hurtado",
    "title": "Tests what leaves the line",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Aroa"
  },
  "posters": [

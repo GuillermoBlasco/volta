@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Victòria Casanovas",
    "title": "Runs the brand and the studies",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Lluc Danés",
    "title": "Answers the customers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Mila"
  },
  "posters": [

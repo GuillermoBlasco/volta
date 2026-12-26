@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Tomeu Sureda",
    "title": "Runs the marketplace floor",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "office_woman",
    "name": "Carol Urpí",
    "title": "Works in trust and safety",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Joel"
  },
  "posters": [

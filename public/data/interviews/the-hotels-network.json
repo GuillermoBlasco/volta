@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Nil Arbós",
    "title": "Runs the Barcelona team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Chiara Bellini",
    "title": "Designs the experiments",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Hug"
  },
  "posters": [

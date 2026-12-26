@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Carlota Anglada",
    "title": "Runs the Barcelona buildings",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Ramon Bosch",
    "title": "Gets the flats ready",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_man",
+  "gender": "m",
   "name": "Lluc"
  },
  "posters": [
