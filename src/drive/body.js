@@ -13,7 +13,7 @@ export class CarBody {
     this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.held = this.push2 = this.side2 = 0; this.turn();
   }
   turn() { this.fx = Math.sin(this.yaw); this.fz = -Math.cos(this.yaw); }
-  place(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.spin = this.steer = this.held = this.push2 = this.side2 = 0; this.turn(); }
+  place(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.clear = null; this.stuckFor = 0; this.vx = this.vz = this.spin = this.steer = this.held = this.push2 = this.side2 = 0; this.turn(); }
   /** Metres a second forwards, and to the right. */
   get v() { return this.vx * this.fx + this.vz * this.fz; }
   get slide() { return this.vz * this.fx - this.vx * this.fz; }

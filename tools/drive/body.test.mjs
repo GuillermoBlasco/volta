@@ -1,6 +1,6 @@
 // How the car drives, without the game: node --test tools/drive/body.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { CarBody, LooseBody, GROUND } from '../../src/drive/body.js'; import { wallTouch, postTouch, carTouch } from '../../src/drive/touch.js';
+import { CarBody, LooseBody, GROUND } from '../../src/drive/body.js'; import { wallTouch, postTouch, carTouch } from '../../src/drive/touch.js'; import { Obstacles } from '../../src/drive/obstacles.js'; import { Grid } from '../../src/grid.js';
 const DT = 1 / 60, ROAD = { ground: GROUND[0] };
 const run = (c, sec, hands, world = ROAD, each) => { for (let t = 0; t < sec; t += DT) { c.drive(DT, hands, world); if (each?.(t + DT)) return t + DT; } return sec; };
 const at = v => { const c = new CarBody(); c.vz = -v; return c; };
@@ -33,3 +33,8 @@ test('wall, post and car push out the right way', () => {
 test('a parked van is shoved, a bus hardly, and nothing gains speed', () => { for (const [mass, least, most] of [[1500, 5, 13], [12000, .5, 4]]) { const c = at(15), o = new LooseBody(mass, 2.2, .9); o.z = -6; o.yaw = .3; o.turn(); let push = 0; run(c, 1, {}, ROAD, () => { const t = carTouch(c, o); if (t) c.hit(t, o); o.coast(DT); push = Math.max(push, o.speed); }); assert.ok(push > least && push < most, `${mass}: ${push}`); assert.ok(c.speed < 15); assert.equal(carTouch(c, o), null); } });
 
 test('how far to the side it would have to go is told with every touch', () => { const o = { x: 0, z: 0, fx: 0, fz: -1, hl: 2.35, hw: .925 }; assert.ok(Math.abs(wallTouch(o, .7, -2.2, 6, -2.2).side + .225) < 1e-6); assert.ok(Math.abs(postTouch(o, -.9, -2.4, .2).side - .225) < 1e-6); assert.ok(Math.abs(carTouch(o, { x: 1.65, z: -4.2, fx: 0, fz: -1, hl: 2, hw: .925 }).side + .2) < 1e-6); });
+
+/** A street with nothing in it but these posts [x, z, r]. */
+const street = posts => { const P = new Grid(12), none = { near: () => [] }; for (const q of posts) P.add(q, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]); return new Obstacles({ streets: { posts: P, solid: none, sw: [], parking: { boxes: none } }, traffic: { v: [], loose: [], types: [] } }); };
+test('a gap narrower than the car does not swallow it, however long one pushes', () => { for (const wide of [1.5, 1.7, 1.8]) { const c = at(8), O = street([[-wide / 2 - .1, -8, .1], [wide / 2 + .1, -8, .1], [-wide / 2 - .1, -9, .1], [wide / 2 + .1, -9, .1]]); let run_ = 0, worst = 0; for (let t = 0; t < 8; t += DT) { c.drive(DT, { go: 1, steer: Math.sin(t) }, ROAD); O.settle(c, () => {}); const deep = Math.max(0, ...[...O.still(c)].map(q => Math.min(q.depth, Math.abs(q.side)))); run_ = deep > .06 ? run_ + 1 : 0; worst = Math.max(worst, run_); } assert.ok(worst <= 6, `${wide} m: ${worst} steps inside`); } });
+test('a thin post at the edge of the bonnet is passed, one in the middle stops the car', () => { const go = x => { const c = at(14), O = street([[x, -10, .1]]); run(c, 2.5, { go: .5 }, ROAD, () => O.settle(c, () => {})); return c; }; assert.ok(-go(.75).z > 14, `${go(.75).z}`); const c = go(0); assert.ok(-c.z < 8, `${c.z}`); });

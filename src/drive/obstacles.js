@@ -1,7 +1,7 @@
 import { LooseBody } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
 
-const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13;
+const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13, DEEP = .05, PATIENCE = 4;
 const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
 
 /** Everything solid the car can drive into. Walls, posts and parked cars stay where they are; a vehicle that is hit hard leaves its lane and slides until its tyres stop it (`traffic.loose`). Scooters and cargo bikes are never hit: they are moved aside. */
@@ -58,20 +58,40 @@ export class Obstacles {
     const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: Math.min(wide, SLIP) };
   }
 
+  /** All that body is in at this moment, as [touch, the vehicle or null]. Scooters are left out: they are moved aside. */
+  *touches(body) {
+    const T = this.traffic;
+    for (const v of T.v) {
+      if (v.gone || v === T.aboard || T.types[v.t].slow || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
+      const t = carTouch(body, this.outline(v)); if (t) yield [t, v];
+    }
+    for (const v of T.loose) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) yield [t, v]; }
+    for (const t of this.still(body)) yield [t, null];
+  }
+
   /** Frees body from all it is in. tell(blow, touch, what) hears of every knock: metres a second, the touch, and 'wall' or the vehicle. */
   settle(body, tell) {
-    const T = this.traffic;
-    for (const v of [...T.v]) {
-      if (v.gone || v === T.aboard || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
-      let t = carTouch(body, this.outline(v)); if (!t) continue;
-      const type = T.types[v.t];
-      if (type.slow) { const right = t.nx * Math.cos(v.yaw) + t.nz * Math.sin(v.yaw); this.shift(v, -(Math.sign(right) || 1) * (t.depth + .25)); continue; }
-      t = this.glance(body, t); const hard = this.approach(body, t, v) > SHOVED && type.L < 7 && T.loose.length < MOST;
-      tell(body.hit(t, hard ? this.loosen(v) : this.asFixed(v)), t, v);
+    const T = this.traffic, slid = [];
+    for (const v of T.v) {
+      if (v.gone || !T.types[v.t].slow || Math.abs(v.x - body.x) > 6 || Math.abs(v.z - body.z) > 6) continue;
+      const t = carTouch(body, this.outline(v)); if (!t) continue;
+      const right = t.nx * Math.cos(v.yaw) + t.nz * Math.sin(v.yaw); this.shift(v, -(Math.sign(right) || 1) * (t.depth + .25));
     }
-    for (const v of T.loose) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) tell(body.hit(this.glance(body, t), v.loose), t, v); }
-    const slid = []; for (const t of this.still(body)) { const g = this.glance(body, t); tell(body.hit(g), t, 'wall'); if (g !== t) slid.push(g); }
-    if (slid.length && [...this.still(body)].some(q => slid.some(g => q.nx * g.nx + q.nz * g.nz < -.4))) for (let i = 0; i < 3; i++) for (const t of this.still(body)) body.hit(t, null, 0); /* something else stands where it would slip to: then it is stopped after all */
+    const met = [...this.touches(body)]; if (!met.length) { this.stood(body); return; }
+    for (const [t, v] of met) {
+      const g = this.glance(body, t), hard = v && !v.loose && this.approach(body, g, v) > SHOVED && T.types[v.t].L < 7 && T.loose.length < MOST;
+      tell(body.hit(g, v && (v.loose || (hard ? this.loosen(v) : this.asFixed(v)))), t, v || 'wall'); if (g !== t) slid.push(g);
+    }
+    if (slid.length && [...this.touches(body)].some(([q]) => slid.some(g => q.nx * g.nx + q.nz * g.nz < -.4))) this.wedged(body);
+    if ([...this.touches(body)].every(([t]) => Math.min(t.depth, Math.abs(t.side) || 9) < DEEP)) this.stood(body); else if (++body.stuckFor > PATIENCE && body.clear) this.restore(body);
+  }
+  /** Remembers the last place where body was in nothing. */
+  stood(body) { const c = body.clear ??= [0, 0, 0]; c[0] = body.x; c[1] = body.z; c[2] = body.yaw; body.stuckFor = 0; }
+  /** A gap narrower than the car, with no way out by itself: back to where there was room, and standing. */
+  restore(body) { const [x, z, yaw] = body.clear; if (Math.hypot(x - body.x, z - body.z) > 4) return; body.x = x; body.z = z; body.yaw = yaw; body.vx = body.vz = body.spin = 0; body.turn(); body.stuckFor = 0; }
+  /** Something stands where a corner would slip to: the body is stopped after all, and a vehicle that still overlaps gives way. */
+  wedged(body) {
+    for (let i = 0; i < 4; i++) for (const [t, v] of [...this.touches(body)]) body.hit(t, v && (v.loose || (i > 1 && t.depth > .08 && this.traffic.types[v.t].L < 7 && this.traffic.loose.length < MOST ? this.loosen(v) : this.asFixed(v))), 0);
   }
 
   /** One step for everything that was knocked loose. Whoever has come to rest is towed away as soon as nobody looks. */
