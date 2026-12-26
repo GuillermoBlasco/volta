@@ -76,20 +76,28 @@ async function take(spec) {
   const [name, view = 'side', slow = '1'] = spec.split(':'), T = TAKES[name];
   if (!T || !(view in views || ['eyes', 'game'].includes(view))) throw Error(`Unknown take: ${spec}`);
   const file = path.join(out, `${name}-${view}${+slow === 1 ? '' : '-slow'}`);
-  await p.evaluate(() => { resumeFrames(); window.view = null; });
+  await p.evaluate(name => {
+    resumeFrames(); window.view = null;
+    if (name !== 'off' && !LDN.foot.active) LDN.walk.begin(true);
+  }, name);
   if (T.platform) await p.waitForFunction(() => window.LDN?.below);
   if (name === 'temple') await p.waitForFunction(() => window.LDN?.below?.temple);
   if (T.platform) await p.evaluate(platform, T.platform);
   else if (T.setup) await p.evaluate(T.setup);
-  else await p.evaluate(at => { LDN.go(...at); }, T.at || [41.3901, 2.18172, 139.7]);
-  await p.waitForTimeout(T.wait || 2500);
-  await p.evaluate(([view, az]) => {
+  else await p.evaluate(async at => { LDN.go(...at); await LDN.there(); }, T.at || [41.3901, 2.18172, 139.7]);
+  if (!T.platform && !T.setup) await p.waitForFunction(() => {
     const F = LDN.foot;
+    return F.active && Math.abs(F.y - F.ground()) < .001 && Math.abs(F.eyeY - F.y) < .01;
+  });
+  await p.waitForTimeout(T.wait || 2500);
+  await p.evaluate(([name, view, az]) => {
+    const F = LDN.foot;
+    if (F.active !== (name !== 'off')) throw Error(`Wrong travel mode for ${name}`);
     F.view = view === 'eyes' ? 0 : 1;
     if (!F.active) LDN.bike.setView(F.view);
     window.view = az == null ? null : { x: F.pos.x, z: F.pos.z, yaw: F.yaw + az, feet: view === 'feet', over: view === 'over' };
     window.byHand = true;
-  }, [view, views[view]]);
+  }, [name, view, views[view]]);
   await p.waitForTimeout(120);
   for (let i = 0; i < 30; i++) await p.evaluate(() => stepFrame());
   console.log('Recording', spec);
@@ -115,6 +123,7 @@ async function take(spec) {
   if ((await end)[0] !== 0) throw Error(`Encoding failed: ${file}`);
   fs.writeFileSync(file + '.json', JSON.stringify(marks));
   console.log(spec, marks.length, slides(marks), jumps(marks));
+  if (name === 'off' && await p.evaluate(() => LDN.foot.active)) throw Error('Did not remount');
   if (name === 'train' && !marks.some(m => m.car)) throw Error('Did not board the train');
   if (name === 'kerb' && Math.abs(marks[0].g - marks.at(-1).g) < .1) throw Error('Did not cross the kerb');
   const distance = Math.hypot(marks[0].x - marks.at(-1).x, marks[0].z - marks.at(-1).z);
