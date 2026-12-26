@@ -17,5 +17,5 @@ export const FIELD = /* glsl */`
 uniform highp sampler3D tField; uniform vec3 allCol;
 struct Lit { vec4 r, g, b; };
 Lit litAt(vec3 p) { vec3 q = clamp((p - vec3(${BOX.x0}., ${BOX.y0}., ${BOX.z0}.)) / vec3(${BOX.x1 - BOX.x0}., ${BOX.y1 - BOX.y0}., ${BOX.z1 - BOX.z0}.), 0., 1.); float s = (clamp(q.y * ${BOX.ny}., .5, ${BOX.ny}. - .5)) / ${3 * BOX.ny}.; return Lit(texture(tField, vec3(q.x, q.z, s)), texture(tField, vec3(q.x, q.z, s + 1. / 3.)), texture(tField, vec3(q.x, q.z, s + 2. / 3.))); }
-vec3 fall(Lit l, vec3 n) { vec3 a = vec3(l.r.a, l.g.a, l.b.a), d = vec3(dot(l.r.xyz, n), dot(l.g.xyz, n), dot(l.b.xyz, n)); return max(a * .27 + d * .66, a * .045) + allCol; }
+vec3 fall(Lit l, vec3 n) { vec3 a = vec3(l.r.a, l.g.a, l.b.a), d = vec3(dot(l.r.xyz, n), dot(l.g.xyz, n), dot(l.b.xyz, n)); return max(a * .16 + d * .8, a * .04) + allCol; }
 `;

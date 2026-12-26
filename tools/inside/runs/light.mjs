@@ -6,7 +6,7 @@ export default async t => {
   await clock(13); await watch(); await t.street(1, -47, Math.PI); await t.run(() => LDN.below.temple.need()); await t.sleep(1500); r.building = await told(); r.steps = await t.run(() => LS); await watch(); await t.run(() => LDN.act('use')); await t.sleep(2500); r.entering = await told(); await watch(); await t.sleep(4000); r.inside = await told();
   // half an hour of sun in six seconds: patches wander, the shade is drawn anew again and again
   await watch(); for (let i = 0; i < 24; i++) { await clock(13 + i * .02); await t.sleep(250); } r.wandering = await told();
-  const VIEWS = { nave: [43.5, 0, -Math.PI / 2, .2], altar: [3, 0, -Math.PI / 2, .22], door: [1.2, -26.5, Math.PI, .16], glass: [31, 6, .35, .24], sunset: [20, -9, Math.PI * .8, .3] };
+  const VIEWS = { nave: [43.5, 0, -Math.PI / 2, .2], altar: [3, 0, -Math.PI / 2, .22], door: [1.2, -26.5, Math.PI, .16], glass: [31, 6, .35, .24], aisle: [18.5, 11.4, Math.PI / 2, .24], cool: [18.5, -11.4, Math.PI / 2, .24], glory: [14, 0, Math.PI / 2, .24] };
   for (const h of (process.env.HOURS || '9,13,17,21').split(',').map(Number)) { await clock(h); for (const v of (process.env.VIEWS || 'nave,altar,door,glass').split(',')) { await stand(...VIEWS[v]); await t.run(() => LDN.ui.toastEl.classList.add('off')); await t.sleep(3200); await t.pic(`game-${v}-${h}`); } }
   r.eye = await t.run(() => ({ exposure: LDN.below.temple.exposure, triangles: LDN.renderer.info.render.triangles, calls: LDN.renderer.info.render.calls })); await t.run(() => LDN.act('use')); return r;
 };

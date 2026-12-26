@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-const WARM = [1, .76, .48], FLAME = [1, .5, .16];
+const WARM = [1, .7, .38], FLAME = [1, .5, .16];
 
 /** The signs in our own simple lines, black on glowing gold, each with its own rim: Luke's ox, John's eagle, Mark's lion, Matthew's winged man. */
 const SIGNS = {
@@ -41,8 +41,8 @@ export class Lamps {
   }
   /** The same lamps as sources for the field; `on` 0..1: how far they are lit. */
   sources(on, open) {
-    const out = [], warm = k => WARM.map(v => v * k); for (const g of this.glows) if (g.vault) out.push({ at: [g.at[0], g.at[1] - 1.6, g.at[2]], size: 1, light: warm(g.power * (1 + .6 * on)) }); else if (g.under) out.push({ at: g.at, size: 1, light: warm(.12 + 1.7 * on) }); else out.push({ at: g.at, size: 1, n: [0, 1, 0], light: warm(g.power * on * 1.15) }, { at: [g.at[0], g.at[1] - 2.6, g.at[2]], size: 1, light: warm(on * g.power * .36) });
-    out.push({ at: [-23, 26, 0], size: 3, n: [0, 1, 0], light: [9 * on, 5.6 * on, 1.9 * on] });
+    const out = [], warm = k => WARM.map(v => v * k); for (const g of this.glows) if (g.vault) out.push({ at: [g.at[0], g.at[1] - 1.6, g.at[2]], size: 1, light: warm(g.power * (1 + .6 * on)) }); else if (g.under) out.push({ at: g.at, size: 1, light: warm(.12 + 1.7 * on) }); else out.push({ at: g.at, size: 1, n: [0, 1, 0], light: warm(g.power * on * 1.15) }, { at: [g.at[0], g.at[1] - 2.6, g.at[2]], size: 1, light: warm(on * g.power * 1.3) });
+    out.push({ at: [-23, 26, 0], size: 3, n: [0, 1, 0], light: [15 * on, 8.6 * on, 2.4 * on] });
     if (this.spot) out.push({ at: this.spot, size: 7, n: [0, -1, 0], light: warm(.15 + 6 * on) }, { at: this.spot, size: 1, light: warm(.3 + 1.2 * on) });
     if (!this.eyes) { this.eyes = []; for (const o of this.openings) { const q = this.eyes.find(e => e.at[1] === o.at[1] && Math.hypot(e.at[0] / e.n - o.at[0], e.at[2] / e.n - o.at[2]) < 5.8), a = Math.PI * o.r * o.r; if (q) { q.n++; q.a += a; q.at[0] += o.at[0]; q.at[2] += o.at[2]; } else this.eyes.push({ at: [...o.at], n: 1, a }); } }
     for (const o of this.eyes) { const gold = o.at[0] / o.n < -18, sky = open; open = gold ? [sky[0] * 5, sky[1] * 3.4, sky[2] * .9] : sky; out.push({ at: [o.at[0] / o.n, o.at[1], o.at[2] / o.n], size: o.a, n: [0, -1, 0], light: open.map(v => v * .8) }, { at: [o.at[0] / o.n, o.at[1] - 1.7, o.at[2] / o.n], size: o.a * .3, light: [open[0], open[1] * .84, open[2] * .56].map(v => v * .34) }); open = sky; } return out;

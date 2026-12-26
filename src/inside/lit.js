@@ -1,4 +1,4 @@
-// How light falls on the stones of the temple: words that src/inside/stone.js hooks into its one material, instead of three.js' own sums. The camera is set for daylight that has crossed glass, so stone looks paler and cooler than in a mason's yard.
+// How light falls on the stones of the temple (where gold and blue meet, yellowish stone stays grey and does not turn violet: E.g): words that src/inside/stone.js hooks into its one material, instead of three.js' own sums. The camera is set for daylight that has crossed glass, so stone looks paler and cooler than in a mason's yard.
 import { RAYS, FIELD } from './rays.js';
 
 const HEAD = /* glsl */`
@@ -16,8 +16,8 @@ vec3 floorMirror(vec3 p, vec3 v, vec3 n, float rough) { vec3 r = normalize(refle
 `;
 const BODY = /* glsl */`
 if (rK == 11) { vec3 g = rEm / max(uGlow, 1e-3); totalEmissiveRadiance = g * (g.b > g.r * .72 || abs(rP.z) > 29. && rP.y < 9. ? openCol * (1.05 - .88 * night) + .008 : vec3(1.05 + .9 * lampsOn)); }
-else if (rK != 14) { if (rK < 5 || rK == 10 || rK == 13) material.diffuseColor = mix(vec3(dot(material.diffuseColor, vec3(.3, .59, .11))), material.diffuseColor, .85); material.diffuseColor *= vec3(1.3, 1.29, 1.28); vec3 p = rP, N = rN / max(length(rN), 1e-4); if (!gl_FrontFacing) N = -N; vec3 n = mat3(temple) * (normal * mat3(viewMatrix)), v = normalize(EYE - p), S = vec3(0.); Lit L = litAt(p + N * .8); float ao = mix(.3, 1., rS.x), nl = dot(n, sunDir), gloss = clamp(1. - roughnessFactor, 0., 1.); vec3 E = (fall(L, n) + allCol * max(-n.y, 0.) * .7) * ao;
-  if (shadeOn > .5) { S = sunAt(p, N) * sunCol * max(nl, 0.) * smoothstep(0., .08, dot(N, sunDir)); if (S.r + S.g + S.b > .002) S *= bodyShade(p); }
+else if (rK != 14) { if (rK < 5 || rK == 10 || rK == 13) material.diffuseColor = mix(vec3(dot(material.diffuseColor, vec3(.3, .59, .11))), material.diffuseColor, .95); material.diffuseColor *= vec3(1.3, 1.29, 1.28); vec3 p = rP, N = rN / max(length(rN), 1e-4); if (!gl_FrontFacing) N = -N; vec3 n = mat3(temple) * (normal * mat3(viewMatrix)), v = normalize(EYE - p), S = vec3(0.); Lit L = litAt(p + N * .8); float ao = mix(.3, 1., rS.x), nl = dot(n, sunDir), gloss = clamp(1. - roughnessFactor, 0., 1.); vec3 E = (fall(L, n) + allCol * max(-n.y, 0.) * .7) * ao; E.g = max(E.g, .94 * min(E.r, E.b));
+  if (shadeOn > .5) { S = sunAt(p, N) * sunCol * .55 * max(nl, 0.) * smoothstep(0., .08, dot(N, sunDir)); if (S.r + S.g + S.b > .002) S *= bodyShade(p); }
   vec3 f0 = mix(vec3(.04), diffuseColor.rgb, metalnessFactor), F = f0 + (1. - f0) * pow(1. - clamp(dot(n, v), 0., 1.), 5.) * gloss, sheen = rK == 4 ? floorMirror(p, v, n, .03 + roughnessFactor * .09) * 1.25 : fall(L, reflect(-v, n)) * ao * .7;
   reflectedLight.directDiffuse = sane(material.diffuseColor * S); reflectedLight.indirectDiffuse = sane(material.diffuseColor * E); reflectedLight.indirectSpecular = sane(sheen * F * smoothstep(.05, .6, gloss + metalnessFactor)); reflectedLight.directSpecular = sane(S * F * pow(max(dot(n, normalize(v + sunDir)), 1e-4), 12. + 90. * gloss * gloss) * gloss * 3.); }
 `;

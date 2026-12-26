@@ -1,17 +1,17 @@
 // The light of the temple: puts the panes into the walls, follows the sun of Barcelona, and hands the stones what they need. Read docs/INSIDE-LIGHT.md.
 import * as THREE from 'three'; import { U, clamp } from '../data.js'; import { L } from '../light/chunks.js'; import { aloof } from '../land.js';
-import * as Clock from '../transit/clock.js'; import { daylight, skyFrom } from './sun.js'; import { mean, onWall, openings } from './windows.js'; import { WALLS, RAYS, FIELD } from './rays.js';
+import * as Clock from '../transit/clock.js'; import { daylight, skyFrom } from './sun.js'; import { flood, onWall, openings } from './windows.js'; import { WALLS, RAYS, FIELD } from './rays.js';
 import { panesOf, glassMaterial, sunGlass, sheet, Bake, skyBehind } from './glass.js'; import { Field } from './field.js'; import { lightUp } from './lit.js'; import { Lamps, fittings } from './lamps.js'; import { shafts } from './shafts.js';
 
 const areaOf = r => Math.abs(r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
 /** What a pane gives to the stones near it. The eye forgives that blue glass lets through less light than gold: all tones wash with nearly the same strength. */
-const wash = tone => { const m = mean(tone), l = m[0] * .3 + m[1] * .59 + m[2] * .11, k = .33 / (.07 + l); return m.map(v => Math.max(0, l + (v - l) * 1.1) * k); };
+const wash = tone => { const m = flood(tone), k = .33 / (.14 + m[0] * .3 + m[1] * .59 + m[2] * .11); return m.map(v => v * k); };
 const V = (...a) => ({ value: new THREE.Vector3(...a) }), N = v => ({ value: v }), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], FAR = .02, STEP = .0012, DUSK = new THREE.Vector3(.1, .065, .035);
 /** Clouds that pass before the sun, the same for everybody at the same moment. */
 export function drift(ms) { const t = ms / 2.1e5, n = k => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); }, i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f), v = n(i % 9973) * (1 - s) + n((i + 1) % 9973) * s; return .8 * clamp((v - .62) / .2, 0, 1); }
 /** How a picture is developed in here (src/light/finish.js). */
-export const LOOK_INSIDE = { con: 1.72, sat: 1.12, cool: .35, warm: .15, bloom: .08, key: .4 }, EXPOSURE = 1.8;
-export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.72 + .1 * (1 - D.day), key: .24 + .3 * D.day, bloom: .08 + .05 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
+export const LOOK_INSIDE = { con: 1.95, sat: 1.2, cool: .1, warm: .1, bloom: .1, key: .4, open: .1 }, EXPOSURE = 1.8;
+export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.95 + .1 * (1 - D.day), key: .34 - .01 * D.day, open: .5 - .4 * D.day, bloom: .12 + .02 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
 
 export class TempleLight {
   /** room: what src/inside/room.js gives, when it is ready and room.group stands where it shall be. Nothing is drawn yet: that is what steps() does. */
@@ -19,7 +19,7 @@ export class TempleLight {
     room.group.updateWorldMatrix(true, false); const place = room.group.matrixWorld.clone(), raw = room.raw || room.plan, plan = this.plan = { ...openings(raw), ...fittings(raw) }, { walls, panes } = plan; if (walls.length > WALLS) throw new Error('inside: more walls than the shaders know: ' + walls.length);
     this.r = renderer; this.room = room; this.high = place.elements[13]; for (const p of panes) walls[p.wall].glazed = true; this.sheetSize = sheetSize; this.perMetre = sheet(walls, sheetSize); this.group = new THREE.Group(); this.group.name = 'temple light'; this.group.matrixAutoUpdate = false; this.eyeAt = 1; this.casts = Object.values(room.meshes).filter(m => m.castShadow);
     const each = (f, none) => N(Array.from({ length: WALLS }, (_, i) => new THREE.Vector4(...(walls[i] ? f(walls[i]) : none))));
-    this.u = { wA: each(w => [...w.n, w.d, 0], [0, 0, 1, 0]), wB: each(w => [w.u0, w.u1, w.v0, w.v1], [0, 0, 0, 0]), wC: each(w => w.map, [-9, -9, 0, 0]), tPanes: N(null), perM: N(this.perMetre), sunDir: V(0, 1, 0), sunCol: V(), skyCol: V(), glowCol: V(), townCol: V(), allCol: V(), openCol: V(), night: N(0), lampsOn: N(0), time: N(0), tField: N(null), tPlan: N(null), tShade: N(null), tSun: N(null), sunView: { value: new THREE.Vector2(.01, 100) }, mShade: N(new THREE.Matrix4()), shadeOn: N(0), bodies: N(Array.from({ length: 12 }, () => new THREE.Vector4())), place: N(place), temple: N(place.clone().invert()), gain: N(.42), frost: N(.024), air: N(.03) };
+    this.u = { wA: each(w => [...w.n, w.d, 0], [0, 0, 1, 0]), wB: each(w => [w.u0, w.u1, w.v0, w.v1], [0, 0, 0, 0]), wC: each(w => w.map, [-9, -9, 0, 0]), tPanes: N(null), perM: N(this.perMetre), sunDir: V(0, 1, 0), sunCol: V(), skyCol: V(), glowCol: V(), townCol: V(), allCol: V(), openCol: V(), night: N(0), lampsOn: N(0), time: N(0), tField: N(null), tPlan: N(null), tShade: N(null), tSun: N(null), sunView: { value: new THREE.Vector2(.01, 100) }, mShade: N(new THREE.Matrix4()), shadeOn: N(0), bodies: N(Array.from({ length: 12 }, () => new THREE.Vector4())), place: N(place), temple: N(place.clone().invert()), gain: N(1), frost: N(.024), air: N(.05) };
     this.field = new Field(renderer, this.u); this.u.tField.value = this.field.rt.texture; this.shadeMap(); lightUp(room.material, this.u);
   }
   /** Lets the graphics card build the shaders of a scene aside, for the target they will draw to. */
@@ -41,8 +41,8 @@ export class TempleLight {
   lands(at, d) { let t = d[1] < -1e-4 ? -at[1] / d[1] : 1e4, n = [0, 1, 0]; for (const w of this.plan.walls) { const k = d[0] * w.n[0] + d[2] * w.n[1]; if (k < 1e-4) continue; const s = (w.d - at[0] * w.n[0] - at[2] * w.n[1]) / k; if (s < .3 || s > t) continue; const x = at[0] + d[0] * s, y = at[1] + d[1] * s, z = at[2] + d[2] * s, u = z * w.n[0] - x * w.n[1]; if (u < w.u0 || u > w.u1 || y < w.v0 || y > w.v1) continue; t = s; n = [-w.n[0], 0, -w.n[1]]; } return t > 200 ? null : { at: at.map((v, i) => v + d[i] * t + n[i] * .4), n }; }
   sources() {
     const D = this.now, out = this.lamps.sources(this.u.lampsOn.value ** 2, this.u.openCol.value.toArray()), back = D.dir.map(v => -v); let all = [0, 0, 0]; const add = s => { out.push(s); all = all.map((v, i) => v + s.light[i] * s.size * (s.n ? 1 : 4)); };
-    for (const w of this.windows) { const k = Math.max(0, dot(w.out, D.dir)), sky = skyFrom(D, [w.out[0] * .9, .42, w.out[2] * .9]), lit = w.tone.map((t, i) => t * (sky[i] * .7 + D.sun[i] * k * .04)); add({ at: w.at, size: w.a, n: w.out.map(v => -v), light: lit }); if (k > .03 && D.sun[0] > .02) { const e = this.lands(w.at, back); if (e) add({ at: e.at, size: w.a * 1.2, n: e.n, light: w.tone.map((t, i) => (t * .7 + .1) * D.sun[i] * k * .11) }); } }
-    const l = all[0] * .3 + all[1] * .59 + all[2] * .11; this.u.allCol.value.set(...all.map(v => (v * .16 + l * .84) * .00021 * (.3 + .7 * D.day))); return out;
+    for (const w of this.windows) { const k = Math.max(0, dot(w.out, D.dir)), sky = skyFrom(D, [w.out[0] * .9, .42, w.out[2] * .9]), grey = w.tone[0] * .3 + w.tone[1] * .59 + w.tone[2] * .11, lit = w.tone.map((t, i) => (t * .55 + grey * .45) * sky[i] * .9 + t * D.sun[i] * k * .62); add({ at: w.at, size: w.a, n: w.out.map(v => -v), light: lit }); if (k > .03 && D.sun[0] > .02) { const e = this.lands(w.at, back); if (e) add({ at: e.at, size: w.a * 1.2, n: e.n, light: w.tone.map((t, i) => t * D.sun[i] * k * .36) }); } }
+    const l = all[0] * .3 + all[1] * .59 + all[2] * .11; this.u.allCol.value.set(...all.map(v => (v * .4 + l * .6) * .00008 * (3 - 2 * D.day))); return out;
   }
 
   // ---- the shade of the room itself, drawn anew only when the sun has moved
@@ -69,7 +69,7 @@ export class TempleLight {
   // ---- from picture to picture
   /** Sun, sky and lamps of a moment; feeds the field, but does not draw anything. */
   set(ms, cloud = 0) {
-    const u = this.u, D = this.now = daylight(ms, cloud), l = (D.sky[0] + D.sky[1] + D.sky[2]) / 3; for (const [k, v] of [['sunCol', D.sun], ['skyCol', D.sky], ['glowCol', D.glow], ['townCol', D.town]]) u[k].value.fromArray(v); u.night.value = D.night; u.lampsOn.value = .22 + .78 * (1 - clamp(D.day * 1.25, 0, 1)); const w = this.room.material.userData.uniforms; if (w.uLamp) w.uLamp.value = .24 + .42 * u.lampsOn.value; u.openCol.value.set(...D.sky.map(v => (v * .6 + l * .4) * 1.5)).addScaledVector(DUSK, 1 - D.day);
+    const u = this.u, D = this.now = daylight(ms, cloud), l = (D.sky[0] + D.sky[1] + D.sky[2]) / 3; for (const [k, v] of [['sunCol', D.sun], ['skyCol', D.sky], ['glowCol', D.glow], ['townCol', D.town]]) u[k].value.fromArray(v); u.night.value = D.night; u.lampsOn.value = .22 + .78 * (1 - clamp(D.day * 1.25, 0, 1)); const w = this.room.material.userData.uniforms; if (w.uLamp) w.uLamp.value = .3 + .2 * u.lampsOn.value; u.openCol.value.set(...D.sky.map(v => (v * .6 + l * .4) * 1.5)).addScaledVector(DUSK, 1 - D.day);
     const was = this.fed, turned = was ? Math.acos(clamp(dot(D.dir, was.dir), -1, 1)) : 9, dimmed = was ? Math.abs(cloud - was.cloud) : 9; if (turned > STEP || dimmed > .04) { this.fed = { dir: D.dir, cloud }; u.sunDir.value.fromArray(D.dir); this.field.feed(this.sources()); } return { turned, dimmed };
   }
   /** Before each picture. ms: the moment in the city (Clock.moment()). cloud 0..1. bodies: [{ x, y, z, h }] in the temple's frame, the first twelve throw a shade. */

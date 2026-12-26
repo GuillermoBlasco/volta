@@ -46,7 +46,7 @@ export function sheet(walls, size) {
 export class Bake {
   constructor(geo, size, perMetre) {
     this.rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { pal }, vertexShader: `${LAY} attribute vec2 aF; void main() { ${DRESS} gl_Position = vec4(aF * 2. - 1., 0., 1.); }`,
-      fragmentShader: `${PATTERN} void main() { const float px = ${(1 / perMetre).toFixed(5)}; vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec2 p = vP + (vec2(i & 1, i >> 1) - .5) * px * .5; Pane P = pane(p, px * .5); s += P.col * (1. - P.lead) * (vR.z > 1.5 ? .3 : 1.); } gl_FragColor = vec4(s * .25, 1.); }` }); const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(m);
+      fragmentShader: `${PATTERN} void main() { const float px = ${(1 / perMetre).toFixed(5)}; vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec2 p = vP + (vec2(i & 1, i >> 1) - .5) * px * .5; Pane P = pane(p, px * .5); s += pow(P.col, vec3(2.1)) * (1. - P.lead) * (vR.z > 1.5 ? .4 : 1.35); } gl_FragColor = vec4(s * .25, 1.); }` }); const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(m);
   }
   run(r) { const old = r.getRenderTarget(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.setRenderTarget(this.rt); r.setClearColor(0, 1); r.clear(); r.render(this.scene, new THREE.Camera()); r.setRenderTarget(old); r.setClearColor(c, a); this.mat.dispose(); }
 }
