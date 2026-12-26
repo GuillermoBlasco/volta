@@ -72,7 +72,7 @@ export function build(k, detail) {
         const kind = of(i, r);
         if (kind === null) continue;
         count++;
-        pane(at(cuts[i]), at(cuts[i + 1]), rows[r], rows[r + 1], u + cuts[i], u + cuts[i + 1], kind, kind === PANE.hall ? u || 1 : count % 997);
+        pane(at(cuts[i]), at(cuts[i + 1]), rows[r], rows[r + 1], u + cuts[i], u + cuts[i + 1], kind, kind === PANE.hall ? (a[1] ? 1 : -1) : count % 997);
       }
   };
   const cut = (...w) => w.reduce((L, q) => [...L, L.at(-1) + q], [0]);
