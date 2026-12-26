@@ -6,7 +6,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 
 ## What is in it
 
-- **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations and 1.8 million trees where the public records put them, and 116 modelled landmarks.
+- **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations, terraces, street bins, bicycle racks, fountains, statues and 1.8 million trees where the public records put them, and 127 modelled landmarks.
 - **By bike:** tricks, runs and dares, errands, Bicing fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
@@ -82,7 +82,7 @@ The game's own code is [MIT](LICENSE). Everything made by others is listed with 
 | Streets and places | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Buildings | Dirección General del Catastro |
 | Terrain, woods, measures of the landmarks | [ICGC](https://www.icgc.cat), CC BY 4.0 |
-| Shops, trees, house numbers, signs, Bicing stations | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
+| Shops, trees, house numbers, signs, Bicing stations, terraces, bicycle racks, protected buildings | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
 | Metro and buses | TMB (data of 23 November 2026), AMB; FGC, CC BY 4.0 |
 | 3D models by others in `public/data/m/` | CC BY 4.0 or CC0, see `src/credits/` |
 | People | In the street: MakeHuman, CC0. In the interviews, and Santa's face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |

@@ -2,8 +2,7 @@
 export const meta = {
   id: 'quiosc', name: 'Rambla kiosk', kind: 'street',
   about: 'Flowers have been sold on the Rambla since the middle of the nineteenth century, on the stretch people call Rambla de les Flors.',
-  // named needs the change to placing.js in the report; without it the kiosks spread over the two districts beside the Rambla
-  place: { order: 11, at: 'kerb', every: 46, chance: .7, named: /Rambla/, districts: { gotic: .7, raval: .7, passeig: .25 }, streets: ['main', 'high', 'side'], size: [3.5, 2.7], tall: 2.75, out: 1.75, walk: 2.4, face: 'wall', apart: 70, near: 32, far: 200, maxNear: 4, maxFar: 14, max: 40, farShadow: true },
+  place: { order: 11, at: 'real', spots: ['here', 'kerb'], quarter: true, size: [3.5, 2.7], tall: 2.75, out: 1.75, walk: 1.6, face: 'wall', near: 32, far: 200, maxNear: 4, maxFar: 14, farShadow: true },
 };
 const GREEN = 0x23392f, EDGE = 0x30493d, STEEL = 0x9ba1a2, CLOTH = 0xe9e2cf, STRIPE = 0x2f6147;
 const INK = ['#c4261d', '#1f4f8c', '#e0a51e', '#2f7d5a', '#191b1f', '#d9d4c4', '#7b3f86', '#e46f2b'];
