@@ -12,7 +12,7 @@ export class Beams {
       vertexShader: LAND + 'attribute vec4 a, b; varying vec2 v; varying vec3 k; void main() { bool f = b.w > 0.; v = vec2(position.x * (f ? 5.5 : 3.), position.z * (f ? 21. : 5.)); k = b.yzw; float s = (b.x + v.y) * b.w; vec3 p = vec3(a.x + a.z * s + a.w * v.x, .055, a.y - a.w * s + a.z * v.x); p.y += landAt(p.xz); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
       // two dipped beams that widen and merge, cut off sharply at the far end and leaning to the kerb (the left); behind, a soft red patch
       fragmentShader: `varying vec2 v; varying vec3 k; uniform float n, w; void main() { vec3 c; if (k.z > 0.) { float y = v.y, r = .42 + y * .17, e = 0.; for (int i = 0; i < 2; i++) { float x = (v.x + (i == 0 ? k.x : -k.x) + y * .035) / r; e += exp(-x * x); } e *= smoothstep(.1, 3.2, y) * smoothstep(21., 9., y) / (1. + y * y * .012); c = vec3(1., .95, .84) * e * 2.3; }
-        else { float d = length(vec2(max(abs(v.x) - k.x * .8, 0.) * 1.5, v.y)) / 3.6; c = vec3(1., .03, .015) * pow(max(1. - d, 0.), 2.) * (.55 + k.y * 1.1) * smoothstep(-.05, 1.1, v.y); } c *= smoothstep(5.5, 3.5, abs(v.x)); gl_FragColor = vec4(c * n * (1. - w * .55), 0.); }` }));
+        else { float d = length(vec2(max(abs(v.x) - k.x * .8, 0.) * 1.5, v.y)) / 3.6; c = vec3(1., .03, .015) * pow(max(1. - d, 0.), 2.) * (.55 + k.y * 1.1) * smoothstep(-.05, 1.1, v.y); } c *= smoothstep(5.5, 3.5, abs(v.x)); gl_FragColor = vec4(c * n * smoothstep(.5, .65, n) * (1. - w * .55), 0.); }` }));
     m.frustumCulled = false; m.renderOrder = 3; m.name = 'beams'; m.visible = false; scene.add(m);
   }
   update(T, x, z, on) {

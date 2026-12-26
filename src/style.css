@@ -18,9 +18,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .plate.two { height: auto; padding: 4px 11px 5px } .plate.two b, .plate.two i { line-height: 19px }
 .speed { position: absolute; right: 26px; bottom: 20px; text-shadow: 0 2px 10px #0009; font-weight: 700; font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums }
 .speed small { font-size: 19px; font-weight: 600; margin-left: 5px }
-.top { position: absolute; right: 20px; top: 20px; display: flex; gap: 10px }
-.top button, .card header button, .row button { pointer-events: auto; height: 44px; padding: 0 17px; border-radius: 22px; background: #14161ac9; color: #fff; font-weight: 600 }
-.top button:hover, .row button:hover { background: #14161a }
+.card header button, .row button { pointer-events: auto; height: 44px; padding: 0 17px; border-radius: 22px; background: #14161ac9; color: #fff; font-weight: 600 }
+.row button:hover { background: #14161a }
 .row button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: var(--blue); color: #fff; padding: 13px 20px 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); text-align: center; box-shadow: 0 6px 24px #0006 }
 .toast b { display: block; font-size: 20px; line-height: 1.2 } .toast span { display: block; margin-top: 3px } .toast em { font-style: normal; opacity: .8; font-size: 14px; display: block; margin-top: 4px }
@@ -49,7 +48,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card a { color: var(--blue); font-weight: 600 } .card p { max-width: 64ch; margin: 0 0 12px }
 .pads { position: absolute; right: 20px; bottom: 96px; display: none; gap: 10px; flex-direction: column } .touch .pads { display: flex } .pads button { pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; background: #14161ab8; font-weight: 700; font-size: 14px }
 .err { position: absolute; inset: 0; background: var(--ink); display: grid; place-content: center; padding: 30px; text-align: center }
-@media (max-width: 640px) { .where { left: 12px; bottom: 14px; gap: 10px } .mini { width: 88px; height: 88px } .plate { width: 190px } .speed { font-size: 42px; right: 16px; bottom: 16px } .top { right: 12px; top: 12px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
+@media (max-width: 640px) { .where { left: 12px; bottom: 14px; gap: 10px } .mini { width: 88px; height: 88px } .plate { width: 190px } .speed { font-size: 42px; right: 16px; bottom: 16px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
 /* the cover: a picture of the game for each way to go, the logo with one panot, the menu (src/cover/cover.js) */
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .load.cv{position:absolute;inset:0;display:block;padding:0;text-align:left;overflow:hidden;background:#141b2e;color:#fff;font-family:Cabin,"Gill Sans","Gill Sans MT",Calibri,var(--font-sans,sans-serif);--u:min(1vw,1.78vh)}
@@ -93,4 +92,4 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-height: 560px) { .pads { flex-direction: row; bottom: 84px } .pads button { width: 52px; height: 52px } }
 @media (prefers-reduced-motion: reduce) { .flash.go { animation-duration: .01s } }
 @media (max-width: 1000px) { .goal { top: 74px } #ui:has(.goal:not(.off)) .toast { top: 146px } }
-@media (max-width: 640px) { .top { gap: 6px } .top button { padding-left: 13px; padding-right: 13px } .speed { font-size: 34px } .speed small { font-size: 14px; margin-left: 3px } .trip { font-size: 14px; bottom: 54px } }
+@media (max-width: 640px) { .speed { font-size: 34px } .speed small { font-size: 14px; margin-left: 3px } .trip { font-size: 14px; bottom: 54px } }
