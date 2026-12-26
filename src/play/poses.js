@@ -13,10 +13,10 @@ function sat(t, side) {
     ...Object.fromEntries(sides.map(([s, m]) => [['foot' + s], { ...flat(s, hip.x + m * .17, 0, hip.z - .66 + m * .07, -m * .15), pole: V(m * .25, 1, -.6) }])),
     handL: { p: hip.clone().add(V(-.12, .74, -.12)), q: null, pole: V(-1, -.1, -.2), grip: FLAT, lift: .08 }, handR: { p: hip.clone().add(V(.42, -.06, .12)), q: null, pole: V(.6, .2, 1), grip: FLAT, lift: 0 } };
 }
-/** The finger, seen from outside: p.finger how far it is up, p.jab the push, p.mark which way (0 ahead, to the right positive). The back of the hand looks at whom it is meant for. */
+/** The finger, seen from outside: p.finger how far it is up, p.jab the push, p.mark which way (0 ahead, to the right positive). The back of the hand looks at whom it is meant for; to the right the arm goes only so far that it does not hide her face. */
 export function rude(P, p) {
   const a = p.mark || 0, k = p.finger, j = p.jab || 0, w = v => v.applyQuaternion(E(0, -a)); P = { ...P, chest: P.chest.clone().multiply(E(0, -a * .25 * k)), head: P.head.clone().multiply(E(0, -a * .45 * k)) };
-  P.handL = aim(P.handL, { p: w(V(-.08, 0, -.43 - .07 * j)).add(V(P.hip.x - .2, P.hip.y + .56 + .03 * j, P.hip.z)), q: turn(SIDE.L.d, SIDE.L.n, w(V(.04, 1, -.08 - .2 * j)), w(V(.08, .02, 1))), pole: V(-.7, -1, .1), grip: RUDE, lift: .04 }, k); return P;
+  P.handL = aim(P.handL, { p: V(-.08, 0, -.43 - .07 * j).applyQuaternion(E(0, -Math.min(a, .1))).add(V(P.hip.x - .27, P.hip.y + .53 + .03 * j, P.hip.z)), q: turn(SIDE.L.d, SIDE.L.n, w(V(.04, 1, -.08 - .2 * j)), w(V(.08, .02, 1))), pole: V(-.7, -1, .1), grip: RUDE, lift: .04 }, k); return P;
 }
 /** tricks.p says how far each part has gone. */
 export function poser(tricks, bike) {
