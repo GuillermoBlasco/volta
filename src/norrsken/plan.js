@@ -1,14 +1,5 @@
-const YAW = 1.0823,
-  C = Math.cos(YAW),
-  S = Math.sin(YAW);
-export const FRAME = { x: 1571.5, z: 1957.6, yaw: YAW };
-export const toWorld = (x, z) => [FRAME.x + x * C - z * S, FRAME.z + x * S + z * C];
-export const toOwn = (x, z) => {
-  const a = x - FRAME.x,
-    b = z - FRAME.z;
-  return [a * C + b * S, b * C - a * S];
-};
-export const turned = a => a + YAW;
+import { revolve } from './entrance.js';
+export { FRAME, toWorld, toOwn, turned } from './entrance.js';
 
 /** Width of the house, where its roof line ends on the beach side, and how far each metre inland takes off that end. */
 export const DEEP = 27.4,
@@ -431,7 +422,7 @@ export const FIRMS = [
 
 /** The ground floor. The way in is the revolving door on the city side; FIKA has a door of its own to the beach. */
 export const GROUND = {
-  revolve: { x: 17.6, z: 27.4, r: 1.45 },
+  revolve,
   terrace: { x: 31.2, z: 0, w: 2.2 },
   sign: { x: 23.6, z0: 16.6, z1: 26.2 },
   gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4 },
