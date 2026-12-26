@@ -14,6 +14,7 @@ import { district } from './facade/quarters.js';
 import { squeeze, loosen } from './pack.js';
 import { H } from './land.js';
 import { above } from './sticky.js';
+import { Racks } from './hire/racks.js'; import { Live } from './hire/live.js'; import { BRANDS, SHARED } from './hire/brands.js';
 import { fillings, fill } from './bicing-live.js';
 const Q = Math.PI / 2, face = o => o.yaw + Q; // the map's angles point at the road; models look along -z
 
@@ -111,6 +112,8 @@ export class Props {
     const { w, s: S } = this, make = async (id, o, r) => { const f = await w.add(id, [], o); say?.(); if (f) { weather(f); this.crowds.set(id, { f, r }); } };
     for (const [id, [o, r]] of Object.entries(STREET)) if (used[id]) for (const m of modelsOf(id)) await make(m, o, r);
     await make('bicing_dock', { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }); this.dockPosts = this.crowds.get('bicing_dock')?.f; await make('bicing_bike', { near: 13, far: 190, maxNear: 26, maxFar: 420 }); this.dockBikes = this.crowds.get('bicing_bike')?.f; await make('bicing_totem', { near: 40, far: 300 }, .3);
+    for (const b of SHARED) { const id = BRANDS[b].bike, f = await this.still(new Still(this.scene, id, [], { near: 15, far: 130, maxNear: 8, maxFar: 44, farShadow: false })); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
+    this.racks = await new Racks(this).load(); this.shared = new Live(this.racks); await this.shared.first();
     this.clutter = new Clutter(this.scene); this.green = await new Greenery(this).build(say); this.green.bake(renderer); this.parking = new Parking(S, this.scene, this.T, this.parked || [], this.zones); await this.parking.build(f => this.still(f)); say?.();
     for (const id of Object.keys(used.things || {})) { const P = CAT[id]?.meta.place; if (!P || KINDS[id]) continue; const o = { near: 18, far: 90, maxNear: 14, maxFar: 90, farShadow: false, ...Object.fromEntries(['near', 'far', 'maxNear', 'maxFar', 'shadow', 'farShadow', 'dull'].filter(n => P[n] !== undefined).map(n => [n, P[n]])) }, f = P.moves ? await w.add(id, [], o) : await this.still(new Still(this.scene, id, [], o)); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
     await this.clutter.load(() => { say?.(); return new Promise(r => setTimeout(r)); });
@@ -130,10 +133,11 @@ export class Props {
     for (const k in STREET) if (L[k]?.length) { lean(k, L[k]); for (const [m, list] of drawn(k, L[k])) { give(m, list); yield; } }
     const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k]; if (!q) return; const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; const now = this.full?.get(d.id); if (now) fill(d, now.share, hash); if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); });
     give('bicing_dock', posts); give('bicing_bike', bikes); give('bicing_totem', kio); yield;
-    yield* this.green.add(c); yield* this.parking.add(c, L.rows); for (const [k, list] of Object.entries(L.things)) { this.thing(k, list, c); yield; }
+    yield* this.green.add(c); yield* this.parking.add(c, L.rows); for (const [k, list] of Object.entries(L.things)) { this.thing(k, list, c); yield; } this.racks.add(c); yield;
     if (L.street_lamp) this.clutter.add('notice', notices(L.street_lamp.filter(oldTown)), c); this.stir(c);
   }
   *remove(c) {
+    this.racks.remove(c);
     for (const [f, list] of c.crowds || []) { f.leave(list); yield; } yield* this.clutter.remove(c); if (c.K) { yield* this.parking.remove(c); yield* this.green.remove(c); for (const [g, list] of [[this.sigGrid, c.K.signal], [this.lampGrid, c.K.lamp], [this.trees, c.K.tree], [this.vents, c.L?.things.steam_vent || []]]) { for (const o of list) g.take(o, o.x, o.z, o.x, o.z); yield; } for (const d of c.K.dock) d.slots = []; }
     if (c.L) for (const k of EARS) { const list = c.L[k] || c.L.things[k], from = k in c.L ? this.L : this.L.things; if (list && from[k]) { const S = new Set(list); from[k] = from[k].filter(o => !S.has(o)); } } this.stir(c); c.crowds = c.K = c.L = c.give = null;
   }

@@ -3,7 +3,7 @@ import { ICONS } from './blips.js';
 import { road, riderDot } from './minimap.js';
 import { metres, minutes } from './gps.js'; import { Layers } from './layers.js'; import { Work } from './map-work.js';
 const NEAREST = 3.4, el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; }, svg = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="-17 -17 34 34" aria-hidden="true"><circle r="16" fill="#fff"/><circle r="14.5" fill="${ICONS[k].c}"/><path d="${ICONS[k].d}" fill="none" stroke="${ICONS[k].ink || '#fff'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const KIND = { street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing station', sight: 'Sight', house: 'Modernista house', police: 'Police station', metro: 'Metro station', fgc: 'FGC station', bus: 'Bus stop', heritage: 'Heritage', monument: 'Public art' };
+const KIND = { street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing station', share: 'Shared bikes', stands: 'Bike stands', sight: 'Sight', house: 'Modernista house', police: 'Police station', metro: 'Metro station', fgc: 'FGC station', bus: 'Bus stop', heritage: 'Heritage', monument: 'Public art' };
 
 export class BigMap {
   constructor(gps) {
