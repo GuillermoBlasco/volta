@@ -1,0 +1,173 @@
+{
+ "about": "The film for the people of Norrsken: length of each shot in beats, cues in beats from its start, lines in seconds from its start. Picture, sound, lips and subtitles all follow this one table. who: the lane that films it.",
+ "beat": 0.6,
+ "shots": [
+  {
+   "id": "sea",
+   "beats": 3,
+   "title": "Every morning",
+   "who": "city",
+   "cues": { "gull": 0.6 }
+  },
+  {
+   "id": "batllo",
+   "beats": 2,
+   "title": "Casa Batllo",
+   "who": "city",
+   "cues": {}
+  },
+  {
+   "id": "guell",
+   "beats": 2,
+   "title": "Park Guell",
+   "who": "city",
+   "cues": {}
+  },
+  {
+   "id": "inside",
+   "beats": 3,
+   "title": "Inside the Sagrada Familia",
+   "who": "city",
+   "cues": { "chord": 0 }
+  },
+  {
+   "id": "pedrera",
+   "beats": 2,
+   "title": "La Pedrera, the roof",
+   "who": "city",
+   "cues": {}
+  },
+  {
+   "id": "sagrada",
+   "beats": 3,
+   "title": "Up the towers of the Sagrada Familia",
+   "who": "city",
+   "cues": { "cross": 2 }
+  },
+  {
+   "id": "zoom",
+   "beats": 8,
+   "title": "The zoom: city, Barceloneta, front door",
+   "who": "city",
+   "cues": { "tip": 0, "rush": 1, "stop1": 3, "stop2": 5, "stop3": 7 }
+  },
+  {
+   "id": "door",
+   "beats": 3,
+   "title": "Through the revolving door",
+   "who": "house",
+   "cues": { "push": 0.5, "hall": 2 }
+  },
+  {
+   "id": "card",
+   "beats": 4,
+   "title": "The NFC card",
+   "who": "house",
+   "cues": { "hint": 0, "hand": 0.75, "beep": 2, "open": 2.25 }
+  },
+  {
+   "id": "fika",
+   "beats": 9,
+   "title": "Coffee at FIKA",
+   "who": "floors",
+   "cues": { "steam": 0, "cup": 1, "turn": 2 },
+   "lines": [
+    {
+     "id": "f1",
+     "who": "Nuria",
+     "at": 1.1,
+     "most": 4.2,
+     "words": "Got a minute? We’re trying to work out how a bakery ordered a month’s worth of croissants.",
+     "how": "norrsken/people-lines.js, line remotely, cut before \"before breakfast\""
+    }
+   ]
+  },
+  {
+   "id": "up",
+   "beats": 3,
+   "title": "Up to Remotely",
+   "who": "floors",
+   "cues": { "steps": 0, "sign": 2 }
+  },
+  {
+   "id": "interview",
+   "beats": 30,
+   "title": "The interview at Remotely",
+   "who": "interview",
+   "cues": { "list": 7.5, "move": 8.75, "pick": 10, "hired": 19.25, "mug": 21 },
+   "lines": [
+    {
+     "id": "n1",
+     "who": "Lluc",
+     "at": 0.2,
+     "most": 4.4,
+     "words": "One dozen croissants. Our test kitchen got a ticket for 144.",
+     "clip": "9a67bec64c73b154",
+     "how": "cut after 144"
+    },
+    {
+     "id": "n2",
+     "who": "you",
+     "at": 6.2,
+     "most": 1.9,
+     "words": "So who got the croissants?",
+     "clip": "9115adcc35ab7438"
+    },
+    {
+     "id": "n3",
+     "who": "Lluc",
+     "at": 8.3,
+     "most": 3.2,
+     "words": "The night shift. They’ve asked us to leave the bug in.",
+     "clip": "ca732e03c4a0c019"
+    },
+    {
+     "id": "n4",
+     "who": "Iu",
+     "at": 11.55,
+     "most": 1,
+     "words": "You’re in.",
+     "clip": "14ab0d640eb3a68f",
+     "how": "cut after in"
+    },
+    {
+     "id": "n5",
+     "who": "Lluc",
+     "at": 12.6,
+     "most": 5.7,
+     "words": "Here’s your mug. I ordered a dozen for the team. If we get 144, you’re on call.",
+     "clip": "7ee498e590d42f70",
+     "how": "may run .3 s into the splash"
+    }
+   ]
+  },
+  {
+   "id": "spa",
+   "beats": 9,
+   "title": "The spa",
+   "who": "spa",
+   "cues": { "splash": 0, "under": 0.25, "couch": 3, "hum": 6, "eye": 7.5 }
+  },
+  {
+   "id": "mugs",
+   "beats": 4,
+   "title": "Reception: 144 mugs for you",
+   "who": "floors",
+   "cues": { "clink": 2.5 }
+  },
+  {
+   "id": "roof",
+   "beats": 6,
+   "title": "The roof at sunset",
+   "who": "floors",
+   "cues": { "cheers": 1, "lift": 3 }
+  },
+  {
+   "id": "end",
+   "beats": 8,
+   "title": "Norrsken House. Now playable.",
+   "who": "city",
+   "cues": { "name": 2, "under": 4, "address": 5, "beep": 7 }
+  }
+ ]
+}
