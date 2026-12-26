@@ -5,9 +5,7 @@ import way from './08_way.js'; import pigeon from './09_pigeon.js'; import metro
 import offices from './15_offices.js'; import interview from './16_interview.js'; import carmel from './17_carmel.js'; import coat from './18_coat.js'; import flight from './19_flight.js'; import turn from './20_turn.js';
 // Pictures for the first screen of the game: single stills, not in the cut. `node tools/film.mjs still key_bike@1.5` draws them; docs/FILM.md, "Key art".
 import keyBike from './key_bike.js'; import keyPigeon from './key_pigeon.js'; import keyWalk from './key_walk.js'; import keyStreet from './key_street.js';
-// PROTOTYPES of the proposals: single stills, not in the cut.
-import { PROTO } from './proto_bells.js';
-export const KEYART = [keyBike, keyPigeon, keyWalk, keyStreet, ...PROTO]; for (const s of KEYART) s.at = 0;
+export const KEYART = [keyBike, keyPigeon, keyWalk, keyStreet]; for (const s of KEYART) s.at = 0;
 // Parts: pictures laid into a shot with set: 'plates'. `node tools/film.mjs plates way_walk` films them into work/plates/way_walk.
 import wayWalk from './way_walk.js'; import wayRide from './way_ride.js'; import wayFly, { BIRD } from './way_fly.js'; import officeSupersonik from './office_supersonik.js'; import officeFactorial from './office_factorial.js'; import officePerk from './office_perk.js';
 export const PARTS = [wayWalk, wayRide, wayFly, BIRD, officeSupersonik, officeFactorial, officePerk]; for (const s of PARTS) s.at = 0;
