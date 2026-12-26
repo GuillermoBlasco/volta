@@ -1,6 +1,6 @@
 # The inside of the Sagrada Família
 
-She walks up to the Nativity front, presses E, and stands among the columns. The room is a world of its own, as the metro is (`docs/TRANSIT.md`): while one is inside, only `temple.scene` is drawn and the street rests. Everything loads when somebody comes within 110 m of the temple, never at the start.
+She walks up to the Nativity front, presses E, and stands among the columns. The room is a world of its own, as the metro is (`docs/TRANSIT.md`): while one is inside, only `temple.scene` is drawn and the street rests. Everything loads when somebody comes within 110 m of the temple, never at the start; who has been inside once finds the room still standing.
 
 ## Files: `src/inside/`
 | File | What it does |
@@ -11,6 +11,7 @@ She walks up to the Nativity front, presses E, and stands among the columns. The
 | `furnish.js` | puts it all together: room, light, life. A new part gets one line here |
 | `room.js`, `stone.js` | the stone: unpacks `room.bin`, one new material for each room that is built |
 | `light.js` and seven more | glass, sun, lamps: `docs/INSIDE-LIGHT.md` |
+| `cover.js` | the picture that stands before everything while the way in from far away, or the street on the way out, is made ready |
 | `visitors.js` | who strolls, looks up, takes pictures, sits; `hours()` is the real timetable |
 | `seats.js`, `signs.js`, `sound.js`, `bird.js`, `map.js` | benches, six boards, echo and organ, the pigeon, the plan on the small map |
 
@@ -41,7 +42,9 @@ What the real room looks like, with sources and how sure each value is: `work/sa
 - Not proven: by which door one leaves. In the game both open doors lead both ways. The temple is open at night here, with few visitors; the real one is not.
 
 ## Way in and out
-E before the door in the street, or straight in: the place chooser, "Go inside" on the card of the sight, `temple.visit('nativity' | 'passion')`. `temple.stand(x, z, yaw)` puts her anywhere. A bike stays outside, and nobody steals it meanwhile. The save (`ui.saved.inside`) keeps `{ visits, signs, at, flown }`; `at` is the door she came in by while she is inside, and the next ride offers to go on there.
+E before the door in the street, or straight in: the place chooser, "Go inside" on the card of the sight, `temple.visit('nativity' | 'passion')`. `temple.stand(x, z, yaw)` puts her anywhere. `visit()` covers the screen with a picture at once (`cover.js`), lets the world stand still (`A.sleep`), gives the building the whole computer (`hurry` in `src/transit/kit/breath.js`) and puts the room first in the queue of new materials (`firsts.haste`): 1.6 s instead of 14 to 23. The street before the door is not built then; it rests while she is inside (`hushed`), so that nothing stumbles, and is built in `ahead()` when she leaves, behind its own picture. After a change of the room or its light draw the pictures anew: `node tools/inside/robot.mjs cover`.
+
+A bike stays outside, and nobody steals it meanwhile. The save (`ui.saved.inside`) keeps `{ visits, signs, at, flown }`; `at` is the door she came in by while she is inside, and the next ride offers to go on there.
 
 ## Tests
 `node tools/inside/robot.mjs <run> ...`, runs in `tools/inside/runs/`:
@@ -49,7 +52,8 @@ E before the door in the street, or straight in: the place chooser, "Go inside" 
 - `roam` three minutes on random ways, then into every corner and at every column: she and the camera
 - `crowd` two minutes of the visitors: nobody in a column, a bench or a wall
 - `bird` in, up, baldachin, wild flight, out
-- `pace` every frame on the way in and while walking, cold
+- `pace` every frame on the way in and while walking, cold (`FAR=1`: straight in from the Rambla and out again)
+- `cover` draws the pictures of `cover.js` and the one of the place chooser
 - `light` pictures at four hours (`HOURS`, `VIEWS`) and the time of the frames, `film` a walk as a film (`HOUR`)
 - `again` in, away until the room is let go, in again: as bright as the first time
 - `busy` what holds the page up while the room is built
