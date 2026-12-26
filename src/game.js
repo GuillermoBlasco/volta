@@ -3,7 +3,7 @@ import { H, LAND, landUniforms, under } from './land.js';
 import * as THREE from 'three';
 import { project, clamp, damp, angleTo, hash } from './data.js';
 import { KERB } from './ground.js';
-import { JOBS, LIVERIES } from './jobs.js';
+import { JOBS } from './jobs.js';
 import { SIGHTS } from './places.js';
 import { model, has, Fleet } from './world.js';
 import { CAT } from './models/index.js';
@@ -58,8 +58,7 @@ export class Game {
   random() { const S = this.props.docks, B = this.bike.pos, L = S.filter(d => { const r = Math.hypot(d.x - B.x, d.z - B.z); return r > 500 && r < 1400; }), d = L[Math.floor(Math.random() * L.length)]; if (!d) return null; this.stop(); const s = d.slots[0]?.b || d /* beyond the window it has no bikes yet */, q = this.streets.nearest(s.x, s.z, 60, 6) || s, r = this.path(B.x, B.z, q.x, q.z); this.job = { j: { id: 'race', name: 'Race to the dock', b: [d.name], go: 'Dock there before the time runs out.', end: 'Docked in time.' }, dock: d, t: 0, on: false, x: q.x, z: q.z, par: Math.round((r?.len || 800) / PAR + 14), len: r?.len || 800 }; this.route = r; this.beam.position.set(s.x, 0, s.z); this.beam.visible = true; return this.job; }
   async load(j) { const c = await model(j.item, 0, false); if (this.job?.j !== j || !c || c === 'later') return; const g = this.tray = single(c); g.scale.setScalar(j.scale); g.rotation.y = Math.PI; this.bike.carry(g); }
   stop() { this.job = null; this.route = null; this.beam.visible = false; if (this.tray) { this.tray.removeFromParent(); this.tray = null; } this.ui.goal(null); }
-  finish() { const J = this.job, m = medal(J.t, J.par), S = this.ui.saved, id = J.j.id; if (id === 'race') S.races = (S.races || 0) + (m ? 1 : 0); else { S.medals[id] = Math.max(S.medals[id] || 0, m, 1); S.best[id] = Math.min(S.best[id] || 1e9, Math.round(J.t)); } this.ui.save(); this.sound.found(); const word = ['Delivered', 'Bronze', 'Silver', 'Gold'][Math.max(m, id === 'race' ? 0 : 1)]; this.stop(); this.unlocks(); return { title: id === 'race' && !m ? 'Too late, but docked' : J.j.name, text: J.j.end, note: `${word} in ${clock(J.t)}. Gold is ${clock(J.par)}.`, medal: m }; }
-  unlocks() { const S = this.ui.saved, L = LIVERIES.filter(l => l.got && !S.liveries.includes(l.id) && l.got(S)); for (const l of L) S.liveries.push(l.id); if (L.length) { this.ui.save(); setTimeout(() => this.ui.toast(`New bike: ${L[0].name}`, 'Choose it under Menu, Bike.', ''), 4200); } return L; }
+  finish() { const J = this.job, m = medal(J.t, J.par), S = this.ui.saved, id = J.j.id; if (id === 'race') S.races = (S.races || 0) + (m ? 1 : 0); else { S.medals[id] = Math.max(S.medals[id] || 0, m, 1); S.best[id] = Math.min(S.best[id] || 1e9, Math.round(J.t)); } this.ui.save(); this.sound.found(); const word = ['Delivered', 'Bronze', 'Silver', 'Gold'][Math.max(m, id === 'race' ? 0 : 1)]; this.stop(); return { title: id === 'race' && !m ? 'Too late, but docked' : J.j.name, text: J.j.end, note: `${word} in ${clock(J.t)}. Gold is ${clock(J.par)}.`, medal: m }; }
 
   // ---- photographs
   subjects(cam) {
@@ -70,13 +69,13 @@ export class Game {
   }
   snap(cam, canvas) {
     const L = this.subjects(cam), S = this.ui.saved, fresh = []; const c = document.createElement('canvas'); c.width = 240; c.height = 180; const w = canvas.width, h = canvas.height, k = Math.min(w / 4, h / 3), sw = k * 4, sh = k * 3; c.getContext('2d').drawImage(canvas, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 240, 180); const url = c.toDataURL('image/jpeg', .72);
-    for (const s of L) if (!S.album[s.id]) { S.album[s.id] = 1; fresh.push(s); } if (L[0]) { this.ui.shots[L[0].id] = url; for (const s of fresh) this.ui.shots[s.id] ||= url; this.ui.saveShots(); } this.ui.save(); this.sound.shutter(); this.unlocks(); return { all: L, fresh, url };
+    for (const s of L) if (!S.album[s.id]) { S.album[s.id] = 1; fresh.push(s); } if (L[0]) { this.ui.shots[L[0].id] = url; for (const s of fresh) this.ui.shots[s.id] ||= url; this.ui.saveShots(); } this.ui.save(); this.sound.shutter(); return { all: L, fresh, url };
   }
 
   update(dt, t, riding) {
     const p = this.bike.pos, J = this.job; this.beam.material.uniforms.t.value = t; this.beam.rotation.y = t; for (const b of this.bells || []) b.yaw = t * 1.6 + b.phase; if (this.bellFleet) { this.bellFleet.place(p.x, p.z); this.bellFleet.draw(t); } if (this.tray) this.tray.tick(t, {}); if (!riding) return null;
     this.trip.t += dt; this.trip.m += Math.abs(this.bike.v) * dt;
-    for (const b of this.bells || []) if (!b.gone && Math.hypot(b.x - p.x, b.z - p.z) < 2.3) { b.gone = true; const S = this.ui.saved; S.bells.push(b.id); this.ui.save(); this.sound.bell(); setTimeout(() => this.sound.bell(), 260); this.unlocks(); return { title: 'A golden bell', text: b.street, note: `${S.bells.length} of ${this.bells.length} bells` }; }
+    for (const b of this.bells || []) if (!b.gone && Math.hypot(b.x - p.x, b.z - p.z) < 2.3) { b.gone = true; const S = this.ui.saved; S.bells.push(b.id); this.ui.save(); this.sound.bell(); setTimeout(() => this.sound.bell(), 260); return { title: 'A golden bell', text: b.street, note: `${S.bells.length} of ${this.bells.length} bells` }; }
     const O = this.houses.at(p.x, p.z); if (O) { const S = this.ui.saved; S.houses.push(O.name); this.ui.save(); this.ui.marks(); this.sound.found(); const n = S.houses.length, all = this.houses.list.length, on = J?.tour; if (on && J.tour === O && !this.tour(p)) this.stop(); return { title: O.name, text: `${O.address}. ${O.line}`, note: n === all ? `All ${all} houses. The tour is done.` : `${n} of ${all} modernista houses` }; }
     if (J) { if (!J.on && this.bike.v > .8) J.on = true; if (J.on) J.t += dt; const d = Math.hypot(J.x - p.x, J.z - p.z); this.ui.goal(J, d, Math.atan2(J.x - p.x, -(J.z - p.z)) - this.bike.camYaw, this.bike.camYaw, p); if (!J.dock && !J.tour && (d < 5 || d < 9 && this.bike.v < 5)) return this.finish(); if (J.far = (J.far || 0) + dt, J.far > 4) { J.far = 0; const off = this.offRoute(p); if (off > 45) this.route = this.path(p.x, p.z, J.x, J.z) || this.route; } } return null;
   }

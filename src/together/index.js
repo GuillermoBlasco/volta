@@ -10,7 +10,7 @@ export class Together {
   /** G: window.LDN of src/main.js; below(): what of the metro there is */
   constructor(G) {
     this.G = G; this.deed = ''; this.count = 0; this.away = null; this.rang = undefined;
-    this.rooms = new Rooms({ url: address, rider: () => ({ name: me.name, person: me.person, coat: me.coat, helmet: me.helmet, bike: me.bike }) });
+    this.rooms = new Rooms({ url: address, rider: () => ({ name: me.name, person: me.person, coat: me.coat, helmet: me.helmet }) });
     for (const what of ['finger', 'trick']) on(what, () => this.does(what)); on('air', () => this.does('hop')); on('inside', e => { this.away = e.on ? 'inside' : null; }); on('interview', e => { this.away = e.on ? 'inside' : null; });
     addEventListener('me', () => { clearTimeout(this.soon); this.soon = setTimeout(() => this.rooms.changed(), 400); }); this.clock = setInterval(() => this.tell(), 1000 / RATE); addEventListener('pagehide', () => this.rooms.leave());
   }
