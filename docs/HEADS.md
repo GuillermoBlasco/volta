@@ -23,7 +23,7 @@ h.dispose();
 
 **Who there is.** `src/people/head/looks.js`: sex, years, clothes, eyes, glasses, and from whom in the library. `likeness: true` is made for one founder in the private build: casting never picks it for anybody else and `tools/open.mjs` leaves its file out of the public copy.
 
-**Hair on the mouth's corner.** Some people have hair at the back of the head, or a necklace, on the same corner of the picture as the mouth. `sorted` in `mesh.js` gives it back to the skin when a file is read.
+**Hair on the mouth's corner.** Some people have hair at the back of the head, or a necklace, on the same corner of the picture as the mouth. `sorted` in `mesh.js` gives it back to the skin when a file is read, and `without` in `looks.js` leaves a piece out, such as a hairpin.
 
 **Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, one line in `looks.js` says who it is, `node tools/people/scan/build.mjs berta` makes the file, `node tools/people/scan/check.mjs berta` checks it (at most 1.5 MB). These things can be changed without a new person, in `tools/people/scan/dress.mjs`: the clothes of another one (`body`; all men share one skeleton, all women another), their colour or pattern (`paint`), and a photographed beard (`beard: [from whom, how much]`). For one person alone (Rosie) also the lines of the face, the skin, the roots of the hair cards (`tools/people/scan/groom.mjs`) and the hairline (`bareSkin`). The library's smile hardly smiles: `tools/people/scan/muscles.mjs` makes a better one with the bones of the mouth and cheeks.
 

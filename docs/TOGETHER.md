@@ -5,7 +5,7 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 | file | what |
 |---|---|
 | `src/together/people.js` | the twelve people, jackets, helmets and paints to choose from; the page, the game and the server read the same lists |
-| `src/together/names.js` | what a name may be: 16 letters, no insults; made-up ones |
+| `src/together/names.js` | what a name may be: 16 letters, no insults, however they are dressed up; made-up ones |
 | `src/together/me.js` | who sits here, kept in the browser as `volta-me`; `me` on the window tells of a change; `?as=m12` plays as somebody |
 | `src/together/wardrobe.js` | puts the choice on the rider and the bike |
 | `src/together/wire.js` | a rider in 18 bytes |
@@ -26,6 +26,10 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 ## The server trusts nobody
 
 Pages of other hosts are refused. A line may send 15 messages a second, 30 at once; more is left out, much more ends it. Bytes that `put()` could not have written end it too. At most 16 lines from one address in a room, 150 new ones a minute. Names go through the same filter again. Others learn a number made from the page's secret key, never the key. Nothing is written down or logged; what a sleeping room must remember hangs on the lines and goes with them.
+
+## Names
+
+`rude()` looks at what was typed, before signs are taken away. A word on the lists also counts with figures or signs for letters, starred or missing vowels, repeated letters, letters of other alphabets that look alike, or spelled out in pieces. The lists are written 13 letters on. A new word belongs into `WHOLE` if it may stand inside harmless ones (then it counts only by itself), else into `WITHIN`; a real name it catches goes into `SPARED`. After a change try it on all names of Spain, [marcboquet/spanish-names](https://github.com/marcboquet/spanish-names): of 99,162 it catches 17, each of which is the word itself.
 
 ## Checks
 

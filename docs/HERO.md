@@ -26,7 +26,7 @@ Her body and clothes are made in code. Her head is a person of the Microsoft Roc
 
 The player may be anybody of `src/together/people.js` ([TOGETHER](TOGETHER.md)); in the film she is always Rosie. `new Hero(scene, { person, coat, helmet })` or later `hero.become({ ... }, prepare)`: a head of the library on the same bones, all at once when it is there.
 
-- **Two cuts** of the clothes, both baked from `tools/hero/wear.mjs`: hers, and with `CUT=m` a broader one with a flat chest (`hero-play-m.*`, `hero-far-m.json`). `cutOf(hers, his)` marks every measure that differs.
+- **Two cuts** of the clothes, both baked from `tools/hero/wear.mjs`: hers, and with `CUT=m` a broader one with a flat chest and a straight waist, its rucksack straps laid out for it (`hero-play-m.*`, `hero-far-m.json`). `cutOf(hers, his)` marks every measure that differs.
 - **Colours.** Points of jacket, hood and collar have `kind` 2; the material swaps mustard for `DYE.uCoat` and leaves lining and zip alone. `DYE.uSkin` tints the hands, in the first person too, by the tone of the face.
 - **Helmet** (`src/hero/helmet.js`): slots, a dark rim, straps laid round the jaw of whoever wears it. Hair is pressed in under it and comes out wide again below the rim (`PRESSED` in `face.js`).
 - **Necks.** `fitNeck` draws every neck into the collar; the library's painted shade of other clothes is taken off the nape (`bright`).
