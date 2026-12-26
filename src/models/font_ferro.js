@@ -2,7 +2,7 @@
 export const meta = {
   id: 'font_ferro', name: 'Drinking fountain', kind: 'street',
   about: 'Barcelona has well over a thousand public drinking fountains. This one gives water as long as you hold the tap, and a little on your shoes.',
-  place: { order: 24, at: 'junction', chance: .12, streets: ['main', 'high', 'side'], districts: { passeig: .3, ciutadella: 1.6, montjuic: 1.4, gracia: 1.5, raval: 1.3, poblesec: 1.3, '*': 1 }, size: [.62, 1.05], tall: 1.25, out: .95, walk: 1.6, face: 'wall', apart: 190, near: 18, far: 110, maxNear: 4, maxFar: 16, max: 190 },
+  place: { order: 15, at: 'real', spots: ['here', 'kerb'], size: [.62, 1.05], tall: 1.25, out: .95, walk: 1.2, face: 'wall', near: 18, far: 110, maxNear: 5, maxFar: 20 },
 };
 const IRON = 0x3c4a43, EDGE = 0x4b5a52, BRASS = 0xb48a3a, TAU = Math.PI * 2;
 
