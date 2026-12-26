@@ -24,10 +24,25 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Fingerprint of the city's data
+        id: data
+        run: echo "key=zip-$(git rev-parse HEAD:public/data)-$(git rev-parse HEAD:tools/zip.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: zipped
+        with:
+          path: .zip-cache
+          key: ${{ steps.data.outputs.key }}
+          restore-keys: zip-
       - run: npm run build
         env:
+          ZIP_CACHE: .zip-cache
           PUBLIC: '1'
           SITE_URL: https://volta.jan-carbonell.workers.dev
+      - uses: actions/cache/save@v5
+        if: github.ref == 'refs/heads/main' && steps.zipped.outputs.cache-hit != 'true'
+        with:
+          path: .zip-cache
+          key: ${{ steps.data.outputs.key }}
       - run: node tools/open-check.mjs dist
       - run: node deploy/stamp.mjs dist
       - run: node tools/smoke.mjs 900
