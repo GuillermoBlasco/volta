@@ -29,7 +29,9 @@ export class Gps {
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error('goal without a place'); this.goal = { x, z, name, icon, kind, r, id }; this.blips.add({ id: 'goal', x, z, icon: 'goal', label: name, edge: true }); this.way = null; this.done = 0; this.route(); emit('goal', { name, kind, id });
   }
   clear() { if (!this.goal) return; this.drop(); emit('goalgone', {}); }
-  drop() { this.goal = null; this.way = null; this.done = 0; this.turnNo++; this.blips.remove('goal'); this.next?.classList.add('off'); if (this.line) this.line.mesh.visible = false; }
+  /** A way that is given and not looked for, such as the course of a race: it stays, wherever one drives. */
+  follow(way, end, name) { this.fixed = true; this.goal = { x: end.x, z: end.z, name, icon: 'goal', kind: 'race' }; this.blips.add({ id: 'goal', x: end.x, z: end.z, icon: 'goal', label: name, edge: true }); this.turnNo++; this.way = way; this.done = this.far = this.off = this.i = 0; this.last = null; emit('goal', { name, kind: 'race' }); }
+  drop() { this.fixed = false; this.goal = null; this.way = null; this.done = 0; this.turnNo++; this.blips.remove('goal'); this.next?.classList.add('off'); if (this.line) this.line.mesh.visible = false; }
   get target() { return this.goal; }
 
   /** A sign on both maps; see Blips.add. With edge it stays on the rim of the mini map when its place is outside. */
@@ -74,13 +76,13 @@ export class Gps {
 
   /** Asks for the way anew from where the rider is. */
   async route() {
-    if (!this.tiles || !this.goal) return; const G = this.goal, no = ++this.turnNo, p = this.p, w = await this.tiles.ask('way', { from: [p.x, p.z], to: [G.x, G.z], mode: this.car ? 'car' : this.foot ? 'foot' : this.saved.mode, heading: this.yaw }); if (no !== this.turnNo || this.goal !== G) return; this.way = w; this.done = 0; this.far = 0; this.off = 0; this.i = 0; this.last = null; this.when = performance.now();
+    if (!this.tiles || !this.goal || this.fixed) return; const G = this.goal, no = ++this.turnNo, p = this.p, w = await this.tiles.ask('way', { from: [p.x, p.z], to: [G.x, G.z], mode: this.car ? 'car' : this.foot ? 'foot' : this.saved.mode, heading: this.yaw }); if (no !== this.turnNo || this.goal !== G) return; this.way = w; this.done = 0; this.far = 0; this.off = 0; this.i = 0; this.last = null; this.when = performance.now();
   }
   /** Once a frame: p and yaw of whoever is played; o: { speed, foot, night, on: the maps are in view }. */
   update(dt, p, yaw = 0, { speed = 0, foot = this.foot, night = this.ui?.saved?.time === 'night', on = true } = {}) {
     const t0 = performance.now(), G = this.goal; this.p = { x: p.x, z: p.z }; this.yaw = yaw; this.night = night; if (foot !== this.foot) { this.foot = foot; if (G) this.route(); }
-    if (G && G.kind !== 'errand') if (Math.hypot(G.x - p.x, G.z - p.z) < (G.r ?? (foot ? THERE.foot : this.car ? THERE.car : THERE.bike)) || this.way && this.way.len - this.done < 6 && Math.hypot(G.x - p.x, G.z - p.z) < 130) return this.arrive(G); // big sights have their middle far from any street
-    if (this.way) { const q = onWay(this.way, p.x, p.z, this.done); this.done = q.m; this.far = Math.max(this.far, q.m); this.off = q.d > (foot ? 22 : 26) || q.m < this.far - 45 ? this.off + dt : 0; if (this.off > 1.2 && performance.now() - this.when > 2500) { this.off = 0; this.when = performance.now(); this.route(); } }
+    if (G && G.kind !== 'errand' && !this.fixed) if (Math.hypot(G.x - p.x, G.z - p.z) < (G.r ?? (foot ? THERE.foot : this.car ? THERE.car : THERE.bike)) || this.way && this.way.len - this.done < 6 && Math.hypot(G.x - p.x, G.z - p.z) < 130) return this.arrive(G); // big sights have their middle far from any street
+    if (this.way) { const q = onWay(this.way, p.x, p.z, this.done); this.done = q.m; this.far = Math.max(this.far, q.m); this.off = q.d > (foot ? 22 : 26) || q.m < this.far - 45 ? this.off + dt : 0; if (this.off > 1.2 && !this.fixed && performance.now() - this.when > 2500) { this.off = 0; this.when = performance.now(); this.route(); } }
     if (!this.mini || !on) { if (this.line) this.line.mesh.visible = false; return; } this.tick = (this.tick || 0) + dt; if (this.tick > .2) { this.tick = 0; this.errand(); this.tell(); this.count = (this.count || 0) + 1; if (this.count % 12 === 0) this.docks(); for (const b of this.blips.all.values()) if (b.dock) b.count = Math.hypot(b.x - p.x, b.z - p.z) < 420 ? this.tally(b) : undefined; }
     this.mini.update(dt, p, yaw, speed, foot); if (this.line) this.line.update(dt, this.saved.line ? this.way : null, this.done, night, this.color, p); this.cost += (performance.now() - t0 - this.cost) * .02;
   }

@@ -22,7 +22,7 @@ export class Obstacles {
   free(o) {
     if (!this.still(o).next().done) return false;
     for (const v of this.traffic.v) if (!v.gone && carTouch(o, this.outline(v))) return false;
-    return !this.traffic.loose.some(v => carTouch(o, v.loose)) && !this.traffic.people.p.some(p => !p.gone && postTouch(o, p.x, p.z, .35));
+    return ![...this.traffic.loose, ...this.traffic.racers].some(v => carTouch(o, v.loose)) && !this.traffic.people.p.some(p => !p.gone && postTouch(o, p.x, p.z, .35));
   }
 
   /** Takes a vehicle out of the traffic; from now on it is a body with nobody at the wheel. */
@@ -65,7 +65,7 @@ export class Obstacles {
       if (v.gone || v === T.aboard || T.types[v.t].slow || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
       const t = carTouch(body, this.outline(v)); if (t) yield [t, v];
     }
-    for (const v of T.loose) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) yield [t, v]; }
+    for (const L of [T.loose, T.racers]) for (const v of L) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) yield [t, v]; }
     for (const t of this.still(body)) yield [t, null];
   }
 

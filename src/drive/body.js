@@ -19,6 +19,9 @@ export class CarBody {
   get slide() { return this.vz * this.fx - this.vx * this.fz; }
   get speed() { return Math.hypot(this.vx, this.vz); }
 
+  /** How far the front wheels turn at most at u metres a second: as much as the tyres can use, and a little more. */
+  lockAt(u, most = this.grip * GRAVITY) { return clamp(Math.atan(this.length * most * 1.15 / Math.max(u * u, 1)) + .035, 0, this.lock); }
+
   /** hands: { go, brake: 0..1, steer: -1..1, hold: the handbrake }. world: { ground: [grip, drag], wet: 0..1, climb: rise of the road ahead, limit: metres a second it may not pass }. */
   drive(dt, hands, world) {
     const n = Math.max(1, Math.ceil(dt / STEP)), h = dt / n;
@@ -26,7 +29,7 @@ export class CarBody {
   }
   tick(h, { go = 0, brake = 0, steer = 0, hold = false }, { ground = GROUND[0], wet = 0, climb = 0, limit = this.top }) {
     const u = this.v, s = this.slide, fast = Math.abs(u), grip = this.grip * ground[0] * lerp(1, .78, wet), most = grip * GRAVITY;
-    const wish = clamp(Math.atan(this.length * most * 1.15 / Math.max(u * u, 1)) + .035, 0, this.lock), drift = fast > 5 ? clamp(Math.atan2(s, fast), -.6, .6) : 0;
+    const wish = this.lockAt(u, most), drift = fast > 5 ? clamp(Math.atan2(s, fast), -.6, .6) : 0;
     const aim = clamp(steer * wish + (u > 0 ? drift * .75 : 0), -this.lock, this.lock), quick = Math.abs(steer) > .05 ? 6.5 : 10;
     this.steer += clamp(aim - this.steer, -quick * h * .5, quick * h * .5);
     this.held = hold ? 1 : Math.max(0, this.held - h / .4);

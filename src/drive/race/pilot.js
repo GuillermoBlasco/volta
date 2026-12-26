@@ -1,0 +1,48 @@
+import { clamp } from '../../data.js';
+
+const REACH = 2.4, TRIES = [0, -1.3, 1.3, -2.6, 2.6, -3.9, 3.9, -5.4, 5.4], ASIDE = 5.5, IDLE = 9, HOPELESS = 7, FED_UP = 1.3, BOLD = 2.6, KERB = 2.8, SHOVE = 6;
+
+/** A fast driver: follows a line of route.js, brakes for its bends, goes round what stands in the way, and backs out when stuck. Shared by rivals and, later, by the police. */
+export class Pilot {
+  /** skill: about 1. seed: makes each drive a little differently. */
+  constructor(line, skill = 1, seed = 0) { this.line = line; this.skill = skill; this.seed = seed; this.i = 0; this.aside = 0; this.want = 0; this.slow = Infinity; this.still = 0; this.back = 0; this.t = seed * 7; this.look = seed * .013; this.pace = 1; this.fed = this.bold = 0; this.prefer = null; this.start(0); }
+  start(i) { this.i = this.far = i; this.still = this.back = this.lost = this.idle = this.astray = 0; }
+  /** Metres along the line. */
+  get m() { return this.line[this.i].m; }
+
+  /** car: a CarBody. others: outlines { x, z, fx, fz, hl, hw, v } of everything that drives or stands about. Gives { go, brake, steer, hold } for CarBody.drive. */
+  hands(dt, car, others) {
+    const L = this.line, n = L.length - 1; this.t += dt; this.follow(dt, car); if (this.i > this.far) { this.far = this.i; this.idle = 0; } else if ((this.idle += dt) > IDLE && this.pace > 0) { this.idle = 0; this.lost = HOPELESS; } const q = L[this.i], v = Math.max(0, car.v);
+    this.fed = this.slow < 2.5 && car.speed < 2.5 ? this.fed + dt : Math.max(0, this.fed - dt); if (this.fed > FED_UP) { this.fed = 0; this.bold = BOLD; } this.bold = Math.max(0, this.bold - dt);
+    if ((this.look -= dt) <= 0) { this.look = .09; this.watch(car, others); }
+    this.aside += clamp(this.want - this.aside, -ASIDE * dt, ASIDE * dt);
+    let k = this.i; const far = 4.5 + v * .42; while (k < n && L[k].m - q.m < far) k++; const a = L[k], kerb = this.bold > 0 ? KERB : .3, s = clamp(this.aside + Math.sin(this.t * .7 + this.seed) * .22, -a.left - kerb, a.right + kerb), ex = a.x - a.dz * s - car.x, ez = a.z + a.dx * s - car.z, d = Math.hypot(ex, ez) || 1, side = ez * car.fx - ex * car.fz, ahead = ex * car.fx + ez * car.fz;
+    const turn = ahead < 0 ? Math.sign(side) * car.lock : Math.atan2(2 * car.length * side / d, d); let steer = clamp(turn / car.lockAt(v), -1, 1);
+    const dare = this.skill * this.pace, aim = Math.min(L[Math.min(n, this.i + 1)].v * dare, this.slow), off = Math.abs((car.z - q.z) * q.dx - (car.x - q.x) * q.dz), most = off > 6 ? Math.min(aim, 11) : ahead < 0 ? 5 : aim;
+    this.still = car.speed < 1.2 && this.slow > 1.5 ? this.still + dt : Math.max(0, this.still - dt * 2);
+    if (this.back > 0) { this.back -= dt; return { go: 0, brake: 1, steer: -Math.sign(steer || 1), hold: false }; }
+    if (this.still > 1.6) { this.back = 1.1 + (this.seed % 3) * .2; this.still = .5; this.lost++; }
+    if (car.speed > 6) this.lost = Math.max(0, this.lost - dt * .4);
+    return { go: v < most ? clamp((most - v) * .6, .25, 1) : 0, brake: v > most + 1 ? clamp((v - most) * .35, .2, 1) : 0, steer, hold: false };
+  }
+  /** Where on the line the car is. Looks a few places on only, or half a roundabout would be skipped to where the line passes on the far side; further when it has been off the road for a while. */
+  follow(dt, car) { const L = this.line, on = this.astray > 1.5 ? 30 : 7; let best = Infinity, at = this.i; for (let k = Math.max(0, this.i - 3); k < Math.min(L.length, this.i + on); k++) { const d = (L[k].x - car.x) ** 2 + (L[k].z - car.z) ** 2; if (d < best) { best = d; at = k; } } this.i = at; this.astray = best > 200 ? this.astray + dt : 0; }
+
+  /** Ten times a second: which side is free, and how slow it has to be if none is. Whoever has waited long enough behind a queue tries the kerb as well, and in the end pushes. */
+  watch(car, others) {
+    const L = this.line, q = L[this.i], v = Math.max(3, car.v), near = [];
+    for (const o of others) {
+      const x = o.x - car.x, z = o.z - car.z, d = x * x + z * z; if (o.body === car || d > 5000) continue; const f = x * q.dx + z * q.dz; if (f < -4) continue;
+      let k = this.i, best = Infinity, at = k; const end = Math.min(L.length, this.i + 24); for (; k < end; k++) { const e = (L[k].x - o.x) ** 2 + (L[k].z - o.z) ** 2; if (e < best) { best = e; at = k; } } if (best > 196) continue;
+      const p = L[at], along = o.fx * p.dx + o.fz * p.dz, run = o.v * along, gap = p.m - q.m + (o.x - p.x) * p.dx + (o.z - p.z) * p.dz - car.hl - o.hl * Math.abs(along) - o.hw * Math.sqrt(Math.max(0, 1 - along * along)), side = (o.z - p.z) * p.dx - (o.x - p.x) * p.dz, eta = Math.max(0, gap) / Math.max(.5, v - run);
+      if (gap < -car.hl * 2 - 1 || eta > REACH && gap > 9) continue; near.push({ gap, run, eta, side: side + o.v * (o.fz * p.dx - o.fx * p.dz) * Math.min(eta, 1.2), wide: car.hw + o.hw * Math.abs(along) + o.hl * Math.sqrt(Math.max(0, 1 - along * along)) + .4, p });
+    }
+    let best = Infinity, want = 0, slow = Infinity;
+    for (const c of TRIES) {
+      const far = L[Math.min(L.length - 1, this.i + 5)], more = this.bold > 0 ? KERB : 0, s = clamp(c, -far.left - more, far.right + more); if (Math.abs(s - c) > .8 && c) continue; let cost = Math.abs(s - clamp(this.prefer ?? 0, -far.left, far.right)) * .12 + Math.abs(s - this.aside) * .2, hold = Infinity;
+      for (const o of near) { const deep = o.wide - Math.abs(o.side - s); if (deep <= 0) continue; cost += (3 + deep) * clamp(1.6 - o.eta / REACH, .2, 1.6); hold = Math.min(hold, Math.max(0, o.run) + Math.max(0, o.gap - 1.5) * 1.1); }
+      if (cost < best) { best = cost; want = s; slow = hold; }
+    }
+    this.want = want; this.slow = this.bold > 0 ? Math.max(slow, SHOVE) : slow;
+  }
+}

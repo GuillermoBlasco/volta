@@ -17,7 +17,7 @@ export class Beams {
   }
   update(T, x, z, on) {
     this.m.visible = !!(on && T?.v.length); if (!this.m.visible) return; let n = 0; const A = this.a.array, B = this.b.array;
-    for (const o of T.v) { if (n > MAX - 2) break; const k = T.types[o.t]; if (k.w < .7 || Math.hypot(o.x - x, o.z - z) > 130) continue; const s = Math.sin(o.yaw), c = Math.cos(o.yaw); for (const f of [1, -1]) { A[n * 4] = o.x; A[n * 4 + 1] = o.z; A[n * 4 + 2] = s; A[n * 4 + 3] = c; B[n * 4] = k.L / 2; B[n * 4 + 1] = k.w * .7; B[n * 4 + 2] = (o.brake || 0) * .75 - .25; /* tail lamps alone only tint the road */ B[n * 4 + 3] = f; n++; } }
+    for (const o of [...T.racers || [], ...T.v]) { if (n > MAX - 2) break; const k = T.types[o.t]; if (k.w < .7 || Math.hypot(o.x - x, o.z - z) > 130) continue; const s = Math.sin(o.yaw), c = Math.cos(o.yaw); for (const f of [1, -1]) { A[n * 4] = o.x; A[n * 4 + 1] = o.z; A[n * 4 + 2] = s; A[n * 4 + 3] = c; B[n * 4] = k.L / 2; B[n * 4 + 1] = k.w * .7; B[n * 4 + 2] = (o.brake || 0) * .75 - .25; /* tail lamps alone only tint the road */ B[n * 4 + 3] = f; n++; } }
     this.g.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = true;
   }
 }
