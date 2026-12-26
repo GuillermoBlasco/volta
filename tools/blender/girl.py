@@ -99,7 +99,13 @@ def skin(folder):
     at = t.n('SeparateXYZ', {0: t.n('UVMap', uv_map='uv').outputs[0]}); hole = t.math('MULTIPLY', t.range(t.math('ABSOLUTE', t.math('SUBTRACT', at.outputs[0], .498)), .046, .034), t.range(t.math('ABSOLUTE', t.math('SUBTRACT', at.outputs[1], .645)), .026, .016)); c = t.mix(hole, c, (.200, .070, .048), 'LIGHTEN')
     c = t.mix(t.math('MULTIPLY', t.range(hairy, .15, .8), .92), c, (.060, .030, .014))
     pit = t.range(t.n('TexVoronoi', {'Vector': ob, 'Scale': 125., 'Randomness': 1.}, feature='SMOOTH_F1').outputs['Distance'], .05, .42); hgt = t.math('MULTIPLY', t.math('ADD', t.math('MULTIPLY', pit, .55), t.math('MULTIPLY', N(48, 5, .65), .7)), t.math('SUBTRACT', 1., hairy)); b = t.n('Bump', {'Strength': .5, 'Distance': .0038, 'Height': hgt, 'Normal': t.n('NormalMap', {'Strength': t.math('SUBTRACT', .9, t.math('MULTIPLY', strip, .9)), 'Color': pic('normal', 'Non-Color')}, uv_map='uv').outputs[0]}).outputs['Normal']
-    wet = t.n('SeparateColor', {0: pic('specular', 'Non-Color')}).outputs[1]; rough = t.math('MAXIMUM', t.math('SUBTRACT', t.math('ADD', .52, t.math('MULTIPLY', N(28), .10)), t.math('MULTIPLY', wet, .5)), .40); p = t.n('BsdfPrincipled', {'Base Color': c, 'Roughness': t.math('ADD', rough, t.math('MULTIPLY', hairy, .25)), 'IOR': 1.42, 'Subsurface Weight': t.math('SUBTRACT', 1., t.math('MULTIPLY', hairy, .9)), 'Subsurface Radius': (1., .36, .20), 'Subsurface Scale': .026, 'Specular IOR Level': t.math('SUBTRACT', .5, t.math('MULTIPLY', hairy, .35)), 'Normal': b}); p.subsurface_method = 'RANDOM_WALK_SKIN'; p.inputs['Subsurface IOR'].default_value = 1.4; p.inputs['Subsurface Anisotropy'].default_value = .75; return t.end(p.outputs[0])
+    crease = t.t.nodes.new('ShaderNodeValue'); crease.name = 'crease'; side, v = t.math('ABSOLUTE', t.math('SUBTRACT', at.outputs[0], .5)), at.outputs[1]; off = t.math('SUBTRACT', v, .598); d = t.math('SUBTRACT', side, t.math('SUBTRACT', .0645, t.math('MULTIPLY', t.math('MULTIPLY', off, off), 7.))); ends = t.math('MULTIPLY', t.range(v, .570, .606), t.range(v, .664, .626)); fold = t.math('SUBTRACT', t.math('MULTIPLY', t.range(d, -.004, .012), t.range(d, .050, .012)), t.math('MULTIPLY', t.range(t.math('ABSOLUTE', d), .0085, 0.), .25))
+    b = t.n('Bump', {'Strength': 1., 'Distance': .011, 'Height': t.math('MULTIPLY', t.math('MULTIPLY', fold, ends), crease.outputs[0]), 'Normal': b}).outputs['Normal']; wet = t.n('SeparateColor', {0: pic('specular', 'Non-Color')}).outputs[1]; rough = t.math('MAXIMUM', t.math('SUBTRACT', t.math('ADD', .52, t.math('MULTIPLY', N(28), .10)), t.math('MULTIPLY', wet, .5)), .40); p = t.n('BsdfPrincipled', {'Base Color': c, 'Roughness': t.math('ADD', rough, t.math('MULTIPLY', hairy, .25)), 'IOR': 1.42, 'Subsurface Weight': t.math('SUBTRACT', 1., t.math('MULTIPLY', hairy, .9)), 'Subsurface Radius': (1., .36, .20), 'Subsurface Scale': .026, 'Specular IOR Level': t.math('SUBTRACT', .5, t.math('MULTIPLY', hairy, .35)), 'Normal': b}); p.subsurface_method = 'RANDOM_WALK_SKIN'; p.inputs['Subsurface IOR'].default_value = 1.4; p.inputs['Subsurface Anisotropy'].default_value = .75; return t.end(p.outputs[0])
+def mouthskin(folder):
+    """Teeth, gums and tongue out of the head's own picture, as light as a mouth is when light comes in: the picture is nearly black there."""
+    t = Tree('mouth'); uv = t.n('UVMap', uv_map='uv').outputs[0]; pic = t.n('TexImage', image=picture(folder + '/cf001_head_color.tga', 'sRGB'), interpolation='Cubic').outputs['Color']; grey = t.n('RGBToBW', {0: pic}).outputs[0]; at = t.n('SeparateXYZ', {0: uv}); far = t.n('VectorMath', {0: t.n('VectorMath', {0: uv, 1: (.068, .190, 0.)}, operation='SUBTRACT').outputs[0]}, operation='LENGTH').outputs['Value']; tooth = t.range(grey, .13, .24); tongue = t.math('MULTIPLY', t.range(far, .038, .030), t.math('SUBTRACT', 1., tooth))
+    red = t.mix(t.range(grey, .004, .075), (.165, .030, .026), (.46, .135, .115)); red = t.mix(tongue, red, t.mix(t.range(grey, .01, .07), (.30, .085, .080), (.56, .215, .190))); white = t.mix(t.range(grey, .18, .52), (.58, .40, .28), (.93, .76, .62)); c = t.mix(tooth, red, white); ob = t.n('TexCoord').outputs['Object']; b = t.n('Bump', {'Strength': .35, 'Distance': .004, 'Height': t.n('TexNoise', {'Vector': ob, 'Scale': 60., 'Detail': 3}).outputs['Fac'], 'Normal': t.n('NormalMap', {'Strength': .8, 'Color': t.n('TexImage', image=picture(folder + '/cf001_head_normal.tga', 'Non-Color'), interpolation='Cubic').outputs['Color']}, uv_map='uv').outputs[0]}).outputs['Normal']
+    p = t.n('BsdfPrincipled', {'Base Color': c, 'Roughness': t.mix(tooth, (.30, .30, .30), (.30, .30, .30)), 'IOR': 1.4, 'Subsurface Weight': .8, 'Subsurface Radius': (1., .45, .32), 'Subsurface Scale': .03, 'Normal': b, 'Emission Color': c, 'Emission Strength': t.math('SUBTRACT', .30, t.math('MULTIPLY', tooth, .24))}); return t.end(p.outputs[0])
 def picture(f, space): i = bpy.data.images.load(f, check_existing=True); i.colorspace_settings.name = space; return i
 def hairmat(name, rough=.32, dark=None, light=None):
     """Strands in one colour, or each in its own: the colour of the picture at its root."""
@@ -128,14 +134,14 @@ def younger(Q, half):
     Q = np.array(Q, float); x, y, z = Q.T; face = 1 - ss(.35, .75, y)
     for sd in (1, -1): d = Q - [sd * half, -.08, 0]; Q += d * [1, .5, 1] * (.115 * bell(np.linalg.norm(d, axis=1), .27) * (y < .3))[:, None]
     d = Q - [0, -.17, -.20]; Q += -d * [.13, .22, .10] * bell(np.linalg.norm(Q - [0, -.36, -.24], axis=1), .17)[:, None]; Q[:, 2] += face * .085 * ss(-.28, -.92, z) * (1 - ss(-1.0, -1.5, z)); Q[:, 0] *= 1 + face * (.055 * bell(z + .36, .20) * ss(.18, .45, np.abs(x)) - .07 * bell(z + .86, .24)); slim = 1 - .13 * ss(-.98, -1.30, z); Q[:, 0] *= slim; Q[:, 1] = .82 + (Q[:, 1] - .82) * slim; return Q
-PULL = dict(MouthCorner=(7.6, 8.4, 5.0), Upperlip=(3.4, 3.0, 1.4), Caninus=(2.6, 3.8, .4), MouthBottom=(4.8, 2.0, 1.6), Cheek=(2.0, 5.6, -2.8), Masseter=(1.5, .8, 0), EyeBlinkBottom=(0, 1.2, -.2)); MIDDLE = dict(MUpperLip=(0, 1.0, 1.3), MBottomLip=(0, .4, 1.5))
+PULL = dict(MouthCorner=(3.5, 8.8, 4.0), Upperlip=(2.0, 2.0, 1.0), Caninus=(1.8, 3.4, .2), MouthBottom=(2.6, 1.6, 1.0), Cheek=(1.8, 8.0, -4.6), Masseter=(1.0, 1.0, -.4), EyeBlinkBottom=(0, 1.6, -.6)); MIDDLE = dict(MUpperLip=(0, .4, .8), MBottomLip=(0, .6, .9))
 def grin(P, hold):
-    """A smile that comes from the corners of the mouth and lifts the cheeks, for each side: millimetres each bone of the mouth goes outwards, up and back, by how much it holds of each point."""
+    """A smile that comes from the corners of the mouth and lifts the cheeks, for each side: millimetres each bone of the mouth goes outwards, up and back, by how much it holds of each point. The cheeks swell towards the lids and fade out before them, so that the skin between folds softly."""
     out = {}
     for sd, name in ((1, 'Left'), (-1, 'Right')):
         D = np.zeros_like(P); half = np.clip(.5 + sd * P[:, 0] / .24, 0, 1)
         for k, d in [*((name[0] + k, d) for k, d in PULL.items()), *MIDDLE.items()]: D += np.outer(hold[k] * (half if k in MIDDLE else 1), np.array([sd * d[0], d[2], d[1]]) / 100)
-        out['Grin' + name] = D
+        out['Grin' + name] = D + np.outer(np.exp(-((sd * P[:, 0] - .33) / .15) ** 2 - ((P[:, 2] + .235) / .115) ** 2) * (P[:, 1] < .15), (0, -.030, .046))
     return out
 class Head:
     """Points in decimetres of the scene, the middle of the eyes at `to`; movements by the names of her AK_ keys, such as JawOpen."""
@@ -147,15 +153,25 @@ class Head:
         for v in me.vertices:
             for g in v.groups: hold[name[g.group]][v.index] = g.weight
         caps = [np.unique(T[ball & (raw[T[:, 0], 0] * sd > 0)]) for sd in (1, -1)]; middle = lambda A: [np.array([(A[c, 0].min() + A[c, 0].max()) / 2, A[c, 1].max(), (A[c, 2].min() + A[c, 2].max()) / 2]) for c in caps]; mid = middle(raw); young = lambda A: younger(A - (mid[0] + mid[1]) / 2, abs(mid[0][0] - mid[1][0]) / 2); P = young(raw); s.moves = {k.name.split('_', 2)[2]: young(read(k)) - P for k in keys if k.name.startswith('AK_')}; mid = middle(P); s.moves.update(grin(P, hold))
-        s.r = float(P[caps[0], 0].max() - P[caps[0], 0].min()) / 2; s.shift = np.asarray(to, float) - (mid[0] + mid[1]) / 2; s.to = np.asarray(to, float); s.P = P + s.shift; s.eyes = [m + s.shift for m in mid]; tail = (uv[:, :, 0].min(1) > .52) & (uv[:, :, 1].max(1) < .38); keep = (mat == 1) & ~ball & ~tail; s.T, s.UV = T[keep], uv[keep]
-        import bmesh
-        bm = bmesh.new(); vs = [bm.verts.new(p) for p in s.P]; lay = bm.loops.layers.uv.new('uv')
-        for f, q in zip(s.T, s.UV):
-            g = bm.faces.new([vs[i] for i in f]); g.smooth = True
-            for l, a in zip(g.loops, q): l[lay].uv = a
-        bm.normal_update(); bmesh.ops.join_triangles(bm, faces=bm.faces[:], cmp_uvs=True, angle_face_threshold=.7, angle_shape_threshold=1.2); s.mesh = bpy.data.meshes.new('face'); bm.to_mesh(s.mesh); bm.free()
+        s.r = float(P[caps[0], 0].max() - P[caps[0], 0].min()) / 2; s.shift = np.asarray(to, float) - (mid[0] + mid[1]) / 2; s.to = np.asarray(to, float); s.P = P + s.shift; s.eyes = [m + s.shift for m in mid]; tail = (uv[:, :, 0].min(1) > .52) & (uv[:, :, 1].max(1) < .38); keep = (mat == 1) & ~ball & ~tail; s.T, s.UV = T[keep], uv[keep]; s.inner = (s.UV[:, :, 0].max(1) < .225) & (s.UV[:, :, 1].max(1) < .385); s.arch()
+        s.mesh, s.mouth = s.skin_of(~s.inner, 'face'), s.skin_of(s.inner, 'mouth')
         for q in new: bpy.data.objects.remove(q)
         img = picture(folder + '/cf001_head_color.tga', 'sRGB'); s.size = img.size[0]; px = np.zeros(s.size ** 2 * 4, np.float32); img.pixels.foreach_get(px); s.px = px.reshape(s.size, s.size, 4)[:, :, :3]; s.red = s.blur(s.px[:, :, 0], 7); grey = s.blur(s.px.mean(2), 1); gy, gx = np.gradient(grey); a, b, c = s.blur(gx * gx, 6), s.blur(gx * gy, 6), s.blur(gy * gy, 6); s.lay = .5 * np.arctan2(2 * b, a - c) + math.pi / 2; e1, e2 = (s.P[s.T[:, i]] - s.P[s.T[:, 0]] for i in (1, 2)); d1, d2 = (s.UV[:, i] - s.UV[:, 0] for i in (1, 2)); det = (d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1])[:, None]; det = np.where(np.abs(det) < 1e-12, 1e-12, det); s.across, s.along = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det, (e2 * d1[:, :1] - e1 * d2[:, :1]) / det
+    def skin_of(s, which, name):
+        """The wanted triangles as a mesh; it keeps every point of the head, so that one list of places moves all of them."""
+        import bmesh
+        bm = bmesh.new(); vs = [bm.verts.new(p) for p in s.P]; lay = bm.loops.layers.uv.new('uv')
+        for f, q in zip(s.T[which], s.UV[which]):
+            g = bm.faces.new([vs[i] for i in f]); g.smooth = True
+            for l, a in zip(g.loops, q): l[lay].uv = a
+        bm.normal_update(); bmesh.ops.join_triangles(bm, faces=bm.faces[:], cmp_uvs=True, angle_face_threshold=.7, angle_shape_threshold=1.2); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return me
+    def arch(s):
+        """Her rows of teeth bend back too early: a rounder arch, so that they reach the corners of a smile. The tongue lies nearer to them. What lines the mouth goes along; its rim at the lips stays."""
+        T, U = s.T[s.inner], s.UV[s.inner]; rim = np.intersect1d(T, s.T[~s.inner]); a, b = U[:, :, 0], U[:, :, 1]; row = (((a > .088) & (a < .136)) | ((a > .010) & (a < .050))) & (b > .112) & (b < .262); lick = np.hypot(a - .068, b - .190) < .036
+        P, to = s.P, s.P - s.to; D = np.zeros_like(P); teeth, tongue = (np.setdiff1d(np.unique(T[m]), rim) for m in (row, lick)); tongue = np.setdiff1d(tongue, teeth); front = to[teeth, 1].min(); q = to[teeth]; D[teeth] = np.stack([q[:, 0] * .20 * ss(.04, .16, np.abs(q[:, 0])), -(q[:, 1] - front) * .42, 0 * q[:, 0]], 1); q = to[tongue]; D[tongue] = np.stack([0 * q[:, 0], -.095 * (1 - ss(.0, .25, q[:, 1])), .052 * (1 - ss(.05, .30, q[:, 1]))], 1)
+        rest = np.setdiff1d(np.unique(T), np.concatenate([teeth, tongue, rim])); own = np.concatenate([teeth, tongue])
+        for i in rest: d = np.linalg.norm(P[own] - P[i], axis=1); w = np.exp(-(d / .05) ** 2); D[i] = (w[:, None] * D[own]).sum(0) / max(w.sum(), 1.)
+        s.P = P + D
     @staticmethod
     def blur(a, w):
         for _ in range(2):
@@ -268,7 +284,8 @@ class Girl:
     def __init__(s, sc, pose_at, data, folder, clay=False, hairs=1., iris=1., white=1.):
         s.pose_at, s.stage, s.clay = pose_at, Stage(sc), clay; s.root = s.stage.root; st = s.stage; J = json.load(open(data + '/girl.json')); fa = lambda n, *k: np.fromfile(f'{data}/{n}.f', np.float32).reshape(*k).astype(np.float64); ia = lambda n, *k: np.fromfile(f'{data}/{n}.i', np.int32).reshape(*k); rng = np.random.default_rng(7); grey = plain('clay', (.55, .52, .49), .55)
         s.neck = world([0, J['neck'][1] + .006, J['neck'][2] + .004]); H = s.H = Head(sc, folder, (0, s.neck[1] - .86, s.neck[2] + 1.16)); s.eyes, s.r, s.turn = H.eyes, H.r * .985, None; s.top = float(H.P[np.unique(H.T), 2].max()); s.edge, s.bulge = .0690 / s.r, .036; P, T, E = H.P, H.T, H.to; tree = BVHTree.FromPolygons(P.tolist(), T.tolist()); near = np.zeros(len(P)); np.maximum.at(near, T, H.hairy(H.UV))
-        s.skin = st.take(H.mesh, grey if clay else skin(folder), dict(rest=P, hairy=near, strip=ss(.002, .020, np.linalg.norm(H.moves['EyeBlinkLeft'] + H.moves['EyeBlinkRight'], axis=1) * (P[:, 2] > E[2] - .012)))); s.lowered = None if clay else s.skin.data.materials[0].node_tree.nodes['down'].outputs[0]; m = s.skin.modifiers.new('s', 'SUBSURF'); m.levels, m.render_levels = 1, 2
+        s.skin = st.take(H.mesh, grey if clay else skin(folder), dict(rest=P, hairy=near, strip=ss(.002, .020, np.linalg.norm(H.moves['EyeBlinkLeft'] + H.moves['EyeBlinkRight'], axis=1) * (P[:, 2] > E[2] - .012)))); s.lowered, s.crease = (None, None) if clay else (s.skin.data.materials[0].node_tree.nodes[k].outputs[0] for k in ('down', 'crease')); s.mouth = st.take(H.mouth, grey if clay else mouthskin(folder), {})
+        for o in (s.skin, s.mouth): m = o.modifiers.new('s', 'SUBSURF'); m.levels, m.render_levels = 1, 2
         s.over_ball = []
         for e in s.eyes: l = np.linalg.norm(P - e, axis=1); s.over_ball.append(T[(l[T].min(1) > H.r * .992) & (l[T].mean(1) < H.r * 2.1) & (P[T].mean(1)[:, 1] < e[1])])
         # eyes: a white ball with a clear window, the iris a shallow bowl behind it, whose rim turns back into the ball
@@ -329,20 +346,20 @@ class Girl:
     def gaze(s, point):
         """The rule of src/people/gaze.js: both eyes on one point, each from its own centre."""
         a, b = s.eyes; mid = (a + b) / 2; to = (np.asarray(point) - s.neck) @ s.R + s.neck - mid if point is not None else np.array([0, -20., 0]); y, z = angles(to); y, z = float(np.clip(y, -SIDE, SIDE)), float(np.clip(z, -DOWN, s.reach)); far = max(np.linalg.norm(to), np.linalg.norm(a - b) / 2 / math.tan(VERGE * RAD / 2)); aim = mid + direction(y, z) * far; return [angles(aim - c) for c in s.eyes]
-    def set(s, turn=(0, 0, 0), gaze=None, blink=0., brows=0., smile=0., jaw=0., breath=0., pupil=.36, more={}, late=None):
+    def set(s, turn=(0, 0, 0), gaze=None, blink=0., brows=0., smile=0., jaw=0., breath=0., pupil=.36, more={}, late=None, cover=None, crease=0.):
         s.R = turned(*turn); s.looks = s.gaze(None if gaze is None else np.asarray(s.root.matrix_world.inverted() @ Vector(gaze))); w = dict(JawOpen=jaw, BrowInnerUp=.60 * brows, BrowOuterUpLeft=.35 * brows, BrowOuterUpRight=.32 * brows, MouthSmileLeft=smile, MouthSmileRight=.90 * smile, CheekSquintLeft=.35 * smile, CheekSquintRight=.32 * smile, EyeBlinkLeft=blink, EyeBlinkRight=blink)
         for sd, (yaw, pitch), inn in zip(('Left', 'Right'), s.looks, (1, -1)): w[f'EyeLookUp{sd}'], w[f'EyeLookDown{sd}'], w[f'EyeLookIn{sd}'], w[f'EyeLookOut{sd}'] = (max(0, v) * (1 - blink) for v in (pitch / 30, -pitch / 30, yaw * inn / 32, -yaw * inn / 32))
         for n, v in more.items(): w[n] = w.get(n, 0) + v
-        F = s.H.shape(w); low = blink
+        F = s.H.shape(w); low = blink; cover = cover or s.cover
         if blink < .97:  # the upper lid touches the top of the iris, the lower one its foot, wherever she looks
             for k, sd in enumerate(('Left', 'Right')):
                 yaw, pitch = s.looks[k]; wide, (up0, up1), (lo0, lo1) = math.degrees(math.asin(s.edge)), (-.40, .85), (-.3, 1.2); edges = lambda F: s.slit(F, k, [0.])[0] / RAD
                 for _ in range(7):
                     u, l = (up0 + up1) / 2, (lo0 + lo1) / 2; G = F + u * s.H.moves['EyeBlink' + sd] * (1 - blink) + l * s.H.moves['EyeSquint' + sd] * (1 - blink)
                     foot, top = edges(G)
-                    if top > (pitch + wide * s.cover[0]) * (1 - blink) - 30 * blink: up0 = u
+                    if top > (pitch + wide * cover[0]) * (1 - blink) - 30 * blink: up0 = u
                     else: up1 = u
-                    if foot < pitch - wide * s.cover[1]: lo0 = l
+                    if foot < pitch - wide * cover[1]: lo0 = l
                     else: lo1 = l
                 F = F + (u * s.H.moves['EyeBlink' + sd] + l * s.H.moves['EyeSquint' + sd]) * (1 - blink); low = max(low, blink + u * (1 - blink))
         s.sunk = .018 * blink + .013 * float(ss(4, 22, -s.looks[0][1])) * (1 - blink); small = 1 - .05 * blink; seat = [e + np.array([0, s.sunk, 0]) for e in s.eyes]
@@ -350,14 +367,14 @@ class Girl:
             T, look = s.over_ball[k], direction(*s.looks[k])
             for w3 in 2 * [(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33)]:
                 q = np.einsum('i,ijk->jk', np.array(w3, float), F[T].transpose(1, 0, 2)); v = q - seat[k]; l = np.linalg.norm(v, axis=1); need = s.r * s.over(np.arccos(np.clip(v @ look / l, -1, 1))) + .0070; m = (l < need) & (v[:, 1] < -.25 * s.r); push = np.zeros(len(F)); np.maximum.at(push, T[m], ((need - l)[m])[:, None]); i = np.where(push > 0)[0]; d = F[i] - seat[k]; F[i] += d / np.linalg.norm(d, axis=1, keepdims=True) * push[i, None]
-        moveto(s.skin, s.place(F)); s.pupil.default_value = pupil
+        [moveto(o, s.place(F)) for o in (s.skin, s.mouth)]; s.pupil.default_value = pupil
         for k, X in enumerate(s.balls):
             c = s.R @ (seat[k] - s.neck) + s.neck; g = Vector(s.R @ direction(*s.looks[k])); M = Matrix.Translation(Vector(c)) @ g.to_track_quat('-Y', 'Z').to_matrix().to_4x4() @ Matrix.Scale(s.r * small, 4)
             for o in X: o.matrix_local = M
             s.shade(F, k, X[0])
         for o in s.cloth: o.location = (0, -.02 * breath, .05 * breath + s.snug)
         if s.clay: return
-        s.lowered.default_value = low
+        s.lowered.default_value, s.crease.default_value = low, crease
         for o, b in ((s.brows, s.brow), (s.down, s.fluff)): moveto(o, s.place(b.at(F)))
         moveto(s.lashes, s.place(s.fringe(F)))
         s.water(F); s.plaits.at(s.R, -(turn[0] if late is None else late), .05 * breath + s.snug)
@@ -405,6 +422,7 @@ def crop(sc, box): r = sc.render; r.use_border = r.use_crop_to_border = True; r.
 def lamps(sc, G):
     """Warm window light from the left, a soft fill, an edge of light on hair and wool, and the glint in her eyes. Returns the lamp of the window."""
     E = (G.eyes[0] + G.eyes[1]) / 2; K = lambda *p: E + np.array(p); sky(sc, (.60, .52, .44), .24); key = area(sc, 'window', K(-11, -7.5, 4.5), (6, 8), 3100, (1., .87, .73), E); fill = area(sc, 'fill', K(8, -10, -1), (9, 9), 560, (1., .86, .74), E); fill.visible_glossy = False; rim = area(sc, 'rim', K(6, 5, 5), (3, 4), 760, (1., .84, .66), E); locks = [G.hair, G.plaits.hair]; blind(key, [*[q for X in G.balls for q in X], *locks]); blind(fill, locks); glint(sc, G)
+    smile = area(sc, 'mouthlight', K(.6, -9, -1.6), (3, 3), 210, (1., .90, .80), E + np.array([0, 0, -.55])); smile.light_linking.receiver_collection = bpy.data.collections.new('mouth only'); smile.light_linking.receiver_collection.objects.link(G.mouth); smile.visible_glossy = False
     for lamp, things in ((rim, [G.plaits.ties, G.plaits.nap, *G.cloth]), (area(sc, 'hairlight', K(-10, -5, 8), (7, 7), 860, (1., .88, .74), E), locks), (area(sc, 'hairrim', K(6, 5, 6), (3, 4), 520, (1., .80, .58), E), locks)):
         lamp.light_linking.receiver_collection = bpy.data.collections.new(lamp.name + ' only'); [lamp.light_linking.receiver_collection.objects.link(o) for o in things]
     return key
@@ -425,11 +443,11 @@ FPS, END = 60, 3.60; UP_AT, KNOWS, ASIDE, BACK = .30, 1.02, 2.04, 2.58  # the cu
 def eyes_pose(t, E):
     s = lambda a, b: float(ss(a, b, t)); jerk = lambda a, b: (lambda u: u ** 3 * (10 - 15 * u + 6 * u * u))(min(1., max(0., (t - a) / (b - a)))); spring = lambda a, T, over=.06: (lambda u: 0. if u <= 0 else 1 - math.exp(-4.2 * u) * (math.cos(3.6 * u * (1 + over)) + 4.2 / 3.6 * math.sin(3.6 * u * (1 + over))))(max(0., (t - a) / T)); wink = lambda a, k=1.: k * s(a - .08, a - .01) * (1 - s(a + .03, a + .20))
     dart, aside = s(UP_AT, UP_AT + .07), s(ASIDE, ASIDE + .07) * (1 - s(BACK, BACK + .07)); rise = jerk(UP_AT + .06, UP_AT + .62); away = jerk(ASIDE + .05, ASIDE + .42) * (1 - jerk(BACK + .02, BACK + .42)); gasp = spring(KNOWS + .10, .34) * (1 - .62 * s(KNOWS + .42, KNOWS + .95)); joy = jerk(KNOWS + .34, KNOWS + .95); beam = jerk(BACK + .05, BACK + .55); held = away * joy
-    him = lambda: E + direction(-5. - 3. * s(1.0, 3.), 20.5) * 20.; gaze = E + direction(4., -37. + 1.5 * s(0, .25)) * 6.; gaze = gaze + (him() - gaze) * dart; gran = E + np.array([4.4, 3.2, .45]); gaze = gaze + (gran - gaze) * aside
-    turn = (3.5 - 8.0 * rise - 25. * away - 1.5 * beam + .25 * math.sin(t * 2.1), -14.5 + s(0, .3) + 25.0 * rise + 2.0 * gasp - 7.5 * away - 4.5 * beam + .5 * beam * math.sin((t - BACK) * 11.) * (1 - s(3.0, 3.5)), 4.5 - 6.0 * rise - 2.5 * away + 5.5 * beam)
-    grin = 1.15 * joy * (1 - .20 * held) + .22 * beam; blink = min(1., wink(UP_AT, .30) + wink(KNOWS) + wink(BACK + .02, .85))
-    return dict(turn=turn, gaze=gaze, blink=blink, brows=.45 * jerk(.45, .85) * (1 - .75 * joy) + 1.00 * gasp * (1 - .55 * joy), smile=.05 + .20 * joy, jaw=.006 + .030 * jerk(.6, 1.0) + .36 * gasp + .10 * joy * (1 - held) - .05 * held + .06 * beam, breath=.15 + .85 * spring(KNOWS + .06, .40) - .30 * s(2.0, 2.6) + .30 * beam, pupil=.40 + .10 * s(.4, 1.3),
-        more=dict(BrowOuterUpLeft=.42 * joy, BrowOuterUpRight=.38 * joy, GrinLeft=grin, GrinRight=.94 * grin, EyeWideLeft=1.5 * gasp, EyeWideRight=1.5 * gasp, CheekSquintLeft=.75 * joy, CheekSquintRight=.70 * joy, EyeSquintLeft=.35 * joy, EyeSquintRight=.35 * joy, MouthUpperUpLeft=.28 * joy * (1 - held), MouthUpperUpRight=.26 * joy * (1 - held), MouthPressLeft=.30 * held, MouthPressRight=.30 * held))
+    him = lambda: E + direction(-5. - 3. * s(1.0, 3.), 20.5) * 20.; gaze = E + direction(4., -37. + 1.5 * s(0, .25)) * 6.; gaze = gaze + (him() - gaze) * dart; gran = E + direction(-47., 1.) * 6.; gaze = gaze + (gran - gaze) * aside
+    turn = (3.5 - 8.0 * rise - 25. * away - 1.5 * beam + .25 * math.sin(t * 2.1), -14.5 + s(0, .3) + 24.0 * rise + 1.2 * gasp - 7.0 * away - 5.0 * beam + .4 * beam * math.sin((t - BACK) * 11.) * (1 - s(3.0, 3.5)), 4.5 - 6.0 * rise - 2.5 * away + 5.5 * beam)
+    grin = .78 * joy * (1 - .06 * held) + .26 * beam; blink = min(1., wink(UP_AT, .30) + wink(KNOWS) + wink(BACK + .02, .85)); show = joy * (1 - held)
+    return dict(turn=turn, gaze=gaze, blink=blink, brows=.45 * jerk(.45, .85) * (1 - .75 * joy) + .62 * gasp * (1 - .55 * joy), smile=.05 + .15 * joy, jaw=.006 + .024 * jerk(.6, 1.0) * (1 - joy) + .21 * gasp * (1 - .5 * joy) + .035 * show + .075 * beam, breath=.15 + .85 * spring(KNOWS + .06, .40) - .30 * s(2.0, 2.6) + .30 * beam, pupil=.40 + .10 * s(.4, 1.3), cover=(.50 - .06 * joy - .06 * beam, .93 - .30 * joy - .14 * beam), crease=.55 * joy + .45 * beam,
+        more=dict(BrowOuterUpLeft=.30 * joy, BrowOuterUpRight=.26 * joy, GrinLeft=grin, GrinRight=.92 * grin, EyeWideLeft=.8 * gasp * (1 - joy), EyeWideRight=.8 * gasp * (1 - joy), CheekSquintLeft=.12 * joy, CheekSquintRight=.11 * joy, MouthUpperUpLeft=.22 * show + .16 * beam, MouthUpperUpRight=.20 * show + .15 * beam, MouthPressLeft=.28 * held, MouthPressRight=.28 * held, MouthRollLower=.42 * held, MouthShrugLower=.10 * held))
 def eyes(folder, opt, clay):
     """216 frames, 3.6 seconds: she among the others in the car, then nearer and nearer to her face."""
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = girl(sc, None, opt('data', DATA), opt('child', CHILD), clay=clay, iris=.50, white=.84); G.snug, G.reach = .06, 13; E = (G.eyes[0] + G.eyes[1]) / 2; G.pose_at = lambda t: eyes_pose(t, E); surroundings(sc); key = lamps(sc, G); bright = key.data.energy; cam = camera(sc, 72, 3.4); renderer(sc, tuple(map(int, opt('size', '1920x1080').split('x'))), int(opt('samples', 128))); sc.render.use_persistent_data = True
