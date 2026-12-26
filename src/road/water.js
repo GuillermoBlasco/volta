@@ -35,7 +35,7 @@ const SURFACE = sea => `
 const LIGHT = sea => `#include <lights_fragment_maps>
   { vec3 vi = normalize(vP - landEye), nw = gN; vec3 rr = reflect(vi, nw); rr.y = max(rr.y, .02); float gz = clamp(-vi.y, 0., 1.), jt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); radiance *= mix(${sea ? '.46, .92' : '.34, .8'}, smoothstep(.02, .35, gz)) * ${sea ? '.86' : '.7'}; vec4 mr = mirror(vP + vec3(0., .1, 0.), normalize(rr + vec3(0., .02, 0.)), jt * .4, ${sea ? '1.6' : '.7'}); radiance = mix(radiance, mr.rgb * .62, mr.a * mix(.85, .40, gSea)); radiance *= gStill; }`;
 /** sea: the big water, open or harbour; otherwise a pond. */
-export function waterMat(T, sea) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), 'water' + sea, { head: SEA, colour: SURFACE(sea), uniforms: W, light: LIGHT(sea) }); m.userData.t = t; return m; }
+export function waterMat(T, sea) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), 'water' + sea, { head: SEA, colour: SURFACE(sea), uniforms: W, light: LIGHT(sea) }); m.defines.WATER_SURFACE = ''; m.userData.t = t; return m; }
 
 /** Quay walls: big blocks of grey-gold stone, green and black where the water licks them (there is hardly a tide), salts and rust runs above. uv.x runs along in metres. */
 export function wallMat(T) {

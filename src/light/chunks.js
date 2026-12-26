@@ -60,7 +60,13 @@ ${look('kept', 'highp sampler2DArrayShadow', 'vec4', 'Z', 14, ', int at, vec3 w'
 vec4 keptAt(vec3 c, vec4 b, vec4 s, float bias) { return vec4((c.xy - b.xy) * s.x + .5, b.w, (b.z - c.z - bias) * s.y); }
 float keptRim(vec3 c, vec4 b, vec4 s) { vec3 o = c - vec3(b.xy, b.z - s.z); vec2 q = abs(o.xy); return max(max(q.x, q.y), length(o) * .75) * 2. * s.x; }
 float kept4(vec4 c, float r, float phi) { float s = 0.; vec2 o = vec2(cos(phi), sin(phi)); for (int i = 0; i < 4; i++) { s += texture(lKept, vec4(c.xy + o * (r * sqrt((float(i) + .5) / 4.)), c.zw)); ${TURN} } return s * .25; }
-float farIn(vec3 c, vec4 b, vec4 s, vec3 w, vec3 n, float phi) { vec4 q = keptAt(c, b, s, 0.); vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .495) return smoothstep(-1.5, 1.5, w.y - 1.2 + n.y - texture(lTown, lUv(w.xz + n.xz * 2.5, 2.)).a * 80.); return kept4(q, 1.3 * s.w * s.x, phi); }
+float farIn(vec3 c, vec4 b, vec4 s, vec3 w, vec3 n, float phi) { vec4 q = keptAt(c, b, s, 0.); vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .495) {
+#ifdef WATER_SURFACE
+  return 1.;
+#else
+  return smoothstep(-1.5, 1.5, w.y - 1.2 + n.y - texture(lTown, lUv(w.xz + n.xz * 2.5, 2.)).a * 80.);
+#endif
+  } return kept4(q, 1.3 * s.w * s.x, phi); }
 float keptOne(int at, vec3 w, vec3 n, float phi, bool all) {
   vec3 c = sunward(at, w + vec3(0., vLand, 0.)), d = sunward(at, n); float nl = max(d.z, .2), steep = sqrt(max(0., 1. - nl * nl)) / nl, s = 1., a = 1., f = 1.; if (all && d.z < -.1 && dot(vViewPosition, vViewPosition) > 150.) return 0.;
   if (all) { a = smoothstep(.86, .97, max(keptRim(c, lKeep[at + 3], lKeep[at + 4]), keptRim(c, lKeep[at + 9], lKeep[at + 10]))); f = a > 0. ? smoothstep(.86, .98, keptRim(c, lKeep[at + 5], lKeep[at + 6])) : 0.;
@@ -97,6 +103,7 @@ C.lights_fragment_begin = `vec3 lW = cameraPosition - vViewPosition * mat3( view
 swap('lights_pars_begin', 'return smoothstep( coneCosine, penumbraCosine, angleCosine );', 'float s = smoothstep( coneCosine, penumbraCosine, angleCosine ); return s * s * s;');
 
 // ---- light from the sky, from sunlit walls and paving, and from lamps
+const openSky = C.lights_fragment_maps;
 swap('lights_fragment_maps', 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */`
   { lV = skySeen(lW, lN); vec4 lB = texture(lTown, lUv(lW.xz + lN.xz * 3.2, 2.)); float hi = exp(-max(lW.y - 5., 0.) * .035);
     irradiance = irradiance * mix(.3, 1., lV) + getIBLIrradiance(geometryNormal) * lV + lSky * (1. - lV) * lQ.w * vec3(1., .95, .87) + mix(vec3(dot(lB.rgb * lB.rgb, vec3(.3, .59, .11))), lB.rgb * lB.rgb, .55) * lSunC * hi * (1. - .45 * max(lN.y, 0.));
@@ -113,6 +120,7 @@ swap('lights_fragment_maps', 'radiance += iblRadiance;', /* glsl */`
 // a camera set for a lit street at night finds shop windows much brighter than the walls round them. Dark corners of a lit room stay dark, or the window turns into flat paper; pure colours (coloured floodlight, tail lamps) have their full strength already
 C.lights_fragment_end += `\n#ifdef LIGHT_PARS\n{ float eM = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)), eS = 1. - min(totalEmissiveRadiance.r, min(totalEmissiveRadiance.g, totalEmissiveRadiance.b)) / max(eM, 1e-4); totalEmissiveRadiance *= 1. + smoothstep(.3, 1., lAir.y) * 2.8 * smoothstep(.03, .5, eM) / (1. + eM * 1.4) * (1. - .9 * smoothstep(.72, .95, eS)); }\n#endif`;
 swap('lights_fragment_maps', 'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );', 'clearcoatRadiance += mirrored(getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ), lW, lN, reflect(-geometryViewDir, geometryClearcoatNormal) * mat3(viewMatrix), material.clearcoatRoughness, lV);');
+C.lights_fragment_maps = `#ifdef OPEN_SEA\n${openSky}\n#else\n${C.lights_fragment_maps}\n#endif\n`;
 
 // ---- alpha of solid things carries a note to the finishing pass. Dry: 1 = lit by the sky only, 0 = by sun or lamp only (soft shade must not dirty sunshine). Wet: 1 - how strongly the ground mirrors.
 C.opaque_fragment += /* glsl */`
