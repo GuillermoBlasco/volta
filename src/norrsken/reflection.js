@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { H, HEIGHT_KIND, kind } from '../land.js';
 import { INDEX } from '../hero/rig.js';
 import { MIST, PICTURES } from './mirrors.js';
+import { toOwn } from './entrance.js';
 
 /** What the stencil says: glass, and body before the glass. */
 const GLASS = 1,
@@ -97,7 +98,7 @@ function walls(house) {
       const m = mesh.userData.mirror;
       if (!m) return;
       const key = `${id} ${m.x} ${m.side}`;
-      if (!found.has(key)) found.set(key, { id, x: m.x, side: m.side, floor: info.y, picture: mesh.material, shows: m.picture, group, glasses: [], shapes: [] });
+      if (!found.has(key)) found.set(key, { id, x: m.x, side: m.side, floor: info.y, picture: mesh.material, shows: m.picture, glasses: [], shapes: [] });
       found.get(key).glasses.push(m);
       found.get(key).shapes.push(mesh.geometry);
     });
@@ -106,20 +107,24 @@ function walls(house) {
   return all;
 }
 
-/** The player in the mirrors of the house. The body the player has at that moment is drawn a second time, turned over behind the glass, only where the glass can be seen. */
+/** The player in the mirrors of the house. The body the player has at that moment is drawn a second time, turned over behind the glass, only where the glass can be seen. The passes over the glass (`glass`) stand beside the house and not in it, for whoever draws all of the house, as the shadows of the sun do, must not find them. */
 export class Reflection {
-  /** house: the Norrsken of index.js, built. */
-  constructor(house) {
+  /** foot: the player on foot (src/play/foot.js); house: what load() gives; scene: the one it stands in; y: how high its ground floor lies. */
+  constructor({ foot, house, scene, y }) {
+    this.foot = foot;
     this.house = house;
-    this.hero = house.foot.bike.hero;
+    this.y = y;
+    this.hero = foot.bike.hero;
     this.twins = new Map();
     this.feet = { value: new THREE.Vector3() };
     this.seen = { value: 0 };
     this.deep = { value: 0 };
     this.body = new THREE.Group();
     this.body.name = 'reflection';
-    house.scene.add(this.body);
-    this.walls = walls(house.house);
+    this.glass = new THREE.Group();
+    this.glass.name = 'reflection glass';
+    scene.add(this.body, this.glass);
+    this.walls = walls(house);
     for (const wall of this.walls) {
       const shape = mergeGeometries(wall.shapes);
       wall.passes = new THREE.Group();
@@ -131,7 +136,7 @@ export class Reflection {
         wall.passes.add(mesh);
       }
       wall.mist = wall.passes.children.at(-1);
-      wall.group.add(wall.passes);
+      this.glass.add(wall.passes);
     }
     this.box = new THREE.Box3();
     this.eye = new THREE.Vector3();
@@ -167,13 +172,14 @@ export class Reflection {
 
   /** Before each picture. id: the storey of the player; view: what the camera sees, in the house. No body shows while the player changes or showers (`private` on the act), whatever the camera sees. */
   follow(id, camera, view) {
-    const { house, hero } = this,
-      { foot } = house,
-      local = house.house.group,
+    const { foot, hero } = this,
+      local = this.house.group,
       eye = local.worldToLocal(this.eye.copy(camera.position).setY(camera.position.y + (camera.userData.hold ?? 0))),
-      [x, z] = house.own(),
-      at = this.at.set(x, foot.y - house.y, z),
+      [x, z] = toOwn(foot.pos.x, foot.pos.z),
+      at = this.at.set(x, foot.y - this.y, z),
       alone = foot.act?.private || !hero.ready;
+    this.glass.position.copy(local.position);
+    this.glass.quaternion.copy(local.quaternion);
     let mine = null;
     for (const w of this.walls) {
       const before = w.side * (eye.x - w.x),

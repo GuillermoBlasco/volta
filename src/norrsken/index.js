@@ -97,14 +97,15 @@ export class Norrsken {
     house.group.add(daylight.sky);
     scene.add(house.group);
     house.group.updateMatrixWorld(true);
+    const reflection = new Reflection({ foot: this.foot, house, scene, y: this.y });
     await this.G.firsts.ready(house.group, scene);
+    await this.G.firsts.ready(reflection.glass, scene);
     daylight.sun(this.G.renderer, this.hour);
     daylight.set(new Vector3(), this.hour, U.uWet.value);
     house.group.position.set(FRAME.x, this.y, FRAME.z);
     house.group.rotation.y = -FRAME.yaw;
     house.group.updateMatrixWorld(true);
-    Object.assign(this, { house, stage, scene, daylight, lights: HOUSE, doors, floors });
-    this.reflection = new Reflection(this);
+    Object.assign(this, { house, stage, scene, daylight, lights: HOUSE, doors, floors, reflection });
     return house;
   }
 
