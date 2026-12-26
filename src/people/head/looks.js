@@ -1,11 +1,11 @@
 // Everybody of the library who has a part in the game, and what their pictures do not tell. from: name in the Microsoft Rocketbox avatar library; sex; years; wears: suit, smart, free (as one likes) or lab.
-// iris, core: colours of the eye if not those of the picture; lash 0..1 length and thickness of the lashes; tired 0..1; seed: whose pores; dye: [how much lighter, how much brown] the photographed hair is made; bare 0..1: how far make-up in the picture is taken off round the eyes; glasses: see glasses.js; likeness: made for one founder in the private build, nobody else ever gets this face and the public copy does not contain it.
+// iris, core: colours of the eye if not those of the picture; lash 0..1 length and thickness of the lashes; tired 0..1; seed: whose pores; dye: [how much lighter, how much brown] the photographed hair is made; bare 0..1: how far make-up in the picture is taken off round the eyes; glasses: see glasses.js; ease: what differs from REST when this face is at rest (some look stern by nature); likeness: made for one founder in the private build, nobody else ever gets this face and the public copy does not contain it.
 /** A face at ease: awake, lips closed, the two sides not quite even. It lies under everything that set() asks for; the lips let go as soon as the mouth opens. */
 export const REST = { eyeSquintLeft: .05, eyeSquintRight: .08, eyeWideLeft: .10, eyeWideRight: .10, mouthSmileLeft: .12, mouthSmileRight: .07, viseme_PP: .40, mouthShrugLower: .13 };
 const DARK = { iris: 0x2e1c12, core: 0x3f2716 }, BROWN = { iris: 0x4a2f1c, core: 0x6b4526 }, HAZEL = { iris: 0x4c4a2c, core: 0x6a4a28 }, GREEN = { iris: 0x4d5a42, core: 0x66623a }, BLUE = { iris: 0x4a5a66, core: 0x5f6a66 }, GREY = { iris: 0x545a5a, core: 0x66665a };
 export const LOOKS = {
   berta: { from: 'Female_Adult_05', sex: 'f', years: 32, wears: 'smart', bare: .75, lash: .7, lashC: 0x1c120c, tired: .2, seed: 3, iris: 0x5a4030, core: 0x74523a, dye: [1.7, .006] },
-  nuria: { from: 'Female_Adult_09', sex: 'f', years: 39, wears: 'smart', bare: .6, lash: .6, lashC: 0x1c120c, tired: .25, seed: 9, ...HAZEL },
+  nuria: { from: 'Female_Adult_09', sex: 'f', years: 39, wears: 'smart', bare: .6, lash: .6, lashC: 0x1c120c, tired: .25, seed: 9, ease: { browInnerUp: .30, browDownLeft: -.25, browDownRight: -.25, mouthSmileLeft: .3, mouthSmileRight: .24 }, ...HAZEL },
   rosie: { from: 'Female_Adult_01', sex: 'f', years: 28, wears: 'free', bare: .5, lash: .6, lashC: 0x4a3420, tired: .2, seed: 5, iris: 0x4e5a52, core: 0x6a5a38 },
   bf1: { from: 'Business_Female_01', sex: 'f', years: 34, wears: 'suit', bare: .4, lash: .7, lashC: 0x1c120c, tired: .2, seed: 21, ...DARK },
   bf2: { from: 'Business_Female_02', sex: 'f', years: 54, wears: 'smart', bare: .6, lash: .5, lashC: 0x1c120c, tired: .4, seed: 22, ...BLUE },
@@ -32,12 +32,12 @@ export const LOOKS = {
   sf1: { from: 'Sports_Female_01', sex: 'f', years: 27, wears: 'free', bare: .5, lash: .6, lashC: 0x4a3420, tired: .1, seed: 43, ...BLUE },
   sf2: { from: 'Sports_Female_02', sex: 'f', years: 25, wears: 'free', bare: .5, lash: .6, lashC: 0x1c120c, tired: .1, seed: 44, ...DARK },
   roger: { from: 'Police_Male_07', sex: 'm', years: 40, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .35, seed: 8, ...BROWN, glasses: { wide: .047, high: .038, square: .35, color: 0x2a1c14 } },
-  marc: { from: 'Male_Adult_08', sex: 'm', years: 31, wears: 'smart', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 17, iris: 0x4d5a5e, core: 0x6a6044 },
+  marc: { from: 'Male_Adult_08', sex: 'm', years: 31, wears: 'smart', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 17, ease: { browInnerUp: .12, browOuterUpLeft: .12, browOuterUpRight: .16 }, iris: 0x4d5a5e, core: 0x6a6044 },
   oriol: { from: 'Medical_Male_01', sex: 'm', years: 34, wears: 'lab', bare: .3, lash: .4, lashC: 0x1c120c, tired: .35, seed: 12, ...BROWN },
   bm1: { from: 'Business_Male_01', sex: 'm', years: 36, wears: 'suit', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 51, ...BROWN },
-  bm2: { from: 'Business_Male_02', sex: 'm', years: 35, wears: 'suit', bare: .3, lash: .3, lashC: 0x1c120c, tired: .25, seed: 52, ...DARK },
+  bm2: { from: 'Business_Male_02', sex: 'm', years: 35, wears: 'suit', bare: .3, lash: .3, lashC: 0x1c120c, tired: .25, seed: 52, ease: { browInnerUp: .18, browDownLeft: -.2, browDownRight: -.2 }, ...DARK },
   bm3: { from: 'Business_Male_03', sex: 'm', years: 43, wears: 'suit', bare: .3, lash: .3, lashC: 0x1c120c, tired: .4, seed: 53, ...BLUE },
-  bm4: { from: 'Business_Male_04', sex: 'm', years: 54, wears: 'suit', bare: .3, lash: .3, lashC: 0x1c120c, tired: .45, seed: 54, ...GREY },
+  bm4: { from: 'Business_Male_04', sex: 'm', years: 54, wears: 'suit', bare: .3, lash: .3, lashC: 0x1c120c, tired: .45, seed: 54, ease: { browInnerUp: .16, mouthSmileLeft: .2, mouthSmileRight: .16 }, ...GREY },
   bm5: { from: 'Business_Male_05', sex: 'm', years: 32, wears: 'suit', bare: .3, lash: .4, lashC: 0x1c120c, tired: .2, seed: 55, ...DARK },
   bm6: { from: 'Business_Male_06', sex: 'm', years: 30, wears: 'smart', bare: .3, lash: .5, lashC: 0x1c120c, tired: .2, seed: 56, ...BROWN },
   bm7: { from: 'Business_Male_07', sex: 'm', years: 62, wears: 'smart', bare: .3, lash: .3, lashC: 0x1c120c, tired: .6, seed: 57, ...BLUE },
@@ -51,14 +51,14 @@ export const LOOKS = {
   m09: { from: 'Male_Adult_09', sex: 'm', years: 41, wears: 'free', bare: .3, lash: .3, lashC: 0x1c120c, tired: .3, seed: 65, ...DARK },
   m10: { from: 'Male_Adult_10', sex: 'm', years: 25, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .15, seed: 66, ...DARK },
   m11: { from: 'Male_Adult_11', sex: 'm', years: 26, wears: 'free', bare: .3, lash: .4, lashC: 0x4a3420, tired: .25, seed: 67, ...BLUE },
-  m12: { from: 'Male_Adult_12', sex: 'm', years: 36, wears: 'smart', bare: .3, lash: .5, lashC: 0x1c120c, tired: .3, seed: 68, ...DARK },
+  m12: { from: 'Male_Adult_12', sex: 'm', years: 36, wears: 'smart', bare: .3, lash: .5, lashC: 0x1c120c, tired: .3, seed: 68, ease: { browInnerUp: .16, browDownLeft: -.15, browDownRight: -.15, mouthSmileLeft: .2, mouthSmileRight: .16 }, ...DARK },
   m13: { from: 'Male_Adult_13', sex: 'm', years: 49, wears: 'smart', bare: .3, lash: .3, lashC: 0x1c120c, tired: .45, seed: 69, ...BLUE },
   m14: { from: 'Male_Adult_14', sex: 'm', years: 51, wears: 'smart', bare: .3, lash: .3, lashC: 0x1c120c, tired: .45, seed: 70, ...HAZEL },
   m16: { from: 'Male_Adult_16', sex: 'm', years: 28, wears: 'free', bare: .3, lash: .4, lashC: 0x5a4430, tired: .2, seed: 71, ...BLUE },
   m20: { from: 'Male_Adult_20', sex: 'm', years: 34, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 72, ...GREEN },
   mm2: { from: 'Medical_Male_02', sex: 'm', years: 33, wears: 'lab', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 73, ...GREEN },
   mm3: { from: 'Medical_Male_03', sex: 'm', years: 55, wears: 'lab', bare: .3, lash: .3, lashC: 0x1c120c, tired: .5, seed: 74, ...BROWN },
-  pm6: { from: 'Police_Male_06', sex: 'm', years: 33, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 75, ...HAZEL },
+  pm6: { from: 'Police_Male_06', sex: 'm', years: 33, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .3, seed: 75, ease: { browInnerUp: .14, browOuterUpLeft: .1, browOuterUpRight: .1 }, ...HAZEL },
   sm1: { from: 'Sports_Male_01', sex: 'm', years: 29, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .25, seed: 76, ...GREEN },
   sm2: { from: 'Sports_Male_02', sex: 'm', years: 31, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .2, seed: 77, ...BLUE },
   sm3: { from: 'Sports_Male_03', sex: 'm', years: 30, wears: 'free', bare: .3, lash: .5, lashC: 0x1c120c, tired: .2, seed: 78, ...DARK },

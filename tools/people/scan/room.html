@@ -5,8 +5,8 @@ const E = await import('/src/play/interview/engine.js'), { face } = await import
 const photo = s => s.r.domElement.toDataURL('image/jpeg', .93);
 window.ROOM = {
   async open(script) { E.setStage({ face }); const s = this.show = new E.Show(castAll(script), { still: true }); await s.open(); await s.still(script.start); return s.ids; },
-  /** A node of the script as the game shows it. */
-  async node({ node, secs = 0 }) { const s = this.show; await s.still(node); for (let t = 0; t < secs; t += 1 / 30) s.tick(1 / 30); s.tick(.001); return [photo(s)]; },
+  /** A node of the script as the game shows it; 'start' is the first. */
+  async node({ node, secs = 0 }) { const s = this.show; await s.still(node === 'start' ? s.q.start : node); for (let t = 0; t < secs; t += 1 / 30) s.tick(1 / 30); s.tick(.001); return [photo(s)]; },
   /** v: { who: a name in the script, 'you', 'desk' or 'mate', or id: anybody in looks.js; d metres, az degrees round them, up, fov, do, react: [kind, role], feel, say with secs, t: [seconds to photograph] } */
   async near(v) {
     const s = this.show; s.paused = false;

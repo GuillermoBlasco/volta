@@ -12,7 +12,7 @@ const twins = (a, b) => LOOKS[a].from === LOOKS[b].from;
 /** The one nobody else in the room is, nearest in years and clothes; among equals `key` decides. */
 function fitting({ sex, years = 34, wears = [] }, key, taken) {
   const free = Object.entries(LOOKS).filter(([id, q]) => id !== YOU && !q.likeness && ![...taken].some(other => twins(other, id)) && (!sex || q.sex === sex));
-  const far = ([id, q]) => Math.max(0, Math.abs(q.years - years) - 3) / 6 + (wears.length ? [0, .6][wears.indexOf(q.wears)] ?? 1.5 : 0) + (number(key + id) % 1000) / 1000 * 1.6;
+  const far = ([id, q]) => Math.max(0, Math.abs(q.years - years) - 5) / 5 + (wears.length ? [0, .4][wears.indexOf(q.wears)] ?? 1.4 : 0) + (number(key + id) % 1000) / 1000 * 2;
   const [id] = free.reduce((best, one) => far(one) < far(best) ? one : best);
   taken.add(id);
   return id;
@@ -29,5 +29,5 @@ export function castAll(script) {
     return { ...p, person: same.get(key) };
   };
   const cast = people => Object.fromEntries(Object.entries(people).map(([id, p]) => [id, give(p, { sex: sexOf(p), years: p.voice?.age, wears }, p.name)]));
-  return { ...script, people: cast(script.people), ...(script.dream?.people ? { dream: { ...script.dream, people: cast(dream) } } : {}), receptionist: give(desk, { sex: sexOf(desk), years: 27, wears: ['smart', 'free'] }, 'desk'), colleague: give(mate, { sex: sexOf(mate), years: 31, wears: ['free'] }, 'mate') };
+  return { ...script, people: cast(script.people), ...(script.dream?.people ? { dream: { ...script.dream, people: cast(dream) } } : {}), receptionist: give(desk, { sex: sexOf(desk), years: 30 }, 'desk'), colleague: give(mate, { sex: sexOf(mate), years: 32 }, 'mate') };
 }

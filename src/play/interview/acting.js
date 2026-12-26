@@ -70,7 +70,7 @@ export class Acting {
   /** Out of breath: one deep one in, one out. */
   puff() { this.play({ mood: [[0, { tired: .7, surprise: .22 }, 1, .3], [1.5, 'politeSmile', .8, .8]], do: [[0, 'sigh', 1.5], [1.2, 'sigh']] }); }
   /** What lies under every feeling of this person. */
-  nature(face, talk) { const { warm } = this.temper, k = Math.abs(warm) * (1 - .5 * talk); if (warm > 0) { face.mouthSmile_L += .20 * k; face.mouthSmile_R += .24 * k; face.cheekSquint_L += .12 * k; face.cheekSquint_R += .10 * k; face.browOuterUp_R += .06 * k; } else { face.browDown_L += .10 * k; face.mouthPress_R += .12 * k; face.eyeSquint_L += .08 * k; } }
+  nature(face, talk) { const { warm } = this.temper, k = Math.abs(warm) * (1 - .35 * talk); if (warm > 0) { face.mouthSmile_L += .30 * k; face.mouthSmile_R += .35 * k; face.cheekSquint_L += .20 * k; face.cheekSquint_R += .17 * k; face.browOuterUp_R += .10 * k; face.browInnerUp_L += .08 * k; } else { face.browDown_L += .10 * k; face.mouthPress_R += .12 * k; face.eyeSquint_L += .08 * k; } }
   follow() { for (const key in this.goals) { const w = this.goals[key](); if (w) this.root.worldToLocal(here.copy(w)).toArray(this.places[key].at); } }
   /** body: { go 0..1 how much they walk, more: what solve() in pose.js takes besides, lean } */
   update(dt, { go = 0, more = {}, lean = 0 } = {}) {
@@ -88,7 +88,7 @@ function feelings(plan, seed, { warm }) {
     if (p.mark === '!') return [pass(at, chance(seed, 90 + i) < .6 ? 'smile' : 'delight', .8 + .2 * Math.max(0, warm), Math.max(.6, p.to - at))];
     if (p.mark === '?') return [pass(at, chance(seed, 90 + i) < .5 ? 'didYouSee' : 'oneBrow', .7, Math.max(.8, p.to - at + .5))];
     if (p.mark === '…') return [pass(p.to - .1, 'thinking', .8, .5)];
-    return long > 1.3 && chance(seed, 90 + i) < .45 + .3 * warm ? [pass(at, (warm > .3 ? ['smile', 'politeSmile', 'heldSmile'] : ['politeSmile', 'didYouSee', 'oneBrow'])[Math.floor(chance(seed, 95 + i) * 3)], .75, .8)] : [];
+    return long > 1.3 && chance(seed, 90 + i) < .5 + .4 * warm ? [pass(at, (warm > .3 ? ['smile', 'politeSmile', 'heldSmile'] : ['politeSmile', 'didYouSee', 'oneBrow'])[Math.floor(chance(seed, 95 + i) * 3)], .9, 1)] : [];
   });
 }
 /** Hands that say the main words along: they come up before the word and go back when nothing more is said for a while. */

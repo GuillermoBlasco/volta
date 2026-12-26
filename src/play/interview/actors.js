@@ -62,6 +62,8 @@ export class Actor {
   /** Goes on unseen for so many seconds: a cut may land in the middle of a movement. */
   settle(s) { this.life.t += s; this.update(.001); }
   headAt(v = new THREE.Vector3()) { const M = this.M, y = this.eye[1], z = this.eye[2], o = 60; return v.set(M[o + 1] * y + M[o + 2] * z + M[o + 3], M[o + 5] * y + M[o + 6] * z + M[o + 7], M[o + 9] * y + M[o + 10] * z + M[o + 11]).applyMatrix4(this.root.matrixWorld); }
+  /** So many metres from the camera: from about three on a simpler face will do. The two limits lie apart, so that nobody changes to and fro. */
+  far(metres) { const { h } = this.person; h.detail(metres > (h.level ? 2.4 : 3.1) ? 1 : 0); }
   update(dt) {
     if (this.stair) this.goUp(dt); if (this.path) this.goAlong(dt); this.root.updateMatrixWorld(); const p = this.walkway, more = { ph: p.ph, v: p.v, go: p.go }; if (this.stair) Object.assign(more, { feet: p.feet, drop: p.drop }); if (p.at) Object.assign(more, { L: 'int_rail', at: p.at, own: p.own });
     this.life.update(dt, { go: p.go, more, lean: this.stair ? p.lean : 0 }); const B = this.M; for (let i = 0; i < 2; i++) { const o = (22 + i) * 12; this.hands[i].matrix.set(B[o], B[o + 1], B[o + 2], B[o + 3], B[o + 4], B[o + 5], B[o + 6], B[o + 7], B[o + 8], B[o + 9], B[o + 10], B[o + 11], 0, 0, 0, 1); this.hands[i].matrixWorldNeedsUpdate = true; }

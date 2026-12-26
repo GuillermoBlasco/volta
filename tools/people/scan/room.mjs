@@ -1,6 +1,6 @@
 /** Photographs people in the interviews' own rooms and light. Keeps one browser open for many rounds and ends by itself after 25 quiet minutes:
  *   node tools/people/scan/room.mjs &   then   curl -s localhost:7392 -d '{"out":"/tmp/a.jpg","script":"factorial","cols":4,"views":[{"who":"nuria"},{"id":"bf1","az":35},{"id":"m04","react":["funny"],"t":[1,2]},{"node":"hello2"}]}'
- * "real": true shows the private cast. Views: see room.html. {"stop":1} ends it. */
+ * "real": true shows the private cast; "firm": "quadpack-group" instead of script: an interview put together by make.js. Views: see room.html. {"stop":1} ends it. */
 import http from 'node:http';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -12,9 +12,10 @@ import { veil } from '../../open.mjs';
 const server = await serve(), log = []; let page = null, idle, queue = Promise.resolve();
 const end = async () => { await page?.close(); process.exit(0); }, rest = () => { clearTimeout(idle); idle = setTimeout(end, 25 * 6e4); };
 
-async function load({ script = 'factorial', real = false, w = 640, h = 720 }) {
+async function load({ script = 'factorial', firm, real = false, w = 640, h = 720 }) {
   if (!page) { page = await open('about:blank', { w, h }); page.p.setDefaultTimeout(120000); page.p.on('console', m => { if (/error|warn/i.test(m.type())) log.push(m.text().slice(0, 700)); }); }
   await page.p.setViewportSize({ width: w, height: h }); await page.p.goto(`http://127.0.0.1:${server.port}/tools/people/scan/room.html`); await page.p.waitForFunction(() => document.title === 'ready');
+  if (firm) return page.p.evaluate(async id => { const M = await import('/src/play/interview/make.js'), f = await M.firmOf(id); await ROOM.open(await M.script(id, f.jobs[0], 0, {})); }, firm);
   const q = structuredClone((await import(pathToFileURL(path.join(ROOT, 'src/play/interview/scripts', script + '.js')) + '?' + Date.now())).default); await page.p.evaluate(s => ROOM.open(s), real ? q : await veil(q));
 }
 async function pictures(o) {
