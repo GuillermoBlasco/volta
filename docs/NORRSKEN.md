@@ -8,15 +8,17 @@ Find **Norrsken House Barcelona** on the map, at Passeig del Mare Nostrum 15. Wa
 | 0 | Reception, FIKA by the beach windows, Inner Flow gym, Shala, Flow Cycle and Zendō. |
 | 1 | Enginy in P1.08, Orbit and Earthshot. |
 | 2 | Turn left out of the lift. Remotely and Alinia AI are at neighbouring desks on the right, by the sea. |
-| 3 | Delfos Energy in P3.04, Town Hall and library. |
-| 4 | Norrsken Club, Skapa, dining room, lounge and terrace. |
+| 3 | Delfos Energy in P3.04, Town Hall and library. The steps of the Town Hall climb into the club. |
+| 4 | Norrsken Club: Skapa, speakeasy, dining room, long table, lounge, living room by the sea. |
+| 5 | Rooftop: sofas under the timber frame, red tables, wide steps, view over beach and sea. |
 
 ## Check a visit
 
 1. Walk up to reception. Press **E** for the directory. At FIKA, order a flat white. Reopen the menu: the café tab should have increased by €3. This is a game counter, separate from bike hire. Sit on a free chair and stand up again.
 2. Try to walk through the closed gates. Press **E** at a reader. Only that lane should open. On the way out it opens from the inside without a tap.
 3. Walk up to any lift and select floor 2. Check that the small map changes. Use **E** under the Remotely sign to start the AI Engineer practice interview. Walk out of the interview to return to the same floor. This is a fictional exercise, not a job listing or a transcript.
-4. Check the other company signs. Use the main stair menu between adjacent floors above ground. The open Orbit and spa stairs can also be crossed on foot. Leave through the revolving door or the beach exit by FIKA. The street map and crowd should return.
+4. Check the other company signs. Walk the main stairs opposite the lifts from the ground floor to the roof, the Orbit stairs from 1 to 2, the steps of the Town Hall from 3 to 4 and the spa stairs from 0 to −1. There is no menu on any of them. Leave through the revolving door or the beach exit by FIKA. The street map and crowd should return.
+5. On the roof, change the time of day and the rain. Sun, sky, lamps and rain should follow without a jump.
 
 ## Remotely practice interview
 
@@ -26,9 +28,9 @@ The people in the case, dialogue and dollar figures are fictional, not pay data 
 
 ## How the house is made
 
-`src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. The seventh group (9) holds the shared glass courts, not another destination.
+`src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. Two further groups are not destinations: 8 is the main staircase from the ground to the roof, 9 the two glass courts with their galleries and bridges. `sight.js` decides which groups an eye can see, so the floors above and below are there when one looks through the stairwell, the opening of the Town Hall or a court.
 
-The floor 1 and 3 layouts use the supplied plans. Floor 2 uses the same structure and the specified desk locations. The hall, Inner Flow and club use photo references rather than measured plans. The view through the windows is a simplified waterfront. See [Norrsken](https://www.norrsken.org/houses/barcelona), [Nido’s hall](https://somosnido.com/proyectos/norrsken-hall), [coworking spaces](https://somosnido.com/proyectos/norrsken-co-working) and [Inner Flow](https://innerflow.es/). Reference photos and floor-plan screenshots are not game assets.
+The floor 1 and 3 layouts use the supplied plans. Floor 2 uses the same structure and the specified desk locations. The hall, Inner Flow, the club and the roof use photo references and aerial pictures rather than measured plans. The main staircase follows the plan of floors 1 and 3 and frames of a filmed walk; its last flights, to the roof, follow one frame of the club. The lift has a button for −1 although the real panel shows none, so that players find the spa. The view through the windows is a simplified waterfront. See [Norrsken](https://www.norrsken.org/houses/barcelona), [Nido’s hall](https://somosnido.com/proyectos/norrsken-hall), [coworking spaces](https://somosnido.com/proyectos/norrsken-co-working) and [Inner Flow](https://innerflow.es/). Reference photos and floor-plan screenshots are not game assets.
 
 ## Rebuild and inspect
 
@@ -36,12 +38,13 @@ Run from the repository root. The packed files in `public/data/norrsken/` are re
 
 ```sh
 node tools/norrsken/plan-check.mjs
+node tools/norrsken/walk-check.mjs
 node tools/norrsken/bake.mjs
 node tools/norrsken/look.mjs all noon work/norrsken/views
 node tools/interview-test.mjs
 ```
 
-The plan check writes SVGs under `work/norrsken/plan/`. The bake replaces `house.bin`, the sign atlas and the two light textures per group. `--quick` overwrites the same files at lower quality. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,remotely,pool,terrace`. The standalone views omit the game UI and people.
+The plan check writes SVGs under `work/norrsken/plan/`. The walk check needs no bake: it walks every stair up and down at a walk and at a run over the real floors and walls, and tries every lift landing. The bake replaces `house.bin`, the sign atlas and the two light textures per group. `--quick` overwrites the same files at lower quality. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,remotely,pool,terrace`. The standalone views omit the game UI and people.
 
 For a public-build check, use a separate output directory. Never serve a private build as a public one.
 
