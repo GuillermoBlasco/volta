@@ -86,5 +86,5 @@ export class Town {
 export class Walls {
   constructor(town) { this.sc = new THREE.Scene(); this.sc.userData.turn = 0; this.dark = lies(new THREE.MeshDepthMaterial()); this.m = new THREE.MeshBasicMaterial(); this.m.shadowSide = THREE.DoubleSide; town.far = this; for (const c of town.cells.values()) this.enter(c); }
   enter(c) { if (!c.shade) return; const m = c.shadeMesh = new THREE.Mesh(shed(c.shade), this.m); m.customDepthMaterial = this.dark; m.castShadow = true; this.sc.add(m); this.sc.userData.turn++; }
-  leave(c) { if (c.shadeMesh) this.sc.remove(c.shadeMesh); c.shadeMesh = null; }
+  leave(c) { if (!c.shadeMesh) return; this.sc.remove(c.shadeMesh); c.shadeMesh = null; this.sc.userData.turn++; }
 }

@@ -93,7 +93,16 @@ export class Kept {
   update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = ALL.map(() => null); this.due = true; }
   /** What is most in need of being drawn again: [level, soft, how much: over 1 it cannot wait], or null. */
   wanted() {
-    const y = H(this.p.x, this.p.z); let best = null, worst = 1; for (const i of ALL) { const v = this.now[i], q = LEVELS[i], off = i === FAR ? v.off(this.p.x + this.ahead.x * 200, y, this.p.z + this.ahead.z * 200) : v.off(this.p.x + this.v.x * .2, y, this.p.z + this.v.z * .2), wide = i !== FAR && Math.abs(v.half - q.half * this.climb) > 1, k = Math.max(off / q.go, wide ? 1.2 : 0, i === FAR && v.key !== this.walls.userData.turn ? 1.1 : 0); if (k > worst) { worst = k; best = [i, wide, k]; } }
+    const { p, v, ahead } = this, y = H(p.x, p.z);
+    let best = null, worst = 1;
+    for (const i of ALL) {
+      const current = this.now[i], level = LEVELS[i];
+      const off = i === FAR ? current.off(p.x + ahead.x * 200, y, p.z + ahead.z * 200) : current.off(p.x + v.x * .2, y, p.z + v.z * .2);
+      const resized = i !== FAR && current.half !== level.half * this.climb;
+      const changed = i === FAR && current.key !== this.walls.userData.turn;
+      const urgency = Math.max(off / level.go, resized ? 1.2 : 0, changed ? 1.1 : 0);
+      if (urgency > worst) { worst = urgency; best = [i, resized || changed, urgency]; }
+    }
     if (!best && ++this.tick % 12 === 0) { const i = [NEAR, 1, LEAVES][this.tick / 12 % 3], v = this.now[i]; if (this.casters.list(v, i).key !== v.key) best = [i, true, 1]; } return best;
   }
   /** Inside the drawing of the town: first some of what is due, then what moves. */

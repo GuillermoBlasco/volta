@@ -6,6 +6,7 @@ import * as clock from '../../src/transit/clock.js';
 globalThis.self ??= globalThis;
 const { lightAt } = await import('../../src/play/day.js');
 const { Kept } = await import('../../src/light/kept.js');
+const { Walls } = await import('../../src/light/town.js');
 
 for (const [hour, minute] of [[12, 0], [17, 50], [22, 0]]) test(`shadow direction holds for ten minutes starting at ${hour}:${String(minute).padStart(2, '0')}`, () => {
   clock.hold();
@@ -74,5 +75,24 @@ test('the sun waits for all four replacement layers, then fades over four second
   assert.ok(Math.abs(cache.turned - .5) < 1e-6);
   for (let i = 0; i < 20; i++) follow();
   assert.equal(cache.turned, 1);
+  assert.equal(cache.was, null);
+});
+
+test('removing a cell invalidates its distant shadow once and fades in its replacement', () => {
+  const cell = { shade: new THREE.BoxGeometry() };
+  const walls = new Walls({ cells: new Map([[0, cell]]) });
+  const { cache, frame } = shadowScene();
+  cache.walls = walls.sc;
+  frame();
+  for (let i = 0; i < 10; i++) frame();
+  const revision = walls.sc.userData.turn, jobs = cache.stats.jobs;
+  walls.leave(cell);
+  assert.equal(walls.sc.children.length, 0);
+  assert.equal(walls.sc.userData.turn, revision + 1);
+  frame();
+  assert.ok(cache.was);
+  walls.leave(cell);
+  for (let i = 0; i < 10; i++) frame();
+  assert.equal(cache.stats.jobs, jobs + 1);
   assert.equal(cache.was, null);
 });
