@@ -1,4 +1,5 @@
 import { H } from '../land.js';
+import { palette } from '../people/cast.js';
 import { toWorld, turned } from './entrance.js';
 import { FIRMS } from './plan.js';
 import { hosts } from './people.js';
@@ -19,6 +20,7 @@ export function membersOf(house) {
   const people = house.G.traffic.people;
   if (!people.crowd || people.lent) return null;
   const street = people.p, visible = people.crowd.visible, last = people.last, seats = new Set();
+  const outfits = new Map();
   const { accompany, part, release, active } = breaks(house, people.free);
   const here = id => active(id, floor?.id === id ? people.p : []);
   let floor;
@@ -36,8 +38,12 @@ export function membersOf(house) {
     const forward = seat?.name === 'sofa' ? 0.3 : 0;
     const [X, Z] = toWorld(x + forward * Math.sin(facing), z - forward * Math.cos(facing)), yaw = turned(facing);
     const sit = seat ? seat.y - floor.y : 0;
-    const p = people.make({ id, x: X, z: Z, y: house.y + floor.y - H(X, Z), yaw, mode: seat ? 'sit' : 'stand', sit, how: 'inside', home: [X, Z, yaw] });
+    const key = seat ?? role.firm?.id ?? role.mark, outfit = outfits.get(key);
+    const p = people.make({ id, ...outfit, x: X, z: Z, y: house.y + floor.y - H(X, Z), yaw, mode: seat ? 'sit' : 'stand', sit, how: 'inside', home: [X, Z, yaw] });
     if (!p) return;
+    if (outfit) p.pal = outfit.pal;
+    else outfits.set(key, { id, pal: p.pal, scale: p.scale, wide: p.wide, seed: p.seed });
+    people.crowd.colours(p.row, palette(p.id, p.pal, Math.floor(p.seed * 100)));
     if (role) Object.assign(p, role);
     p.has = [];
     p.R = p.L = p.s0.R = p.s0.L = seat ? 'lap' : null;
