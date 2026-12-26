@@ -87,6 +87,6 @@ The game's own code is [MIT](LICENSE). Everything made by others is listed with 
 | People | In the street: MakeHuman, CC0. In the interviews, and Santa's face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
 | Motion | Walking, running and jumping are recorded people: [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), The Ohio State University, CC BY 3.0; [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0; [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), made with funding from NSF EIA-0196217, free to use ([MOTION](docs/MOTION.md)) |
 | Skies and surfaces | Poly Haven and ambientCG, CC0 |
-| Fonts | Cabin, Archivo Narrow, Great Vibes, SIL OFL 1.1 |
+| Fonts | Cabin, Archivo Narrow, Great Vibes, Anton, SIL OFL 1.1 |
 | Moon in the film | NASA, public domain |
 | Voices | ElevenLabs |

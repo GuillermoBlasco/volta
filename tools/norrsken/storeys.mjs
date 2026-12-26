@@ -1,6 +1,8 @@
 import { Level } from './level.mjs';
 import { circle, hash, oblong, within } from './kit.mjs';
-import { BRIDGE, COLUMNS, DEEP, ESCAPE, FIRMS, FLOORS, LIFTS, STAIRS, TIP, endAt, level } from '../../src/norrsken/plan.js';
+import { hollow, openStairs } from './orbit.mjs';
+import { curtain, tiers } from './townhall.mjs';
+import { BRIDGE, COLUMNS, DEEP, ESCAPE, FIRMS, FLOORS, LIFTS, OPENING, STAIRS, TIERS, TIP, endAt, level } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
   WEST = 23.5,
@@ -14,34 +16,32 @@ export const bow = (b, k = 0, n = 26) => [
   ...circle((b.x0 + b.x1) / 2, b.z1, (b.x1 - b.x0) / 2 + k, n, PI, 0, b.end - b.z1 + k),
   [b.x1 + k, b.z0 - k],
 ];
-/** Where the steps of the Town Hall climb through the club floor. */
-export const SHAFT = [
-  [FLOORS[3].hall.x0 + 0.1, 6.4],
-  [FLOORS[3].hall.x1 - 0.1, 6.4],
-  [FLOORS[3].hall.x1 - 0.1, 11.45],
-  [FLOORS[3].hall.x0 + 0.1, 11.45],
-];
-const curve = (b, k = 0, n = 26) => circle((b.x0 + b.x1) / 2, b.z1, (b.x1 - b.x0) / 2 + k, n, PI, 0, b.end - b.z1 + k);
+/** The great staircase as a hole in the floors it passes. */
+export const SHAFT = oblong(STAIRS.x0, STAIRS.z0 + 0.1, STAIRS.x1, STAIRS.z1 - 0.01);
+/** The planks before the lifts. */
+export const LOBBY = oblong(STAIRS.x0, LIFTS[0].door, 36.35, STAIRS.z0 + 0.09);
 
 /** Floor, ceiling and skin; holes: what is open in the floor, open: what is open in the ceiling. */
 export function shell(L, { holes = [], open = [], wood = [] }) {
   const S = L.solid,
     out = [[WEST, 0], [TIP, 0], END, [WEST, DEEP]],
     B = BRIDGE;
-  S.slab(out, L.y, 'carpet', { holes: [...holes, ...wood] });
-  for (const w of wood) if (!holes.includes(w)) S.slab(w, L.y, 'oakfloor');
-  S.slab(out, L.top, 'ceiling', { up: false, holes: open });
-  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.y, 'carpet');
-  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.top, 'ceiling', { up: false });
+  const planks = [...wood.map(r => r.map(([x, z]) => [x, Math.max(z, 0.01)])), LOBBY];
+  S.slab(out, L.y, 'carpet', { holes: [...holes, ...planks, SHAFT] });
+  for (const w of planks) S.slab(w, L.y, 'oakfloor', { color: '#a47c55' });
+  S.slab(out, L.top, 'ceiling', { up: false, holes: [...open, SHAFT] });
   L.facade([WEST, 0], [TIP, 0]);
   if (L.id !== 3) L.facade([TIP, 0], END);
-  L.facade(END, [WEST, DEEP]);
+  L.facade(END, [STAIRS.x1, DEEP]);
+  L.facade([STAIRS.x0, DEEP], [WEST, DEEP]);
   L.facade([WEST, DEEP], [WEST, B.z1], { shut: i => i > 6 });
   L.facade([WEST, B.z0], [WEST, 0], { shut: () => false });
   L.tread(WEST, 0, TIP, DEEP);
+  L.hole(SHAFT);
+  for (const h of holes) L.hole(h);
   L.tread(17.9, B.z0, WEST, B.z1);
   for (const c of COLUMNS) {
-    const dark = L.id === 3 || hash(c.x * 10, c.z) > 0.7;
+    const dark = (L.id === 3 || hash(c.x * 10, c.z) > 0.7) && !(L.id === 3 && Math.abs(c.x - TIERS.x) < 5 && c.z < 10);
     S.at(c.x, 0, c.z, 0, q =>
       q.lathe(
         [
@@ -59,21 +59,28 @@ export function shell(L, { holes = [], open = [], wood = [] }) {
     const z1 = Math.min(DEEP, (TIP - x) / 0.729 - 0.3);
     S.box(x - 0.26, L.top - 0.3, 0.05, x + 0.26, L.top, z1, 'ceiling', { skip: 'Y' });
   }
+  const gap = { 1: FLOORS[2].void, 3: FLOORS[3].hall }[L.id];
   for (const [z, r] of [
     [12.3, 0.16],
     [15.4, 0.05],
     [15.6, 0.05],
     [3.9, 0.05],
     [21.6, 0.05],
-  ])
-    S.rod([27, L.top - 0.42 + r, z], [endAt(z) - 1, L.top - 0.42 + r, z], r, 'ceiling', { sides: r > 0.1 ? 14 : 7 });
+  ]) {
+    const from = z > LIFTS[0].door && z < STAIRS.z0 ? LOBBY[1][0] + 0.15 : 27,
+      to = endAt(z) - 1,
+      y = L.top - 0.42 + r;
+    for (const [p, q] of gap && z < gap.end + 0.3 ? [[from, gap.x0 - 0.05], [gap.x1 + 0.05, to]] : [[from, to]]) S.rod([p, y, z], [q, y, z], r, 'ceiling', { sides: r > 0.1 ? 14 : 7 });
+  }
 }
 
-/** The end of the bridge between the two courts, with its bar. low: only a glass rail towards the courts, as over the hall. */
-function bridge(L) {
+/** The bridge of a storey between the two courts, with its bar; on the first floor only a glass rail closes it towards them. */
+export function bridge(L) {
   const B = BRIDGE,
     low = L.id === 1,
     S = L.solid;
+  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.y, 'carpet');
+  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.top, 'ceiling', { up: false });
   L.wall([18, B.z1], [18, B.z0], { finish: 'slats' });
   for (const [z, a, b] of [
     [B.z0, 18.05, WEST],
@@ -100,8 +107,8 @@ export function rail(L, a, b, y = L.y, o = {}) {
   return L.fence(a, b, y, y + h + 0.1);
 }
 
-/** Three lifts in a dark timber front, the staircase beside them, and where one is. */
-export function lobby(L, name = String(L.id)) {
+/** Three lifts opposite the staircase, in a dark timber front or in a white wall, and where one is. */
+export function lobby(L, name = String(L.id), dark = true) {
   const S = L.solid,
     x0 = 27.8,
     x1 = 36.35,
@@ -110,7 +117,8 @@ export function lobby(L, name = String(L.id)) {
   L.wall([x1, z], [x0, z], {
     holes: holes.map(h => ({ ...h, from: x1 - x0 - h.to, to: x1 - x0 - h.from })),
     finish: 'paint',
-    back: 'darkslats',
+    back: dark ? 'darkslats' : 'paint',
+    backcolor: dark ? undefined : '#f1ece2',
     thick: 0.16,
     solid: false,
   });
@@ -148,18 +156,69 @@ export function lobby(L, name = String(L.id)) {
   }
   return L;
 }
-function staircase(L) {
-  const b = STAIRS;
-  L.core(b, 'paint');
-  const x = 30.6;
-  for (const s of [0, 1]) L.solid.box(x - 0.84 + s * 0.85, L.y, b.z0 - 0.05, x + s * 0.85, L.y + 2.15, b.z0, 'dark', { color: '#5b5f5d', lit: false });
-  L.sign(word('Stairs', 62, '#f1e9da'), x, L.y + 2.32, b.z0 - 0.03, PI, 0.5, 0.16, { fine: 320 });
-  for (const s of [-1, 1]) L.solid.box(x + s * 0.1 - 0.012, L.y + 0.95, b.z0 - 0.11, x + s * 0.1 + 0.012, L.y + 1.25, b.z0 - 0.05, 'steel', { lit: false });
+/** What a work floor has before its lifts: a lower ceiling, a glass front to the lounge on one side, a wide opening to the desks on the other. */
+function hallway(L) {
+  const S = L.solid,
+    x1 = LOBBY[1][0],
+    z0 = LIFTS[0].door,
+    z1 = STAIRS.z0,
+    y = L.top - 0.3;
+  lobby(L, String(L.id), false);
+  L.wall([x1, 8.55], [STAIRS.x0, 8.55], { finish: 'paint', color: '#f1ece2', back: 'dark' });
+  S.slab(LOBBY, y, 'white', { up: false });
+  S.box(x1 - 0.15, L.y + 2.72, z0, x1 + 0.15, L.top, z1, 'paint', { color: '#f1ece2' });
+  S.wall([STAIRS.x0, z1], [STAIRS.x0, z0], y, L.top, 'white', { lit: false });
+  L.screen([STAIRS.x0, z1], [STAIRS.x0, z0], { y1: y, holes: [{ from: 1.2, to: 3, y1: L.y + 2.4 }], color: '#d9d6cf' });
+  for (let i = 0; i < 4; i++) L.downlight(29 + i * 2.05, (z0 + z1) / 2, 1, 0.09, y - 0.02);
 }
+
+/** The black boards on a column that show the way, one under the other; lines: [arrow, text]. from: the side one reads them from, -1 for whoever walks away from the lifts. */
+function boards(L, x, z, lines, from = -1) {
+  const n = lines.length,
+    w = 1.25,
+    h = 0.145,
+    X = x + from * 0.33,
+    y = L.y + 2.95 - (n * h) / 2,
+    row = 100 / n,
+    size = row * 0.5;
+  L.solid.box(X - 0.012, y - (n * h) / 2 + 0.01, z - w / 2 + 0.01, X + 0.012, y + (n * h) / 2 - 0.01, z + w / 2 - 0.01, 'black', { color: '#17191b', lit: false });
+  L.sign(
+    lines
+      .map(
+        ([arrow, text], i) =>
+          `<rect x='0' y='${i * row + 0.6}' width='100%' height='${row - 1.2}' fill='#1b1d1f'/><text x='${row * 0.35}' y='${(i + 0.68) * row}' font-size='${size}' fill='#eef0ee' ${FONT}>${arrow}</text><text x='${row * 1.05}' y='${(i + 0.68) * row}' font-size='${size}' fill='#eef0ee' ${FONT}>${text}</text>`
+      )
+      .join(''),
+    X + from * 0.014,
+    y,
+    z,
+    from < 0 ? PI / 2 : -PI / 2,
+    w,
+    n * h,
+    { fine: 230 }
+  );
+}
+const LEFT = '\u2039',
+  RIGHT = '\u203a',
+  AHEAD = '\u2191';
+const WAYS = {
+  1: [
+    [41.6, 17.75, [[LEFT, 'Meeting Rooms 1. 01-04'], [AHEAD, 'Orbit'], [RIGHT, 'Earthshot']]],
+    [58.7, 17.75, [[AHEAD, 'Call Rooms 1. 05-08'], [AHEAD, 'Printing Area'], [RIGHT, 'WC']]],
+  ],
+  2: [
+    [41.6, 17.75, [[LEFT, 'Meeting Rooms 2. 01-03'], [AHEAD, 'Meeting Rooms 2. 05-07'], [AHEAD, 'Studio'], [AHEAD, 'Balcony'], [AHEAD, 'WC']]],
+    [58.7, 17.75, [[LEFT, 'Remotely'], [LEFT, 'Alinia AI'], [RIGHT, 'Cooltra'], [AHEAD, 'Meeting Rooms 2. 05-07'], [RIGHT, 'WC']]],
+  ],
+  3: [
+    [41.6, 17.75, [[LEFT, 'Meeting Rooms 3. 01-03'], [AHEAD, 'Town Hall'], [AHEAD, 'Kitchenette']]],
+    [58.7, 17.75, [[AHEAD, 'Meeting Rooms 3. 05-10'], [RIGHT, 'Bluestar Library'], [AHEAD, 'Printing Area'], [AHEAD, 'Balcony'], [RIGHT, 'WC']]],
+  ],
+};
 
 /** Where a lamp under the ceiling may hang: the open floor. */
 function lights(L, F, shut) {
-  const boxes = [...F.rooms, ...F.cores, ...F.boxes, ...F.booths, STAIRS, { x0: 27.8, x1: 36.4, z0: 8.4, z1: 11 }, { x0: 0, x1: 23.4, z0: 0, z1: 30 }];
+  const boxes = [...F.rooms, ...F.cores, ...F.boxes, ...F.booths, STAIRS, { x0: 27.8, x1: 36.6, z0: 8.4, z1: 16.3 }, { x0: 0, x1: 23.4, z0: 0, z1: 30 }];
   for (let x = 24.8; x < 100; x += 2.35)
     for (let z = 1.5; z < 27; z += 2.35)
       if (
@@ -167,8 +226,13 @@ function lights(L, F, shut) {
         !boxes.some(b => x > b.x0 - 0.25 && x < b.x1 + 0.25 && z > b.z0 - 0.25 && z < b.z1 + 0.25) &&
         ![F.wash.ring, ESCAPE, ...shut].some(r => within(r, x, z))
       ) {
+        if (z > 12.5 && z < 16.5 && x > 36.6) {
+          L.pool(x, z);
+          if (z < 14) L.put('floorbox', x + 1.1, z + 0.5 + 1.4 * hash(x * 3, 1));
+          continue;
+        }
         L.put('spot', x, z, 0, { h: L.high - 0.02 });
-        L.lamps.push({ kind: 'spot', x, y: L.top - 0.24, z, r: 0.03, power: 0.85, color: [1, 0.85, 0.66] });
+        L.lamps.push({ kind: 'spot', x, y: L.top - 0.24, z, r: 0.03, power: 1.35, color: [1, 0.91, 0.78] });
       }
 }
 
@@ -231,6 +295,27 @@ export function shelves(L, a, b, y0, y1, o = {}) {
   );
 }
 
+/** The staircase of the south end, closed, and the washrooms beside it. */
+function washrooms(L, F) {
+  L.core({ x0: ESCAPE[0][0] + 0.05, z0: ESCAPE[0][1] + 0.4, x1: ESCAPE[3][0], z1: ESCAPE[4][1] }, 'paint');
+  const W = F.wash.ring,
+    D = F.wash.door;
+  W.forEach((p, i) => {
+    const q = W[(i + 1) % W.length];
+    if (Math.abs(q[1] - DEEP) < 0.4 && Math.abs(p[1] - DEEP) < 0.4) return;
+    if (p[0] > endAt(p[1]) - 0.9 && q[0] > endAt(q[1]) - 0.9) return;
+    L.wall(p, q, { finish: 'stonetile', back: 'paint' });
+  });
+  L.solid.box(D[0][0] - 0.1, L.y, D[0][1], D[0][0] - 0.05, L.y + 2.1, D[1][1], 'wood', { color: OAK, lit: false });
+  L.sign(`<rect width='100%' height='100%' fill='#1d2022'/>${word('WC', 62, '#f4f3ee')}`, D[0][0] - 0.07, L.y + 1.6, D[1][1] + 0.35, PI / 2, 0.3, 0.16);
+}
+/** The south end of a floor whose own plan nobody has shown us: built like the third. */
+export function south(L) {
+  const F = FLOORS[3];
+  for (const c of F.cores) if (c.x0 > 70) L.core(c, 'paint', { color: '#e6dccb' });
+  washrooms(L, F);
+}
+
 /** Everything of one work floor that the plan lists. */
 function fit(L, F) {
   for (const c of F.cores) L.core(c);
@@ -258,14 +343,14 @@ function fit(L, F) {
       text = firm?.name || r.name;
     if (r.table !== 'duo')
       L.sign(
-        word(text, text.length > 12 ? 40 : 52, '#3a3128'),
+        `<rect width='100%' height='100%' fill='#1d2022'/>${word(text, text.length > 12 ? 40 : 52, '#f4f3ee')}`,
         at[0] + (s === 'n' || s === 's' ? off : 0),
         L.y + 1.62,
         at[1] + (s === 'e' || s === 'w' ? off : 0),
         at[2] + PI,
         firm ? 1.1 : 0.62,
         firm ? 0.28 : 0.16,
-        { fine: 300, color: '#efe6d3' }
+        { fine: 300 }
       );
   }
   for (const s of F.spots) {
@@ -279,19 +364,10 @@ function fit(L, F) {
       L.put('lowround', s.x, s.z);
     } else L.put(s.kind, s.x, s.z, s.yaw + PI);
   }
-  L.core({ x0: ESCAPE[0][0] + 0.05, z0: ESCAPE[0][1] + 0.4, x1: ESCAPE[3][0], z1: ESCAPE[4][1] }, 'paint');
-  const W = F.wash.ring,
-    D = F.wash.door;
-  W.forEach((p, i) => {
-    const q = W[(i + 1) % W.length];
-    if (Math.abs(q[1] - DEEP) < 0.4 && Math.abs(p[1] - DEEP) < 0.4) return;
-    if (p[0] > endAt(p[1]) - 0.9 && q[0] > endAt(q[1]) - 0.9) return;
-    L.wall(p, q, { finish: 'stonetile', back: 'paint' });
-  });
-  L.solid.box(D[0][0] - 0.1, L.y, D[0][1], D[0][0] - 0.05, L.y + 2.1, D[1][1], 'wood', { color: OAK, lit: false });
-  L.sign(word('WC', 62, '#3a3128'), D[0][0] - 0.07, L.y + 1.6, D[1][1] + 0.35, PI / 2, 0.3, 0.16, { color: '#efe6d3' });
+  for (const w of WAYS[L.id]) boards(L, ...w);
+  washrooms(L, F);
   const green = [
-      [38, 14.2, 'ficus'],
+      [42.4, 17.1, 'dracaena'],
       [48.2, 1.2, 'ficus'],
       [46.6, 16.4, 'dracaena'],
       [47.4, 24.6, 'philo'],
@@ -351,10 +427,8 @@ export function first() {
     O = F.orbit,
     up = FLOORS[2].void,
     ring = bow(O);
-  shell(L, { wood: [ring], open: [hollow(up)] });
-  bridge(L);
-  lobby(L);
-  staircase(L);
+  shell(L, { wood: [ring], open: [hollow()] });
+  hallway(L);
   fit(L, F);
   lights(L, F, [bow(up)]);
 
@@ -388,7 +462,7 @@ export function first() {
   L.solid.box(O.bar.x0, L.y + 1.02, 0.16, O.bar.x1, L.y + 1.07, 0.62, 'wood', { color: OAK });
   L.block((O.bar.x0 + O.bar.x1) / 2, 0.4, (O.bar.x1 - O.bar.x0) / 2, 0.24, L.y, L.y + 1.07);
   for (let i = 0; i < 8; i++) L.put('stool', O.bar.x0 + 0.45 + i * 0.74, 0.98, 0);
-  flight(L, O.stair, level(2).y);
+  openStairs(L);
   const m = (O.x0 + O.x1) / 2;
   L.put('greensofa', m, 13.35, 0);
   L.put('lady', m - 1.9, 13.7, PI / 2 + 0.3);
@@ -411,46 +485,15 @@ export function first() {
   );
   return L;
 }
-/** The opening in the second floor over the Orbit; its corner where the stairs arrive stays closed. */
-const hollow = v => {
-  const R = bow(v),
-    x = v.x1 - 2.1;
-  return [[v.x0, v.z0], ...R.slice(1).filter(p => p[0] < x), [x, 12.75], [x, 10.75], [v.x1, 10.75], [v.x1, v.z0]];
-};
-/** The white steel flight with oak treads and glass on both sides. */
-function flight(L, b, y1) {
-  const n = 22,
-    run = b.x1 - b.x0,
-    w = b.z1 - b.z0,
-    z = (b.z0 + b.z1) / 2,
-    S = L.solid,
-    y = i => L.y + ((y1 - L.y) * i) / n,
-    x = i => b.x0 + (run * i) / n;
-  for (let i = 0; i < n; i++) S.box(x(i) - 0.02, y(i + 1) - 0.05, b.z0 + 0.08, x(i + 1) + 0.02, y(i + 1), b.z1 - 0.08, 'wood', { color: '#c8a273', lit: false });
-  for (const q of [b.z0 + 0.04, b.z1 - 0.04]) {
-    S.quad([x(0), L.y, q + 0.03], [x(n), y1 - 0.32, q + 0.03], [x(n), y1 + 0.04, q + 0.03], [x(0), L.y + 0.36, q + 0.03], 'white', { lit: false });
-    S.quad([x(n), y1 - 0.32, q - 0.03], [x(0), L.y, q - 0.03], [x(0), L.y + 0.36, q - 0.03], [x(n), y1 + 0.04, q - 0.03], 'white', { lit: false });
-    S.quad([x(0), L.y + 0.36, q + 0.03], [x(n), y1 + 0.04, q + 0.03], [x(n), y1 + 0.04, q - 0.03], [x(0), L.y + 0.36, q - 0.03], 'white', { lit: false });
-    L.glass.quad([x(0), L.y + 0.38, q], [x(n), y1 + 0.06, q], [x(n), y1 + 1.02, q], [x(0), L.y + 1.3, q], 'gloss', { color: '#e8f4ee' });
-    S.rod([x(0), L.y + 1.3, q], [x(n), y1 + 1.02, q], 0.028, 'wood', { color: '#a8723f' });
-    for (let i = 0; i < 6; i++) L.fence([b.x0 + (run * i) / 6, q], [b.x0 + (run * (i + 1)) / 6, q], L.y, L.y + 1.1 + ((y1 - L.y) * (i + 1)) / 6);
-  }
-  L.steps([b.x0, z], [b.x1, z], w - 0.16, L.y, y1);
-  L.fence([b.x0 + 3.2, b.z0], [b.x0 + 3.2, b.z1], L.y, L.y + 1.2, { under: true });
-}
-
 export function second() {
   const L = new Level(2),
     F = FLOORS[2],
     v = F.void,
-    H = hollow(v);
+    H = hollow();
   shell(L, { holes: [H] });
-  bridge(L);
-  lobby(L);
-  staircase(L);
+  hallway(L);
   fit(L, F);
   lights(L, F, []);
-  L.voids = [H];
 
   const O = FLOORS[1].orbit.stair,
     lo = level(1).y + 3.3;
@@ -478,7 +521,7 @@ export function second() {
   L.put('ficus', 58.6, 3.8);
   L.put('ficus', 49.4, 3.7);
 
-  for (const f of FIRMS.filter(q => q.level === 2)) {
+  for (const f of FIRMS.filter(q => q.level === 2 && !q.room)) {
     L.sign(word(f.name, 58, '#fff3df'), f.at.x, L.y + 2.62, 0.55, 0, 2.5, 0.5, { glow: true, fine: 200 });
     L.solid.box(f.at.x - 1.3, L.y + 2.34, 0.5, f.at.x + 1.3, L.y + 2.9, 0.54, 'wood', { color: '#6b4a31', lit: false });
     for (const s of [-1, 1]) L.solid.rod([f.at.x + s * 1.1, L.y + 2.9, 0.52], [f.at.x + s * 1.1, L.top, 0.52], 0.006, 'black', { sides: 4 });
@@ -486,17 +529,50 @@ export function second() {
   return L;
 }
 
+/** The ceiling of slanting panels over the stage of the Town Hall, the curtains at its sides, lamps and loudspeakers on the columns. */
+function stage(L, T) {
+  const S = L.solid,
+    y = L.top - 0.16,
+    z1 = 4.9,
+    n = 7,
+    w = (T.x1 - T.x0) / n,
+    at = (i, far) => T.x0 + Math.max(0, Math.min(n, i + ((i % 2) - 0.5) * (far ? 0.5 : -0.5) * (i > 0 && i < n ? 1 : 0))) * w;
+  for (let i = 0; i < n; i++)
+    S.slab(
+      [
+        [at(i), 0.15],
+        [at(i + 1), 0.15],
+        [at(i + 1, true), z1],
+        [at(i, true), z1],
+      ],
+      y,
+      'paint',
+      { up: false, color: i % 2 ? '#c9bf9f' : '#f5f2ea' }
+    );
+  S.wall([T.x0, z1], [T.x1, z1], y, L.top, 'white', { lit: false });
+  for (let i = 0; i < 4; i++) L.downlight(T.x0 + 1.4 + i * 2.3, 1.6, 2.6, 0.07, y - 0.01);
+  for (const [x, a, b] of [
+    [T.x0 + 0.15, 0.5, 2.2],
+    [T.x1 - 0.15, 0.5, 3.4],
+  ])
+    curtain(L, [[x, a], [x, (a + b) / 2], [x, b]], L.y + 0.02, L.top - 0.2, '#c2b394');
+  for (const s of [-1, 1]) {
+    const x = TIERS.x + s * 4.25;
+    S.box(x - 0.13, L.y + 2.35, 8.62, x + 0.13, L.y + 2.75, 8.86, 'white', { color: '#dfe2e4', lit: false });
+    S.rod([x - 0.1, L.y + 2.98, 8.8], [x - 0.16, L.y + 2.88, 8.55], 0.075, 'black', { sides: 10, caps: true });
+    S.rod([x + 0.14, L.y + 3.02, 8.8], [x + 0.16, L.y + 2.92, 8.55], 0.075, 'black', { sides: 10, caps: true });
+    L.lamps.push({ kind: 'spot', x, y: L.y + 2.9, z: 8.3, r: 0.05, power: 1.4, color: [1, 0.92, 0.8] });
+  }
+}
+
 export function third() {
   const L = new Level(3),
     F = FLOORS[3],
     T = F.hall,
     ring = bow(T),
-    up = SHAFT,
     S = L.solid;
-  shell(L, { wood: [ring], open: [up] });
-  bridge(L);
-  lobby(L);
-  staircase(L);
+  shell(L, { wood: [ring], open: [OPENING] });
+  hallway(L);
   fit(L, F);
   lights(L, F, [ring]);
 
@@ -504,86 +580,7 @@ export function third() {
     L.put('oaktable', t.x, t.z);
     L.around('bluechair', t.x, t.z, 0.84, 4, 0.78);
   }
-  const n = T.rows,
-    d = (T.to - T.from) / n,
-    h = 0.36,
-    X0 = T.x0 + 0.15,
-    X1 = T.x1 - 0.15,
-    A = T.aisle;
-  for (let i = 0; i < n; i++) {
-    const z0 = T.from + i * d,
-      y = L.y + (i + 1) * h;
-    for (const [a, b] of [
-      [X0, A.x0],
-      [A.x1, X1],
-    ]) {
-      S.quad([b, y - h, z0], [a, y - h, z0], [a, y, z0], [b, y, z0], 'carpet', { color: '#c9bba3' });
-      S.quad([a, y, z0 + d], [b, y, z0 + d], [b, y, z0], [a, y, z0], 'carpet', { color: '#c9bba3' });
-      L.tread(a, z0, b, z0 + d, y, 'rubber');
-      for (let k = 0; k < 6; k++) L.seats.push({ x: a + 0.45 + (k * (b - a - 0.9)) / 5, z: z0 + d * 0.5, y, yaw: 0, name: 'step', high: h });
-    }
-    for (const k of [0, 1]) {
-      const y1 = y - h + ((k + 1) * h) / 2,
-        z = z0 + (k * d) / 2;
-      S.quad([A.x1, y1 - h / 2, z], [A.x0, y1 - h / 2, z], [A.x0, y1, z], [A.x1, y1, z], 'carpet', { color: '#c9bba3', lit: false });
-      S.quad([A.x0, y1, z + d / 2], [A.x1, y1, z + d / 2], [A.x1, y1, z], [A.x0, y1, z], 'carpet', { color: '#b9a98f', lit: false });
-    }
-  }
-  L.steps([(A.x0 + A.x1) / 2, T.from], [(A.x0 + A.x1) / 2, T.to], A.x1 - A.x0, L.y, L.y + n * h, 'rubber');
-  const high = L.y + n * h,
-    back = T.to + 0.02,
-    roof = level(4).y + level(4).high;
-  for (const [x, out] of [
-    [X0, -1],
-    [X1, 1],
-  ]) {
-    const P = [
-      [T.from, L.y],
-      ...Array.from({ length: n }, (_, i) => [
-        [T.from + i * d, L.y + (i + 1) * h],
-        [T.from + (i + 1) * d, L.y + (i + 1) * h],
-      ]).flat(),
-      [T.to, L.y],
-    ];
-    for (let i = 0; i < n; i++) {
-      const z0 = T.from + i * d,
-        y = L.y + (i + 1) * h;
-      out > 0 ? S.wall([x, z0 + d], [x, z0], L.y, y, 'slats') : S.wall([x, z0], [x, z0 + d], L.y, y, 'slats');
-      L.fence([x, z0], [x, z0 + d], L.y, y + 1);
-    }
-    S.pipe(
-      P.filter((_, i) => i % 2 === 1).map(([z, y]) => [x, y + 0.95, z]),
-      0.025,
-      'wood',
-      { color: '#a8723f' }
-    );
-  }
-  S.wall([X1, back], [X0, back], high, roof, 'slats', { color: '#c08d5c' });
-  L.fence([X0, back], [X1, back], L.y, roof);
-  S.box(A.x0 - 0.3, high + 1.5, back - 0.06, A.x1 + 0.3, high + 2.1, back - 0.01, 'gloss', { color: '#2b3a42', lit: false });
-
-  const C = curve(T, 0, 30),
-    gap = i => (i >= 5 && i < 8) || (i >= 22 && i < 25);
-  let run = [];
-  const wall = R => {
-    if (R.length < 2) return;
-    S.band(R, L.y, L.top, 'white');
-    S.band(R.map(([x, z]) => [x + ((T.x0 + T.x1) / 2 - x) * 0.025, z - (z - T.z1) * 0.035]).reverse(), L.y, L.top, 'wood', { color: '#b97f4c' });
-    L.fences(R, L.y, L.top, true);
-  };
-  C.forEach((p, i) => {
-    run.push(p);
-    if (gap(i)) {
-      wall(run);
-      S.band([p, C[i + 1]], L.y + 2.25, L.top, 'white', { lit: false });
-      S.band([C[i + 1], p], L.y + 2.25, L.top, 'wood', { color: '#b97f4c', lit: false });
-      run = [C[i + 1]];
-      run = [];
-    }
-  });
-  wall(run);
-  S.wall([X0, back + 0.06], [X1, back + 0.06], L.y, L.top, 'terracotta', { color: '#b98a6c' });
-  kitchen(L, [T.x0 + 1.6, back + 0.08], [T.x1 - 1.6, back + 0.08]);
+  tiers(L);
   const B = F.bar;
   S.box(B.x0, L.y + 1.02, 0.16, B.x1, L.y + 1.07, 0.6, 'wood', { color: OAK });
   L.block((B.x0 + B.x1) / 2, 0.38, (B.x1 - B.x0) / 2, 0.24, L.y, L.y + 1.07);
@@ -593,11 +590,7 @@ export function third() {
     color: '#3c5a6c',
     lit: false,
   });
-  for (const x of [T.x0 + 1.7, (T.x0 + T.x1) / 2, T.x1 - 1.7])
-    for (const z of [1.4, 3.8]) {
-      L.put('dome', x, z, 0, { h: 2.5 });
-      L.lamps.push({ kind: 'spot', x, y: L.y + 2.5, z, r: 0.07, power: 1.9, color: [1, 0.8, 0.55] });
-    }
+  stage(L, T);
 
   const R = F.rooms.find(r => r.name === 'Bluestar Library');
   shelves(L, [R.x1 - 0.06, R.z0 + 4.2], [R.x1 - 0.06, R.z1 - 0.4], L.y, L.y + 2.6, { seed: 3 });
