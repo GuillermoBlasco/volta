@@ -5,21 +5,21 @@ import { cast } from './people-cast.js';
 import { voices } from './people-voice.js';
 
 const ANGLES = { enginy: -.81, 'delfos-energy': Math.PI / 12 };
-/** Metres: a storey this far above or below is the next one on the stairs; a coworker this near may be spoken to in a moment; one further than this is out of mind. */
-const NEXT_STOREY = 3.6, NEAR = 4.5, GONE = 14;
+/** Metres: the hosts of a storey this far above or below are fetched, for one may take the stairs to them; a coworker this near may be spoken to in a moment; one further than this is out of mind. */
+const NEXT_STOREY = 4.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const faceOf = p => (p.gym && cast[p.part].gym) || cast[p.part].face;
 
 const rest = () => new Promise(resolve => setTimeout(resolve, 16));
 
-/** Gives the graphics card the pictures of somebody band by band, half a million points a frame: a whole one of 2048 by 2048 holds up the game for longer than two frames. */
+/** Gives the graphics card the pictures of somebody band by band, a million points a frame: a whole one of 2048 by 2048 holds up the game for longer than two frames. */
 async function upload(root, renderer) {
   const pictures = new Set(), at = new Vector2();
   root.traverse(({ material }) => {
     for (const m of [material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(u => u.value)]) if (v?.isTexture && v.image && !v.isRenderTargetTexture) pictures.add(v);
   });
   for (const picture of pictures) {
-    const { image, source } = picture, { width, height } = image, band = Math.floor(2 ** 19 / width), whole = !(image instanceof ImageBitmap) || height <= band;
+    const { image, source } = picture, { width, height } = image, band = Math.floor(2 ** 20 / width), whole = !(image instanceof ImageBitmap) || height <= band;
     source.dataReady = whole;
     renderer.initTexture(picture);
     source.dataReady = true;
@@ -120,7 +120,7 @@ export function closeUp(house) {
       return slot.loaded;
     }))]);
   }
-  const expect = id => fetch(FIRMS.filter(f => f.level === id).map(f => cast[f.id].face), 1500);
+  const expect = id => fetch(FIRMS.filter(f => f.level === id).map(f => cast[f.id].face), 2500);
   const dress = (p, gym) => fetch([faceOf({ ...p, gym })], 2500);
 
   function blink(slot) {
