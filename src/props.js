@@ -58,7 +58,7 @@ const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach(
 export class Props {
   /** sp: streets.json. The docks are known for the whole city from the start, their bikes only where the window is. */
   constructor(sp, scene, T, streets, world) {
-    this.kinds = sp.head.kinds; this.names = sp.head.names; this.scene = scene; this.s = streets; this.w = world; this.last = null; this.docks = []; const D = sp.get('docks'), id = sp.get('dockid'); this.dockBy = new Map(); for (let i = 0; i < id.length; i++) { const d = { ...this.point(D, i, id[i]), slots: [] }; this.docks.push(d); this.dockBy.set(d.id, d); }
+    this.shared = new Live(); this.kinds = sp.head.kinds; this.names = sp.head.names; this.scene = scene; this.s = streets; this.w = world; this.last = null; this.docks = []; const D = sp.get('docks'), id = sp.get('dockid'); this.dockBy = new Map(); for (let i = 0; i < id.length; i++) { const d = { ...this.point(D, i, id[i]), slots: [] }; this.docks.push(d); this.dockBy.set(d.id, d); }
     // a dock deep inside a plaza is moved to the kerb of the nearest street
     for (const d of this.docks) { const g = streets.nearest(d.x, d.z, 140, 6); if (g && Math.hypot(g.x - d.x, g.z - d.z) > 34) { const l = Math.hypot(g.x - d.x, g.z - d.z), k = streets.w[g.e] / 2 + 2.2, dx = (d.x - g.x) / l, dz = (d.z - g.z) / l; d.x = g.x + dx * k; d.z = g.z + dz * k; d.raw = Math.atan2(g.dz, g.dx); } d.road = streets.nearest(d.x, d.z, 40); }
     this.T = T; this.jobs = []; this.crowds = new Map(); this.trees = new Grid(24); this.vents = new Grid(48); this.L = { things: {} }; // L: the few lists that the ears and the thieves go through
@@ -113,7 +113,7 @@ export class Props {
     for (const [id, [o, r]] of Object.entries(STREET)) if (used[id]) for (const m of modelsOf(id)) await make(m, o, r);
     await make('bicing_dock', { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }); this.dockPosts = this.crowds.get('bicing_dock')?.f; await make('bicing_bike', { near: 13, far: 190, maxNear: 26, maxFar: 420 }); this.dockBikes = this.crowds.get('bicing_bike')?.f; await make('bicing_totem', { near: 40, far: 300 }, .3);
     for (const b of SHARED) { const id = BRANDS[b].bike, f = await this.still(new Still(this.scene, id, [], { near: 15, far: 130, maxNear: 8, maxFar: 44, farShadow: false })); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
-    this.racks = await new Racks(this).load(); this.shared = new Live(this.racks); await this.shared.first();
+    this.racks = await new Racks(this).load(); await this.shared.first(this.racks);
     this.clutter = new Clutter(this.scene); this.green = await new Greenery(this).build(say); this.green.bake(renderer); this.parking = new Parking(S, this.scene, this.T, this.parked || [], this.zones); await this.parking.build(f => this.still(f)); say?.();
     for (const id of Object.keys(used.things || {})) { const P = CAT[id]?.meta.place; if (!P || KINDS[id]) continue; const o = { near: 18, far: 90, maxNear: 14, maxFar: 90, farShadow: false, ...Object.fromEntries(['near', 'far', 'maxNear', 'maxFar', 'shadow', 'farShadow', 'dull'].filter(n => P[n] !== undefined).map(n => [n, P[n]])) }, f = P.moves ? await w.add(id, [], o) : await this.still(new Still(this.scene, id, [], o)); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
     await this.clutter.load(() => { say?.(); return new Promise(r => setTimeout(r)); });
