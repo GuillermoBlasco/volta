@@ -240,7 +240,7 @@ class Plaits:
     def line(s, sd, R, late, sink):
         """The middle of a plait: 200 points at even steps, and its two directions across, sideways and outwards."""
         start = R @ (TIE * [sd, 1, 1] + s.E - s.neck); W = s.WAY * [sd, 1, 1] + s.E - s.neck; W[:, 2] += sink * .8; az, r = np.arctan2(W[:, 0], -W[:, 1]), np.linalg.norm(W[:, :2], axis=1); az = az + late * RAD * s.DRAG; grid = np.linspace(0, math.pi, 13)
-        for i in range(len(W)): z = W[i, 2] - sink; j = int(np.clip(round((z - s.z[0]) / .08), 0, len(s.z) - 1)); r[i] = max(r[i], np.interp(abs((az[i] + math.pi) % (2 * math.pi) - math.pi), grid, s.wide[j]) + .10)
+        for i in range(len(W)): u = float(np.clip((W[i, 2] - sink - s.z[0]) / .08, 0, len(s.z) - 1.001)); j = int(u); on = [np.interp(abs((az[i] + math.pi) % (2 * math.pi) - math.pi), grid, s.wide[q]) for q in (j, j + 1)]; r[i] = max(r[i], on[0] + (on[1] - on[0]) * (u - j) + .10)
         W = np.stack([np.sin(az) * r, -np.cos(az) * r, W[:, 2]], -1); C = resample(smooth_curves(np.concatenate([[start], W])[None], 160), 400)[0]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.linspace(0, PLAIT + TASSEL, 200); C = np.stack([np.interp(t, l, C[:, a]) for a in range(3)], -1); t = np.gradient(C, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); o = C * [1, 1, 0]; o = .45 * o / np.linalg.norm(o, axis=1, keepdims=True) + [0, -.8, .15]; L = np.cross(t, o); L /= np.linalg.norm(L, axis=1, keepdims=True); return C + s.neck, L, np.cross(L, t)
     def at(s, R, late, sink):
         out, ties = np.zeros((len(s.side), s.k, 3)), []
