@@ -16,7 +16,6 @@ export class Races {
   constructor(drive, { arrive, saved, save }) {
     Object.assign(this, { drive, arrive, saved, save }); this.state = null; this.rivals = []; this.places = RACES.map(r => { const [x, z] = project(...r.at[0]); return { x, z, race: r }; }); this.marks = null; this.board = new Board(drive.ui.root); this.outlines = []; this.dare = new Dare(this);
   }
-  get tools() { return { layRoute, racingLine, grid }; }
   get on() { return this.state !== null && this.state !== 'done'; }
   /** The signs on the maps. Each start is moved onto the road first. */
   signs() { const G = this.drive.gps(), S = this.drive.streets; if (this.signed || !G?.blips) return; this.signed = true; for (const p of this.places) { const q = S.nearest(p.x, p.z, 40, 5); if (q) { p.x = q.x; p.z = q.z; } G.blips.add({ id: 'race ' + p.race.id, x: p.x, z: p.z, icon: 'race', label: p.race.name, data: { text: `${p.race.text} ${p.race.rivals} rivals. First prize €${PRIZES[0]}.`, race: p.race.id } }); } G.race = id => this.begin(id); }

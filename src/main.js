@@ -174,7 +174,7 @@ function render(raw, dt) {
   if (mode === 'ride' && !document.hidden) { frames++; const d = auto && !fly?.intro ? pace.frame(raw * 1000, finish.level, !waiting.size && !world.busy, !cells.busy) : 0; if (d) change = ['low', 'medium', 'high'][finish.level + d]; }
 }
 function see() {
-  const p = bike.pos; for (const s of SIGHTS) if (!ui.saved.found.includes(s[0])) { const [x, z] = project(s[1], s[2]); if (Math.hypot(x - p.x, z - p.z) < s[3]) { ui.saved.found.push(s[0]); ui.save(); ui.marks(); sound.found(); if (s[0] === 'Barcelona Cathedral') setTimeout(() => sound.chime(), 700); ui.toast(s[0], s[4], `${ui.saved.found.length} of ${SIGHTS.length} sights`); break; } }
+  const p = bike.pos; if (!drive.races.on) for (const s of SIGHTS) if (!ui.saved.found.includes(s[0])) { const [x, z] = project(s[1], s[2]); if (Math.hypot(x - p.x, z - p.z) < s[3]) { ui.saved.found.push(s[0]); ui.save(); ui.marks(); sound.found(); if (s[0] === 'Barcelona Cathedral') setTimeout(() => sound.chime(), 700); ui.toast(s[0], s[4], `${ui.saved.found.length} of ${SIGHTS.length} sights`); break; } }
   dock = game.near(p.x, p.z); if (dock && Math.abs(bike.v) < 6) ui.hint(`<kbd class="tap">E</kbd> Dock at ${dock.name.replace(/[<&]/g, '')}`); else if (bike.stuck > .8) ui.hint('<kbd class="tap">R</kbd> Back to the street'); else if (/Dock at/.test(ui.h0) || /Back to the street/.test(ui.h0) && !bike.walk) ui.hint(''); if ((frames & 31) === 0) ui.save();
 }
 boot().catch(e => { console.error(e); root.innerHTML = '<div class="err"><h1>Barcelona could not load</h1><p></p></div>'; root.querySelector('p').textContent = /webgl/i.test(e.message) ? 'This needs a browser with WebGL 2 turned on.' : 'Check your connection, then reload the page.'; });
