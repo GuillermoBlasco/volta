@@ -299,7 +299,7 @@ for (const [a, l] of levels.entries()) {
     }
   const f = path.join(OUT, `light${l.id}.webp`);
   await sharp(buf, { raw: { width: w * 2, height: h, channels: 3 } })
-    .webp({ quality: 88, smartSubsample: true })
+    .webp({ quality: 97, smartSubsample: true })
     .toFile(f);
   say(`light map ${l.id}: ${w} x ${h}, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`);
 }
