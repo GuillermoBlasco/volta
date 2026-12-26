@@ -1,7 +1,6 @@
 // The interview of the film: a glass room over the city in the last sun, two people who ask, and a guest of whom one sees a shoulder and a glove.
 // A stage of its own: its own scene, its own light, no streets. Everything on it is a plain function of the shot's time.
-/** Whose room it is. 'amazon': the mark on the glass, the poster, parcels and jackets. 'none': the same room, poster and jackets without any mark, and an invented name on the glass. */
-export const BRAND = 'amazon';
+export { BRAND } from './amazon.js';
 import * as THREE from 'three';
 import { clamp, lerp, hash } from '../data.js';
 import { asleep } from '../land.js';
@@ -13,10 +12,17 @@ import { SIDE, turn } from '../hero/body.js';
 import { INDEX } from '../hero/rig.js';
 import { Santa } from './santa.js';
 import { Line, Player } from './player.js';
+import { crown } from '../people/rocket.js';
+import { tresses } from './tresses.js';
+import { shade } from './pitch.js';
 import { track, smooth } from './track.js';
-import { mark, smile } from './amazon.js';
+import { BRAND, mark, smile } from './amazon.js';
 import { jacket } from './jacket.js';
-const REAL = BRAND === 'amazon', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, TOP = TABLE.h, FIRM = 'NIT DE REIS LOGISTICS', PLATE = V(.10, TOP, .06), PAPER = V(-.24, TOP + .003, .06), GUEST = V(0, 0, 1.0);
+import { duskOutside, lastSun, readingLamp, sunlitAir, wander } from './evening.js';
+const REAL = BRAND === 'amazon', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, TOP = TABLE.h, FIRM = 'NIT DE REIS LOGISTICS', PLATE = V(.10, TOP, .06), PAPER = V(-.42, TOP + .003, -.41), GUEST = V(0, 0, 1.0);
+
+/** Who sits there: heads of the Rocketbox library, src/people/rocket.js. */
+const HEADS = { marta: { glasses: [0, .001, -.0095], arms: .86, calm: .10, lock: [-.029, .01, .062] }, oriol: { size: .97, calm: .06 } };
 
 // ---------- the light of the town must not reach in here: no roofs around, no lamps, no far shade
 export function alone() {
@@ -73,8 +79,8 @@ function room() {
   else P.panel(1.36, .17, .44, 1.98, -4.19, 0, { map: P.paint(1536, 192, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "700 118px 'Archivo Narrow', 'Arial Narrow', sans-serif"; c.textAlign = 'center'; c.letterSpacing = '10px'; c.fillText(FIRM, w / 2, 134); }), clear: true, glow: 1.15, color: 0xfff1dc });
   poster(P, -.64, 1.50, -4.02); goods(P);
   light(P, { sun: [-7.4, 2.35, -6.6], sunC: 0xffb878, sunK: 6.5, sky: 0xcfd6e6, ground: 0x8a7666, skyK: .8, key: 15, keyC: 0xfff3e6, keyAt: [1.5, 2.45, .75], rim: 5, rimAt: [-2.2, 2.3, -2.9], rimC: 0xffa868 });
-  THING.table(P, 0, TABLE.z, TABLE.w, TABLE.d, 0x7a5236, 0x23272b); for (const x of [-.52, .56]) THING.chair(P, x, -1.0, Math.PI, 0x3b4148, 0x6a4a32); THING.chair(P, GUEST.x, GUEST.z + .05, 0, 0x3b4148, 0x6a4a32);
-  THING.glassOf(P, -.86, -.22, TOP); THING.glassOf(P, -.26, .30, TOP); THING.jug(P, .98, -.1, TOP); P.add('gloss', at(THING.mug(0x2b5f86), .84, -.34, 2.4, TOP)); THING.notebook(P, .5, -.36, .12, TOP, 0x1d3b5c); THING.paper(P, -.36, -.3, -.12, TOP, 2);
+  THING.table(P, 0, TABLE.z, TABLE.w, TABLE.d, 0x4c3324, 0x23272b); for (const x of [-.52, .56]) THING.chair(P, x, -1.0, Math.PI, 0x3b4148, 0x6a4a32); THING.chair(P, GUEST.x, GUEST.z + .05, 0, 0x3b4148, 0x6a4a32);
+  THING.glassOf(P, -.86, -.22, TOP); THING.glassOf(P, -.26, .30, TOP); THING.jug(P, .98, -.1, TOP); P.add('gloss', at(THING.mug(0x2b5f86), .84, -.34, 2.4, TOP)); THING.notebook(P, .5, -.36, .12, TOP, 0x1d3b5c); THING.paper(P, -.84, .10, -.2, TOP, 2);
   THING.plant(P, -3.5, -3.3, 1.35, 1, 0xd9d2c4); THING.plant(P, 3.4, -3.3, 1.5, 0, 0xd9d2c4); THING.shelf(P, 4.28, -1.1, -Math.PI / 2, 1.9, 2.0, 0x6a4a32, 5);
   P.add('metal', rod([0, 2.3, .1], [0, H, .1], .006, 0x23272b), put(lathe([[.03, .2], [.05, .17], [.24, 0], [.246, 0], [.056, .18], [.03, .21]], 0x23272b, 32), { at: [0, 2.12, .1] })); P.add('glow', ball(.05, 0xffd8a0, 0, 2.18, .1));
   // the plate: crumbs of the others are all that is left beside the last one
@@ -91,47 +97,45 @@ function biscuit() {
 
 // ---------- the guest: only ever a shoulder, a scarf, a sleeve and a glove
 class Guest {
-  constructor(q) { this.q = q; this.reach = track(q.reach); this.s = new Santa(); }
-  async load(scene) { await this.s.load(scene); this.s.role({ who: 'hidden', cuff: this.q.cuff, wind: 0, tray: [] }); return this; }
+  constructor(q) { q = { ...q, cuff: track(q.cuff) }; this.q = q; this.reach = track(q.reach); this.s = new Santa(); }
+  async load(scene) { await this.s.load(scene); this.s.role({ who: 'hidden', cuff: 0, wind: 0, tray: [] }); this.cuff = new THREE.Mesh(lathe([[.034, -.016], [.0385, -.018], [.0415, -.014], [.0425, 0], [.0415, .010], [.0385, .014], [.034, .012]], 0xffffff, 40), new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 1 })); this.cuff.scale.set(1, 1, .86); this.cuff.castShadow = this.cuff.receiveShadow = true; this.s.root.add(this.cuff); return this; }
   /** The left hand in the air over the plate, on the biscuit, and back towards the mouth: reach is 0 at rest, 1 on the biscuit, 2 at the mouth. */
   set(t) {
-    const s = this.s, k = this.reach(t), a = clamp(k, 0, 1), b = clamp(k - 1, 0, 1), H = SIDE.L, q0 = turn(H.d, H.n, V(.35, -.15, -.92).normalize(), V(.35, -.9, .2)), q1 = turn(H.d, H.n, V(.42, -.62, -.66).normalize(), V(.62, -.5, .6)), q2 = turn(H.d, H.n, V(.55, .8, -.1).normalize(), V(.35, -.1, .95)), pinch = H.pt(11.2, 2.2, -4.6).sub(H.pt(0, 0, 0)), grab = PLATE.clone().sub(GUEST).add(V(.044, .024, -.002)), hold = (p, q) => ({ p: p.clone().sub(pinch.clone().applyQuaternion(q)), q }), A = { p: V(-.27, .80, -.30), q: q0 }, B = hold(grab, q1), C = hold(V(-.02, 1.21, -.21), q2), mixA = (x, y, u, up) => ({ p: x.p.clone().lerp(y.p, u).add(V(0, up * Math.sin(u * Math.PI), 0)), q: x.q.clone().slerp(y.q, u) }), G = b > 0 ? mixA(B, C, b, .03) : mixA(A, B, a, .07), shut = this.shut = smooth((t - this.q.grab + .1) / .14);
+    const s = this.s, k = this.reach(t), a = clamp(k, 0, 1), b = clamp(k - 1, 0, 1), H = SIDE.L, q0 = turn(H.d, H.n, V(.35, -.15, -.92).normalize(), V(.35, -.9, .2)), q1 = turn(H.d, H.n, V(.52, -.34, -.78).normalize(), V(.40, -.86, .30)), q2 = turn(H.d, H.n, V(.55, .8, -.1).normalize(), V(.35, -.1, .95)), pinch = H.pt(11.2, 2.2, -4.6).sub(H.pt(0, 0, 0)), grab = PLATE.clone().sub(GUEST).add(V(.031, .034, .006)), hold = (p, q) => ({ p: p.clone().sub(pinch.clone().applyQuaternion(q)), q }), A = { p: V(-.27, .80, -.30), q: q0 }, B = hold(grab, q1), C = hold(V(-.02, 1.21, -.21), q2), mixA = (x, y, u, up) => ({ p: x.p.clone().lerp(y.p, u).add(V(0, up * Math.sin(u * Math.PI), 0)), q: x.q.clone().slerp(y.q, u) }), G = b > 0 ? mixA(B, C, b, .03) : mixA(A, B, a, .07), shut = this.shut = smooth((t - this.q.grab + .1) / .14);
     const grip = u => ({ thumb: [lerp(.05, .32, u), lerp(.1, .42, u), lerp(.1, .3, u), 0], index: [lerp(.25, .72, u), lerp(.35, .72, u), lerp(.2, .35, u), 0], middle: [lerp(.3, .8, u), lerp(.4, .8, u), lerp(.25, .4, u), 0], ring: [lerp(.4, 1, u), lerp(.5, 1, u), .4, 0], little: [lerp(.45, 1.1, u), lerp(.5, 1.1, u), .4, 0] });
     s.show(t); s.bike.visible = s.M.helmet.visible = false; s.root.position.copy(GUEST); s.root.quaternion.identity(); const breath = .006 * Math.sin(t * 1.5);
     s.pose({ x: 0, y: 0, z: 0, v: 0, crank: 0, steer: 0, lean: 0, pedal: 0 }, t, null, { P: P => {
-      const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')); P.hip.set(0, .60, .06); P.hips.copy(E(0, 0, 0)); P.chest.copy(E(-.05 - .16 * a * (1 - b) + breath, -.10 * a * (1 - b), 0)); P.head.copy(E(-.06 - .2 * a * (1 - b), .12 * a * (1 - b), 0));
+      const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')); P.hip.set(0, .60, .06 - .17 * a * (1 - b)); P.hips.copy(E(0, 0, 0)); P.chest.copy(E(-.05 - .34 * a * (1 - b) + breath, -.10 * a * (1 - b), 0)); P.head.copy(E(-.06 - .2 * a * (1 - b), .12 * a * (1 - b), 0));
       P.handL = { p: G.p, q: G.q, pole: V(-.75, -.7, .35), grip: grip(this.q.grab && t > this.q.grab - .1 ? shut : 0), lift: 0 }; P.handR = { p: V(.25, .80, -.32), q: turn(SIDE.R.d, SIDE.R.n, V(-.45, -.1, -.9).normalize(), V(-.1, -1, 0)), pole: V(.7, -.8, .3), grip: grip(.15), lift: 0 };
       for (const [f, m] of [['footL', -1], ['footR', 1]]) P[f] = { p: V(m * .13, .096, -.38), q: E(0, -m * .1, 0), toe: 0, pole: V(m * .2, .4, -1) }; } });
-    s.root.updateMatrixWorld(true);
+    s.root.updateMatrixWorld(true); const wrist = s.root.worldToLocal(V().setFromMatrixPosition(s.body.bones[INDEX.handL].matrixWorld)), arm = s.root.worldToLocal(V().setFromMatrixPosition(s.body.bones[INDEX.foreL].matrixWorld)).sub(wrist).normalize(), out = this.q.cuff(t); this.cuff.visible = out > .01; this.cuff.position.copy(wrist).addScaledVector(arm, lerp(.05, -.021, out)); this.cuff.quaternion.setFromUnitVectors(V(0, 1, 0), arm.negate()); this.cuff.updateMatrixWorld(true);
   }
   /** a strand of wool is never drawn thinner than a pixel, nor thicker than it is */
   sharp(cam, H) { const px = 2 * Math.tan(cam.fov * RAD / 2) / H; for (const [n, m] of Object.entries(this.s.M)) if (n[0] === '~') m.material.userData.u.uPx.value = px; }
 }
 
-/** The builder leaves crumbs of the head's skin at two fingertips, painted black: all skin of the head's own mesh far below the neck goes. */
-function noCrumbs(face) { const g = face.children.find(m => m.name === 'face-skin').geometry, y = g.attributes.position, low = face.d.b.J[4][1] - .3, I = g.index.array, keep = []; for (let i = 0; i < I.length; i += 3) if (Math.min(y.getY(I[i]), y.getY(I[i + 1]), y.getY(I[i + 2])) > low) keep.push(I[i], I[i + 1], I[i + 2]); if (keep.length < I.length) g.setIndex(keep); }
-
 /** S.play: { lines, marta, oriol, guest: { reach, cuff, grab }, bite, stamp }: seconds of the shot. */
 export async function office(L, S) {
   const back = alone(), scene = new THREE.Scene(), P = room(), q = S.play, [sound, out] = await Promise.all([fetch('./data/film-voices.json').then(r => r.json()), view(scene, true)]); scene.add(P.g);
-  const says = who => q.lines.filter(l => l.who === who).map(l => new Line(l, sound[l.id])), M = await new Player({ id: 'film-marta', sit: .475, seed: 4, at: [-.52, -.93], yaw: 170, ...q.marta }, says('Marta')).load(), O = await new Player({ id: 'film-oriol', sit: .475, seed: 7, at: [.56, -.92], yaw: 190, ...q.oriol }, says('Oriol')).load(), G = await new Guest(q.guest).load(scene); for (const s of [M, O]) { P.keep(jacket(s.face, BRAND)); noCrumbs(s.face); } scene.add(M.face, O.face);
-  out.show({ kind: 'sunset', height: 66, turn: S.turn ?? 0 }); out.u.uSun.value.set(-.70, .15, -.70).normalize(); out.u.uSunC.value.multiplyScalar(1.15);
+  const wrist = V(), press = t => { const u = t - q.stamp; return u < 0 ? .30 * smooth(-u / .13) ** 1.4 : u < .1 ? 0 : .34 * smooth((u - .1) / .24); }, says = who => q.lines.filter(l => l.who === who).map(l => new Line(l, sound[l.id])), M = await new Player({ id: 'film-marta2', sit: .475, seed: 4, at: [-.52, -.93], yaw: 170, ...q.marta, reach: { R: t => [t >= q.down ? 1 : 0, wrist.copy(ink.position).add(V(-.012, .180 + press(t), .026))] } }, says('Marta')).load(), O = await new Player({ id: 'film-oriol2', sit: .475, seed: 7, at: [.56, -.92], yaw: 190, ...q.oriol, chin: track(q.oriol.chin ?? 0) }, says('Oriol')).load(), G = await new Guest(q.guest).load(scene); await Promise.all([crown(M.face, 'berta', { renderer: L.renderer, ...HEADS.marta }), crown(O.face, 'oriol', { renderer: L.renderer, ...HEADS.oriol })]); tresses(M.face.library, { seed: 3 }); tresses(O.face.library, { seed: 8, colour: 0x4d3727, down: .5 }); for (const s of [M, O]) { P.keep(jacket(s.face, BRAND)); shade(s.face); s.face.closeUp({ pores: 1.3, glint: [-.42, .40, .82, 1.5] }); } scene.add(M.face, O.face);
+  out.show({ kind: 'sunset', height: 66, turn: S.turn ?? 0 }); duskOutside(out); lastSun(P, scene); const lamp = readingLamp(P), air = sunlitAir(); lamp.position.set(-.185, TOP, -.40); scene.add(lamp, air);
   // things that move: the biscuit, the paper, the stamp; and the helmet that lies there
-  const cookie = biscuit(), cv = P.paint(840, 1188, CV), paper = P.panel(.21, .297, 0, 0, 0, 0, { map: cv, rough: .9 }); paper.castShadow = true; { const back = new THREE.Mesh(paper.geometry, P.keep(new THREE.MeshStandardMaterial({ color: 0xf2eee4, roughness: .9, side: THREE.BackSide }))); back.receiveShadow = true; paper.add(back); } const ink = P.panel(.112, .047, 0, 0, 0, 0, { map: P.paint(720, 302, INK), clear: true, rough: .6 }); ink.rotation.set(-Math.PI / 2, 0, .15, 'YXZ'); ink.position.copy(PAPER).add(V(.034, .0012, .062)); scene.add(cookie);
+  const cookie = biscuit(), cv = P.paint(840, 1188, CV), paper = P.panel(.21, .297, 0, 0, 0, 0, { map: cv, rough: .9 }); paper.castShadow = true; { const back = new THREE.Mesh(paper.geometry, P.keep(new THREE.MeshStandardMaterial({ color: 0xf2eee4, emissive: 0xffb27a, emissiveIntensity: .20 /* the sun shines through it */, roughness: .9, side: THREE.BackSide }))); back.receiveShadow = true; paper.add(back); } const ink = P.panel(.112, .047, 0, 0, 0, 0, { map: P.paint(720, 302, INK), clear: true, rough: .6 }); ink.rotation.set(-Math.PI / 2, 0, .15, 'YXZ'); ink.position.copy(PAPER).add(V(.034, .0012, .062)); scene.add(cookie);
   const stampM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 }), stamp = new THREE.Group(); for (const g of [rbox(.122, .014, .057, .003, 0x7d1519, 0, .007, 0), rbox(.126, .024, .061, .005, 0x5a3520, 0, .026, 0), lathe([[.0, .036], [.017, .038], [.012, .055], [.011, .075], [.020, .1], [.024, .125], [.018, .145], [0, .152]], 0x5a3520, 28)]) { const m = new THREE.Mesh(g, stampM); m.castShadow = true; stamp.add(m); } stamp.rotation.y = .15; scene.add(stamp);
-  const lid = new THREE.Mesh(G.s.M.helmet.geometry, G.s.M.helmet.material.clone()); lid.material.onBeforeCompile = G.s.M.helmet.material.onBeforeCompile; lid.material.customProgramCacheKey = () => 'santa-shell-still'; lid.castShadow = lid.receiveShadow = true; lid.frustumCulled = false; const helmet = new THREE.Group(); lid.position.set(0, -1.655, 0); helmet.add(lid); helmet.position.set(.60, TOP - .003, .33); helmet.rotation.set(-.06, 2.5, .05, 'YXZ'); scene.add(helmet);
+  const lid = new THREE.Mesh(G.s.M.helmet.geometry, G.s.M.helmet.material.clone()); lid.material.onBeforeCompile = G.s.M.helmet.material.onBeforeCompile; lid.material.customProgramCacheKey = () => 'santa-shell-still'; lid.castShadow = lid.receiveShadow = true; lid.frustumCulled = false; const helmet = new THREE.Group(); lid.position.set(0, -1.655, 0); helmet.add(lid); helmet.position.set(.82, TOP - .003, .30); helmet.rotation.set(-.06, 2.5, .05, 'YXZ'); scene.add(helmet);
   const crumbs = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Mesh(ball(.0011 + .0016 * hash(i, 5), 0xc08a48), stampM); scene.add(m); return m; });
   // what shines in eyes, glasses and varnish is this very room with its window
-  const pm = new THREE.PMREMGenerator(L.renderer), hidden = [M.face, O.face, G.s.root, stamp, cookie, ...crumbs]; for (const o of hidden) o.visible = false; const tone = L.renderer.toneMapping; L.renderer.toneMapping = THREE.NoToneMapping; out.g.visible = true; const rt0 = L.renderer.getRenderTarget(); let env = null; for (let i = 0; i < 2; i++) { const e = pm.fromScene(scene, .01, .05, 6000, { size: 256, position: V(0, 1.25, -.2) }); env?.dispose(); env = e; scene.environment = env.texture; } scene.environmentIntensity = .85; L.renderer.setRenderTarget(rt0); L.renderer.toneMapping = tone; pm.dispose(); for (const o of hidden) o.visible = true;
+  const pm = new THREE.PMREMGenerator(L.renderer), hidden = [M.face, O.face, G.s.root, stamp, cookie, air, ...crumbs]; for (const o of hidden) o.visible = false; const tone = L.renderer.toneMapping; L.renderer.toneMapping = THREE.NoToneMapping; out.g.visible = true; const rt0 = L.renderer.getRenderTarget(); let env = null; for (let i = 0; i < 2; i++) { const e = pm.fromScene(scene, .01, .05, 6000, { size: 256, position: V(0, 1.25, -.2) }); env?.dispose(); env = e; scene.environment = env.texture; } scene.environmentIntensity = .24; L.renderer.setRenderTarget(rt0); L.renderer.toneMapping = tone; pm.dispose(); for (const o of hidden) o.visible = true;
   const spots = { guest: () => V(.02, 1.27, .92), glove: t => t < q.guest.grab ? PLATE.clone().add(V(-.05, .06, .1)) : PLATE.clone().add(V(-.05, .06, .1)).lerp(V(-.02, 1.2, .8), smooth((t - q.guest.grab) / .5)), plate: () => PLATE.clone(), marta: () => M.eye, oriol: () => O.eye, notes: () => V(.5, TOP, -.4), cv: () => V(-.5, 1.0, -.62), away: () => V(1.6, 1.0, 1.5) }, spot = (n, t) => Array.isArray(n) ? V(...n) : spots[n](t);
-  if (q.evening) (await import('./pitch.js')).evening({ scene, M, O, top: TOP }, q.evening); /* a mock-up for the client's choice */
-  return { scene, dispose() { back(); out.dispose(); P.dispose(); env.dispose(); for (const s of [M, O]) s.face.dispose(); scene.clear(); },
-    arrange(t, cam) {
-      M.set(t, spot); O.set(t, spot); G.set(t); G.sharp(cam, L.film.print.H); out.update(cam); if (L.film.eye.cam(t).alone) G.s.root.visible = false; // the lens stands where the guest sits
+  return { scene, dispose() { back(); out.dispose(); P.dispose(); env.dispose(); air.userData.dispose(); for (const s of [M, O]) s.face.dispose(); scene.clear(); },
+    arrange(t, cam, sliver = 0) { wander(P, sliver);
+      t -= q.preRoll ?? 0;
+      M.set(t, spot); O.set(t, spot); G.set(t); G.sharp(cam, L.film.print.H); out.update(cam); G.s.root.visible = true; out.u.uLit.value = t < q.wide ? .5 : .36; /* far lamps would stipple the blur of a close lens */ air.userData.tick(t); if (L.film.eye.cam(t).alone) G.s.root.visible = false; // the lens stands where the guest sits
+
       // the paper is in Marta's hands, then on the table, turned so that the guest can read it
       if (t < q.down) { paper.position.copy(M.hand('L')).add(M.hand('R', V())).multiplyScalar(.5).add(V(.005, .06, .012)); paper.rotation.set(-.5, M.face.rotation.y, 0, 'YXZ'); } else { paper.position.copy(PAPER); paper.rotation.set(-Math.PI / 2, 0, .04, 'YXZ'); }
-      const hand = G.s.body.bones[INDEX.handL]; if (t < q.guest.grab) { cookie.visible = true; cookie.position.copy(PLATE).add(V(0, .0125, 0)); cookie.quaternion.identity(); } else { if (!this.held) { const u = t; G.set(q.guest.grab); this.held = hand.matrixWorld.clone().invert().multiply(new THREE.Matrix4().makeTranslation(PLATE.x, PLATE.y + .0125, PLATE.z)); G.set(u); } hand.matrixWorld.clone().multiply(this.held).decompose(cookie.position, cookie.quaternion, cookie.scale); cookie.visible = t < q.bite + .1; }
-      const u = t - q.stamp, y = u < 0 ? .30 * smooth(-u / .13) ** 1.4 : u < .1 ? 0 : .34 * smooth((u - .1) / .24); stamp.visible = u > -.16 && u < .36; stamp.position.copy(ink.position).add(V(0, y - .0005, 0)); ink.visible = u >= 0;
+      const hand = G.s.body.bones[INDEX.handL]; if (t < q.guest.grab) { cookie.visible = true; cookie.position.copy(PLATE).add(V(0, .0125, 0)); cookie.quaternion.identity(); } else { if (!this.held) { const u = t; G.set(q.guest.grab); this.held = hand.matrixWorld.clone().invert().multiply(new THREE.Matrix4().makeTranslation(PLATE.x, PLATE.y + .0125, PLATE.z)); G.set(u); } hand.matrixWorld.clone().multiply(this.held).decompose(cookie.position, cookie.quaternion, cookie.scale); cookie.visible = t < q.bite + .1 && G.s.root.visible; }
+      stamp.visible = t >= q.down; stamp.position.copy(ink.position).add(V(0, press(t) - .0005, 0)); ink.visible = t >= q.stamp;
       crumbs.forEach((m, i) => { const a = t - q.bite - .04 - .22 * hash(i, 2); m.visible = a > 0 && a < .5; m.position.set(-.05 + .1 * hash(i, 1), 1.14 + .03 * hash(i, 3) - .12 * a - 4.4 * a * a, .74 + .05 * hash(i, 4)); });
     } };
 }

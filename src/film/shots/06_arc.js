@@ -8,6 +8,6 @@ export default {
     P('student_f', 42.5, 5.6, both), P('dad', 44.2, 6.1, both), P('teen', 45.6, 5.5, { R: 'cheer' }), P('tourist_man', 47.3, 6.2, { R: 'film', has: ['phone'], L: 'cheer' }), P('biker_woman', 48.8, 5.7, both), P('old_man', 50.6, 6.3, { R: 'clap', L: 'clap' }), P('student_m', 52.0, 5.9, both),
     P('office_woman', 41.5, -2.7, both), P('tourist_woman', 43.2, -3.2, both), P('chore_man', 44.9, -2.8, { R: 'cheer' }), P('shopper_woman', 46.6, -3.4, { R: 'film', has: ['phone'] }), P('student_f', 48.3, -2.9, { ...both, pal: 2 }), P('dad', 50.1, -3.5, { ...both, pal: 2 }), P('hijab_woman', 51.8, -3.1, { R: 'wave' })]]],
   lead: { who: 'hidden', ride: { pts: [at(10, 1), at(25, 3.6), at(38, 4.1), at(48, 3.2), at(56, 1.6), at(75, -3)], speed: V, start: S0 - 4 }, wheelie: [[0, 8], [.4, 22], [1.1, 27], [1.8, 24], [2.4, 20]], coast: .4, tray: ['parcel'], wind: .7 },
-  words: [{ t: 1.2, len: 1.2, kind: 'combo', text: 'CAVALLET', times: 2, at: [.2, .84] }],
+  hud: { time: [8, 10], from: 1010, chain: { x: .655, t: .12, text: [[.12, 'CAVALLET']], sum: [[.12, 12], [1.8, 434]], times: [[1.2, 2]] } },
   cam: { f: 0, hand: .35, keys: [{ t: 0, p: up(47.5, 2.6, .5), look: up(0, .6, 15.6), mm: 19 }, { t: 2.4, p: up(57.5, 2.7, .5), look: up(0, -.6, 14.2), mm: 21 }] },
 };

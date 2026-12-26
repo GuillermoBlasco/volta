@@ -1,4 +1,4 @@
-// The mark of the firm in shot 13, drawn as strokes and curves on a canvas, so that it is sharp at any size. Used only while BRAND in office.js is 'amazon'.
+export const BRAND = 'amazon';
 // Letters stand on y 0, x to the right, y up; the small letters are 1 high.
 const W = .27; // how thick a stroke is
 const GLYPH = { // width, and strokes: M/L points, C curves; Z closes
