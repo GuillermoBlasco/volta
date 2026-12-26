@@ -1,5 +1,5 @@
 // The card, and the gates it opens. TMB: tap to go in, the way out opens by itself. FGC: tap both ways. It costs nothing and never fails.
-import * as THREE from 'three'; import { emit } from '../play/bus.js'; import { gait } from '../play/moves.js'; import { clamp, angleTo } from '../data.js';
+import * as THREE from 'three'; import { emit } from '../play/bus.js'; import { gait } from '../play/gait.js'; import { clamp, angleTo } from '../data.js';
 const LONG = 1.05, BEEP = .46;
 
 export class Card {
