@@ -19,7 +19,7 @@ export const cast = {
   barista2: { name: 'Barista', sex: 'f', age: 30, body: 'mum' },
   studio: { name: 'Studio guide', sex: 'f', age: 30, body: 'runner_woman' },
   spa: { name: 'Inner Flow', sex: 'f', age: 25, face: 'sf2', body: 'office_woman', wear: { hair: 0x17120f, top: 0x94928e, bottom: 0x3f5a76, shoes: 0x5a3a2a } },
-  bar: { name: 'Club bar', sex: 'm', age: 36, face: 'm12', body: 'waiter', wear: { skin: 0x8f6650, hair: 0x14110f, top: 0x5c7690, bottom: 0x4a6076, shoes: 0x2a2522, acc2: 0x20242a } },
+  bar: { name: 'Club bar', sex: 'm', age: 49, face: 'm13', body: 'waiter', wear: { hair: 0x5a4a40, top: 0x3a3d42, bottom: 0x3a4656, shoes: 0x2a2522, acc2: 0x20242a } },
 };
 
 const companions = { f: ['laia', 'ines', 'mar'], m: ['pau', 'leo', 'toni'] };
