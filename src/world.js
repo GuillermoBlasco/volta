@@ -96,7 +96,7 @@ export class World {
   }
   /** Builds the detailed landmark, lets the graphics card prepare it in the background, and only then shows it. */
   async bring(want, curtain = false) {
-    const c = await model(want.id, 0, false); if (c && c !== 'later') { await rest(); const o = whole(single(c)); o.position.set(want.x, want.y, want.z); fix(o, c); if (c.animate?.length > 1) o.userData.movers = o.children.filter(q => !q.isMesh); /* a model whose animate() asks for the time has parts that move; the rest keeps its shadow */ if (this.lean) shedAll(o); await this.prepare?.(o); if (!curtain) await this.ship(o); want.near = o; o.visible = false; this.scene.add(o); if (want.lazy && want.r === 12) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); want.r = Math.hypot(s.x, s.z) / 2; want.h = b.max.y; } } else want.reach = -1;
+    const c = await model(want.id, 0, false); if (c && c !== 'later') { await rest(); const o = whole(single(c)); o.position.set(want.x, want.y, want.z); fix(o, c); if (c.animate?.length > 1) o.userData.movers = o.children.filter(q => !q.isMesh); if (this.lean) shedAll(o); await this.prepare?.(o); if (!curtain) await this.ship(o); want.near = o; o.visible = false; this.scene.add(o); if (want.lazy && want.r === 12) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); want.r = Math.hypot(s.x, s.z) / 2; want.h = b.max.y; } } else want.reach = -1;
   }
   /** Hands the shapes of a landmark to the graphics card a few each frame, each in the picture once with nothing in it. All at once cost up to 200 ms on the way past. */
   async ship(o) {

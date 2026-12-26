@@ -83,7 +83,6 @@ export class Town {
   slice() { if (this.job === 24 && this.held) return; const N = 12, j = this.job++, k = j % N, y0 = Math.floor(this.H * k / N), y1 = Math.floor(this.H * (k + 1) / N); this.keep(() => { if (j < N) this.pass(this.mSun, this.b, 0, y0, y1); else if (j < N * 2) this.pass(this.mBounce, this.a, 0, y0, y1); else { if (this.soft) { this.pass(this.mNow, this.old); this.copy.uniforms.a.value = this.a.texture; this.pass(this.copy, this.new); this.soft = 2; } else this.put(this.a, 2); this.job = null; } }); }
 }
 
-/** Plain walls of the cells that stand, for the shadows of buildings far from the rider (the far picture of kept.js). turn: counts the changes. */
 export class Walls {
   constructor(town) { this.sc = new THREE.Scene(); this.sc.userData.turn = 0; this.dark = lies(new THREE.MeshDepthMaterial()); this.m = new THREE.MeshBasicMaterial(); this.m.shadowSide = THREE.DoubleSide; town.far = this; for (const c of town.cells.values()) this.enter(c); }
   enter(c) { if (!c.shade) return; const m = c.shadeMesh = new THREE.Mesh(shed(c.shade), this.m); m.customDepthMaterial = this.dark; m.castShadow = true; this.sc.add(m); this.sc.userData.turn++; }

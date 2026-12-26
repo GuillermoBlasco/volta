@@ -1,11 +1,8 @@
-// Which things that stand still throw a shadow into a kept picture (kept.js), whatever the eye sees of them, and in which detail. Houses, mouldings, stores and landmarks lend the shapes that stand there; of trees, street furniture, parked cars and clutter there are copies of its own, laid out for the picture alone.
-// Whatever is not marked as standing still counts as moving and throws its shadow every frame: in doubt a thing is slow, never wrong.
 import * as THREE from 'three';
 import { Crowd } from '../kit.js'; import { matrix } from '../still.js'; import { Copies, SHADE } from '../green/forest.js'; import { WOOD, FAR } from '../green/mat.js'; import { CAT } from '../models/index.js'; import { H } from '../land.js';
 
-const NOWHERE = { add() {} }, MANY = 48, LEAVES = 32, STAND = 'still'; // copies in one draw; the mark in userData
+const NOWHERE = { add() {} }, MANY = 48, LEAVES = 32, STAND = 'still';
 const corners = o => (o.geometry.index?.count ?? o.geometry.attributes.position?.count ?? 0) / 3;
-/** One number for a list of things and places, to see whether anything has changed. */
 class Key { constructor() { this.v = 17; } add(n) { this.v = Math.imul(this.v, 31) + (n | 0) | 0; } at(q) { this.add(q.x * 8); this.add(q.z * 8); } }
 
 export class Casters {
@@ -16,7 +13,7 @@ export class Casters {
     const still = o => { if (o) o.userData[STAND] = true; }, F = this.forest; for (const c of this.cells.live.values()) still(c.group); [this.relief.group, this.relief.seed, this.relief.stores.group, this.props.clutter.a, F.woods?.canopy.m, this.scene.userData.horizon?.air].forEach(still);
     for (const k of F.kinds) for (const c of k.all) still(c.m); for (const k of F.stands || []) { still(k.near.m); still(k.mid.m); } for (const f of this.fleets()) for (const c of [f.a, f.b]) c?.meshes.forEach(still);
     for (const q of this.world.marks) { still(q.near); still(q.far); for (const [b] of q.ids) still(b); }
-    for (const T of this.traffic.types) for (const m of T.fleet?.b?.meshes || []) if (m.joint !== T.fleet.b.root) still(m); // the shade of distant wheels lies under that of the car
+    for (const T of this.traffic.types) for (const m of T.fleet?.b?.meshes || []) if (m.joint !== T.fleet.b.root) still(m);
   }
   /** Placed crowds; people that dance or play on one spot are none of them. */
   *fleets() { for (const f of this.world.fleets) if (f.grid && f.a?.c && !f.o.live && !CAT[f.id]?.meta.place?.moves) yield f; }

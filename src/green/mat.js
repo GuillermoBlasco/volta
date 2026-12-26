@@ -14,7 +14,7 @@ export const WOOD = { a: 12, b: 38, c: 420, ahead: .52, film: 800, keep: .24 };
 export const DRY = 'vec3(.8, .69, 1.16)';
 /** Moonlight on the woods: leaves throw back a little more of it than their colour by day would say, and bluer, or a wooded hill is black paper. */
 export const MOONLIT = 'mix(vec3(1.), vec3(2.25, 2.45, 3.05), uNight)';
-export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 }, uStill: { value: 0 } }; // uStill: 1 while the shadows are drawn that are kept: no wind, and trees in the shape that their copy names (reach: as if it stood so far off). uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
+export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 }, uStill: { value: 0 } }; // uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
 
 // ---------- pictures. A plain colour stands in until they have loaded
 const blank = (rgba, w = 1) => { const t = new THREE.DataTexture(new Uint8Array(w * w * 4).map((_, i) => rgba[i % 4]), w, w); t.needsUpdate = true; return t; };
@@ -41,7 +41,7 @@ G.tLeaf.value = blank([90, 110, 60, 255]); G.tTilt.value = blank([128, 128, 100,
 // ---------- light. Leaves wrap light round the crown, glow when the sun is behind them, and shine a little; the same sums light the far pictures
 export const LIGHT = `
   float gWild = 0.; // 1 in the woods: there the moon also reaches into the shade, thrown on from crown to crown, or whole trees would be black paper
-  vec3 gOut = vec3(0.); // where a picture of a tree asks for its shade: before it, or it would stand in its own
+  vec3 gOut = vec3(0.);
   vec3 greenLight(vec3 alb, vec3 N, vec3 V, float thin, float sky, float gloss, vec3 P, vec3 F) { // F: the way the card really faces, towards the viewer
     vec3 o = vec3(0.); IncidentLight dl; float sh = 1.; bool lit = false;
     #if NUM_DIR_LIGHTS > 0

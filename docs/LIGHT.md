@@ -30,7 +30,7 @@ Every lit material takes part without being changed. three.js builds all its lit
 | far | 620 m | 30 cm | plain walls (`Walls` in `town.js`); past it the town map |
 
 - **When a picture is drawn again**: the rider has gone a fifth of its half width; something in it has come or gone (`Casters.list().key`, looked at every 12 frames); the sun has moved on; or the eye has climbed (`CLIMB`: then near and middle are 2, 4, 6 times as wide). It is drawn unseen into a free layer, at most `TRIS` triangles and `DRAWS` shapes a frame, and swapped when it is whole. If only the place has changed, old and new agree dot for dot (the pictures lie on a fixed grid) and the swap is not seen; otherwise they change over in .6 s.
-- **The sun moves on every ten minutes of the city's clock** (`STEP` in `src/play/day.js`), about 2.5 degrees. `Sky.lean` asks for pictures for the new place, and when they are whole, shadows, bounced light (`Town.drift`, `ease`), the light on the walls, the disc and the photograph go over together in four seconds.
+- **The sun moves on every ten minutes of the city's clock** (`STEP_MS` in `src/play/day.js`), about 2.5 degrees. `Sky.lean` asks for pictures for the new place, and when they are whole, shadows, bounced light (`Town.drift`, `ease`), the light on the walls, the disc and the photograph go over together in four seconds.
 - **A new light** (`Sky.change`) draws them while the sun goes out; it stays out until they are whole.
 - **A new place** (map, metro, door): everything at once, in the first frame.
 - **What stands still** is decided in `src/light/casters.js`. It does not ask what is in sight. Whoever hides a thing that the eye cannot see does it with layers, never with `visible`: `visible` says that this thing, in this detail, exists.

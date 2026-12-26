@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import '../land.js'; // the lie of the land goes into the same text blocks. lW is the place on the flat town, vLand what the ground lifts it
 
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
-/** Uniforms that every lit or hazy material shares. lKept: the kept shadow pictures (kept.js), one over the other. Keep every loop here a fixed length: one that ends at a uniform costs 7 to 10 ms a frame on Apple chips. */
 export const L = {
   lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
   lKept: { value: new THREE.Texture() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
@@ -44,12 +43,7 @@ C.fog_fragment = `#ifdef USE_FOG
   { vec3 hv = vHz * mat3(viewMatrix); float hd = hazeDepth(hv, cameraPosition.y, fogDensity, max(lAir.x, 1.)); gl_FragColor.rgb = mix(hazeAt(normalize(hv), fogColor, lSun.xyz, lGlow), gl_FragColor.rgb, exp(-hd)); }
 #endif`;
 
-// ---- the sun's shadows: crisp at the foot, softer the further the shade has travelled. What stands still has its shadow in kept pictures (near, middle, far; see kept.js), what moves in a small one that is drawn every frame.
-// From high up (and in the film) the small one holds everything, and only the far one is kept
-// A look at a shadow picture. First the place itself and four round it: where all five agree, as they do nearly everywhere, that is the answer. Only in a soft edge comes the rest: how far off the thing is that throws the shade, then samples on a turning spiral, as wide as the edge is soft: twice as many in the kept pictures, whose dots are half as large.
-// Each search stands in the text only once, inside a loop: whatever stands there twice makes hundreds of shaders larger, and the first visit wait for them
 const TURN = 'o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374);', look = (name, map, c, z, n, more = '', swing = '') => { const at = p => `texture(m, ${c === 'vec3' ? `vec3(${p}, ${z})` : `vec4(${p}, c.z, ${z})`})`, d = c === 'vec3' ? 'c.z' : 'c.w'; return `
-// k: one over the width and one over the depth in metres, the least radius, how much the surface leans away. fine: with soft edges. all: always the whole search. at, w: leaves of this sun over this place, which swing in the wind (if they are some metres off: the foot of a trunk does not); at 0: they are none
 float ${name}(${map} m, ${c} c, vec4 k, bool fine, bool all, float phi${more}) {
   float r = fine ? ${swing ? '(at > 0 ? .26 : .17)' : '.17'} : k.z, s = 0.; vec2 o = vec2(cos(phi), sin(phi)); if (!all) { s = ${at('c.xy').replace(z, 'Z0')}; for (int i = 0; i < 4; i++) { s += ${at('c.xy + o * r * k.x').replace(z, 'Z1')}; o = vec2(-o.y, o.x); } if (!fine || s < .01 || s > 4.99) return s * .2; }
   if (fine) { float way = 0.; for (int i = 0; i < ${n - 1 & ~1}; i++) { float far = float(i & 1); way += (1. - ${at(`c.xy + o * (.2 * k.x * sqrt((float(i / 2) + .5) / ${(n - 1) >> 1}.))`).replace(z, 'Z2')}) * (${(15 / (n - 1 >> 1)).toFixed(4)} + ${(39 / (n - 1 >> 1)).toFixed(4)} * far); if (far > 0.) ${TURN} } r = max(k.z, .014 + way * .0024); ${swing} }
@@ -57,29 +51,21 @@ float ${name}(${map} m, ${c} c, vec4 k, bool fine, bool all, float phi${more}) {
 C.shadowmap_pars_fragment += /* glsl */`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
 uniform highp sampler2DArrayShadow lKept;
-// how the kept pictures lie, in one block that all shaders read, written once a frame. 0: share of the old ones (below nought: by dots), time, wind, share of the kept shadows as a whole. Then eleven rows for the present sun (from 1) and eleven for the one that goes out (from 12): three that turn the world to the sun, and for near, middle, far and leaves two each: middle x, y, top, which picture; one over the width, one over the depth, top less middle, width of a dot
 layout(std140) uniform Keep { highp vec4 lKeep[23]; };
-// into the directions of the light. at: 1 the present sun, 12 the old one
 vec3 sunward(int at, vec3 v) { return vec3(dot(lKeep[at].xyz, v), dot(lKeep[at + 1].xyz, v), dot(lKeep[at + 2].xyz, v)); }
-// the leaves are kept as they hang when no wind blows; here the wind moves the place where one looks, in the gusts of green/mat.js
 vec3 stir(vec3 w) { float t = lKeep[0].y, g = .3 + .95 * smoothstep(-.7, 1.5, sin(dot(w.xz, vec2(.043, .027)) - t * .62) + .6 * sin(dot(w.xz, vec2(-.037, .081)) - t * .97 + 1.7)), a = dot(w.xz, vec2(.31, .23)), q = dot(w.xz, vec2(1.7, 2.3));
   vec2 v = vec2(sin(t * .7 + a), cos(t * .53 + a * 1.7)) * .075 + vec2(sin(t * 1.3 + q), cos(t * 1.1 + q * 1.3)) * .03 + vec2(sin(t * 4.7 + q * 3.), cos(t * 5.3 + q * 2.7)) * .012; return vec3(v.x, 0., v.y) * lKeep[0].z * g; }
 ${look('ring', 'sampler2DShadow', 'vec3', 'Z', 7)}
 ${look('kept', 'highp sampler2DArrayShadow', 'vec4', 'Z', 14, ', int at, vec3 w', 'if (at > 0) c.xy -= sunward(at, stir(w)).xy * k.x * min(way * .06, 1.);')}
-// c: the place in the directions of the light, in metres. b, s: two rows of lKeep
 vec4 keptAt(vec3 c, vec4 b, vec4 s, float bias) { return vec4((c.xy - b.xy) * s.x + .5, b.w, (b.z - c.z - bias) * s.y); }
 float keptRim(vec3 c, vec4 b, vec4 s) { vec3 o = c - vec3(b.xy, b.z - s.z); vec2 q = abs(o.xy); return max(max(q.x, q.y), length(o) * .75) * 2. * s.x; }
-// four samples, for what is far and for leaves
 float kept4(vec4 c, float r, float phi) { float s = 0.; vec2 o = vec2(cos(phi), sin(phi)); for (int i = 0; i < 4; i++) { s += texture(lKept, vec4(c.xy + o * (r * sqrt((float(i) + .5) / 4.)), c.zw)); ${TURN} } return s * .25; }
-// past the far picture the map of the town knows how high the shade reaches
 float farIn(vec3 c, vec4 b, vec4 s, vec3 w, vec3 n, float phi) { vec4 q = keptAt(c, b, s, 0.); vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .495) return smoothstep(-1.5, 1.5, w.y - 1.2 + n.y - texture(lTown, lUv(w.xz + n.xz * 2.5, 2.)).a * 80.); return kept4(q, 1.3 * s.w * s.x, phi); }
-// one sun: first what stands near by, then the leaves near by, then the middle, then what is far. all: false asks the far one only
 float keptOne(int at, vec3 w, vec3 n, float phi, bool all) {
-  vec3 c = sunward(at, w + vec3(0., vLand, 0.)), d = sunward(at, n); float nl = max(d.z, .2), steep = sqrt(max(0., 1. - nl * nl)) / nl, s = 1., a = 1., f = 1.; if (all && d.z < -.1 && dot(vViewPosition, vViewPosition) > 150.) return 0.; // it turns its back to the sun
+  vec3 c = sunward(at, w + vec3(0., vLand, 0.)), d = sunward(at, n); float nl = max(d.z, .2), steep = sqrt(max(0., 1. - nl * nl)) / nl, s = 1., a = 1., f = 1.; if (all && d.z < -.1 && dot(vViewPosition, vViewPosition) > 150.) return 0.;
   if (all) { a = smoothstep(.86, .97, max(keptRim(c, lKeep[at + 3], lKeep[at + 4]), keptRim(c, lKeep[at + 9], lKeep[at + 10]))); f = a > 0. ? smoothstep(.86, .98, keptRim(c, lKeep[at + 5], lKeep[at + 6])) : 0.;
     for (int i = 0; i < 3; i++) { if (i < 2 ? a >= 1. || s <= 0. : a <= 0. || f >= 1.) continue; int j = at + (i == 0 ? 3 : i == 1 ? 9 : 5); vec4 b = lKeep[j], e = lKeep[j + 1]; vec3 p = c + d * e.w * 1.3; float t = kept(lKept, keptAt(p, b, e, .03 + .5 * e.w), vec4(e.x, e.y, lQ.x > 1.5 ? .7 * e.w : 1.2 * e.w, steep), lQ.x > 1.5, false, phi, i == 1 ? at : 0, w); if (i < 2) s = min(s, t); else s = mix(s, mix(t, 1., f), a); } }
   if (f > 0. && lQ.y > .5) s += (all ? a : 1.) * f * (farIn(c + d * .9, lKeep[at + 7], lKeep[at + 8], w, n, phi) - 1.); return s; }
-// a new sun is mixed in; where only a thing has come or gone (share below nought) each dot asks one of the two, for half the work
 float keptShade(vec3 w, vec3 n, float phi, bool all) { float k = lKeep[0].x, s = 1.; for (int i = 0; i < 2; i++) { float t = keptOne(i == 1 || phi < -k * PI2 ? 12 : 1, w, n, phi, all); if (i == 0) s = t; else s = mix(s, t, k); if (k <= 0.) break; } return s; }
 float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n) {
   vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, s = 1., t = 1., on = lKeep[0].w, k = smoothstep(.86, .98, e); bool kept_ = on > 0.;
@@ -88,11 +74,10 @@ float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n
   s = mix(s, kept_ ? min(s, t) : t, max(on, k));
   vec2 o = 1. - 2. * floor(fract(gl_FragCoord.xy * .5) * 2.); float sx = s + dFdx(s) * o.x * .5; return clamp(sx + dFdy(sx) * o.y * .5, 0., 1.); } // each block of four pixels shares its findings, so that the scatter does not show as a weave
 #ifdef WILD
-#define FAR_TOO 0. // the hills lie beyond the map of the town
+#define FAR_TOO 0.
 #else
 #define FAR_TOO 1.
 #endif
-// for leaves and grass, which have their own rules of light. w: the place on the flat town
 float leafOne(int at, vec3 w, float phi, bool all) {
   vec3 c = sunward(at, w + vec3(0., vLand, 0.)); float a = all ? max(keptRim(c, lKeep[at + 3], lKeep[at + 4]), keptRim(c, lKeep[at + 9], lKeep[at + 10])) + phi * .012 : 1.; int j = at + 5; if (a >= 1. && (!all || keptRim(c, lKeep[j], lKeep[j + 1]) + phi * .015 >= 1.)) { vec3 up = vec3(0., 1., 0.); return lQ.y * FAR_TOO > .5 ? farIn(c + sunward(at, up) * .9, lKeep[at + 7], lKeep[at + 8], w, up, phi) : 1.; }
   if (a < 1.) { if (texture(lKept, keptAt(c, lKeep[at + 3], lKeep[at + 4], .16)) <= 0.) return 0.; j = at + 9; } vec4 e = lKeep[j + 1]; return kept4(keptAt(c, lKeep[j], e, .16), max(.08, 1.1 * e.w) * e.x, phi); }

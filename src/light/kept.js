@@ -1,14 +1,11 @@
-// The shadows of everything that stands still. They are drawn once and kept, in pictures round the rider: near (dots of 2 cm; the leaves have one for themselves, for they stir), middle (6 cm) and far (plain walls only). A picture is drawn again, a few shapes a frame and unseen, when the rider has moved on,
-// when something has come or gone, or when the sun has moved on, and takes the place of the old one when it is whole: at once if only the place has changed (then both are the same, dot for dot), softly otherwise. What to draw comes from casters.js, how it is read stands in chunks.js.
 import * as THREE from 'three';
 import { L } from './chunks.js'; import { U } from '../data.js'; import { H } from '../land.js'; import { G } from '../green/mat.js';
 
-const NEAR = 0, FAR = 2, LEAVES = 3, ALL = [0, 1, 2, 3], SLOTS = 9, SOFT = .6, TURN = 4; // seconds: something came or went; the sun moved on
-const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }, { half: 38, go: .23, lead: .6 }]; // half the width in metres; how far the rider may go from the middle, as a share of it; seconds by which the middle runs ahead
-const CLIMB = [[14, 1], [34, 2], [75, 4], [1e9, 6]]; // up to this height of the eye the near and the middle one are so many times as wide
-const TRIS = 14e4, DRAWS = 22, ROWS = 23, HOME = 56; // of one frame; rows of the block that tells the shaders where everything lies (Keep in chunks.js); metres from one place to the next from which near and far are told apart
+const NEAR = 0, FAR = 2, LEAVES = 3, ALL = [0, 1, 2, 3], SLOTS = 9, SOFT = .6, TURN = 4;
+const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }, { half: 38, go: .23, lead: .6 }];
+const CLIMB = [[14, 1], [34, 2], [75, 4], [1e9, 6]];
+const TRIS = 14e4, DRAWS = 22, ROWS = 23, HOME = 56;
 
-/** Not taken away in the meantime. */
 const stands = o => { while (o.parent) o = o.parent; return !!o.isScene; };
 /** What stands in for the kept pictures until there are any: one dot of sunshine. Every renderer that draws lit things with shadows needs it once. */
 export function shadeless(r) { const { tex, fbs } = stack(r, 1, 1), g = r.getContext(), P = r.properties.get(L.lKept.value); wipe(r, fbs[0]); P.__webglTexture = tex; P.block = g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER, P.block); g.bufferData(g.UNIFORM_BUFFER, ROWS * 16, g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER, 0, P.block); }
@@ -19,7 +16,6 @@ function stack(r, size, n) {
 }
 function wipe(r, fb) { const g = r.getContext(); r.state.bindFramebuffer(g.FRAMEBUFFER, fb); r.state.setScissorTest(false); r.state.buffers.depth.setMask(true); r.state.buffers.depth.setClear(1); g.clear(g.DEPTH_BUFFER_BIT); r.state.bindFramebuffer(g.FRAMEBUFFER, null); }
 
-/** The part of the town that one picture shows, seen from the sun. dir: towards the sun. */
 class View {
   constructor(dir, x, y, z, half, size, top = 450 + 1.2 * half, far = top + 1.5 * half) {
     Object.assign(this, { x, y, z, half, top, far, size }); this.d = dir; this.r = new THREE.Vector3(0, 1, 0).cross(dir).normalize(); this.u = new THREE.Vector3().crossVectors(dir, this.r); const p = new THREE.Vector3(x, y, z), dot = this.dot = 2 * half / size;
@@ -79,10 +75,10 @@ export class Kept {
   }
   finish() { while (this.job && !this.work(1e9, 1e9)); if (this.job) this.land(); }
   /** Everything at once, for this sun: a new place, a sudden light, the first picture. */
-  all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; const old = this.now; this.now = old && old[0].d.equals(this.dir) ? old : ALL.map(() => null); for (const i of ALL) { this.begin(i, 'now', false); this.finish(); } }
+  all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; this.now = ALL.map(() => null); for (const i of ALL) { this.begin(i, 'now', false); this.finish(); } }
   /** The sun will stand there: the pictures for it are drawn beside the old ones. dark: they are not to come in by themselves, see swap(). */
   turn(dir, dark = false) { if (this.job?.to === 'next') this.job = null; this.next = Object.assign(ALL.map(() => null), { dir: dir.clone(), dark }); }
-  get ready() { return !this.next || this.next.every(Boolean) || performance.now() - this.drawn > 300; } // below the ground and in a room the town is not drawn: nobody need wait for its shadows
+  get ready() { return !this.next || this.next.every(Boolean) || performance.now() - this.drawn > 300; }
   /** The new sun is up: from now on its pictures count. soft: over some seconds. */
   swap(soft) { const n = this.next; if (!n) return; this.next = null; if (!n.every(Boolean)) { this.dir = n.dir; this.stale = true; return; } if (this.job && this.job.to === 'now') this.job = null; this.was = soft ? this.now : null; this.fade = soft ? 1 : 0; this.over = TURN; this.now = [...n]; this.dir = n.dir; this.lay(); }
   /** From 0 to 1 how far the sun has got on its way to the new place; 1 when it is there. */
@@ -91,7 +87,7 @@ export class Kept {
   follow(p, ahead, high, dir, size) {
     const t = performance.now(), dt = Math.min(.1, (t - (this.last || t)) / 1000); this.last = t; this.ahead = ahead; if (this.p && dt) { const x = (p.x - this.p.x) / dt, z = (p.z - this.p.z) / dt, fast = Math.hypot(x, z) > 60, k = 1 - Math.exp(-dt * 4); this.v.x = fast ? 0 : this.v.x + (x - this.v.x) * k; this.v.z = fast ? 0 : this.v.z + (z - this.v.z) * k; } else this.v ??= { x: 0, z: 0 }; this.p = { x: p.x, z: p.z }; this.high = high; this.resize(size);
     for (const [y, k] of CLIMB) if (high < y * (k < this.climb ? .8 : 1)) { this.climb = k; break; } if (!this.next && !this.was && dir.dot(this.now?.[0]?.d || dir) < .99996) { this.dir = dir.clone(); if (this.now) this.stale = true; } else if (!this.now) this.dir = dir.clone();
-    if (this.was) { this.fade = Math.max(0, this.fade - dt / (this.next?.dark ? .25 : this.over)); /* a new light needs the room */ if (!this.fade) this.was = null; } const want = high > 150 ? 0 : 1; if (this.now) this.on += Math.min(dt / SOFT, Math.max(-dt / SOFT, want - this.on)); this.lay();
+    if (this.was) { this.fade = Math.max(0, this.fade - dt / (this.next?.dark ? .25 : this.over)); if (!this.fade) this.was = null; } const want = high > 150 ? 0 : 1; if (this.now) this.on += Math.min(dt / SOFT, Math.max(-dt / SOFT, want - this.on)); this.lay();
   }
   /** For the film, which keeps the far picture only: round x, z, for this sun. */
   update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = ALL.map(() => null); this.due = true; }
