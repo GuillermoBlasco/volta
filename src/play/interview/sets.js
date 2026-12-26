@@ -13,11 +13,16 @@ const SET = {
     light(P, { sun: [4, 7, 6], sunC: 0xffe6c4, sunK: 3.4, skyK: 1.5, key: 5, keyAt: [2.5, 2.6, 2], rim: 3 }); P.out = { kind: 'yard' }; P.at = { you: [1.32, .62, 28], from: [[4.6, 2.2]] }; P.shots = { bell: { p: V(1.12, (by + 1.7) / 2, .92), at: V(1.55, (by + 1.5) / 2, 0), fov: 33, push: .2, focus: V(1.55, 1.48, 0), aperture: 1.4 }, wide: { p: V(-2.6, 1.35, 5.6), at: V(.7, 1.75, 0), fov: 46, push: .4, drift: [.25, 0], focus: V(1.3, 1.5, .5), aperture: .5 } };
   },
   reception(P, o) {
+    P.at = { you: [.1, -.95, 0], from: [[.6, 2.9]], desk: [.15, -2.55, 180] };
+    P.look = {
+      poster: { p: V(-1.35, 1.52, -.86), at: V(-3.45, 1.39, -1.2), fov: 42, push: .12, focus: V(-3.45, 1.7, -1.2), aperture: 1 },
+      demo: { p: V(1.75, 1.5, -.75), at: V(3.4, 1.45, -1.2), fov: 34, push: .4, focus: V(3.4, 1.45, -1.2), aperture: 1 }
+    };
     if (seen(o)) return lobby(P, o);
     const fl = P.paint(1024, 1024, DRAW.hydraulic(), true), wl = P.paint(512, 512, DRAW.plaster([228, 220, 206]), true); shell(P, { w: 7, d: 7, h: 3.4, floor: fl, wall: wl, tileF: [1.6, 1.6], tileW: [3, 3], roughF: .35, bumpF: .15 }); P.add('wood', rbox(2.3, 1.02, .5, .03, 0x9a7350, .3, .51, -1.9), box(2.42, .04, .66, 0x3a2a1c, .3, 1.04, -1.9)); P.add('paint', ...Array.from({ length: 11 }, (_, i) => box(.02, .92, .02, 0x7a5a3c, -.72 + i * .2, .5, -1.64)));
     const lg = P.paint(1024, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = o.color; c.font = "700 190px 'Archivo Narrow', 'Arial Narrow', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; const k = Math.min(1, 960 / c.measureText(o.name).width); c.setTransform(k, 0, 0, k, w / 2, h / 2); c.fillText(o.name, 0, 8); }); P.panel(2.6, .65, .3, 2.5, -4.17, 0, { map: lg, clear: true, rough: .4 }); THING.monitor(P, .85, -2.0, Math.PI - .3, 1.05, null, .46); THING.plant(P, -1.35, -3.2, 1.25, 0); THING.plant(P, 3.0, 1.6, 1.1, 1, 0x34383c); P.add('gloss', at(THING.mug(0xc79a4b), -.25, -1.8, 0, 1.06)); THING.paper(P, .35, -1.75, .2, 1.06);
     const po = P.paint(512, 720, DRAW.poster((o.posters || ['Every stair has a story'])[0], o.color)); P.panel(1, 1.4, -3.46, 1.7, -1.2, Math.PI / 2, { map: po }); const p2 = P.paint(512, 720, DRAW.poster((o.posters || [])[1] || 'Ship, then sleep', '#31505a', '#e8dfcc', 1)); P.panel(.8, 1.12, -3.46, 1.75, .3, Math.PI / 2, { map: p2 }); const sc = P.paint(1280, 720, DRAW.screen(o.name, o.color)); P.panel(1.1, .62, 3.42, 1.45, -1.2, -Math.PI / 2, { map: sc, glow: .8 }); P.add('metal', rbox(.05, .7, 1.18, .02, 0x17181b, 3.46, 1.45, -1.2)); P.add('metal', rod([3.4, 0, -1.2], [3.4, 1.2, -1.2], .03, 0x33363a)); P.add('cloth', rbox(1.8, .4, .8, .1, 0x34506a, -2.6, .24, 2.1), rbox(.24, .5, .8, .08, 0x34506a, -3.35, .55, 2.1)); for (const x of [-.4, 1]) THING.lampHang(P, x, -1.9, 2.05, 3.4, 0xb8923f, .16);
-    light(P, { sun: [5, 6, 5], sunK: 2.2, skyK: 1.25, key: 11, keyAt: [-1, 2.8, -.2], rim: 6, rimAt: [1.6, 2.8, -3.6] }); P.at = { you: [.1, -.95, 0], from: [[.6, 2.9]], desk: [.15, -2.55, 180] }; P.look = { poster: { p: V(-1.4, 1.62, -.7), at: V(-3.45, 1.7, -1.1), fov: 36, push: .5, focus: V(-3.45, 1.7, -1.2), aperture: 1 }, demo: { p: V(1.75, 1.5, -.75), at: V(3.4, 1.45, -1.2), fov: 34, push: .4, focus: V(3.4, 1.45, -1.2), aperture: 1 } };
+    light(P, { sun: [5, 6, 5], sunK: 2.2, skyK: 1.25, key: 11, keyAt: [-1, 2.8, -.2], rim: 6, rimAt: [1.6, 2.8, -3.6] });
   },
   // the bar downstairs, half past ten
   bar(P) {

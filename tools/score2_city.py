@@ -163,3 +163,54 @@ def sparks(d, v=.4, rate=26):
     n = samples(d); y = np.zeros((2, n)); q = 0.0
     while q < d - .1: u = q / d; x = modal(R.choice([3520, 4186, 4435, 5274, 6645, 7040]) * R.uniform(.995, 1.005), ((1, 1, .22), (2.7, .3, .08)), .25, .3, 8000); add(y, stereo(x, np.clip(-.8 + 1.6 * u + R.normal(0, .15), -1, 1)), q, R.uniform(.2, 1) * .05); q += R.exponential(1 / rate)
     return y * v
+
+# ---------- eyes, window, bells, stairs, a laptop
+def far_train(d):
+    """A train somewhere in the tunnel: rumble, and the song of its motor."""
+    n = samples(d); f = 236 * (1 + .012 * wander(n, 2, -1, 1)); p = 2 * np.pi * np.cumsum(f) / SR; song = (np.sin(p) + .6 * np.sin(2 * p + 1) + .25 * np.sin(3 * p)) * wander(n, 4, .5, 1) * .020
+    return shape(wide(n), both(hp(45), lp(230))) * wander(n, 3, .6, 1) * .30 + song
+def breath(d, v=.5, out=0):
+    """Air through a small mouth; inwards it is higher and ends suddenly."""
+    t = sec(d); u = t / d; e = np.sin(np.pi * u ** (.55 if out else 1.5)) ** 1.4; f = ((950, .8), (2300, .5)) if out else ((1700, .8), (3600, .6)); x = hiss(len(t)); return sum(shape(x, bp(c, 1.6)) * a for c, a in f) * e * v * .30
+def stone(d, v=.7):
+    """A heavy tile turns in its bed: rumble, and grit between the faces."""
+    n = samples(d); u = np.linspace(0, 1, n); grit = np.abs(wander(n, 42, -1, 1)) ** 1.5; return (shape(wide(n), both(hp(42), lp(300))) * (.45 + .8 * grit) * 1.5 + shape(wide(n), both(hp(420), bump(900, .8, 5), lp(2600))) * grit * .32) * ease(u / .15) * ease((1 - u) / .08) * v
+def squeak(d, f0, f1, v=.5):
+    """A wet finger on glass sticks and slips."""
+    n = samples(d); u = np.linspace(0, 1, n); f = (f0 + (f1 - f0) * u) * (1 + .035 * wander(n, 28, -1, 1)); x = _bow(f, hiss(n) * .5) * (.35 + .65 * wander(n, 45, 0, 1)); return shape(x, both(hp(650), bump(1900, .7, 6), lp(5200))) * ease(u / .18) * ease((1 - u) / .22) * v * .10
+def leather(d, v=.5):
+    """A glove bends."""
+    n = samples(d); y = np.zeros(n); q = 0.0
+    while q < d - .04: u = q / d; add(y, modal(R.uniform(.9, 1.1), ((520, 1, .02), (1150, .7, .014), (2100, .4, .008)), .04, .3, 1800), q, np.sin(np.pi * u) * R.uniform(.4, 1)); q += R.uniform(.010, .028)
+    return y * v * .20
+def buzz(d, v=.6):
+    """The bell of the house: an armature that beats a hundred times a second."""
+    t = sec(d); p = 2 * np.pi * 100 * t; x = np.tanh(5 * np.sin(p + .4 * np.sin(2 * p))) + hiss(len(t)) * .5 * np.maximum(0, np.sin(p)) ** 6; return shape(x, both(hp(190), bump(850, .6, 8), bump(2300, .6, 7), lp(5200))) * ease(t / .006) * ease((d - t) / .02) * v * .16
+def opener(d, v=.6):
+    """The electric latch of the street door rattles in its frame."""
+    n = samples(d); w = np.zeros(n); w[np.arange(0, n, SR // 100)] = R.uniform(.6, 1, len(np.arange(0, n, SR // 100))); u = np.arange(n) / SR; return fftconvolve(w, modal(1, ((210, .8, .03), (640, .6, .025), (1480, .6, .02), (2900, .35, .012)), .05, .3, 2400))[:n] * ease(u / .008) * ease((n / SR - u) / .02) * v * .30
+def line_hum(d): t = sec(d); return (sum(np.sin(2 * np.pi * 50 * k * t + k) / k for k in (3, 5, 7, 9, 13)) * .06 + shape(hiss(len(t)), both(hp(400), lp(3000))) * .035) * ease(t / .004) * ease((d - t) / .03)
+def loudspeaker(x):
+    """The grille of a door phone: 400 to 3000 Hz, a little overdriven."""
+    y = shape(x, both(hp(400, 3), lp(3000, 4))); return shape(np.tanh(y / (np.percentile(np.abs(y), 98) + 1e-9) * 1.3), both(hp(400, 3), lp(3000, 4))) * .16
+def half_laugh(v=.6):
+    """Hn, hn: through the nose, he tries not to."""
+    y = np.zeros(int(.5 * SR))
+    for at, d, f, g in ((0, .10, 158, 1), (.17, .15, 140, .75)): t = sec(d); u = t / d; e = np.sin(np.pi * u ** .6) ** 1.3; add(y, shape(_bow(f * (1.08 - .2 * u), hiss(len(t)) * .7), lambda w: np.exp(-(np.log2(w / 290) / .5) ** 2) + .35 * np.exp(-(np.log2(w / 1050) / .35) ** 2) + .16 * np.exp(-(np.log2(w / 2400) / .4) ** 2)) * e + shape(hiss(len(t)), bp(1500, .9)) * e ** 2 * .45, at, g)
+    return y * v * .5
+def snap(v=.6):
+    """Two fingers: the slip along the thumb, then the crack in the palm."""
+    y = np.zeros(int(.30 * SR)); n = int(.05 * SR); add(y, shape(hiss(n), both(hp(2500), lp(7000))) * np.linspace(0, 1, n) ** 2, 0, .10); add(y, modal(1, ((1750, 1, .016), (2650, .8, .012), (4100, .5, .007), (900, .4, .02)), .05, 1.6, 6500), .05, .55); return y * v
+def key(v=.6):
+    """A key goes down, and comes up again."""
+    y = np.zeros(int(.2 * SR)); add(y, modal(1, ((410, .7, .03), (1750, .6, .015), (3300, .5, .010)), .06, 1.0, 3200), 0, .5); add(y, modal(1, ((620, .4, .02), (2300, .5, .010)), .05, .6, 4200), .085, .22); return y * v
+def iron_door(v=.7):
+    """Latch, weight, and the ring of wrought iron."""
+    y = np.zeros(int(1.4 * SR)); add(y, modal(1, ((1450, .5, .03), (2700, .5, .02)), .06, 1, 3000), 0, .4); add(y, thud(1, 58), .035, 1.2); add(y, modal(1, ((183, .6, .9), (412, .5, .7), (743, .35, .5), (1290, .22, .35), (2130, .12, .2)), 1.3, .5, 900), .035, .35); return y * v
+def point(m, v=.5): t = sec(.09); f = 440 * 2 ** ((m - 69) / 12); return (np.sin(2 * np.pi * f * t) + .25 * np.sin(6 * np.pi * f * t)) * np.exp(-t * 48) * ease(t / .0015) * v * .20
+def train_doors(v=.7):
+    """Air let go, two leaves run open and stop."""
+    t = sec(.42); y = np.zeros(int(.6 * SR)); add(y, shape(hiss(len(t)), both(hp(1400), lp(8000))) * np.exp(-t * 9) * ease(t / .004), 0, .30); add(y, plank(.8, 130), 0, .9); add(y, plank(.7, 105), .34, .9); return y * v
+def game_start(v=.6):
+    """Three notes from the small speaker of a laptop."""
+    y = np.zeros(int(.6 * SR)); [add(y, point(m, 1) * 1.2, q) for q, m in ((0, 76), (.075, 81), (.15, 88))]; t = sec(.35); add(y, np.sin(2 * np.pi * 1318.5 * t) * np.exp(-t * 11) * ease(t / .002), .15, .12); return shape(y, both(hp(380, 3), lp(6500, 2))) * v

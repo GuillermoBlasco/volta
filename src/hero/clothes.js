@@ -2,7 +2,16 @@ import * as THREE from 'three';
 import { drop } from '../lean.js';
 
 const PLACE = { top: [0, 0, 2 / 3, 1], bottom: [2 / 3, 0, 1 / 3, .5], shoes: [2 / 3, .5, 1 / 3, .5] };
-const COVERED = .73;
+export const COVERED = .84;
+export function tuck(points, start, count, longCoat) {
+  const hem = longCoat ? .69 : .832;
+  for (let i = start * 3; i < (start + count) * 3; i += 3) {
+    const t = Math.max(0, Math.min(1, (points[i + 1] - hem) / .10));
+    const k = 1 - .24 * t * t * (3 - 2 * t);
+    points[i] *= k;
+    points[i + 2] *= k;
+  }
+}
 const raw = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 export const buf = s => { const a = raw(s); return a.byteOffset || a.byteLength !== a.buffer.byteLength ? a.slice().buffer : a.buffer; };
 export const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
@@ -23,10 +32,12 @@ const files = ({ top, bottom, shoes }, cut) => ({ top: [(top === 'stripes' ? 'ju
 export async function shape(outfit, cut, level) {
   const F = files(outfit, cut), L = await Promise.all(Object.keys(PLACE).map(async k => { const [f] = F[k]; return [PLACE[k], level === 'film' ? await json(`./data/wear/${f}-film.json`) : (await json(`./data/wear/${f}.json`))[level]]; }));
   const n = L.reduce((s, [, f]) => s + f.v, 0), P = new Float32Array(n * 3), N = new Int8Array(n * 3), U = new Uint16Array(n * 2), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4), K = new Float32Array(n), I = []; let at = 0;
-  for (const [[x, y, w, h], f] of L) {
+  for (const [place, f] of L) {
+    const [x, y, w, h] = place, bottom = place === PLACE.bottom, longCoat = outfit.top === 'raincoat';
     const p = new Uint16Array(buf(f.pos)), u = new Uint16Array(buf(f.uv)), ix = f.v > 65535 ? new Uint32Array(buf(f.ix)) : new Uint16Array(buf(f.ix)); for (let i = 0; i < p.length; i++) P[at * 3 + i] = f.min[i % 3] + p[i] / 65535 * (f.max[i % 3] - f.min[i % 3]);
+    if (bottom) tuck(P, at, f.v, longCoat);
     for (let i = 0; i < f.v; i++) { U[(at + i) * 2] = u[i * 2] * w + x * 65535; U[(at + i) * 2 + 1] = u[i * 2 + 1] * h + y * 65535; }
-    const nrm = raw(f.nrm); N.set(new Int8Array(nrm.buffer, nrm.byteOffset, nrm.length), at * 3); SI.set(raw(f.si), at * 4); SW.set(raw(f.sw), at * 4); K.set(raw(f.kind), at); for (let i = 0; i < ix.length; i += 3) { const t = [ix[i] + at, ix[i + 1] + at, ix[i + 2] + at]; if (!(x && !y && outfit.top === 'raincoat' && t.every(j => P[j * 3 + 1] > COVERED))) I.push(...t); } at += f.v;
+    const nrm = raw(f.nrm); N.set(new Int8Array(nrm.buffer, nrm.byteOffset, nrm.length), at * 3); SI.set(raw(f.si), at * 4); SW.set(raw(f.sw), at * 4); K.set(raw(f.kind), at); for (let i = 0; i < ix.length; i += 3) { const t = [ix[i] + at, ix[i + 1] + at, ix[i + 2] + at]; if (!(bottom && longCoat && t.every(j => P[j * 3 + 1] > COVERED))) I.push(...t); } at += f.v;
   }
   const g = new THREE.BufferGeometry(); for (const [name, a, size, norm] of [['position', P, 3], ['normal', N, 3, true], ['uv', U, 2, true], ['skinIndex', SI, 4], ['skinWeight', SW, 4, true], ['kind', K, 1]]) g.setAttribute(name, new THREE.BufferAttribute(a, size, !!norm)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return g;
 }

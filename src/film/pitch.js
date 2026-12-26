@@ -95,10 +95,3 @@ export function girl(X, K) {
   };
 }
 
-/** The interview by cinema light (8b): the same people and the same camera; the room goes dark, the last sun comes from the side, a small lamp stands on the table. */
-export function evening({ scene, M, O, top }, K) {
-  const L = []; scene.traverse(o => { if (o.isLight) L.push([o, o.intensity]); }); for (const [o] of L) o.intensity *= o.isDirectionalLight ? K.sun[2] : o.isHemisphereLight ? K.sky : K.lamps; scene.environmentIntensity = K.env;
-  const sun = L.map(l => l[0]).find(o => o.isDirectionalLight); if (sun) { sun.position.copy(sun.target.position).add(V(...K.sun[0])); sun.color.set(K.sun[1]); } const G = new THREE.Group(), [x, z] = K.lamp, glow = new THREE.MeshStandardMaterial({ color: 0xf6d9a8, emissive: 0xffb060, emissiveIntensity: K.shine, roughness: .9, side: THREE.DoubleSide }), brass = new THREE.MeshStandardMaterial({ color: 0x9a7440, metalness: .9, roughness: .32 });
-  const put = (g, m, y) => { const o = new THREE.Mesh(g, m); o.position.y = y; G.add(o); }; put(new THREE.CylinderGeometry(.042, .070, .085, 48, 1, true), glow, .245); put(new THREE.CylinderGeometry(.005, .005, .2, 16), brass, .11); put(new THREE.CylinderGeometry(.045, .050, .012, 40), brass, .006); const l = new THREE.PointLight(0xffa95c, K.bulb, 3, 2); l.position.set(0, .23, .02); G.add(l); G.position.set(x, top, z); scene.add(G);
-  for (const p of [M, O]) shade(p.face);
-}

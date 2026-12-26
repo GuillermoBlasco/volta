@@ -10,12 +10,12 @@ export const TIMES = [
 ];
 export const SKIES = [[0, 'Dry', icon(`<path d="${CLOUD}"/>`)], [1, 'Rain', icon(`<path d="${CLOUD}"/><path d="M8.500 18.500l-.800 2.300M12.500 18.500l-.800 2.300M16.500 18.500l-.800 2.300"/>`)]];
 const CSS = `.top { position: absolute; right: 20px; top: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px }
-.pick { pointer-events: auto; display: flex; padding: 4px; border-radius: 22px; background: #14161ac9 } .pick button { height: 36px; min-width: 36px; padding: 0 13px; border-radius: 18px; color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px } .pick button:hover { background: #ffffff24 } .pick button[aria-pressed=true] { background: #fff; color: #14161a } .pick svg { width: 21px; height: 21px; display: none } .pick i { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums } .pick button:not([aria-pressed=true]) i { display: none }
+.top .pick { pointer-events: auto; display: flex; padding: 4px; border-radius: 22px; background: #14161ac9 } .top .pick button { height: 36px; min-width: 36px; padding: 0 13px; border-radius: 18px; color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px } .top .pick button:hover { background: #ffffff24 } .top .pick button[aria-pressed=true] { background: #fff; color: #14161a } .top .pick svg { width: 21px; height: 21px; display: none } .top .pick i { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums } .top .pick button:not([aria-pressed=true]) i { display: none }
 @media (min-width: 1500px) { .top { flex-direction: row } }
-@media (max-width: 1240px) { .pick button { padding: 0 9px } }
-@media (max-width: 700px) { .pick svg { display: block } .pick span, .pick i { display: none } }
-@media (max-width: 640px) { .top { right: 12px; top: 12px; gap: 6px } .pick { padding: 3px } .pick button { height: 34px; min-width: 34px; padding: 0 6px } }
-.touch .pick button { height: 40px; min-width: 40px } @media (max-width: 640px) { .touch .pick { padding: 2px } .touch .pick button { padding: 0 } }
+@media (max-width: 1240px) { .top .pick button { padding: 0 9px } }
+@media (max-width: 700px) { .top .pick svg { display: block } .top .pick span, .top .pick i { display: none } }
+@media (max-width: 640px) { .top { right: 12px; top: 12px; gap: 6px } .top .pick { padding: 3px } .top .pick button { height: 34px; min-width: 34px; padding: 0 6px } }
+.touch .top .pick button { height: 40px; min-width: 40px } @media (max-width: 640px) { .touch .top .pick { padding: 2px } .touch .top .pick button { padding: 0 } }
 .top.under { opacity: 0; visibility: hidden }`;
 
 export class Moment {

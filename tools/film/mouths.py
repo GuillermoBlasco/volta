@@ -3,12 +3,14 @@
     uv run --with numpy tools/film/mouths.py
 
 Lines and their times stand in tools/score2.cut.json ("lines" of a shot). A recording at work/film2/voices/<id>.wav or .mp3 is measured;
-until there is one, the Mac's own voice reads the line as a stand-in, kept as <id>.stand-in.wav so that tools/score2.py plays what the lips follow. Writes public/data/film-voices.json: { id: { secs, loud: [0..1, ...], from } }.
+until there is one, the Mac's own voice reads the line as a stand-in, kept as robot/<id>.stand-in.wav so that tools/score2.py plays what the lips follow.
+The voice in the door phone (d1) is the Mac's Catalan one, lowered to a man's; it is made once, by `uv run --with numpy,praat-parselmouth tools/film/mouths.py`, and kept. Writes public/data/film-voices.json: { id: { secs, loud: [0..1, ...], from } }.
 """
 import json, os, subprocess, tempfile, wave
 import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 VOICES = os.path.join(ROOT, 'work', 'film2', 'voices')
+ROBOT = os.path.join(VOICES, 'robot')
 STAND_IN = {'Marta': 'Moira', 'Oriol': 'Daniel', 'Voice': 'Fred'}
 RATE, STEP = 24000, 400  # 60 values a second
 
@@ -23,6 +25,37 @@ def trimmed(x):
     return x[on[0]:on[-1] + 1]
 
 
+def keep(x, id):
+    os.makedirs(ROBOT, exist_ok=True)
+    with wave.open(os.path.join(ROBOT, id + '.stand-in.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+        w.writeframes((x / np.abs(x).max() * 26000).astype('<i2').tobytes())
+
+
+def loudspeaker(x):
+    """Small, overdriven, 400 to 3000 Hz: the grille of a door phone."""
+    def band(y):
+        w = np.maximum(np.fft.rfftfreq(len(y) * 2, 1 / RATE), 1)
+        return np.fft.irfft(np.fft.rfft(y, len(y) * 2) / np.sqrt((1 + (400 / w) ** 6) * (1 + (w / 3000) ** 8)), len(y) * 2)[:len(y)]
+    y = band(x)
+    return band(np.tanh(y / np.percentile(np.abs(y), 98) * 1.3))
+
+
+def door_phone(line, folder):
+    path = os.path.join(ROBOT, line['id'] + '.stand-in.wav')
+    if not os.path.exists(path):
+        import parselmouth
+        from parselmouth.praat import call
+        said = os.path.join(folder, 'door.aiff')
+        subprocess.run(['say', '-v', 'Montse', '-r', '175', '-o', said, 'Hola, ' + line['words'].lower()], check=True)  # alone, the short question is swallowed
+        x = trimmed(samples(said))
+        quiet = np.convolve(np.abs(x), np.ones(1200) / 1200, 'same')[len(x) // 5:len(x) * 3 // 4]
+        x = trimmed(x[len(x) // 5 + int(np.argmin(quiet)):])
+        man = call(parselmouth.Sound(x.astype(np.float64), RATE), 'Change gender', 100, 500, .90, 122, 1.15, 1.0)
+        keep(loudspeaker(man.values[0]), line['id'])
+    return trimmed(samples(path)), 'stand-in'
+
+
 def spoken(line, folder):
     if 'clip' in line:  # one of the game's own voices
         return trimmed(samples(os.path.join(ROOT, 'public', 'data', 'voices', line['clip'] + '.mp3'))), 'recording'
@@ -30,16 +63,15 @@ def spoken(line, folder):
         path = os.path.join(VOICES, line['id'] + end)
         if os.path.exists(path):
             return trimmed(samples(path)), 'recording'
+    if line['id'] == 'd1':
+        return door_phone(line, folder)
     for words_a_minute in range(170, 340, 15):  # quicker until it fits its place in the cut
         path = os.path.join(folder, line['id'] + '.aiff')
         subprocess.run(['say', '-v', STAND_IN[line['who']], '-r', str(words_a_minute), '-o', path, line['words']], check=True)
         x = trimmed(samples(path))
         if len(x) / RATE <= line['most']:
             break
-    os.makedirs(VOICES, exist_ok=True)
-    with wave.open(os.path.join(VOICES, line['id'] + '.stand-in.wav'), 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
-        w.writeframes((x / np.abs(x).max() * 26000).astype('<i2').tobytes())
+    keep(x, line['id'])
     return x, 'stand-in'
 
 

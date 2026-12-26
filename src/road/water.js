@@ -14,7 +14,17 @@ export const SHORE = 60; // metres from a beach at which the swell begins to ris
 export const W = { tBank: { value: null }, uBank: { value: new THREE.Vector2(1e6, 1e6) }, tWave: { value: null }, uFlow: { value: new THREE.Vector2(-.86, -.51) }, uCoast: { value: COAST } };
 /** How far a wave runs up the sand, in metres, at one moment: the water and the beach must agree on it. */
 export const SWASH = `float swash(vec2 w) { float n = texture2D(tN, w / 97.).r; return 1.5 + 1.25 * sin(uTime * .62 + n * 9.) + .5 * sin(uTime * .37 + n * 17.) + (texture2D(tN, w / 9.).r - .5) * 1.6; }`;
-const SEA = `uniform sampler2D tBank, tWave; uniform vec2 uBank, uFlow; uniform vec2 uCoast[${COAST.length}]; float gStill = 1., gSea = 0.; ${SWASH}
+export const ESTUARY = `void estuary(vec2 w, inout vec3 colour, inout float rough, inout vec3 wave) {
+  const vec4 llobregat = vec4(-2820., 9913., -2623., 9732.), besos = vec4(5258., -3535., 5285., -3549.);
+  vec4 mouth = w.y > 0. ? llobregat : besos;
+  vec2 p = w - mouth.xy, across = mouth.zw - mouth.xy;
+  float d = length(p - across * clamp(dot(p, across) / dot(across, across), 0., 1.));
+  float river = 1. - smoothstep(8., w.y > 0. ? 180. : 65., d);
+  colour = mix(colour, pow(vec3(62., 78., 66.) / 255., vec3(2.2)), river);
+  rough = mix(rough, .12, river); wave = mix(wave, vec3(0., 1., 0.), river);
+}`;
+const SEA = `${ESTUARY}
+uniform sampler2D tBank, tWave; uniform vec2 uBank, uFlow; uniform vec2 uCoast[${COAST.length}]; float gStill = 1., gSea = 0.; ${SWASH}
   float openSea(vec2 w) { float x = uCoast[0].x; for (int i = 0; i < ${COAST.length - 1}; i++) { vec2 a = uCoast[i], b = uCoast[i + 1]; if (w.y >= a.y) x = mix(a.x, b.x, clamp((w.y - a.y) / (b.y - a.y), 0., 1.)); } return smoothstep(-50., 40., w.x - x); }`;
 const SURFACE = sea => `
   vec2 w = vP.xz; float far = length(vP - landEye); vec4 n1 = texture2D(tN, w / 190. + uTime * .0004), n2 = texture2D(tN, w / 41. - uTime * uFlow * .004), n3 = texture2D(tN, w / 7. - uTime * uFlow * .012); float calm = smoothstep(.42, .62, n1.r * .55 + n2.g * .45);
@@ -30,12 +40,13 @@ const SURFACE = sea => `
   float hi = smoothstep(22., 110., cameraPosition.y); if (hi > .001) { // from the air: silvered by the sky, in soft patches where the wind touches it
     float chop = texture2D(tN, w / 17. - uTime * .004).r * .5 + texture2D(tN, w / 5.3 + uTime * .006).g * .5, sil = smoothstep(.30, .72, texture2D(tN, w / 420. + .37).r * .45 + texture2D(tN, w.yx / 173. - uTime * .0008).g * .35 + chop * .2); col = mix(col, mix(vec3(.030, .078, .098), vec3(.070, .150, .175), sil) * (.75 + .5 * chop), hi * .75); }`
   : `s *= .085; rough = mix(.12, .05, k1 * .6 + k2 * .4); col = mix(vec3(.020, .030, .018), vec3(.040, .052, .028), n2.r); s += uWet * rings(w, far) * .3;`}
-  col = mix(col, vec3(.70, .73, .72), clamp(fo, 0., 1.) * .88); rough = mix(rough, .7, clamp(fo, 0., 1.)); diffuseColor.rgb = col; gRough = rough; gN = normalize(vec3(s.x, 1., s.y)); gStill = 1. - .85 * clamp(fo, 0., 1.);`;
+  col = mix(col, vec3(.70, .73, .72), clamp(fo, 0., 1.) * .88); rough = mix(rough, .7, clamp(fo, 0., 1.)); diffuseColor.rgb = col; gRough = rough; gN = normalize(vec3(s.x, 1., s.y)); gStill = 1. - .85 * clamp(fo, 0., 1.);
+  ${sea ? 'estuary(w, diffuseColor.rgb, gRough, gN);' : ''}`;
 /** Distant ripples lean every way, so far water mirrors less than a flat sheet would, and what it mirrors comes from higher up. */
-const LIGHT = sea => `#include <lights_fragment_maps>
-  { vec3 vi = normalize(vP - landEye), nw = gN; vec3 rr = reflect(vi, nw); rr.y = max(rr.y, .02); float gz = clamp(-vi.y, 0., 1.), jt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); radiance *= mix(${sea ? '.46, .92' : '.34, .8'}, smoothstep(.02, .35, gz)) * ${sea ? '.86' : '.7'}; vec4 mr = mirror(vP + vec3(0., .1, 0.), normalize(rr + vec3(0., .02, 0.)), jt * .4, ${sea ? '1.6' : '.7'}); radiance = mix(radiance, mr.rgb * .62, mr.a * mix(.85, .40, gSea)); radiance *= gStill; }`;
+const LIGHT = sea => `#include <${sea ? 'water' : 'lights'}_fragment_maps>
+  { vec3 vi = normalize(vP - landEye), nw = gN; vec3 rr = reflect(vi, nw); rr.y = max(rr.y, .02); float gz = clamp(-vi.y, 0., 1.), jt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); radiance *= mix(${sea ? '.46, .92' : '.34, .8'}, smoothstep(.02, .35, gz)) * ${sea ? '.86' : '.7'}; float local = 1. - smoothstep(350., 800., length(vP - landEye)); if (local > 0.) { vec4 mr = mirror(vP + vec3(0., .1, 0.), normalize(rr + vec3(0., .02, 0.)), jt * .4, ${sea ? '1.6' : '.7'}); radiance = mix(radiance, mr.rgb * .62, local * mr.a * mix(.85, .40, gSea)); } radiance *= gStill; }`;
 /** sea: the big water, open or harbour; otherwise a pond. */
-export function waterMat(T, sea) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), 'water' + sea, { head: SEA, colour: SURFACE(sea), uniforms: W, light: LIGHT(sea) }); m.userData.t = t; return m; }
+export function waterMat(T, sea) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), 'water' + sea, { head: SEA, colour: SURFACE(sea), uniforms: W, light: LIGHT(sea) }); m.defines.WATER_SURFACE = ''; if (sea) m.defines.SKY_WATER = 'gSea > .5'; m.userData.t = t; return m; }
 
 /** Quay walls: big blocks of grey-gold stone, green and black where the water licks them (there is hardly a tide), salts and rust runs above. uv.x runs along in metres. */
 export function wallMat(T) {

@@ -13,6 +13,8 @@ The whole city as boxes, its surroundings to about 13 km, then bare land and hil
 
 **The city itself is in it too.** The game builds cells round the rider (`docs/WINDOW.md`) and hides what the horizon has there. Two small pictures say where: `tReady` (one dot a cell, `inTown()` in the shaders) for boxes, trees, lamps and cars, and `tGround` (one dot every 32 m, `onGround()`) for the ground, because a cell at the edge of the city is not full. `horizon.py` looks up the map's own house for every box and stores which cell that house goes with, so a box leaves in the very frame in which its house appears. Run it again after a new map.
 
+**Night lamps.** The local lamp map repeats every five cells (2,560 m) during play. The horizon reads it only where `inTown()` says the cell is ready. Elsewhere it keeps its own lights. The ground shader already uses all 16 texture units, so it reads the same 64 × 64 ready mask from four extra rows at the end of `tGround`. To check at night, look down the Llobregat with `LDN.shot(41.3156, 2.1175, 150, 139, -.32, 62)`: the streets should be lit, not the fields across the river.
+
 Buildings become turned boxes with a height and a kind; rows of like houses join. Missing heights are guessed from neighbours and kind. Hill heights are set by hand (SPOTS in horizon.py) on a 400 m grid. Side streets in suburbs with no mapped houses get invented rows in the worker.
 
 **Look at it.** `node tools/aerial.mjs <tag> [view ...] [--time day|golden|night] [--cam "lat,lon,height,bearing,pitch,fov"]` takes 8 fixed views at 3 hours into `work/aerial/<tag>/`.
@@ -39,6 +41,12 @@ No plain box stands where a landmark does: `main.js` hands over `footprints()` o
 - *Ground of far cells.* From 350 m on, and where one looks down on it by less than one in 22, a square of 256 m hides its road, paving, kerbs and earth. `COVER` then says that the horizon's own ground shows there. From a hill or from the air nothing changes.
 
 The tiles (`H.tiles`) are still what is drawn from the air.
+
+**Sea.** The worker joins 50 m squares into long rectangles. `ground.sea` stays at sea level (`aloof`): lifting even one inland corner with the terrain floods the beach. The rectangles draw first. Once the coarse map is ready the distant sea blends over them and writes depth over open water. Otherwise the sky exposure changes abruptly at the last rectangle. The blend ends at the east and south edges of the rectangles even when the camera is outside the ride area. The coarse water mask keeps the distant sheet out of low ground in the delta. Its last rows are padding, not land. At the fine map edge, take the texture gradients before the branch or a dotted line crosses the river.
+
+`SKY_WATER` selects the sky instead of the repeating 5 × 5 cell light map on the sea and the horizon's rivers. Cell water still receives local shadows. The harbour and park ponds keep local lighting. Both sea shaders use `ESTUARY` in `src/road/water.js` to blend into the rivers. Its endpoints are the shared shoreline and river vertices in `hz-map.json` (local metres). Outside the last shadow map, `WATER_SURFACE` skips the wall-height estimate because zero means no wall, not shade below street level.
+
+To check in High at noon, call `LDN.go(41.3805, 2.192, 130)` then `LDN.shot(41.3805, 2.192, 60, 130, -.12, 62)`. The sand and the left breakwater must be whole. Check for streets on the sea with `LDN.go(41.39, 2.175, 150)` then `LDN.shot(41.39, 2.175, 420, 150, -.42, 62)`. At the Llobregat mouth, `LDN.go(41.29999, 2.1358, 135)` then `LDN.shot(41.29999, 2.1358, 420, 135, -.74, 62)` looks across the last rectangle.
 
 **How it stays cheap.** One worker builds; the game only uploads, 4 ms a frame, and shows each piece once with nothing in it so that it is on the graphics card before it is needed. Roofs are instanced boxes in tiles, biggest first, so far tiles draw only the start of their list. Ground colour comes from two maps: 3 m a dot near by (`road`, the distance to the edge of the road, kept exact; `fine`, what grows and flows where, packed), 9 m beyond. One 4096 shadow picture serves the whole ring and is taken again only when the sun moves.
 
