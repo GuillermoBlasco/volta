@@ -5,7 +5,7 @@ const sit = async o => { const r = new Robot({ host: S.host, ...o }); await r.se
 
 test('two riders hear of each other, and where the other is', async () => {
   const a = await sit({ x: 100, z: 100 }), b = await sit({ x: 130, z: 90 }); assert.notEqual(a.slot, b.slot); assert.ok(await until(() => a.others.has(b.slot) && b.others.has(a.slot))); assert.equal(a.others.get(b.slot).name, b.name);
-  b.tell({ x: 131.5, z: 88.25, y: 12.3, yaw: 1.2, v: 5.4, way: 'bike', deed: 'bell', count: 3 }); assert.ok(await until(() => a.heard.length)); const h = a.heard.at(-1); assert.equal(h.slot, b.slot); assert.ok(Math.hypot(h.x - 131.5, h.z - 88.25) < .03 && Math.abs(h.y - 12.3) < .02 && Math.abs(h.yaw - 1.2) < .001 && h.v === 5.4 && h.deed === 'bell' && h.count === 3);
+  b.tell({ x: 131.5, z: 88.25, y: 12.3, yaw: 1.2, v: 5.25, way: 'bike', deed: 'bell', count: 3 }); assert.ok(await until(() => a.heard.length)); const h = a.heard.at(-1); assert.equal(h.slot, b.slot); assert.ok(Math.hypot(h.x - 131.5, h.z - 88.25) < .03 && Math.abs(h.y - 12.3) < .02 && Math.abs(h.yaw - 1.2) < .001 && h.v === 5.25 && h.deed === 'bell' && h.count === 3);
   await b.leave(); assert.ok(await until(() => !a.others.has(b.slot))); await a.leave();
 });
 test('a name may be no insult, no page of text and no code', async () => {
@@ -17,7 +17,7 @@ test('nonsense ends the line', async () => {
   const a = await sit({ x: 2000 }); a.ws.send(new Uint8Array(500)); assert.equal(await a.closed, 1008); const b = await sit({ x: 2000 }), wrong = new Uint8Array(BYTES); wrong[15] = 77; b.ws.send(wrong); assert.equal(await b.closed, 1008);
 });
 test('pages of other hosts and strange patches are turned away', async () => {
-  assert.equal(await new Robot({ host: S.host, origin: 'https://example.com' }).open, false); assert.equal((await fetch(`http://${S.host}/room/0_0`)).status, 426); assert.equal((await fetch(`http://${S.host}/room/99_99`, { headers: { upgrade: 'websocket', origin: `http://${S.host}` } }).catch(() => ({ status: 404 }))).status, 404); assert.equal((await fetch(`http://${S.host}/nothing`)).status, 404); assert.match((await fetch(`http://${S.host}/`)).headers.get('server-timing') || '', /rooms/);
+  assert.equal(await new Robot({ host: S.host, origin: 'https://example.com' }).open, false); assert.equal((await fetch(`http://${S.host}/room/0_0`)).status, 426); assert.equal((await fetch(`http://${S.host}/room/99_99`, { headers: { upgrade: 'websocket', origin: `http://${S.host}` } }).catch(() => ({ status: 404 }))).status, 404); assert.equal((await fetch(`http://${S.host}/nothing`)).status, 404); assert.match(await (await fetch(`http://${S.host}/`)).text(), /<meta name="rooms">/);
 });
 test('who talks too fast is slowed down, and shown the door if it goes on', async () => {
   const a = await sit({ x: 3000 }), b = await sit({ x: 3000 }); for (let i = 0; i < 100; i++) b.tell({ x: 3000 + i / 50 }); await sleep(400); assert.equal(b.code, undefined); assert.ok(a.heard.length < 8, 'packets are gathered: ' + a.heard.length); for (let i = 0; i < 400; i++) b.tell({ x: 3000 }); assert.equal(await b.closed, 1008); await a.leave();

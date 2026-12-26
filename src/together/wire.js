@@ -14,13 +14,13 @@ export function put(d, at, s, cx, cz) {
   d.setUint16(at, Math.round(s.t) & 65535, true);
   d.setUint16(at + 2, whole((s.x - cx * PATCH + OVER) * 50, 0, 65535), true); d.setUint16(at + 4, whole((s.z - cz * PATCH + OVER) * 50, 0, 65535), true); d.setUint16(at + 6, whole((s.y + 60) * 80, 0, 65535), true);
   d.setUint16(at + 8, Math.round((s.yaw / TURN % 1 + 1) * 65536) & 65535, true);
-  d.setInt8(at + 10, whole(s.v * 5, -127, 127)); d.setInt8(at + 11, whole((s.lean || 0) * 100, -127, 127)); d.setInt8(at + 12, whole((s.steer || 0) * 100, -127, 127)); d.setInt8(at + 13, whole((s.pitch || 0) * 60, -127, 127));
+  d.setInt8(at + 10, whole(s.v * 4, -127, 127)); d.setInt8(at + 11, whole((s.lean || 0) * 100, -127, 127)); d.setInt8(at + 12, whole((s.steer || 0) * 100, -127, 127)); d.setInt8(at + 13, whole((s.pitch || 0) * 60, -127, 127));
   d.setUint8(at + 14, Math.round(((s.crank || 0) / TURN % 1 + 1) * 256) & 255); d.setUint8(at + 15, Math.max(0, WAYS.indexOf(s.way))); d.setUint8(at + 16, s.flags & 63); d.setUint8(at + 17, Math.max(0, DEEDS.indexOf(s.deed || '')) | (s.count & 31) << 3);
 }
 /** Reads what put() wrote. */
 export function get(d, at, cx, cz) {
   const deed = d.getUint8(at + 17);
-  return { t: d.getUint16(at, true), x: d.getUint16(at + 2, true) / 50 - OVER + cx * PATCH, z: d.getUint16(at + 4, true) / 50 - OVER + cz * PATCH, y: d.getUint16(at + 6, true) / 80 - 60, yaw: d.getUint16(at + 8, true) / 65536 * TURN, v: d.getInt8(at + 10) / 5, lean: d.getInt8(at + 11) / 100, steer: d.getInt8(at + 12) / 100, pitch: d.getInt8(at + 13) / 60, crank: d.getUint8(at + 14) / 256 * TURN, way: WAYS[d.getUint8(at + 15)], flags: d.getUint8(at + 16), deed: DEEDS[deed & 7] || '', count: deed >> 3 };
+  return { t: d.getUint16(at, true), x: d.getUint16(at + 2, true) / 50 - OVER + cx * PATCH, z: d.getUint16(at + 4, true) / 50 - OVER + cz * PATCH, y: d.getUint16(at + 6, true) / 80 - 60, yaw: d.getUint16(at + 8, true) / 65536 * TURN, v: d.getInt8(at + 10) / 4, lean: d.getInt8(at + 11) / 100, steer: d.getInt8(at + 12) / 100, pitch: d.getInt8(at + 13) / 60, crank: d.getUint8(at + 14) / 256 * TURN, way: WAYS[d.getUint8(at + 15)], flags: d.getUint8(at + 16), deed: DEEDS[deed & 7] || '', count: deed >> 3 };
 }
 /** Is this what put() could have written? For the server, which passes the bytes on unread. */
 export const sound = (d, at) => d.getUint8(at + 15) < WAYS.length && d.getUint8(at + 16) < 64 && (d.getUint8(at + 17) & 7) < DEEDS.length;
