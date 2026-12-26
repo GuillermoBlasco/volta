@@ -18,7 +18,7 @@ vec2 wildAt(highp vec2 p) { return vec2(abs(sin(p.x * .047 + 1.9 * sin(p.y * .03
 `;
 export class Wild {
   /** kinds: { grass, shrub, agave, pear, stones }: lists of the forest's kinds, one for each shape. */
-  constructor(woods, kinds) { this.w = woods; this.s = woods.s; this.k = kinds; this.tiles = new Map(); }
+  constructor(woods, kinds) { this.w = woods; this.s = woods.s; this.k = kinds; this.tiles = new Map(); this.later = new Map(); /* squares whose ground was not there yet: when to ask again */ }
   /** The agave or prickly pear on one square of 6 m, if there is one. Greenery makes those beside a road solid. */
   thorn(i, j) {
     const x = (i + hash(i + 5, j)) * TILE, z = (j + hash(j, i + 15)) * TILE, g = wildAt(x, z), e = hash(i + 25, j + 77), c = hash(j + 5, i * 3 + 5); if (!g || g === GROUND.lawn || g === GROUND.litter || e > .07 || trackAt(x, z) < 2.6) return; const on = this.s.surface(x, z); if (on !== 2 && on !== 3 || this.w.path(x, z, 2.2)) return;
@@ -36,10 +36,17 @@ export class Wild {
     { const o = this.thorn(i, j); if (o) L.push(o); }
     return blank ? null : L;
   }
+  /** A square that is ready, or made now. */
+  made(i, j) { const k = i * 65536 + j; let L = this.tiles.get(k); if (!L && (L = this.tile(i, j))) this.tiles.set(k, L); return L; }
+  /** Called every frame: makes two squares a little ahead of the reach, so that nobody waits for a whole row of them. */
+  grow(x, z, rise) {
+    if (reachFrom(WILD_REACH, rise) < WILD_REACH - 6) return; const n = Math.ceil((WILD_REACH + 12) / TILE), I = Math.floor(x / TILE), J = Math.floor(z / TILE), t = this.turn = (this.turn || 0) + 1; let left = 2;
+    for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const k = i * 65536 + j; if (this.tiles.has(k) || this.later.get(k) > t) continue; if (!this.made(i, j)) this.later.set(k, t + 90); if (!--left) return; }
+  }
   /** What stands within reach of x, z, nearest first. */
   near(x, z, rise) {
-    const R = reachFrom(WILD_REACH, rise), F = reachFrom(24, rise), out = []; if (!R) return out; const T = this.tiles; if (T.size > 900) T.clear();
-    for (let j = Math.floor((z - R) / TILE); j <= (z + R) / TILE; j++) for (let i = Math.floor((x - R) / TILE); i <= (x + R) / TILE; i++) { const k = i * 65536 + j; let L = T.get(k); if (!L) { L = this.tile(i, j); if (!L) continue; T.set(k, L); } for (const o of L) { const d = Math.hypot(o.x - x, o.z - z); if (d < (o.near ? F : R)) { o.d = d; out.push(o); } } }
+    const R = reachFrom(WILD_REACH, rise), F = reachFrom(24, rise), out = []; if (!R) return out; if (this.tiles.size > 900) { this.tiles.clear(); this.later.clear(); } const fresh = !this.at || Math.hypot(x - this.at[0], z - this.at[1]) > 20; this.at = [x, z];
+    for (let j = Math.floor((z - R) / TILE); j <= (z + R) / TILE; j++) for (let i = Math.floor((x - R) / TILE); i <= (x + R) / TILE; i++) { const far = Math.hypot((i + .5) * TILE - x, (j + .5) * TILE - z) > 30, L = far && !fresh ? this.tiles.get(i * 65536 + j) : this.made(i, j); if (L) for (const o of L) { const d = Math.hypot(o.x - x, o.z - z); if (d < (o.near ? F : R)) { o.d = d; out.push(o); } } }
     return out.sort((a, b) => a.d - b.d);
   }
 }
