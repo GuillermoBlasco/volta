@@ -1,20 +1,18 @@
 // Does the built game start, and does every shader of it build, wherever one goes? A shader that fails is not reported by the built game: what it should draw is simply not there.
 //   npm run build && node tools/smoke.mjs [seconds]
-// Needs Chrome, but no graphics card: nothing is drawn. The shaders are made all the same, and those that fail do so before anything is drawn. The far rider comes over the room server (tools/together/local.mjs), which npx fetches the first time.
+// Needs Chrome, but no graphics card and no network: nothing is drawn. The shaders are made all the same, and those that fail do so before anything is drawn.
+// On GitHub's computer one picture takes seconds. So nothing here goes by the clock: every place is waited for, and left only when no more shaders come. The other riders are handed to the game directly: over a room their news would always be too old there, and they would fade before they are seen.
 import fs from 'node:fs';
 import path from 'node:path';
 import { open } from './chrome.mjs';
-import { ROOT } from './serve.mjs';
-import { local } from './together/local.mjs';
-import { Robot } from './together/robot.mjs';
-import { VERSION } from '../src/together/wire.js';
-import { PEOPLE, packLook } from '../src/together/people.js';
+import { serve, ROOT } from './serve.mjs';
+import { PEOPLE, packLook, unpackLook } from '../src/together/people.js';
 import { revolve, toWorld, turned } from '../src/norrsken/entrance.js';
 
 const dist = path.join(ROOT, 'dist'), most = (+process.argv[2] || 300) * 1000, began = Date.now();
 if (!fs.existsSync(path.join(dist, 'index.html'))) { console.error('no dist/: run npm run build first'); process.exit(2); }
 
-/** Runs in the page before the game: switches drawing off, and notes in BROKEN every program that does not link. */
+/** Runs in the page before the game: switches drawing off, notes in BROKEN every program that does not link, counts pictures in FRAMES, and says that there are rooms, for only then the game loads what other riders need. */
 function withoutDrawing() {
   const gl = WebGL2RenderingContext.prototype, { getExtension, linkProgram } = gl, nothing = () => {};
   for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap']) gl[k] = nothing;
@@ -23,6 +21,10 @@ function withoutDrawing() {
     if (ext && name === 'WEBGL_multi_draw') for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) Object.defineProperty(ext, k, { value: nothing });
     return ext;
   };
+  window.FRAMES = 0;
+  const count = () => { window.FRAMES++; requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  addEventListener('DOMContentLoaded', () => { if (!document.querySelector('meta[name=rooms]')) document.head.append(Object.assign(document.createElement('meta'), { name: 'rooms' })); });
   window.LINKED = 0;
   window.BROKEN = [];
   gl.linkProgram = function (program) {
@@ -36,7 +38,7 @@ function withoutDrawing() {
 
 const wrong = [], pause = ms => new Promise(ok => setTimeout(ok, ms)), left = () => most - (Date.now() - began);
 const say = text => console.log(((Date.now() - began) / 1000).toFixed(0).padStart(4) + ' s  ' + text);
-const room = await local({ assets: dist }), here = `http://${room.host}/`, page = await open('about:blank', { w: 480, h: 300 }), { p, errors } = page;
+const site = await serve(dist), here = `http://127.0.0.1:${site.port}/`, page = await open('about:blank', { w: 480, h: 300 }), { p, errors } = page;
 let known = 0;
 
 /** Fails if something broke since it was last asked. */
@@ -63,29 +65,57 @@ async function start() {
   p.off('response', lost);
 }
 
-/** Every place that draws in its own way: [name, what to do there]. */
+/** What the game is doing, for the log when a place is not reached. */
+const state = () => p.evaluate(() => {
+  const { together: T, firsts, pigeon, foot, below, mode } = LDN;
+  return JSON.stringify({ mode, pigeon: pigeon.on, foot: foot.active, below: below?.mode, pictures: FRAMES, waiting: firsts.jobs.length, riders: { part: !!T, loading: !!T?.loading, loaded: !!T?.riders, listed: T?.list?.length, seen: T?.riders?.visible.length, far: T?.riders?.far.mesh.visible } });
+}).catch(e => e.message.split('\n')[0]);
+
+/** Does `act` in the page, again every second, for it may be refused while something else moves, until `there` holds. */
+async function reach(there, act = () => {}) {
+  while (!await p.evaluate(there)) {
+    if (left() < 0) throw new Error('not reached. ' + await state());
+    await p.evaluate(act);
+    await pause(1000);
+  }
+}
+
+/** Waits until some pictures have come and no new shader has been made for a while; never longer than a minute. */
+async function settle() {
+  const look = () => p.evaluate(() => ({ linked: LINKED, frames: FRAMES, waiting: LDN.firsts.jobs.length })), from = await look(), until = Date.now() + 60000;
+  for (let last = from.linked, calm = 0; calm < 4 && Date.now() < until;) {
+    await pause(1000);
+    const now = await look();
+    calm = now.linked === last && !now.waiting && now.frames > from.frames + 5 ? calm + 1 : 0;
+    last = now.linked;
+  }
+}
+
+/** Other riders as the rooms would give them: one close by, with a face of his own, and one far off. */
+const riders = [8, 25].map((metres, i) => ({ metres, sample: { id: 'smoke' + i, looks: { id: 'smoke' + i, name: ['Marta', 'Jordi'][i], ...unpackLook(packLook({ ...PEOPLE[i], person: PEOPLE[i].id })) }, way: 'bike', v: 0, lean: 0, steer: 0, pitch: 0, crank: 0, flags: 0, alpha: 1, deeds: [] } }));
+
+/** Every place that draws in its own way: [name, how to get there]. */
 const PLACES = [
   ['street', () => p.evaluate(() => LDN.warm.then(() => { LDN.play.lesson?.end?.(true); LDN.A.quality('high'); }))],
   ['rain at night', () => p.evaluate(() => LDN.sky.set('night', 1))],
-  ['on foot', () => p.keyboard.press('KeyZ')],
-  ['pigeon', () => p.keyboard.press('Tab')],
-  ['far riders', async () => {
-    await p.keyboard.press('Tab');
-    const me = await p.evaluate(() => { LDN.go(41.39086, 2.16795, 315); return LDN.together.self(); });
-    for (const [i, metres] of [8, 25].entries()) {
-      const who = PEOPLE[i], at = { x: me.x + Math.sin(me.yaw) * metres, z: me.z - Math.cos(me.yaw) * metres };
-      const robot = new Robot({ host: room.host, ...at, hello: { v: VERSION, cars: true, key: crypto.randomUUID(), name: ['Marta', 'Jordi'][i], look: packLook({ ...who, person: who.id }) } });
-      if (!await robot.seated) throw new Error('no seat in the room');
-      setInterval(() => robot.tell({ ...at, y: me.y, yaw: me.yaw, v: 0, way: 'bike' }), 100);
-    }
-    await p.waitForFunction(() => LDN.together.riders?.far.mesh.visible, null, { timeout: 60000 });
+  ['on foot', () => reach(() => LDN.foot.active, () => LDN.walk.go('walk'))],
+  ['pigeon', () => reach(() => LDN.pigeon.on && !LDN.pigeon.fly, () => { if (!LDN.pigeon.on) LDN.walk.go('pigeon'); })],
+  ['riders', async () => {
+    await reach(() => !LDN.pigeon.on && !LDN.pigeon.fly, () => { if (LDN.pigeon.on) LDN.walk.go('bike'); });
+    await p.evaluate(riders => {
+      const T = LDN.together, me = T.self(), all = riders.map(({ metres, sample }) => ({ ...sample, x: me.x + Math.sin(me.yaw) * metres, y: 0, z: me.z - Math.cos(me.yaw) * metres, yaw: me.yaw }));
+      T.list = [...all];
+      T.see = out => { out.length = 0; out.push(...all); return out; };
+    }, riders);
+    await reach(() => LDN.together.riders?.far.mesh.visible && LDN.together.riders.active.size > 0);
   }],
   ['Norrsken House', async () => {
     const [x, z] = toWorld(revolve.x, revolve.z + 2.45);
-    await p.evaluate(async ([x, z, yaw]) => { await LDN.A.to(x, z, 0); LDN.fly = null; if (!LDN.foot.active) LDN.foot.leave('drop'); LDN.foot.land(null, x, z, undefined, yaw); await LDN.there(); await LDN.below.norrsken.enter(); if (!LDN.below.norrsken.on) throw new Error('the door does not open'); }, [x, z, turned(Math.PI)]);
+    await p.evaluate(async ([x, z, yaw]) => { LDN.together.see = out => { out.length = 0; return out; }; await LDN.A.to(x, z, 0); LDN.fly = null; if (!LDN.foot.active) LDN.foot.leave('drop'); LDN.foot.land(null, x, z, undefined, yaw); await LDN.there(); }, [x, z, turned(Math.PI)]);
+    await reach(() => LDN.below.norrsken.on, () => LDN.below.norrsken.enter());
   }],
-  ['Sagrada Família', () => p.evaluate(async () => { await LDN.below.temple.need(); await LDN.below.temple.visit(); })],
-  ['station', () => p.evaluate(async () => { await LDN.below.enter({ station: 'catalunya' }); })],
+  ['Sagrada Família', async () => { await p.evaluate(async () => { await LDN.below.temple.need(); await LDN.below.temple.visit(); }); await reach(() => LDN.below.temple.on); }],
+  ['station', async () => { await p.evaluate(async () => { await LDN.below.enter({ station: 'catalunya' }); }); await reach(() => LDN.below.on); }],
   ['interview', () => p.evaluate(() => { LDN.A.interview('amenitiz', {}).catch(e => BROKEN.push({ name: 'the interview', log: e.message })); })],
 ];
 
@@ -95,12 +125,12 @@ if (!wrong.length) {
   await p.waitForFunction(() => LDN.below?.temple && LDN.below.norrsken && LDN.together, null, { timeout: Math.max(1, left()) }).catch(() => wrong.push('the world under the street or the other riders did not load'));
   for (const [place, go] of PLACES) {
     if (left() < 0) { wrong.push(`${place}: not reached within ${most / 1000} s`); break; }
-    await go().then(() => pause(4000)).catch(e => wrong.push(`${place}: ${e.message.split('\n')[0]}`));
+    await go().then(settle).catch(e => wrong.push(`${place}: ${e.message.split('\n')[0]}`));
     await check(place);
   }
 }
 wrong.push(...new Set(errors.filter(e => e.startsWith('page:'))));
 console.log(wrong.length ? 'BAD\n' + wrong.join('\n') : 'the game starts, and every shader builds');
 await Promise.race([page.close(), pause(3000)]);
-room.stop();
+site.close();
 process.exit(wrong.length ? 1 : 0);
