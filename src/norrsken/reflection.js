@@ -5,7 +5,7 @@ import { INDEX } from '../hero/rig.js';
 import { MIST, PICTURES } from './mirrors.js';
 import { toOwn } from './entrance.js';
 
-/** What the stencil says: glass, and body before the glass. */
+/** What the stencil says of a dot: glass, or the body in the glass (this and more, for the body may cover itself). */
 const GLASS = 1,
   BODY = 2;
 /** After everything solid of the house, before everything clear. */
