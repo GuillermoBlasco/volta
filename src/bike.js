@@ -6,6 +6,7 @@ import { model } from './world.js';
 import { single, materials, streetAt } from './kit.js';
 import { LOOK } from './light/finish.js'; import { wear } from './hero/finish.js'; import { hands, sleeves, shade, load as dressArms } from './rider.js';
 import { Feel } from './feel.js';
+import { wheelHeight } from './road/ride.js';
 import { H, rise, whole } from './land.js';
 const FR = 0xc2140a, GR = 0x2a2d30, SV = 0xa9aeb1, TY = 0x101112, RW = .335, TILT = .324, PIV = [0, RW, -.474]; // wheel, and the steering axis as in src/models/bicing_bike.js
 const wheel = (z, r = RW) => [torus(r, .028, TY, 0, r, z, 0, Math.PI / 2), torus(r - .03, .012, SV, 0, r, z, 0, Math.PI / 2), cyl(.035, .035, .1, GR, 12, 0, r, z, 0, 0, Math.PI / 2), ...Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 6.283; return rod([.01, r, z], [0, r + Math.cos(a) * (r - .03), z + Math.sin(a) * (r - .03)], .0022, SV, .0022, 4); })];
@@ -39,7 +40,7 @@ export class Bike {
   show(on) { this.root.visible = on; if (on) this.root.add(this.lampL); else if (this.root.parent) { this.lampL.intensity = 0; this.root.parent.add(this.lampL); } }
   rider(on) { this.hands.visible = on; if (on) this.setView(this.view); else this.body.visible = this.arms.visible = this.far.visible = false; }
   setView(v) { this.view = v; const f = v === 0; this.body.visible = !f; this.arms.visible = f; this.far.visible = !f; }
-  place(x, z, yaw) { this.pos.set(x, 0, z); this.yaw = this.camYaw = yaw; this.v = 0; this.steer = this.lean = 0; this.y = this.s.height(x, z); this.vy = 0; this.look = this.camPitch = 0; this.feel.reset(); }
+  place(x, z, yaw) { this.pos.set(x, 0, z); this.yaw = this.camYaw = yaw; this.v = 0; this.steer = this.lean = 0; this.y = wheelHeight(this.s, x, z); this.bump = this.jolt = this.vy = 0; this.look = this.camPitch = 0; this.feel.reset(); }
   fwd() { return [Math.sin(this.yaw), -Math.cos(this.yaw)]; } // yaw is a compass bearing
   /** S while standing: feet on the ground, she walks the bike back. Pressed at a stop it begins at once; held on from braking it waits a moment, so that a stop at a red light stays a stop. */
   backing(dt, I) {
@@ -56,8 +57,8 @@ export class Bike {
     // steer sets a lean; the lean sets the turn, as on a real bike
     const lim = lerp(.62, .085, clamp(this.v / 9, 0, 1) ** .55) * Math.min(1, 9 / Math.max(this.v, 1)) ** .7; this.steer = damp(this.steer, I.steer * lim, 5.5, dt); const rate = this.v * Math.tan(this.steer) / 1.11 * (1 + this.skid * .7); this.yaw += (this.air > 0 ? 0 : rate) * dt; this.slip = damp(this.slip, this.skid * Math.sign(this.steer) * .5, 5, dt);
     const [fx, fz] = this.fwd(); const ox = this.pos.x, oz = this.pos.z; this.pos.x += fx * this.v * dt; this.pos.z += fz * this.v * dt; const h = this.s.resolve(this.pos, .42) || this.s.bumpPosts(this.pos, .3); if (h && walk) this.swing(h, dt); else if (h) { const into = -(fx * h.nx + fz * h.nz) * Math.sign(this.v || 1); if (into > .55) { if (this.v > 2.5) bus('bump', this.v); this.v *= -.12; } else if (into > 0) { this.v *= 1 - into * 1.6 * dt * 6; this.yaw += angleTo(this.yaw, Math.atan2(h.nx, -h.nz)) * clamp(into, 0, .4) * dt * 3; } } const gone = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.dist += gone; this.paces = (this.paces || 0) + (walk ? gone : 0); this.stuck = walk && gone < .25 * WALK * dt ? (this.stuck || 0) + dt : 0;
-    const g = this.s.height(this.pos.x + fx * .3, this.pos.z + fz * .3); if (I.hop && this.air <= 0 && this.y <= g + .03) { this.vy = 2.9; this.air = .01; bus('hop'); }
-    if (this.air > 0) { this.air += dt; this.vy -= 9.81 * dt; this.y += this.vy * dt; if (this.y <= g && this.vy < 0) { this.y = g; this.air = 0; this.bump = -Math.min(.07, -this.vy * .02); bus('land'); } } else { const d = g - this.y; if (Math.abs(d) > .05) { this.bump += d * .32 * clamp(this.v / 4, .1, 1); if (this.v > 2.2 && !(this.thump > 0)) { bus('kerb', this.v); this.thump = .12; } this.thump = (this.thump || 0) - dt; } this.y = damp(this.y, g, 22, dt); }
+    const g = wheelHeight(this.s, this.pos.x + fx * .3, this.pos.z + fz * .3); if (I.hop && this.air <= 0 && this.y <= g + .03) { this.vy = 2.9; this.air = .01; bus('hop'); }
+    if (this.air > 0) { this.air += dt; this.vy -= 9.81 * dt; this.y += this.vy * dt; if (this.y <= g && this.vy < 0) { this.y = g; this.air = 0; this.bump = -Math.min(.07, -this.vy * .02); bus('land'); } } else this.y = damp(this.y, g, 22, dt);
     this.bump = damp(this.bump, 0, 9, dt); this.feel.update(dt, I, surf, rate, bus); this.pitch = damp(this.pitch, this.air > 0 ? clamp(this.vy * .07, -.16, .2) : I.brake && this.v > 1 ? -.012 : 0, 9, dt);
     this.pose(dt, surf, grass);
   }
