@@ -34,6 +34,7 @@ jobs:
       - run: mv dist dist-public
       - run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/wrangler.json --dry-run
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
         with:
           name: site
           path: dist-public
@@ -73,10 +74,19 @@ jobs:
     needs: [game, counter]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write # to remove the site once it is published
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          sparse-checkout: | # the Worker and what it imports; the site itself comes as an artifact
+            .nvmrc
+            package.json
+            deploy
+            src/together
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -98,3 +108,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: wrangler deploy --config deploy/wrangler.json --message "$GITHUB_SHA"
+      - name: Remove the site from GitHub, now that it is published
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "site") | .id' | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
