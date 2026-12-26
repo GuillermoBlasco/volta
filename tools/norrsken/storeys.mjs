@@ -28,7 +28,7 @@ export function shell(L, { holes = [], open = [], wood = [] }) {
     B = BRIDGE;
   const planks = [...wood.map(r => r.map(([x, z]) => [x, Math.max(z, 0.01)])), LOBBY];
   S.slab(out, L.y, 'carpet', { holes: [...holes, ...planks, SHAFT] });
-  for (const w of planks) S.slab(w, L.y, 'oakfloor');
+  for (const w of planks) S.slab(w, L.y, 'oakfloor', { color: '#a47c55' });
   S.slab(out, L.top, 'ceiling', { up: false, holes: [...open, SHAFT] });
   L.facade([WEST, 0], [TIP, 0]);
   if (L.id !== 3) L.facade([TIP, 0], END);
@@ -59,14 +59,19 @@ export function shell(L, { holes = [], open = [], wood = [] }) {
     const z1 = Math.min(DEEP, (TIP - x) / 0.729 - 0.3);
     S.box(x - 0.26, L.top - 0.3, 0.05, x + 0.26, L.top, z1, 'ceiling', { skip: 'Y' });
   }
+  const gap = { 1: FLOORS[2].void, 3: FLOORS[3].hall }[L.id];
   for (const [z, r] of [
     [12.3, 0.16],
     [15.4, 0.05],
     [15.6, 0.05],
     [3.9, 0.05],
     [21.6, 0.05],
-  ])
-    S.rod([z > LIFTS[0].door && z < STAIRS.z0 ? LOBBY[1][0] + 0.15 : 27, L.top - 0.42 + r, z], [endAt(z) - 1, L.top - 0.42 + r, z], r, 'ceiling', { sides: r > 0.1 ? 14 : 7 });
+  ]) {
+    const from = z > LIFTS[0].door && z < STAIRS.z0 ? LOBBY[1][0] + 0.15 : 27,
+      to = endAt(z) - 1,
+      y = L.top - 0.42 + r;
+    for (const [p, q] of gap && z < gap.end + 0.3 ? [[from, gap.x0 - 0.05], [gap.x1 + 0.05, to]] : [[from, to]]) S.rod([p, y, z], [q, y, z], r, 'ceiling', { sides: r > 0.1 ? 14 : 7 });
+  }
 }
 
 /** The bridge of a storey between the two courts, with its bar; on the first floor only a glass rail closes it towards them. */

@@ -53,11 +53,13 @@ function horizon() {
           vec3 sea=mix(sky*vec3(.025,.31,.4),sky*vec3(.15,.43,.66),smoothstep(50.,400.,ray));
           c=sea+waves*sky*(1.-smoothstep(60.,160.,ray));
           c=mix(c,haze,.7*(1.-smoothstep(0.,.018,-y)));
-          if(pos.y > -66.+sin(pos.x*.03)*5.-.75*max(0.,-pos.x-120.)) c=sky*vec3(1.06,.76,.44);
+          if(pos.y > -66.+sin(pos.x*.03)*5.-.75*max(0.,-pos.x-120.)) { float far=-pos.x-120.; c=mix(sky*vec3(1.06,.76,.44), sky*vec3(.5,.47,.42)*(.9+.2*hash(floor(pos.x*.06)+floor(pos.y*.06)*13.)), smoothstep(0.,30.,far)*smoothstep(-26.,-14.,pos.y+66.+.75*max(0.,far))); }
           if(pos.y > -18.) c=sky*vec3(.59,.51,.42)*(.91+.09*step(.035,fract(pos.x*.45)));
           if(pos.y > 28.) c=sky*vec3(.28,.29,.26);
         }
-        if(abs(a)>1.24){
+        float ridge=(.036+.012*sin(a*7.+1.)+.007*sin(a*17.)+.003*sin(a*41.))*smoothstep(-1.12,-1.5,a)*smoothstep(-3.1,-2.5,a);
+        if(y>0. && y<ridge) c=mix(haze,sky*vec3(.3,.4,.42),.5);
+        if(a>1.24||a<-1.12){
           float t=a*27., id=floor(t), h=.022+hash(id)*.108;
           float base=y+ground/150.;
           if(base<h && base>-.01){

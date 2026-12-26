@@ -1,4 +1,5 @@
 import { Bag, circle, hash } from './kit.mjs';
+import { numberOf, rgb } from '../../src/norrsken/finishes.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
   PALE = '#d9bd94',
@@ -12,26 +13,66 @@ const legs = (b, w, d, h, r, finish, color, splay = 0) => {
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) b.rod([sx * (w / 2 + splay), 0, sz * (d / 2 + splay)], [(sx * w) / 2, h, (sz * d) / 2], r * 0.8, finish, { r2: r, color });
 };
-/** A curved back rest or shell: from angle a0 to a1 round the sitter (0 is behind), radius r, between two heights. */
-const shell = (b, r, a0, a1, y0, y1, thick, finish, color, lean = 0, rz = r) => {
-  const n = 9,
-    P = k =>
+/** A curved back rest or shell: from angle a0 to a1 round the sitter (0 is behind), radius r, between two heights; drop: how much lower its top is at both ends. */
+const shell = (b, r, a0, a1, y0, y1, thick, finish, color, lean = 0, rz = r, drop = 0) => {
+  const n = 12,
+    f = numberOf(finish),
+    c = rgb(color),
+    side = k =>
       Array.from({ length: n + 1 }, (_, i) => {
-        const a = a0 + ((a1 - a0) * i) / n;
-        return [Math.sin(a) * (r + k), Math.cos(a) * (rz + k)];
+        const t = i / n,
+          a = a0 + (a1 - a0) * t,
+          top = y1 - drop * Math.abs(2 * t - 1) ** 3,
+          m = Math.hypot(Math.sin(a) / r, Math.cos(a) / rz);
+        return { x: Math.sin(a) * (r + k), z: Math.cos(a) * (rz + k), top, n: [Math.sin(a) / r / m, 0, Math.cos(a) / rz / m], u: a * r };
       }),
-    f = (L, flip) => {
+    skin = (S, s) => {
+      const P = S.map(q => [b.point([q.x, y0, q.z], q.n.map(v => v * s), q.u, y0, f, c), b.point([q.x, q.top, q.z + lean], q.n.map(v => v * s), q.u, q.top, f, c)]);
       for (let i = 0; i < n; i++) {
-        const [p, q] = flip ? [L[i + 1], L[i]] : [L[i], L[i + 1]];
-        b.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1] + lean], [p[0], y1, p[1] + lean], finish, { color });
+        const [p, q] = s < 0 ? [P[i], P[i + 1]] : [P[i + 1], P[i]];
+        b.i.push(p[0], q[0], q[1], p[0], q[1], p[1]);
       }
     },
-    I = P(0),
-    O = P(thick);
-  f(I, false);
-  f(O, true);
+    I = side(0),
+    O = side(thick);
+  skin(I, -1);
+  skin(O, 1);
   for (let i = 0; i < n; i++)
-    b.quad([I[i][0], y1, I[i][1] + lean], [I[i + 1][0], y1, I[i + 1][1] + lean], [O[i + 1][0], y1, O[i + 1][1] + lean], [O[i][0], y1, O[i][1] + lean], finish, { color });
+    b.quad([I[i].x, I[i].top, I[i].z + lean], [I[i + 1].x, I[i + 1].top, I[i + 1].z + lean], [O[i + 1].x, O[i + 1].top, O[i + 1].z + lean], [O[i].x, O[i].top, O[i].z + lean], finish, { color });
+  for (const [p, q] of [
+    [O[0], I[0]],
+    [I[n], O[n]],
+  ])
+    b.quad([p.x, y0, p.z], [q.x, y0, q.z], [q.x, q.top, q.z + lean], [p.x, p.top, p.z + lean], finish, { color });
+};
+/** A form with the outline P ([depth, height], from the front over the top to the back) drawn along a bow of radius r from angle a0 to a1, closed at both ends. */
+const drawn = (b, P, r, a0, a1, finish, color) => {
+  const n = 18,
+    f = numberOf(finish),
+    c = rgb(color),
+    at = (i, [d, h]) => {
+      const a = a0 + ((a1 - a0) * i) / n;
+      return [Math.sin(a) * (r + d), h, Math.cos(a) * (r + d) - r];
+    },
+    N = P.map((_, k) => {
+      const [p, q] = [P[Math.max(0, k - 1)], P[Math.min(P.length - 1, k + 1)]],
+        l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
+    }),
+    rows = Array.from({ length: n + 1 }, (_, i) => {
+      const a = a0 + ((a1 - a0) * i) / n;
+      return P.map((q, k) => b.point(at(i, q), [Math.sin(a) * N[k][0], N[k][1], Math.cos(a) * N[k][0]], a * r, q[1] + q[0], f, c));
+    });
+  for (let i = 0; i < n; i++) for (let k = 1; k < P.length; k++) b.i.push(rows[i][k - 1], rows[i + 1][k - 1], rows[i + 1][k], rows[i][k - 1], rows[i + 1][k], rows[i][k]);
+  for (const [i, s] of [
+    [0, -1],
+    [n, 1],
+  ]) {
+    const a = i ? a1 : a0,
+      m = b.point(at(i, [0.05, 0.3]), [Math.cos(a) * s, 0, -Math.sin(a) * s], 0, 0, f, c),
+      R = P.map(q => b.point(at(i, q), [Math.cos(a) * s, 0, -Math.sin(a) * s], q[0], q[1], f, c));
+    for (let k = 1; k < R.length; k++) s > 0 ? b.i.push(m, R[k], R[k - 1]) : b.i.push(m, R[k - 1], R[k]);
+  }
 };
 const star = (b, r, y, color = BLACK) => {
   for (let i = 0; i < 5; i++) {
@@ -403,13 +444,29 @@ export const THINGS = {
     b.cushion(0, 0.08, 0.42, 2.02, 0.56, 0.18, 'velvet', { color: '#626c47', r: 0.06 });
   },
   curvesofa(b) {
-    for (let i = -3; i <= 3; i++) {
-      const a = i * 0.26;
-      b.at(Math.sin(a) * 1.6, 0, Math.cos(a) * 1.6 - 1.6, -a, q => {
-        q.cushion(0, 0.06, -0.1, 0.48, 0.36, 0.8, 'fabric', { color: '#d8b48d', r: 0.1 });
-        q.cushion(0, 0.3, 0.32, 0.48, 0.44, 0.28, 'fabric', { color: '#d8b48d', r: 0.13, puff: 1 });
-      });
-    }
+    const P = [
+      [-0.5, 0.05],
+      [-0.55, 0.12],
+      [-0.55, 0.32],
+      [-0.5, 0.41],
+      [-0.4, 0.44],
+      [-0.1, 0.44],
+      [0.02, 0.46],
+      [0.08, 0.56],
+      [0.13, 0.7],
+      [0.22, 0.76],
+      [0.34, 0.75],
+      [0.42, 0.66],
+      [0.45, 0.4],
+      [0.43, 0.12],
+      [0.38, 0.05],
+    ];
+    for (const [p, q] of [
+      [-0.95, -0.325],
+      [-0.315, 0.315],
+      [0.325, 0.95],
+    ])
+      drawn(b, P, 1.7, p, q, 'fabric', '#d8b48d');
   },
   leathersofa(b) {
     b.box(-1.05, 0.1, -0.4, 1.05, 0.22, 0.4, 'wood', { color: WALNUT });
@@ -419,7 +476,7 @@ export const THINGS = {
       b.cushion(s * 1.03, 0.12, 0.02, 0.16, 0.48, 0.84, 'leather', { color: '#a5683a', r: 0.06 });
     }
   },
-  woodchair(b) {
+  woodchair(b, cover = '#2a2523') {
     for (const s of [-1, 1]) {
       b.rod([s * 0.31, 0, -0.3], [s * 0.3, 0.56, -0.32], 0.017, 'wood', { color: '#8d5630' });
       b.rod([s * 0.31, 0, 0.34], [s * 0.29, 0.8, 0.3], 0.016, 'wood', { color: '#8d5630' });
@@ -434,8 +491,11 @@ export const THINGS = {
         { color: '#8d5630' }
       );
     }
-    b.at(0, 0.3, 0, 0, q => q.cushion(0, 0, -0.02, 0.56, 0.1, 0.56, 'leather', { color: '#2a2523', r: 0.04 }));
-    b.at(0, 0.42, 0.27, 0, q => q.cushion(0, 0, 0, 0.56, 0.42, 0.09, 'leather', { color: '#2a2523', r: 0.04 }));
+    b.at(0, 0.3, 0, 0, q => q.cushion(0, 0, -0.02, 0.56, 0.1, 0.56, cover === '#2a2523' ? 'leather' : 'fabric', { color: cover, r: 0.04 }));
+    b.at(0, 0.42, 0.27, 0, q => q.cushion(0, 0, 0, 0.56, 0.42, 0.09, cover === '#2a2523' ? 'leather' : 'fabric', { color: cover, r: 0.04 }));
+  },
+  tanlounge(b) {
+    THINGS.woodchair(b, '#a59b85');
   },
   clubchair(b) {
     legs(b, 0.4, 0.4, 0.42, 0.018, 'wood', '#a87447', 0.05);
@@ -600,7 +660,7 @@ export const THINGS = {
     b.rod([0, 0.34, 0], [0, 2, 0], 0.004, 'black', { sides: 3 });
   },
   amber(b) {
-    b.ball(0, 0, 0, 0.15, 'glow', { color: '#ff9b3e', sides: 18, rings: 12 });
+    b.ball(0, 0, 0, 0.15, 'glow', { color: '#ee8a22', sides: 18, rings: 12 });
     b.lathe(
       [
         [0.152, 0.0],
@@ -608,8 +668,8 @@ export const THINGS = {
         [0.09, 0.125],
         [0.03, 0.152],
       ],
-      'brass',
-      { sides: 18, color: '#7a3a1c' }
+      'glow',
+      { sides: 18, color: '#c4561a' }
     );
     b.rod([0, 0.15, 0], [0, 1.6, 0], 0.004, 'black', { sides: 3 });
   },
@@ -1077,12 +1137,12 @@ export const THINGS = {
   blackchair(b) {
     legs(b, 0.42, 0.4, 0.42, 0.018, 'wood', '#2b211c', 0.05);
     b.cushion(0, 0.4, -0.02, 0.52, 0.1, 0.5, 'velvet', { color: '#2b2e2d', r: 0.045 });
-    shell(b, 0.27, -1.35, 1.35, 0.46, 0.84, 0.035, 'velvet', '#2b2e2d', 0.05, 0.25);
+    shell(b, 0.27, -1.5, 1.5, 0.44, 0.84, 0.035, 'velvet', '#2b2e2d', 0.05, 0.25, 0.24);
   },
   tanchair(b) {
     for (const a of [0.78, 2.36, 3.93, 5.5]) b.rod([0, 0.4, 0], [Math.sin(a) * 0.33, 0, Math.cos(a) * 0.33], 0.02, 'wood', { r2: 0.014, color: '#1f1d1b' });
     b.cushion(0, 0.4, -0.02, 0.48, 0.07, 0.46, 'leather', { color: '#9b5a2c', r: 0.03 });
-    shell(b, 0.25, -1.05, 1.05, 0.45, 0.82, 0.02, 'leather', '#9b5a2c', 0.07, 0.24);
+    shell(b, 0.25, -1.25, 1.25, 0.43, 0.82, 0.02, 'leather', '#9b5a2c', 0.07, 0.24, 0.2);
   },
   plychair(b) {
     const W = '#7a3b1c';

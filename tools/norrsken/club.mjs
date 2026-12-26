@@ -318,8 +318,8 @@ function living(L) {
   }
   L.put('sofa', 30.6, 7.6, 0);
   L.put('lowtable', 30.6, 5.9);
-  L.put('woodchair', 29.7, 4.4, PI - 0.2);
-  L.put('woodchair', 31.5, 4.4, PI + 0.2);
+  L.put('tanlounge', 29.7, 4.4, PI - 0.2);
+  L.put('tanlounge', 31.5, 4.4, PI + 0.2);
   L.put('leathersofa', 34, 5, -PI / 2);
   L.put('sideboard', 34.8, 5, PI / 2);
   L.put('tablelamp', 34.8, 4.4, 0, { h: 0.78 });

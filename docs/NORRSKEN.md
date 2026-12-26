@@ -39,12 +39,13 @@ Run from the repository root. The packed files in `public/data/norrsken/` are re
 ```sh
 node tools/norrsken/plan-check.mjs
 node tools/norrsken/walk-check.mjs
+node tools/norrsken/sight-check.mjs
 node tools/norrsken/bake.mjs
 node tools/norrsken/look.mjs all noon work/norrsken/views
 node tools/interview-test.mjs
 ```
 
-The plan check writes SVGs under `work/norrsken/plan/`. The walk check needs no bake: it walks every stair up and down at a walk and at a run over the real floors and walls, and tries every lift landing. The bake replaces `house.bin`, the sign atlas and the two light textures per group. `--quick` overwrites the same files at lower quality. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,remotely,pool,terrace`. The standalone views omit the game UI and people.
+The plan check writes SVGs under `work/norrsken/plan/`. The walk check needs no bake: it walks every stair up and down at a walk and at a run over the real floors and walls, and tries every lift landing. The sight check opens the browser and compares some ten thousand small pictures, with all storeys drawn and with only those `sight.js` picks; up to about 3 % may be missing in under 1 % of them. The bake replaces `house.bin`, the sign atlas and the two light textures per group. `--quick` overwrites the same files at lower quality. A full bake takes about 40 minutes. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,stairs4,tiersup,club,remotely,pool,terrace`. The standalone views omit the game UI and people.
 
 For a public-build check, use a separate output directory. Never serve a private build as a public one.
 

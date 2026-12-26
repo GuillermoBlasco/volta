@@ -297,7 +297,10 @@ function tables(L) {
     L.tread(x0, a, x1, i === 2 ? z1 : a + deep, top, 'wood', 6);
     for (let k = 0; k < 7; k++) {
       const x = x0 + 0.9 + k * 1.42 + 0.3 * hash(k, i);
-      if (hash(k, i + 5) > 0.42) L.put('whitestool', x, a + 0.62, 0, { h: (i + 1) * up });
+      if (hash(k, i + 5) > 0.3) {
+        L.put('whitestool', x, a + 0.62, 0, { h: (i + 1) * up });
+        if (hash(k, i + 9) > 0.45) L.put('whitestool', x + 0.52, a + 0.7, 0, { h: (i + 1) * up, scale: [1.25, 0.62, 1.25], noseat: true });
+      }
       else L.seats.push({ x, z: a + 0.18, y: top, yaw: 0, name: 'step', high: up });
     }
   }
