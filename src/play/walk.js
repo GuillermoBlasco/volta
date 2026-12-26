@@ -6,7 +6,7 @@ import { bird } from '../pigeon/bird.js';
 import { emit } from './bus.js';
 import { PACE } from './foot.js';
 const SLOW = PACE.walk, SUNK = -80, CSS = `
-#ui.strolling :is(.meter, .points, .spec, .speed) { display: none } #ui.strolling .wind { bottom: 90px } #ui.strolling .pads button:is(:first-child, :last-child) { display: none }`;
+#ui.strolling :is(.meter, .points, .spec, .speed) { display: none } #ui.strolling .wind { bottom: 90px } #ui.strolling .pads button:is(:nth-child(1), :nth-child(4)) { display: none }`;
 
 export class Walk {
   /** o: { foot, pigeon, bike, game, streets, people, street, sound, ui, canvas, I, K, A, ground, gps(), play, put(g, yaw), glide(seconds), mode(), busy() } */

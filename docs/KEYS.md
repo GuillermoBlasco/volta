@@ -35,7 +35,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | top right | weather: Dry, Rain | the second row of the menu |
 | bottom right | bike, walk, pigeon; as the pigeon also "Bike, come here" | Z, Tab |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
-| right, touch only | bell, hop, view, brake; on foot hop and view; as the pigeon flap, dive, land | B, Space, V, S |
+| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land | B, Space, V, S, F |
 
 The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 
