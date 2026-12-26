@@ -79,10 +79,10 @@ export class Sky {
   aim(key, wet) { this.key = key; this.t = TIMES[key]; this.wetTo = wet; this.id = wet > .5 ? 'rain' : key; this.goal = { T: whole(this.t), wet, id: this.id }; }
   /** The sun has moved on by itself (src/play/day.js: every ten minutes): shadows, bounced light and the light on the walls go over together, within some seconds. False while the light is changing anyway. */
   lean(az, el) {
-    if (this.way || this.goal !== this.done || this.bend) return false; const T = this.now, to = { az, el }; if (!this.kept?.on) { this.veer(az, el); this.town?.sun(this.dir); return true; } this.bend = { az: T.az, el: T.el, to }; const d = this.stand(new THREE.Vector3(), to); this.kept.turn(d); this.town.drift(d); return true;
+    if (this.way || this.goal !== this.done || this.bend) return false; const T = this.now, to = { az, el }, d = this.stand(new THREE.Vector3(), to); if (!this.kept?.on || d.dot(this.kept.now[0].d) > .999999) { this.veer(az, el); this.town?.sun(this.dir); return true; } this.bend = { az: T.az, el: T.el, to }; this.kept.turn(d); this.town.drift(d); return true;
   }
   /** Turns the sun, its light and its photograph, but no shadows. */
-  veer(az, el) { for (const T of [this.now, this.goal.T]) { T.az = az; T.el = el; } const d = this.stand(this.dir); this.u.dir.value.copy(d); this.u.turn.value = az * RAD; Object.assign(L.lSun.value, { x: d.x, y: d.y, z: d.z }); }
+  veer(az, el) { for (const T of [this.now, this.done.T]) { T.az = az; T.el = el; } const d = this.stand(this.dir); this.u.dir.value.copy(d); this.u.turn.value = az * RAD; Object.assign(L.lSun.value, { x: d.x, y: d.y, z: d.z }); }
   /** A frame of the way to the next place of the sun. */
   drift() { const B = this.bend, k = this.kept.turned, s = smooth(k); if (!k) return; const go = ((B.to.az - B.az + 540) % 360) - 180; this.veer(k < 1 ? B.az + go * s : B.to.az, lerp(B.el, B.to.el, s)); if (this.town.ease(s)) this.bend = null; }
   /** Where the sun of the present light stands, as a direction. */
@@ -117,7 +117,7 @@ export class Sky {
   /** Starts towards what is wanted now. t: its photograph; without it the old one takes the new light and the right one follows. */
   start(t) {
     const G = this.goal, u = this.u, from = { T: this.now, wet: this.wet }, id = this.worn, h = hanging(G.T, G.wet), old = { tex: u.tP.value, turn: u.turn.value, pg: u.pg.value.clone(), eg: u.eg.value }; if (t) this.mean[G.id] ??= t.userData?.mean ?? meanOf(t.image);
-    u.tP.value = t || old.tex; this.worn = t ? G.id : id; this.turned(h); this.put(G.T, G.wet); this.light(false); u.tP.value = old.tex; this.worn = id; this.turned(old); u.tQ.value = t || old.tex; this.turned(h, 'Q'); this.way = { from, goal: t ? G : { ...G, id, bare: true }, t: 0, k: 0, want: G, shade: false, leap: false }; this.put(from.T, from.wet); if (!this.kept) return; if (apart(from.T, G.T)) { this.way.leap = true; this.kept.turn(this.stand(new THREE.Vector3(), G.T), true); } else { this.way.after = [G.T.az, G.T.el]; G.T.az = from.T.az; G.T.el = from.T.el; }
+    u.tP.value = t || old.tex; this.worn = t ? G.id : id; this.turned(h); this.put(G.T, G.wet); this.light(false); u.tP.value = old.tex; this.worn = id; this.turned(old); u.tQ.value = t || old.tex; this.turned(h, 'Q'); this.way = { from, goal: t ? G : { ...G, id, bare: true }, t: 0, k: 0, want: G, shade: false, leap: false }; this.put(from.T, from.wet); if (!this.kept) return; this.bend = null; if (apart(from.T, G.T)) { this.way.leap = true; this.kept.turn(this.stand(new THREE.Vector3(), G.T), true); } else { this.way.after = [G.T.az, G.T.el]; G.T.az = from.T.az; G.T.el = from.T.el; }
   }
   /** A frame of the change. A newer wish waits until this one is through, which then hurries. A sun that has only moved on a little keeps its place until all the rest is done. The shade of the town is worked out beside it and changes at once, just when the sun is out. */
   step(dt) {
