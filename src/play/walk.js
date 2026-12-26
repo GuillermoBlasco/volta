@@ -6,8 +6,7 @@ import { bird } from '../pigeon/bird.js';
 import { emit } from './bus.js';
 import { PACE } from './foot.js';
 const SLOW = PACE.walk, SUNK = -80, CSS = `
-#ui.strolling :is(.meter, .points, .spec, .speed) { display: none } #ui.strolling .swap { bottom: 26px } #ui.strolling .wind { bottom: 90px }
-.touch.strolling .swap { bottom: 20px }`;
+#ui.strolling :is(.meter, .points, .spec, .speed) { display: none } #ui.strolling .wind { bottom: 90px } #ui.strolling .pads button:is(:nth-child(1), :nth-child(4)) { display: none }`;
 
 export class Walk {
   /** o: { foot, pigeon, bike, game, streets, people, street, sound, ui, canvas, I, K, A, ground, gps(), play, put(g, yaw), glide(seconds), mode(), busy() } */
@@ -50,7 +49,7 @@ export class Walk {
     const F = this.foot, B = this.bike, G = this.game; if (this.free) return; if (F.act) { F.act = null; F.shot = null; } if (F.left?.away) return this.ui.toast('Your bike is still out there', 'Catch the thief or tell the police first.', '', 3000); if (G.docked) F.leave('dock');
     F.loss.stop(); F.ask.close(); if (!F.on) { F.glide(); F.on = true; F.v = F.vy = F.air = F.slow = 0; F.wind = 1; F.yaw = B.yaw; const s = Math.sin(B.yaw), c = Math.cos(B.yaw); F.pos.x += c * .5; F.pos.z += s * .5; F.s.resolve(F.pos, .28); B.hands.visible = B.arms.visible = false; B.hero.riding = false; B.hero.lap(false); }
     F.left = null; F.meter = false; B.root.position.y = SUNK; /* not hidden: its lamp is one of the scene's lights, and with one light less every material would be made anew */ G.trip = { from: 'the street', t: 0, m: 0 }; this.free = true; this.head = F.yaw; this.root.classList.add('strolling'); if (!silent && F.s.surface(F.pos.x, F.pos.z) === 0) { const x = F.pos.x, z = F.pos.z; this.stand(x, z); if (Math.hypot(F.pos.x - x, F.pos.z - z) > 9) F.pos.set(x, 0, z); } F.stand(); emit('onfoot', { on: true, free: true }); this.mark();
-    if (!silent && !this.told) { this.told = true; this.ui.toast('On foot', 'The bike finds its own way back to its station.', '', 3200); } if (!this.play.saved.strolled) this.at = this.kept || 0;
+    if (!silent && !this.told) { this.told = true; this.ui.toast('On foot', 'The bike finds its own way back to its station.', '', 3200); } if (!this.play.saved.strolled && !this.root.classList.contains('touch')) this.at = this.kept || 0;
   }
   /** She is no longer on foot: a bike is under her, or the map put her on one. */
   end() { if (this.seat) this.seat = null; this.free = false; this.kept = this.at < 0 ? this.kept : Math.min(3, this.at); this.at = -1; this.unlock(); this.root.classList.remove('strolling'); this.mark(); }

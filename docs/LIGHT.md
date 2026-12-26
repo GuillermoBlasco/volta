@@ -19,6 +19,16 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **Birds** have their own rules (`src/pigeon/light.js`), for the lamps are below them: up to 2.6 m the light of the street as for everybody, above it more and more from below, falling off with height, with moonlight on the back and a warm edge underneath. One's own bird must be told the height of the land (`standsOn`), or the shader thinks that it stands on the pavement and lights it white.
 - **Leaves** take light from the lamp map from below at night, and light thrown back by sunny ground by day (`LIGHT` in `src/green/mat.js`).
 
+## From one light to the next
+`Sky.set(key, rain)` changes at once (loading, film, tools). `Sky.change(key, rain)` takes 1.3 s and is what the game uses once it is seen; while a tool holds the game it is the same as `set`.
+- `put()` lays a light on everything but the sky's photograph; `between()` mixes two lights. The sun goes out in one place before it comes up in the other. To sweep it over the city sent flashes of sunshine through every street.
+- The photograph (`src/light/pictures.js`) is unpacked beside the game and handed to the card in eight strips, one a frame. `Sky.prepare()` fetches all five files once the ride runs (half a megabyte).
+- The light from all round (`src/light/around.js`) is one texture for good, into which the new one is blended. A new texture makes three.js go through the shaders of all materials.
+- The shade of the town is worked out beside it and swapped when the sun is out (`Town.hurry`).
+- Whatever begins or ends at a value of `uNight` or `uWet` must begin at nought there, or it jumps.
+
+Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start, then about 1 ms a frame until it is over; nothing afterwards.
+
 ## Knobs
 - `TIMES` in `src/sky.js`, one line per hour: `si` sun, `amb` skylight, `exp` exposure, `fog` haze; `look`: `con` contrast (slope of the curve; 1.8 is a phone, 1.5 is soft), `sat` colour, `cool` blue in shade, `warm` in light, `bloom` glow, `key` how bright the eye wants the street.
 - `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Rain scales the sun and sky in `Sky.set`.
@@ -33,6 +43,9 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **Custom `ShaderMaterial`**: write plain linear light, alpha 1 if solid. With `fog: true` and the fog chunks you must also add `...L` to the uniforms, or there is no sun glow in your haze.
 
 ## Traps
+- Never read a canvas back from the graphics card while the game runs: `getImageData` waits for everything before it, up to .08 s. Ask for the canvas with `willReadFrequently`.
+- A cube camera looks out mirrored: what surrounds it is taken for out of sight. Set `frustumCulled = false`. And three.js does not scale the window to the size of the picture that is drawn into.
+- Compare a change of the light with the film: `node tools/film.mjs still "sea@1" "carmel@2" ...` gives the same picture every time, to the last point.
 - `horizon.js` stops the sun's shadow map above 60 m and starts it again only if a frame falls between 20 and 60 m. After a jump from the air to the street (map, tests, `tools/views.mjs`) no person, car, tree or lamp cast a shadow. `Sky.follow` now starts it again itself. Pictures taken before 23 Dec lack sun shadows, and timings taken before then lack their cost.
 - In shaders, every loop needs a fixed length. A loop that ended at a uniform cost 7 to 10 ms a frame here. Switch work off with an `if` around the loop instead.
 - Names starting `l` plus a capital (`lW`, `lN`, `lV`, `lSky`) are taken inside lit shaders. `lW` and `lN` (world place and normal) can be used after `lights_fragment_begin`.

@@ -10,7 +10,9 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `score.js`, `fare.js` | Sums without pictures. `node tools/play/check.mjs` tests them |
 | `deeds.js`, `heat.js` | Points of the city, and the Guardia Urbana |
 | `runs.js`, `dares.js`, `lesson.js`, `gaps.js` | Goals. All of them count through `Play.count(what, n, max)` |
-| `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. `DAY.speed`: only for the hire and its meter 1 second is 30 |
+| `../moment.js` | Time of day and weather at the top right. It shows what `saved.clock` and `saved.rain` say, whoever changed them |
+| `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |
+| `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. How one light goes over into the next: `docs/LIGHT.md`. `DAY.speed`: only for the hire and its meter 1 second is 30 |
 | `bus.js` | Events between this and the street (react, honk, thieves). Not ours: see the list at its top |
 
 ## Walking, the edge, and where to
@@ -24,6 +26,9 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 Her bike is sunk below the street during a walk, not hidden: its lamp is one of the scene's lights, and one light less makes every material new (35 s).
 
 `node tools/play/robot.mjs tools/play/<script>`: `walk.mjs` the three ways and seats, `stroll.mjs` long walks along real ways (stuck? smooth?), `edge.mjs` card, prompt, chooser, `edges.mjs` the edge by bike, pigeon and from a station, `trip.mjs` a journey, `spawn-shots.mjs` draws the pictures again. `node tools/play/first-screen.mjs walk`; `node tools/transit/journey.mjs` checks journeys against the timetable.
+
+## The screen
+The six round buttons keep one place at the bottom right, on the bike, on foot and as the pigeon, with the speed above them (`src/pigeon/ui.js`). Up to 640 px wide they are a row along the bottom and the small map stands above it; up to 560 px high the speed stands beside them. From 700 px the times of day are words, below that signs. Fingers get at least 40 px. Phones (touch, short side under 600 px) see `tools/hold.mjs` instead of the game; `?ride` lets them in.
 
 ## Rules of the points
 Value of a chain = sum of its tricks x how many. Banked .42 s after both wheels are down and nothing else has begun; lost in a fall. The same trick again gives three quarters, never under a fifth. 5,000 points fill the special bar.

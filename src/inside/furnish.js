@@ -5,5 +5,5 @@ import { aloof } from '../land.js'; import { FRAME, read } from './plan.js'; imp
 export async function furnish(I, breath) {
   const R = room(); await R.ready; await breath(); R.raw = R.plan; R.plan = read(R.raw); R.group.position.set(FRAME.x, I.y, FRAME.z); R.group.rotation.y = -FRAME.yaw; R.group.updateMatrixWorld(true); R.group.traverse(o => { for (const m of [].concat(o.material || [])) if (m.landKind !== 3) aloof(m); });
   R.light = await light(I, R, breath);
-  R.life = [() => R.light, I => new Visitors(I), I => new Signs(I), I => new Seats(I), () => Sound.make(I, breath), I => new Bird(I)]; return R;
+  R.life = [() => R.light, I => Visitors.make(I, breath), I => new Signs(I), I => new Seats(I), () => Sound.make(I, breath), I => new Bird(I)]; return R;
 }

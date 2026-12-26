@@ -70,8 +70,11 @@ export class Town {
     this.keep(() => this.part(this.mSum, this.rt, 3, c));
   }
   /** The sun moved: work out shade and bounce again. now = all at once (loading), otherwise a slice per tick(). */
-  sun(dir, now) { this.sunny = true; const l = Math.hypot(dir.x, dir.z); this.mSun.uniforms.sun.value.set(dir.x / l, dir.y, dir.z / l, dir.y / l); this.job = 0; if (now) while (this.job !== null) this.tick(); }
-  tick() { if (this.gen || this.todo.length) { if (!this.gen) this.gen = this.light(this.at = this.todo.shift()); if (this.gen.next().done) this.gen = null; } if (this.job === null) return; const N = 12, j = this.job++, k = j % N, y0 = Math.floor(this.H * k / N), y1 = Math.floor(this.H * (k + 1) / N); this.keep(() => { if (j < N) this.pass(this.mSun, this.b, 0, y0, y1); else if (j < N * 2) this.pass(this.mBounce, this.a, 0, y0, y1); else { this.put(this.a, 2); this.job = null; } }); }
+  sun(dir, now) { this.sunny = true; const l = Math.hypot(dir.x, dir.z); this.mSun.uniforms.sun.value.set(dir.x / l, dir.y, dir.z / l, dir.y / l); this.job = 0; this.held = false; if (now) while (this.job !== null) this.tick(); }
+  /** Brings that work forward to this part of its way, 0 to 1. Before 1 it is not shown, however fast it was. */
+  hurry(part) { this.held = part < 1; while (this.job !== null && (part >= 1 || this.job < 24 * part)) this.slice(); }
+  tick() { if (this.gen || this.todo.length) { if (!this.gen) this.gen = this.light(this.at = this.todo.shift()); if (this.gen.next().done) this.gen = null; } if (this.job !== null) this.slice(); }
+  slice() { if (this.job === 24 && this.held) return; const N = 12, j = this.job++, k = j % N, y0 = Math.floor(this.H * k / N), y1 = Math.floor(this.H * (k + 1) / N); this.keep(() => { if (j < N) this.pass(this.mSun, this.b, 0, y0, y1); else if (j < N * 2) this.pass(this.mBounce, this.a, 0, y0, y1); else { this.put(this.a, 2); this.job = null; } }); }
 }
 
 /** Shadows of buildings far from the rider: one wide map, drawn again only after a good stretch of road. */
