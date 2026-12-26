@@ -80,6 +80,22 @@ test('the sun waits for all four replacement layers, then fades over four second
   assert.equal(cache.was, null);
 });
 
+test('an immediate light change during a fade uses the new direction on the first frame', () => {
+  const { cache, next, frame } = shadowScene();
+  const original = cache.now[0].d;
+  cache.turn(next);
+  for (let i = 0; i < 5; i++) frame();
+  assert.ok(cache.was);
+  assert.ok(cache.now.every(view => view.d.equals(next)));
+  cache.stale = true;
+  frame();
+  assert.ok(cache.now.every(view => view.d.equals(original)));
+  assert.equal(cache.was, null);
+  const builds = cache.stats.all;
+  frame();
+  assert.equal(cache.stats.all, builds);
+});
+
 test('removing a cell invalidates its distant shadow once and fades in its replacement', () => {
   const cell = { shade: new THREE.BoxGeometry() };
   const walls = new Walls({ cells: new Map([[0, cell]]) });

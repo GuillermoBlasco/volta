@@ -86,7 +86,9 @@ export class Kept {
   /** Once a frame, before the picture. p: the eye, or the spot it looks at, on the flat town; ahead: which way it looks; high: how high above the street. dir: where the sun stands now. */
   follow(p, ahead, high, dir, size) {
     const t = performance.now(), dt = Math.min(.1, (t - (this.last || t)) / 1000); this.last = t; this.ahead = ahead; if (this.p && dt) { const x = (p.x - this.p.x) / dt, z = (p.z - this.p.z) / dt, fast = Math.hypot(x, z) > 60, k = 1 - Math.exp(-dt * 4); this.v.x = fast ? 0 : this.v.x + (x - this.v.x) * k; this.v.z = fast ? 0 : this.v.z + (z - this.v.z) * k; } else this.v ??= { x: 0, z: 0 }; this.p = { x: p.x, z: p.z }; this.high = high; this.resize(size);
-    for (const [y, k] of CLIMB) if (high < y * (k < this.climb ? .8 : 1)) { this.climb = k; break; } if (!this.next && !this.was && dir.dot(this.now?.[0]?.d || dir) < .99996) { this.dir = dir.clone(); if (this.now) this.stale = true; } else if (!this.now) this.dir = dir.clone();
+    for (const [y, k] of CLIMB) if (high < y * (k < this.climb ? .8 : 1)) { this.climb = k; break; }
+    if (this.now && !this.next && !this.was && dir.dot(this.now[NEAR].d) < .99996) this.stale = true;
+    if (!this.now || this.stale) this.dir = dir.clone();
     if (this.was) { this.fade = Math.max(0, this.fade - dt / (this.next?.dark ? .25 : this.over)); if (!this.fade) this.was = null; } const want = high > 150 ? 0 : 1; if (this.now) this.on += Math.min(dt / SOFT, Math.max(-dt / SOFT, want - this.on)); this.lay();
   }
   /** For the film, which keeps the far picture only: round x, z, for this sun. */
