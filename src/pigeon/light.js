@@ -11,7 +11,7 @@ float lampReach(float up, float h) { float y = max(h - 4., 0.) / 4.5, near = 1. 
 const RIM = /* glsl */`
 if (lAir.y > .05) {
   float night = lAir.y, facing = clamp(dot(geometryNormal, geometryViewDir), 0., 1.), edge = pow(1. - facing, 3.2), top = smoothstep(-.35, .7, lN.y), below = smoothstep(.75, -.5, lN.y);
-  vec3 moon = vec3(.088, .095, .108) * night * (.5 + .5 * lV) * (1. - .45 * lAir.z);
+  vec3 moon = vec3(.1, .107, .12) * night * (.5 + .5 * lV) * (1. - .45 * lAir.z);
   reflectedLight.indirectDiffuse += (moon * (.45 + .55 * top) + bUnder * bThin) * diffuseColor.rgb;
   reflectedLight.indirectSpecular += edge * (moon * top * .5 + bUnder * below * .2) + bUnder * bThin * bThin * .07 + bGleam * (moon + bLamp * .08);
   vec3 d = reflectedLight.directDiffuse, a = reflectedLight.indirectDiffuse, all = d + a, cool = vec3(dot(all, vec3(.3, .59, .11))) * vec3(.93, 1., 1.12);
