@@ -6,7 +6,7 @@ export class Wardrobe {
   constructor({ bike, ui, ready }) { Object.assign(this, { bike, ui, ready }); this.done = this.wear(); addEventListener('me', () => { this.done = this.wear(); }); }
   async wear() {
     const { bike, ui } = this; if (bike.livery !== me.bike) { ui.saved.livery = me.bike; bike.dress(me.bike); } if (!bike.hero) return;
-    const { person, coat, helmet } = lookOf(me), now = bike.hero.look; if (now.person === person && now.coat === coat && now.helmet === helmet) return bike.hero.coming?.done;
-    try { await bike.hero.become({ person, coat, helmet }, this.ready); } catch (e) { console.warn('stays as they are:', e); }
+    const look = lookOf(me), now = bike.hero.look; if (Object.keys(look).every(k => String(look[k]) === String(now[k]))) return bike.hero.coming?.done;
+    try { await bike.hero.become(look, this.ready); } catch (e) { console.warn('stays as they are:', e); }
   }
 }
