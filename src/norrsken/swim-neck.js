@@ -6,18 +6,44 @@ const clamp = x => Math.max(0, Math.min(1, x));
 const point = (rest, i) => new Vector3().fromArray(rest, 3 * i).multiplyScalar(SCALE).add(EYES);
 const carriers = [INDEX.head, INDEX.neck, INDEX.chest];
 
+function locks(h) {
+  const { near, c } = h.S;
+  const group = Int32Array.from({ length: c.skin }, (_, i) => i);
+  function root(i) {
+    while (group[i] !== i) i = group[i];
+    return i;
+  }
+  for (let i = 0; i < near.length; i += 3) {
+    const a = near[i], b = near[i + 1], d = near[i + 2];
+    if (Math.max(a, b, d) >= c.skin) continue;
+    group[root(b)] = root(a);
+    group[root(d)] = root(a);
+  }
+  const front = new Set();
+  for (let i = 0; i < c.skin; i++) if (h.d.rest[3 * i + 2] < .137) front.add(root(i));
+  const hair = new Set();
+  for (let i = 0; i < c.skin; i++) if (!front.has(root(i))) hair.add(i);
+  return hair;
+}
+
 function cut(h) {
   const { near, weld, c } = h.S, index = [], borders = new Map(), fade = new Float32Array(c.n);
+  const hair = locks(h), rest = hair.size ? h.rest.slice() : h.rest;
+  for (const v of hair) rest.set(h.d.rest.subarray(3 * v, 3 * v + 3), 3 * v);
   const distance = new Float32Array(c.n);
   for (let i = 0; i < c.n; i++) {
     const p = point(h.d.rest, i);
     distance[i] = p.y - 1.515 - .033 * clamp((p.z + .021) / .061);
-    if (i < c.skin) fade[i] = clamp(1 - distance[i] / .034) * clamp((.087 - p.z) / .012);
+    if (i < c.skin && !hair.has(i)) fade[i] = clamp(1 - distance[i] / .034);
   }
   for (let i = 0; i < near.length; i += 3) {
     const tri = [near[i], near[i + 1], near[i + 2]];
     if (tri.some(v => v >= c.skin)) {
       if (tri.every(v => h.d.rest[v * 3 + 1] > -.12)) index.push(...tri);
+      continue;
+    }
+    if (hair.has(tri[0])) {
+      index.push(...tri);
       continue;
     }
     if (tri.every(v => distance[v] < 0)) continue;
@@ -48,7 +74,7 @@ function cut(h) {
   for (const [k, attr] of Object.entries(h.near.attributes)) geometry.setAttribute(k, attr);
   geometry.setAttribute('joinSkin', new BufferAttribute(fade, 1));
   geometry.setIndex(index);
-  return { geometry, rim: rim.reverse() };
+  return { geometry, rim: rim.reverse(), rest };
 }
 
 function sew(body, lower, h, rim) {
@@ -124,13 +150,15 @@ function blend(shader, tone, head) {
 /** Join the two open contours using the face's own vertices and bone weights. Both distances keep the sewn edge until street clothes return. */
 export function neckline(hero, tone, body, lower) {
   const h = hero.face.h, skin = h.parts.skin, { near, far } = h, original = skin.material;
-  const { geometry, rim } = cut(h);
+  const street = h.rest, { geometry, rim, rest } = cut(h);
   sew(body, lower, h, rim);
   const material = original.clone();
   material.uniforms = original.uniforms;
   material.customProgramCacheKey = () => 'swimHead';
   material.onBeforeCompile = shader => { original.onBeforeCompile(shader); blend(shader, tone, true); };
   function wear(on) {
+    h.rest = on ? rest : street;
+    h.fresh = true;
     h.near = on ? geometry : near;
     h.far = on ? geometry : far;
     skin.geometry = h.level ? h.far : h.near;
