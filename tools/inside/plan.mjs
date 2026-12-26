@@ -2,7 +2,7 @@
 // Frame of src/models/sagrada_familia.js: +x to the Glory front, -z Nativity, +z Passion, 0,0 under the tower of Jesus, y 0 the floor; metres.
 import { navePattern, naveEdge, nativityPattern, josephPattern, passionPattern, maryPattern, gloryPattern, chapelPattern, choirPattern, transeptPattern, apsePattern } from './lights.mjs';
 const { PI, cos, sin, sqrt } = Math, TAU = PI * 2;
-export const BAY = 7.5, WALL = 22.4, END = 30, GLORY = 52.5, SIDE = 15, APSE = { x: -25, wall: 19.4, from: -1.7, to: 1.7, bays: 7 };
+export const BAY = 7.5, WALL = 22.4, END = 30, GLORY = 52.5, SIDE = 15, APSE = { x: -25, wall: 19.4, r: Math.hypot(2.5, 19.4), from: -PI / 2 - Math.atan(2.5 / 19.4), to: PI / 2 + Math.atan(2.5 / 19.4), bays: 7 };
 export const HEIGHT = { aisle: 30, nave: 45, crossing: 60, ambulatory: 27, apse: 75, loft: 15 };
 /** Four stones, one rule: with n points a column is 2 n metres high with its knot (base n/10, shaft 1.75 n) and 0.175 n thick between the hollows of its star; radius is that of the points. */
 export const STONES = { sandstone: { n: 6, colour: 0xccbfa4 }, granite: { n: 8, colour: 0xb7b8b4 }, basalt: { n: 10, colour: 0x7b8080 }, porphyry: { n: 12, colour: 0x88746f } };
@@ -33,7 +33,7 @@ export const oval = (c, y, rx, ry, n = 24) => Array.from({ length: n }, (_, i) =
 export const rect = (c, w, y0, y1) => [[c - w / 2, y0], [c + w / 2, y0], [c + w / 2, y1], [c - w / 2, y1]];
 
 /** Kinds of wall panels: how wide, from where to where, and which lights are cut into them, row by row; edge: lights that stand on the seam to the next panel; niche: a deep opening and the lights in its back. Every panel stands many times in the room. */
-const long = 2 * APSE.wall * sin((APSE.to - APSE.from) / APSE.bays / 2);
+const long = 2 * APSE.r * sin((APSE.to - APSE.from) / APSE.bays / 2);
 export const PANELS = {
   nave: { w: BAY, y0: 0, y1: 30, holes: navePattern(), edge: naveEdge() },
   high: { w: BAY, y0: 30, y1: 45, holes: { high: [arched('para', 0, 4.2, 34.6, 38.2, 3.6)] } },
@@ -46,7 +46,7 @@ export const PANELS = {
 /** Windows of the walls that stand on arches: round the crossing, and in the bays above the presbytery (w: width of the bay). */
 export const DRUM = [-3.6, 0, 3.6].map(c => arched('para', c, 1.9, 45.6, 48.6, 2.2)), lantern = apsePattern;
 /** Where the ambulatory is cut into bays: places on its inner side, on its outer wall and at the columns between, from the Nativity side round to the Passion side. */
-export const RAYS = (() => { const half = t => [[[-SIDE, t * BAY], [-SIDE, t * APSE.wall], [-SIDE, t * SIDE]], [[INNER[0][0], t * INNER[0][1]], [-18.75, t * APSE.wall], [RING[0][0], t * RING[0][1]]], ...[1, 2, 3, 4].map(i => [[INNER[i][0], t * INNER[i][1]], apse(t * (APSE.to - (i - 1) * (APSE.to - APSE.from) / APSE.bays), APSE.wall), [RING[i][0], t * RING[i][1]]])]; return [...half(-1), ...half(1).reverse()]; })();
+export const RAYS = (() => { const half = t => [[[-SIDE, t * BAY], [-SIDE, t * APSE.wall], [-SIDE, t * SIDE]], [[INNER[0][0], t * INNER[0][1]], [-18.75, t * APSE.wall], [RING[0][0], t * RING[0][1]]], ...[1, 2, 3, 4].map(i => [[INNER[i][0], t * INNER[i][1]], apse(t * (APSE.to - (i - 1) * (APSE.to - APSE.from) / APSE.bays), APSE.r), [RING[i][0], t * RING[i][1]]])]; return [...half(-1), ...half(1).reverse()]; })();
 /** The walls between the chapels: [x, z] of their corners. */
 export const SCREENS = RAYS.slice(2, -2).map(r => { const [a, b] = [r[2], r[1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], at = (t, s) => [a[0] + u[0] * t - u[1] * s, a[1] + u[1] * t + u[0] * s]; return [at(.4, -.28), at(l + .3, -.28), at(l + .3, .28), at(.4, .28)]; });
 /** The bays above the presbytery, like panels(). */
@@ -74,7 +74,7 @@ export function panels() {
   for (const s of signs) { for (let i = 0; i < 5; i++) put('nave', 18.75 + i * BAY, s * WALL, in_(s), name(s), i); for (const [i, x] of [-11.25, 11.25, 18.75, 26.25, 33.75, 41.25, 48.75].entries()) put('high', x, s * BAY, in_(s), name(s), i);
     for (const t of signs) { put('transept', t * SIDE, s * 26.25, t < 0 ? PI / 2 : -PI / 2, name(s), t < 0 ? 0 : 1); for (let i = 0; i < 3; i++) put('high', t * BAY, s * (11.25 + i * BAY), t < 0 ? PI / 2 : -PI / 2, name(s), (t < 0 ? 10 : 13) + i); } put('choir', -18.75, s * APSE.wall, in_(s), 'apse', s < 0 ? 0 : 10); }
   put('nativity', 0, -END, 0, 'nativity', 0); put('passion', 0, END, PI, 'passion', 0); put('glory', GLORY, 0, -PI / 2, 'glory', 0);
-  const d = (APSE.to - APSE.from) / APSE.bays; for (let i = 0; i < APSE.bays; i++) { const a = APSE.from + d * (i + .5), [x, z] = apse(a, APSE.wall * cos(d / 2)); put('chapel', x, z, PI / 2 + a, 'apse', i + 1); }
+  const d = (APSE.to - APSE.from) / APSE.bays; for (let i = 0; i < APSE.bays; i++) { const a = APSE.from + d * (i + .5), [x, z] = apse(a, APSE.r * cos(d / 2)); put('chapel', x, z, PI / 2 + a, 'apse', i + 1); }
   return L;
 }
 /** u, v of a panel and w metres into the room, in the room. */
@@ -116,7 +116,7 @@ const benches = () => [...rows(10.6, 9), ...rows(24.4, 12)].flatMap(x => signs.m
 
 export function plan() {
   const porch = (name, z) => DOORS.filter(d => d.panel === name && d.open).sort((a, b) => z * (a.c - b.c)).flatMap(d => [[d.c - z * d.w / 2, z * END], [d.c - z * d.w / 2, z * (END + 3)], [d.c + z * d.w / 2, z * (END + 3)], [d.c + z * d.w / 2, z * END]]);
-  const outline = [[GLORY, -WALL], [SIDE, -WALL], [SIDE, -END], ...porch('nativity', -1), [-SIDE, -END], [-SIDE, -APSE.wall], apse(APSE.from, APSE.wall)]; const d = (APSE.to - APSE.from) / APSE.bays; for (let i = 1; i < APSE.bays; i++) outline.push(apse(APSE.from + d * i, APSE.wall)); outline.push(apse(APSE.to, APSE.wall), [-SIDE, APSE.wall], [-SIDE, END], ...porch('passion', 1), [SIDE, END], [SIDE, WALL], [GLORY, WALL]);
+  const outline = [[GLORY, -WALL], [SIDE, -WALL], [SIDE, -END], ...porch('nativity', -1), [-SIDE, -END], [-SIDE, -APSE.wall], apse(APSE.from, APSE.r)]; const d = (APSE.to - APSE.from) / APSE.bays; for (let i = 1; i < APSE.bays; i++) outline.push(apse(APSE.from + d * i, APSE.r)); outline.push(apse(APSE.to, APSE.r), [-SIDE, APSE.wall], [-SIDE, END], ...porch('passion', 1), [SIDE, END], [SIDE, WALL], [GLORY, WALL]);
   const cols = columns(), P = panels(), doors = DOORS.map(o => { const p = P.find(q => q.kind === o.panel); return { ...o, at: round(place(p, o.c, 0)), into: round([sin(p.yaw), 0, cos(p.yaw)]), right: round([cos(p.yaw), 0, -sin(p.yaw)]), deep: o.open ? 3 : 1.1 }; });
   const seats = benches(), obstacles = [...cols.map(c => ({ id: c.id, kind: 'column', x: c.x, z: c.z, r: c.foot })), ...seats.map(b => ({ kind: 'bench', x: b.x, z: b.z, w: b.yaw ? b.w : b.d, d: b.yaw ? b.d : b.w, h: .9 })), { kind: 'altar', x: ALTAR.x, z: 0, w: ALTAR.d, d: ALTAR.w, h: CHOIR.step + ALTAR.h }, { kind: 'chair', x: CHOIR.chair, z: 0, w: 1.6, d: 2, h: 4 }, { kind: 'desk', x: -12.2, z: 4.6, w: .7, d: .7, h: 3 }, ...STALLS.map(o => ({ kind: 'stall', ...o, h: 3 })), ...ORGAN.map(o => ({ kind: 'organ', x: o.x, z: o.z, r: 1.5, h: 7 })), ...SCREENS.map(R => ({ kind: 'screen', x: R.reduce((a, q) => a + q[0], 0) / 4, z: R.reduce((a, q) => a + q[1], 0) / 4, ring: R.map(round), h: 24 })), ...CORDS.map(P => ({ kind: 'cord', x: P[0][0], z: (P[0][1] + P[3][1]) / 2, w: .16, d: Math.abs(P[3][1] - P[0][1]) + .2, h: .95 })), ...STAIRS.map(({ x, z, r }) => ({ kind: 'stair', x, z, r: r + .1 })), ...signs.map(s => ({ kind: 'walkway', x: (SIDE + GLORY) / 2, z: s * (WALL - WALKWAY.d / 2), w: GLORY - SIDE, d: WALKWAY.d, h: WALKWAY.y })), ...SHELLS.map(o => ({ kind: 'shell', ...o, r: .6 })), ...CANDLES.map(o => ({ kind: 'candles', x: o.x, z: o.z, r: .8 }))];
   return { frame: '+x Glory, -z Nativity, +z Passion, 0,0 under the tower of Jesus, y 0 the floor, metres', bay: BAY, heights: HEIGHT, stones: STONES, columns: cols, walls: outline.map((p, i) => [...round(p), ...round(outline[(i + 1) % outline.length])]), outline: outline.map(round), doors, windows: windows(), skylights: [{ x: 0, z: 0, y: HEIGHT.crossing, r: 2.2 }, { x: -23, z: 0, y: HEIGHT.apse, r: 1.9 }], lamps: vaultLamps(), signs: SIGNS.map(o => ({ ...o, y: STONES.porphyry.knot })), knots: cols.map(c => ({ column: c.id, kind: c.kind, x: c.x, y: c.knot, z: c.z, r: +(c.radius * 1.35).toFixed(3) })), benches: seats, altar: ALTAR, baldachin: BALDACHIN, choir: { ...CHOIR, treads: choirSteps() }, levels: [{ ring: choirSteps().at(-1).ring, y: CHOIR.step, steps: [{ from: [CHOIR.x, 0], to: [CHOIR.x - CHOIR.run * CHOIR.steps, 0], w: 2 * (CHOIR.half - CHOIR.cut), y0: 0, y1: CHOIR.front }] }], cords: CORDS, organ: ORGAN, stalls: STALLS, shells: SHELLS, candles: CANDLES, lofts: [{ side: 'both', y: HEIGHT.loft, z0: WALL - 7.2, z1: WALL - 1.2 }, { side: 'glory', y: HEIGHT.loft, x0: GLORY - 5.4, x1: GLORY }], obstacles };

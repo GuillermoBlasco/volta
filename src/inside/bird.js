@@ -1,7 +1,9 @@
 // The pigeon in the temple: in through an open door, up into the vaults, onto the baldachin. It meets the same columns, walls and vaults as on the plan, made solid; the flight itself is that of src/pigeon.
 import { bird, on } from '../pigeon/bird.js'; import { Shape } from '../pigeon/solid.js'; import { emit } from '../play/bus.js';
 import { DOORS, FRAME, corners, toOwn, toWorld, turned, within } from './plan.js';
-const TAU = Math.PI * 2, HIGH = 6.2; // metres of a door
+const TAU = Math.PI * 2, HIGH = 6.2, WALL = 30; // metres: how high a door is, how far the ends of the transept lie from the middle
+/** Does it fly towards the street behind this door? */
+const turnedOut = d => { const p = bird.pos; return (toOwn(p.x + bird.vel.x, p.z + bird.vel.z)[1] - toOwn(p.x, p.z)[1]) * Math.sign(d.z) > .5; };
 
 /** Triangles of the plan in the world, y 0 the floor. */
 function solid(P) {
@@ -30,6 +32,6 @@ export class Bird {
   street() { if (!bird.on || this.I.busy || bird.mode === 'hit') return; const p = bird.pos; if (Math.abs(p.x - FRAME.x) + Math.abs(p.z - FRAME.z) > 90 || p.y > HIGH) return; const [x, z] = toOwn(p.x, p.z), [vx, vz] = toOwn(p.x + bird.vel.x, p.z + bird.vel.z); for (const d of DOORS) { const s = Math.sign(d.z); if (Math.abs(x) < d.half + .4 && z * s > 34 && z * s < 48.5 && (vz - z) * s < -.7 * Math.hypot(vx - x, vz - z) && (vz - z) * s < -1.5) return this.pass(d, true); } }
   /** Whatever happens, it stays under this roof: a place outside takes it back to where it last was well. */
   step() { const I = this.I; if (!I.flying || I.busy) return; const p = bird.pos, [x, z] = toOwn(p.x, p.z), P = I.room.plan, v = P.vaults.find(q => within(q.ring, x, z)); if (within(P.outline, x, z) && p.y > 0 && p.y < (v?.y ?? HIGH + 1)) this.well = [p.x, p.y, p.z]; else if (this.well) { p.set(...this.well); bird.yaw += Math.PI; this.I.G.pigeon.flight.gamma = 0; } }
-  frame() { const I = this.I; if (!I.flying || I.busy) return; const [x, z] = toOwn(bird.pos.x, bird.pos.z), y = bird.pos.y; for (const d of DOORS) if (Math.abs(x) < d.half && y < HIGH && Math.abs(z - d.z) < 1.6 && bird.mode === 'air') return this.pass(d, false); }
+  frame() { const I = this.I; if (!I.flying || I.busy) return; const [x, z] = toOwn(bird.pos.x, bird.pos.z), y = bird.pos.y; for (const d of DOORS) if (Math.abs(x) < d.half && y < HIGH && z * Math.sign(d.z) > WALL - 1.8 && bird.mode === 'air' && turnedOut(d)) return this.pass(d, false); }
   sits() { const I = this.I, b = I.room.plan.baldachin; if (!I.flying || !b || bird.pos.y < this.top - .4) return; const [x, z] = toOwn(bird.pos.x, bird.pos.z); if (Math.hypot(x - b.x, z - b.z) > b.r + .3) return; if (I.saved.flown) return; I.saved.flown = true; I.ui.save(); I.G.sound.found(); I.ui.toast('Un colom a la nau', 'You sit on the baldachin, under the vault of the apse.', '+1200', 6000); emit('dare', { id: 'nau', pts: 1200 }); }
 }
