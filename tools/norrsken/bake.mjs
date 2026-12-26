@@ -5,6 +5,7 @@ import { ROOT } from '../serve.mjs';
 import { library } from './things.mjs';
 import { house } from './house.mjs';
 import { shine } from './light.mjs';
+import { vista } from './vista.mjs';
 import { albedo } from '../../src/norrsken/finishes.js';
 import { DEEP, TIP } from '../../src/norrsken/plan.js';
 const args = process.argv.slice(2),
@@ -257,6 +258,60 @@ for (const [a, l] of levels.entries()) {
     .webp({ lossless: true })
     .toFile(path.join(OUT, `air${l.id}.webp`));
 }
+
+/** Daylight and lamps on a lit face at weights w of its corners, evened over the dots round it. */
+const lightOf = (a, T, w) => {
+  const P = T.map(k => place(levels[a], k)),
+    x = P.reduce((s, p, k) => s + p[0] * w[k], 0),
+    y = P.reduce((s, p, k) => s + p[1] * w[k], 0),
+    { index, w: wide, h } = sheets[a],
+    sum = [0, 0, 0, 0, 0, 0];
+  let n = 0;
+  for (let R = 2; R < 7 && !n; R += 2)
+    for (let v = -R; v <= R; v++)
+      for (let u = -R; u <= R; u++) {
+        const X = Math.floor(x + u),
+          Y = Math.floor(y + v),
+          d = X < 0 || Y < 0 || X >= wide || Y >= h ? -1 : index[Y * wide + X];
+        if (d < 0) continue;
+        n++;
+        for (let c = 0; c < 3; c++) {
+          sum[c] += E.day[d * 3 + c];
+          sum[3 + c] += E.lamp[d * 3 + c];
+        }
+      }
+  return [sum.slice(0, 3).map(v => v / (n || 1)), sum.slice(3).map(v => v / (n || 1))];
+};
+/** The same from the points in the air of a level, for something that looks along n. */
+const airOf = (a, p, n) => {
+  const G = grids[a],
+    i0 = Math.round((p[0] - G.x0) / G.dx),
+    j0 = Math.round((p[2] - G.z0) / G.dz),
+    k0 = G.ys.reduce((b, y, k) => (Math.abs(y - p[1]) < Math.abs(G.ys[b] - p[1]) ? k : b), 0),
+    sides = n.map((v, k) => [k * 2 + (v > 0 ? 0 : 1), v * v]);
+  const day = [0, 0, 0],
+    lamp = [0, 0, 0];
+  for (let R = 0; R < 5; R++) {
+    let many = 0;
+    for (let v = -R; v <= R; v++)
+      for (let u = -R; u <= R; u++) {
+        if (i0 + u < 0 || j0 + v < 0 || i0 + u >= G.nx || j0 + v >= G.nz) continue;
+        const q = G.first + (k0 * G.nz + j0 + v) * G.nx + i0 + u;
+        if (E.blind[q]) continue;
+        many++;
+        for (const [side, w] of sides)
+          for (let c = 0; c < 3; c++) {
+            day[c] += E.pday[q * 18 + side * 3 + c] * w;
+            lamp[c] += E.plamp[q * 18 + side * 3 + c] * w;
+          }
+      }
+    if (many) return [day.map(v => v / many), lamp.map(v => v / many)];
+  }
+  return [day, lamp];
+};
+const outside = vista({ levels, library: L, lightOf, airOf });
+fs.writeFileSync(path.join(OUT, 'front.bin'), outside.file);
+say(`front.bin: ${outside.faces} faces, ${outside.corners} corners, ${(outside.file.length / 1024).toFixed(0)} KB`);
 
 const parts = [],
   bin = { v: [], i: [], n: 0 },

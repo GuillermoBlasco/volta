@@ -39,7 +39,7 @@ function reception({ foot }) {
           foot.ask.show({
             title: 'House directory',
             options: [
-              ...FIRMS.map(f => ({ text: f.name, note: `Floor ${f.level} · ${f.room ?? 'Right-hand desks by the sea'}` })),
+              ...FIRMS.map(f => ({ text: f.name, note: `Floor ${f.level} · ${f.where ?? f.room ?? 'Right-hand desks by the sea'}` })),
               { text: 'Back', go: () => reception({ foot }) },
             ],
           }),
@@ -83,7 +83,7 @@ export function visit(I) {
         journey = { from: l.id, lift, amount: 1, arriving: true };
         doors.open(l.id, lift, 1);
         G.sound.ping(880, 0.28, 0.065);
-        ui.toast(`${l.id} · ${l.name}`, l.text, l.id === 2 ? 'Turn left out of the lift. The desks are on the sea side.' : '', 4300);
+        ui.toast(`${l.id} · ${l.name}`, l.text, l.id === 2 ? 'Turn left out of the lift. Remotely and Alinia AI are on the sea side, Cooltra on the right by the washrooms.' : '', 4300);
       });
     } finally {
       I.busy = false;

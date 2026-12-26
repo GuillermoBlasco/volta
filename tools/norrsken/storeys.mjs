@@ -206,8 +206,8 @@ const WAYS = {
     [58.7, 17.75, [[AHEAD, 'Call Rooms 1. 05-08'], [AHEAD, 'Printing Area'], [RIGHT, 'WC']]],
   ],
   2: [
-    [41.6, 17.75, [[LEFT, 'Meeting Rooms 2. 01-03'], [AHEAD, 'Meeting Rooms 2. 05-10'], [AHEAD, 'Studio'], [AHEAD, 'Balcony'], [AHEAD, 'WC']]],
-    [58.7, 17.75, [[LEFT, 'Remotely'], [LEFT, 'Alinia AI'], [AHEAD, 'Meeting Rooms 2. 05-10'], [RIGHT, 'WC']]],
+    [41.6, 17.75, [[LEFT, 'Meeting Rooms 2. 01-03'], [AHEAD, 'Meeting Rooms 2. 05-07'], [AHEAD, 'Studio'], [AHEAD, 'Balcony'], [AHEAD, 'WC']]],
+    [58.7, 17.75, [[LEFT, 'Remotely'], [LEFT, 'Alinia AI'], [RIGHT, 'Cooltra'], [AHEAD, 'Meeting Rooms 2. 05-07'], [RIGHT, 'WC']]],
   ],
   3: [
     [41.6, 17.75, [[LEFT, 'Meeting Rooms 3. 01-03'], [AHEAD, 'Town Hall'], [AHEAD, 'Kitchenette']]],
@@ -520,7 +520,7 @@ export function second() {
   L.put('ficus', 58.6, 3.8);
   L.put('ficus', 49.4, 3.7);
 
-  for (const f of FIRMS.filter(q => q.level === 2)) {
+  for (const f of FIRMS.filter(q => q.level === 2 && !q.room)) {
     L.sign(word(f.name, 58, '#fff3df'), f.at.x, L.y + 2.62, 0.55, 0, 2.5, 0.5, { glow: true, fine: 200 });
     L.solid.box(f.at.x - 1.3, L.y + 2.34, 0.5, f.at.x + 1.3, L.y + 2.9, 0.54, 'wood', { color: '#6b4a31', lit: false });
     for (const s of [-1, 1]) L.solid.rod([f.at.x + s * 1.1, L.y + 2.9, 0.52], [f.at.x + s * 1.1, L.top, 0.52], 0.006, 'black', { sides: 4 });

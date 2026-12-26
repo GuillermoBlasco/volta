@@ -1,5 +1,5 @@
 import { revolve } from './entrance.js';
-export { FRAME, toWorld, toOwn, turned } from './entrance.js';
+export { FRAME, WINDOW, revolve, toWorld, toOwn, turned } from './entrance.js';
 
 /** Width of the house, where its roof line ends on the beach side, and how far each metre inland takes off that end. */
 export const DEEP = 27.4,
@@ -12,7 +12,7 @@ export const LEVELS = [
   { id: -1, y: -4.3, high: 3.3, light: [1, 1.25], name: 'Inner Flow', text: 'Spa and changing rooms' },
   { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
   { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
-  { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI' },
+  { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI, Cooltra' },
   { id: 3, y: 11.7, high: 3.3, light: [1.7, 3], name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
   { id: 4, y: 15.6, high: 3.3, light: [1.7, 1.9], name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
   { id: 5, y: 19.5, high: 2.7, light: [1.5, 2.6], name: 'Rooftop', text: 'Terrace over beach and sea' },
@@ -400,9 +400,13 @@ const SECOND = {
       ['D2.12', 792, 250, 3],
       ['D2.13', 792, 378, 2, { hedge: -1 }],
       ['D2.14', 792, 552, 4, { hedge: -1 }],
+      ['Cooltra', 1004, 856, 3],
     ]),
   ],
-  rooms: THIRD.rooms.filter(r => !/Library|Haven/.test(r.name)).map(r => ({ ...r, name: r.name.replace(/3\./, '2.') })),
+  rooms: [
+    ...THIRD.rooms.filter(r => !/Library|Haven|3.[89]$/.test(r.name)).map(r => ({ ...r, name: r.name.replace(/3\./, '2.') })),
+    ...rooms(E3, [['Cooltra', 'office', [949, 714, 1059, 944], ['n', 0.2], { glass: 'nw' }]]),
+  ],
   booths: THIRD.booths.filter(b => !/B3.(16|22|13|14)/.test(b.name)).map(b => ({ ...b, name: b.name.replace('3.', '2.') })),
   boxes: THIRD.boxes,
   spots: THIRD.spots.filter(s => s.kind !== 'long'),
@@ -447,12 +451,13 @@ export function reach(d) {
   return d.turn ? { x0: d.x - long, x1: d.x + long, z0: d.z - half, z1: d.z + half } : { x0: d.x - half, x1: d.x + half, z0: d.z - long, z1: d.z + long };
 }
 
-/** Who works where: the company, its floor, its own desks or office, and where one stands to talk to them. */
+/** Who works where: the company, its floor, its own desks or office, where one stands to talk to them, and where a host of theirs stands. */
 export const FIRMS = [
-  { id: 'enginy', name: 'Enginy', level: 1, room: 'P1.08', at: spot(E1, 1300, 392), yaw: Math.PI },
-  { id: 'remotely', name: 'Remotely', level: 2, at: spot(E3, 1040, 312), yaw: 0 },
-  { id: 'alinia-ai', name: 'Alinia AI', level: 2, at: spot(E3, 1311, 312), yaw: 0 },
-  { id: 'delfos-energy', name: 'Delfos Energy', level: 3, room: 'P3.04', at: spot(E3, 1100, 306), yaw: Math.PI },
+  { id: 'enginy', name: 'Enginy', level: 1, room: 'P1.08', at: spot(E1, 1300, 392), yaw: Math.PI, host: { x: 84.6, z: 4.99 } },
+  { id: 'remotely', name: 'Remotely', level: 2, at: spot(E3, 1040, 312), yaw: 0, host: { x: 72.02, z: 2.55 } },
+  { id: 'alinia-ai', name: 'Alinia AI', level: 2, at: spot(E3, 1311, 312), yaw: 0, host: { x: 80.15, z: 2.5 } },
+  { id: 'cooltra', name: 'Cooltra', level: 2, room: 'Cooltra', where: 'Office on the right, beside the washrooms', at: { x: 69.95, z: 15.35 }, yaw: Math.PI, host: { x: 69.95, z: 16.85 } },
+  { id: 'delfos-energy', name: 'Delfos Energy', level: 3, room: 'P3.04', at: spot(E3, 1100, 306), yaw: Math.PI, host: { x: 73.84, z: 4.94 } },
 ];
 
 /** The ground floor. The way in is the revolving door on the city side; FIKA has a door of its own to the beach. */
@@ -470,6 +475,6 @@ export const GROUND = {
     cycle: { x0: 71.5, z0: 0.4, x1: 83, z1: 9 },
     zendo: { x: 58.6, z: 21.6, r: 4.1 },
     gym: { x0: 38.6, z0: 0.4, x1: 54.6, z1: 12 },
-    stairs: { x0: 47.4, z0: 19.2, x1: 50, z1: 26 },
+    stairs: { x0: 46.9, z0: 17.8, x1: 49.5, z1: 24.6 },
   },
 };

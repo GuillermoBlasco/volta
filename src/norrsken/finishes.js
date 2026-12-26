@@ -28,6 +28,7 @@ export const KIND = {
   velvet: 26,
   paving: 27,
   green: 28,
+  lattice: 29,
 };
 
 export const FINISH = {
@@ -75,6 +76,8 @@ export const FINISH = {
   paving: { kind: 'paving', color: '#b3a89a', rough: 0.85, size: [0.4, 0.4] },
   lawn: { kind: 'green', color: '#58713a', rough: 1 },
   ceramic: { kind: 'plain', color: '#e9e2d3', rough: 0.35 },
+  spatile: { kind: 'paving', color: '#7d7264', rough: 0.42, wet: 0.3, size: [1.2, 0.6] },
+  lattice: { kind: 'lattice', color: '#b9764c', rough: 0.8, size: [0.19, 0.2] },
   slate: { kind: 'paving', color: '#6a6e6e', rough: 0.5, wet: 0.12, size: [0.9, 0.45] },
   weave: { kind: 'sisal', color: '#c2b59b', rough: 1, size: [0.016, 0] },
   slabs: { kind: 'paving', color: '#cfc5b4', rough: 0.85, size: [1.6, 1.2] },

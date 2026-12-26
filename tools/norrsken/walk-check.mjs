@@ -1,12 +1,10 @@
 import { house } from './house.mjs';
 import { HouseFloors } from '../../src/norrsken/walk.js';
 import { CLIMB } from './stairwell.mjs';
-import { FLOORS, GROUND, LIFTS, TIERS, WELL, level, toOwn, toWorld } from '../../src/norrsken/plan.js';
+import { FIRMS, FLOORS, GROUND, LIFTS, TIERS, WELL, level, toOwn, toWorld } from '../../src/norrsken/plan.js';
 
-const floors = new HouseFloors(
-    house().map(l => ({ ...l, id: l.id, high: l.high, floors: l.floors, walls: l.walls })),
-    0
-  ),
+const storeys = house(),
+  floors = new HouseFloors(storeys, 0),
   west = (WELL.x0 + WELL.gap[0]) / 2,
   east = (WELL.gap[1] + WELL.x1) / 2,
   door = (WELL.door[0] + WELL.door[1]) / 2,
@@ -113,7 +111,56 @@ both(
 both('Orbit stairs', [[O.x0 - 1, (O.z0 + O.z1) / 2], [O.x1 + 1.2, (O.z0 + O.z1) / 2]], y(1), y(2));
 both('Town Hall, the steps in the middle', [[TIERS.x, 1.5], [TIERS.x, 16]], y(3), y(4));
 both('Town Hall, over the seats', [[TIERS.x - 1.7, 6.2], [TIERS.x - 2.4, 13], [TIERS.x, 13.9], [TIERS.x, 16]], y(3), y(4));
-both('stairs to the spa', [[(spa.x0 + spa.x1) / 2, spa.z1 + -8.2], [(spa.x0 + spa.x1) / 2, spa.z1 - 0.9]], 0, floors.height(...toWorld((spa.x0 + spa.x1) / 2, spa.z1 - 0.9), -3.6) ?? 0);
+const down = (spa.x0 + spa.x1) / 2;
+both('stairs to the spa and to the lifts', [[down, spa.z0 - 1], [down, spa.z1 + 0.6], [46.3, spa.z1 + 0.6], [46.3, 16.2], [45, 15.2], [36.6, 15.2], [33, 13.8]], 0, y(-1));
+both('stairs to the spa, past the other side', [[down, spa.z0 - 1], [down, spa.z1 + 0.7], [51.1, spa.z1 + 0.3], [51.1, 16.4], [51.1, 15]], 0, y(-1));
+const marks = storeys.find(l => l.id === -1).marks,
+  start = [43.15, 13.3];
+for (const [name, p] of Object.entries(marks.pools))
+  for (const [i, s] of p.steps.entries()) both(`pool ${name}, steps ${i + 1}`, [s.top, s.foot], y(-1), p.floor);
+both('round the pool of the circuit', [start, [42.4, 9.4], [42.4, 1.95], [54.3, 1.95], [54.3, 11.2], [47.7, 11.4], [47.7, 8], [42.4, 8]], y(-1), y(-1));
+both('round the pool of the jets', [start, [50, 11.4], [54.3, 11], [54.3, 4.3], [56.3, 4.3], [56.3, 2], [66.9, 2], [66.9, 6.7], [56.3, 6.7], [56.3, 4.3]], y(-1), y(-1));
+both('round the pool under the skylight', [start, [50, 11.4], [58, 11], [60, 11], [60, 13.3], [66.3, 13.3], [66.3, 8.4], [61.2, 8.4], [60, 9.9], [60, 11]], y(-1), y(-1));
+both('round the cold pool', [start, [40.8, 13.2], [37.1, 13.2], [37.1, 9], [40.7, 9], [40.7, 13]], y(-1), y(-1));
+/** Every place one can walk to from the lifts, on a grid of a quarter metre. */
+const open = new Set(),
+  queue = [[33, 13.5]];
+while (queue.length) {
+  const [a, b] = queue.pop(),
+    key = `${Math.round(a * 4)},${Math.round(b * 4)}`,
+    [X, Z] = toWorld(a, b),
+    p = { x: X, z: Z };
+  if (open.has(key) || floors.height(X, Z, y(-1)) !== y(-1) || floors.resolve(p, 0.26, y(-1))) continue;
+  open.add(key);
+  for (const [u, v] of [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) queue.push([a + u, b + v]);
+}
+const reached = ([a, b]) => [-1, 0, 1].some(u => [-1, 0, 1].some(v => open.has(`${Math.round(a * 4) + u},${Math.round(b * 4) + v}`)));
+for (const [name, r] of Object.entries(marks.rooms)) for (const at of [r.at, r.door].filter(Boolean)) if (!reached(at)) say(`spa: nobody gets to ${name} at ${at}`);
+for (const [name, b] of Object.entries(marks.beds)) if (![0, 1, 2, 3, 4, 5, 6, 7].some(k => reached([b.x + Math.cos((k * Math.PI) / 4) * 1.05, b.z + Math.sin((k * Math.PI) / 4) * 1.4]))) say(`spa: nobody gets to the couch ${name}`);
+/** Room for one who stands there, and a clear line between two places on one storey. */
+const stands = (id, [x, z], who) => {
+  const [X, Z] = toWorld(x, z);
+  if (floors.height(X, Z, y(id)) !== y(id) || floors.resolve({ x: X, z: Z }, 0.3, y(id))) say(`${who}: no room to stand at ${x}, ${z}`);
+};
+const sees = (id, a, b, who) => {
+  const [p, q] = [toWorld(...a), toWorld(...b)],
+    l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  if (floors.room(p[0], y(id) + 1.5, p[1], (q[0] - p[0]) / l, (q[1] - p[1]) / l, l) < l - 0.25) say(`${who}: something stands between ${a} and ${b}`);
+};
+for (const f of FIRMS) {
+  const [a, b] = [f.at, f.host].map(q => [q.x, q.z]);
+  stands(f.level, a, f.name);
+  stands(f.level, b, `${f.name}, host`);
+  sees(f.level, a, b, f.name);
+}
+for (const [a, b, who] of [
+  [[30.9, 4.65], [32.15, 4.55], 'FIKA'],
+  [[45, 7.6], [46.6, 7.15], 'gym'],
+]) {
+  stands(0, a, who);
+  stands(0, b, who);
+  sees(0, a, b, who);
+}
 for (let n = -1; n < 6; n++)
   for (const l of LIFTS) {
     const at = toWorld(l.x, l.door + 1.27),

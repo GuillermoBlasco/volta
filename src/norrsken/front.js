@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FRAME, revolve, toWorld } from './entrance.js';
+import { L } from '../light/chunks.js';
+import { U } from '../data.js';
+import { H } from '../land.js';
+import { FRAME, WINDOW, revolve, toWorld } from './entrance.js';
 
 export const metal = new THREE.MeshStandardMaterial({ color: 0xb9b7ad, roughness: 0.34, metalness: 0.55 });
 export const dark = new THREE.MeshStandardMaterial({ color: 0x203032, roughness: 0.42, metalness: 0.25 });
@@ -8,7 +11,7 @@ export const pane = new THREE.MeshStandardMaterial({
   color: 0xc3e7e6,
   roughness: 0.09,
   transparent: true,
-  opacity: 0.21,
+  opacity: 0.09,
   depthWrite: false,
   side: THREE.DoubleSide,
 });
@@ -68,34 +71,143 @@ function merged(group) {
   for (const [material, parts] of by) group.add(new THREE.Mesh(mergeGeometries(parts), material));
 }
 
+/** Everything of the window is drawn one after the other once the street stands: its outline, a clean ground behind it, the hall, then the door that stands half in it. */
+const ORDER = { outline: 40, ground: 41, hall: 42, door: 43 },
+  MARK = 2;
+const marked = (o, vertexShader, fragmentShader) => {
+  const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, stencilWrite: true, stencilRef: MARK, stencilFunc: THREE.EqualStencilFunc, ...o });
+  m.landKind = 3;
+  return m;
+};
+/** The sky, the sea and the sand behind the far side of the hall, along a direction seen from the eye. */
+const BEHIND = `uniform vec3 lSky; uniform float uNight;
+  vec3 behind(vec3 q, float high) { vec3 haze = lSky * 1.5, c = mix(haze, lSky * vec3(.42, .72, 1.2), smoothstep(0., .5, q.y)); if (q.y < 0.) { float far = high / max(1e-4, -q.y); c = mix(lSky * vec3(.95, .74, .5), lSky * vec3(.12, .42, .62), smoothstep(70., 96., far)); } return c * (1. - .96 * uNight); }`;
+
+/** The opening in the street and the hall in it: the outline is marked where nothing stands before it, its depth is wiped, and the hall is drawn only there, in its true place. */
+function openWindow(x, z, high) {
+  const group = new THREE.Group(),
+    outline = new THREE.ShapeGeometry(new THREE.Shape(WINDOW.ring.map(([a, b]) => new THREE.Vector2(a - revolve.x, b)))).translate(0, 0, WINDOW.out),
+    light = { lSky: L.lSky, uNight: U.uNight },
+    flat = 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+  group.position.y = H(x, z);
+  const lid = new THREE.Mesh(outline, marked({ colorWrite: false, depthWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }, flat, 'void main() { gl_FragColor = vec4(0.); }'));
+  const ground = new THREE.Mesh(
+    outline,
+    marked(
+      { depthFunc: THREE.AlwaysDepth, uniforms: light },
+      'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }',
+      `varying vec3 at; ${BEHIND} void main() { gl_FragDepth = 1.; gl_FragColor = vec4(behind(normalize(at), ${(high + 1.6).toFixed(1)}), 1.); }`
+    )
+  );
+  lid.renderOrder = ORDER.outline;
+  ground.renderOrder = ORDER.ground;
+  group.add(lid, ground);
+  return { group, light };
+}
+
+/** The hall behind the glass, from its small file (tools/norrsken/vista.mjs): its light lies in its corners, daylight and lamps apart. */
+async function hallBehind({ group, light }) {
+  const r = await fetch('./data/norrsken/front.bin');
+  if (!r.ok) throw new Error(`front.bin answers ${r.status}; node tools/norrsken/bake.mjs makes it`);
+  const file = await r.arrayBuffer(),
+    [n, m, wide] = new Uint32Array(file, 0, 3),
+    bytes = new DataView(file, 16),
+    place = new Float32Array(n * 4),
+    day = new Uint8Array(n * 3),
+    lamp = new Uint8Array(n * 3),
+    pattern = new Float32Array(n * 2);
+  for (let i = 0, o = 0; i < n; i++, o += 18) {
+    for (let k = 0; k < 3; k++) place[i * 4 + k] = bytes.getUint16(o + k * 2, true) / 512 - 4 - [revolve.x, 0, revolve.z][k];
+    place[i * 4 + 3] = bytes.getUint8(o + 6);
+    for (let k = 0; k < 3; k++) {
+      day[i * 3 + k] = bytes.getUint8(o + 8 + k);
+      lamp[i * 3 + k] = bytes.getUint8(o + 11 + k);
+    }
+    for (let k = 0; k < 2; k++) pattern[i * 2 + k] = bytes.getInt16(o + 14 + k * 2, true) / 256;
+  }
+  const g = new THREE.BufferGeometry(),
+    at = 16 + Math.ceil((n * 18) / 4) * 4,
+    T = wide ? Uint32Array : Uint16Array;
+  g.setAttribute('position', new THREE.BufferAttribute(place.filter((_, i) => i % 4 < 3), 3));
+  g.setAttribute('kind', new THREE.BufferAttribute(place.filter((_, i) => i % 4 === 3), 1));
+  g.setAttribute('day', new THREE.BufferAttribute(day, 3, true));
+  g.setAttribute('lamp', new THREE.BufferAttribute(lamp, 3, true));
+  g.setAttribute('pattern', new THREE.BufferAttribute(pattern, 2));
+  g.setIndex(new THREE.BufferAttribute(new T(file, at, m), 1));
+  const hall = new THREE.Mesh(
+    g,
+    marked(
+      { side: THREE.DoubleSide, uniforms: light },
+      `attribute vec3 day, lamp; attribute vec2 pattern; attribute float kind; uniform vec3 lSky; uniform float uNight; varying vec3 c; varying vec2 u; flat varying int k;
+      void main() { c = day * day * 6. * lSky * 4.2 * (1. - .97 * uNight) + lamp * lamp * 6. * mix(2.6, 1.9, uNight); u = pattern; k = int(kind + .5); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      `varying vec3 c; varying vec2 u; flat varying int k;
+      float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
+      void main() { vec3 q = c; vec2 w = fwidth(u);
+        if (k == 1) { float row = floor(u.y / .24), id = h1(vec2(row, floor(u.x / 2.4 + h1(vec2(row, 3.))))), e = min(fract(u.y / .24), 1. - fract(u.y / .24)) * .24; q *= (.78 + .44 * id) * mix(1., smoothstep(0., .006 + w.y, e) * .6 + .4, 1. - smoothstep(.04, .2, w.y)); }
+        if (k == 2) { float e = fract(u.x / .042); q *= mix(.76, mix(1.12, .16, smoothstep(.66, .74, e) - smoothstep(.96, 1., e)), 1. - smoothstep(.006, .022, w.x)); }
+        gl_FragColor = vec4(q, 1.); }`
+    )
+  );
+  hall.renderOrder = ORDER.hall;
+  group.add(hall);
+}
+
 let made = null;
-/** The front of the house with its revolving door, once for the whole game: src/main.js sets it into the street before the first picture, the way in comes later (index.js). The street and the inside use separate rotors, so the street stays intact when the room is loaded or left. */
+/** The front of the house with its revolving door and the hall behind its glass, once for the whole game: src/main.js sets it into the street before the first picture and waits for `ready`; the way in comes later (index.js). The street and the inside use separate rotors, so the street stays intact when the room is loaded or left. */
 export const houseFront = streets => (made ??= build(streets));
 
 function build(streets) {
   const group = new THREE.Group(),
-    [x, z] = toWorld(revolve.x, revolve.z);
+    [x, z] = toWorld(revolve.x, revolve.z),
+    [x0, , x1, top] = WINDOW.span,
+    out = WINDOW.out;
   group.name = 'Norrsken House Barcelona';
   group.position.set(x, streets.height(x, z), z);
   group.rotation.y = -FRAME.yaw;
-  const oak = new THREE.MeshStandardMaterial({ color: 0x805337, roughness: 0.8 });
-  box(group, dark, 2.8, 1.98, 0.04, 12.35, 3.96, 0.18);
-  box(group, metal, 2.8, 3.9, 0.88, 12.5, 0.15, 2.2);
-  const window = new THREE.MeshStandardMaterial({ color: 0x233d40, metalness: 0.12, roughness: 0.3 });
-  for (let i = 0; i < 7; i++) box(group, window, -2.45 + i * 1.76, 1.74, 0.141, 1.69, 3.43, 0.018);
-  box(group, oak, 5.57, 1.17, 0.18, 6.56, 2.33, 0.09);
-  for (let i = 0; i < 60; i++) box(group, dark, 2.34 + i * 0.109, 1.17, 0.23, 0.012, 2.34, 0.01);
-  box(group, dark, 0, 1.16, 0.19, 2.88, 2.32, 0.03);
-  mesh(group, new THREE.CylinderGeometry(1.54, 1.54, 0.33, 48), metal, 0, 2.44, 0.29);
-  mesh(group, new THREE.CylinderGeometry(1.49, 1.49, 0.03, 48), dark, 0, 0.02, 0.29);
-  for (const side of [-1, 1]) {
-    mesh(group, new THREE.CylinderGeometry(1.45, 1.45, 2.26, 14, 1, true, (side * Math.PI) / 2 - 0.72, 1.44), pane, 0, 1.14, 0.29);
-    box(group, metal, side * 1.09, 1.14, 1.245, 0.055, 2.28, 0.055);
+  const oak = new THREE.MeshStandardMaterial({ color: 0x805337, roughness: 0.8 }),
+    white = new THREE.MeshStandardMaterial({ color: 0xe4e6e1, roughness: 0.45 });
+  const wall = new THREE.Group(),
+    door = new THREE.Group();
+  box(wall, dark, 5.62, 1.2, 0.04, 6.76, 2.4, 0.18);
+  box(wall, dark, 7.25, 3.18, 0.04, 3.5, 1.56, 0.18);
+  box(wall, oak, 5.57, 1.17, 0.18, 6.56, 2.33, 0.09);
+  for (let i = 0; i < 60; i++) box(wall, dark, 2.34 + i * 0.109, 1.17, 0.23, 0.012, 2.34, 0.01);
+  WINDOW.ring.forEach((p, i) => {
+    const q = WINDOW.ring[(i + 1) % WINDOW.ring.length],
+      [w, h] = [Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])];
+    box(wall, white, (p[0] + q[0]) / 2 - revolve.x, (p[1] + q[1]) / 2, out / 2, w + 0.1, h + 0.1, out + 0.08);
+  });
+  for (let i = 0; i < 5; i++) {
+    const m = x1 - 1.64 * i,
+      foot = m < 19.8 ? 2.68 : 2.4;
+    if (m > x0 + 1.1) box(wall, white, m - revolve.x, (foot + top) / 2, out, 0.055, top - foot, 0.05);
   }
-  merged(group);
+  for (const h of [2.66, 5.24, 7.86]) {
+    const from = h < 3.5 ? x0 : 16.3;
+    box(wall, white, (from + x1) / 2 - revolve.x, h, out, x1 - from, 0.05, 0.05);
+  }
+  merged(wall);
+  mesh(door, new THREE.CylinderGeometry(1.54, 1.54, 0.33, 48), metal, 0, 2.44, 0.29);
+  mesh(door, new THREE.CylinderGeometry(1.49, 1.49, 0.03, 48), dark, 0, 0.02, 0.29);
+  for (const side of [-1, 1]) {
+    mesh(door, new THREE.CylinderGeometry(1.45, 1.45, 2.26, 14, 1, true, (side * Math.PI) / 2 - 0.72, 1.44), pane, 0, 1.14, 0.29);
+    for (const face of [-1, 1]) box(door, metal, side * 1.09, 1.14, 0.29 + face * 0.955, 0.055, 2.28, 0.055);
+  }
+  merged(door);
+  const rotor = wings(door, 0, 0.29);
+  door.traverse(o => (o.renderOrder = ORDER.door));
   const sign = nameplate('‹norrsken›', 3.65, 1.02);
-  sign.position.set(0, 3.2, 0.28);
-  group.add(sign);
-  const rotor = wings(group, 0, 0.29);
-  return { group, rotor };
+  sign.position.set(0, 3.2, out + 0.07);
+  sign.material.color.setScalar(2.4);
+  const glass = new THREE.Mesh(
+    new THREE.ShapeGeometry(new THREE.Shape(WINDOW.ring.map(([a, b]) => new THREE.Vector2(a - revolve.x, b)))),
+    new THREE.MeshStandardMaterial({ color: 0x9fc4bd, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.07, depthWrite: false })
+  );
+  glass.position.z = out + 0.005;
+  glass.renderOrder = ORDER.door + 1;
+  const view = openWindow(x, z, group.position.y);
+  for (const part of [wall, door, glass]) part.traverse(o => (o.receiveShadow = true));
+  wall.traverse(o => (o.castShadow = true));
+  group.add(wall, door, sign, glass, view.group);
+  return { group, rotor, ready: hallBehind(view).catch(e => console.error('The hall behind the front', e)) };
 }

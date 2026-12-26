@@ -15,14 +15,12 @@ function inside(ring, x, z) {
 export class HouseFloors extends Floors {
   constructor(levels, y) {
     super({ ...FRAME, y });
-    this.basins = [];
     for (const l of levels) {
       for (const { a, b, y0, y1 } of l.walls) this.wall(a, b, y0, y1);
       const holes = l.floors.filter(q => q.kind === 'hole').map(q => q.ring);
       for (const q of l.floors) {
         const o = { id: q.id ?? l.id, sound: q.sound, top: q.top ?? (q.kind === 'stair' ? 3 : l.high) };
         if (q.kind === 'stair') this.stair(q.a, q.b, q.w, q.y0, q.y1, q.steps ? { ...o, steps: q.steps } : o);
-        else if (q.kind === 'basin') this.basins.push(q);
         else if (q.kind === 'flat') this.flat(q.x0, q.z0, q.x1, q.z1, q.y, { ...o, holes: q.id === undefined ? holes : [] });
       }
     }
@@ -38,16 +36,9 @@ export class HouseFloors extends Floors {
 
   on(q, x, z, slack) {
     const y = super.on(q, x, z, slack);
-    if (y === null || q.steps || (q.id !== -1 && !q.holes.length)) return y;
+    if (y === null || q.steps || !q.holes.length) return y;
     const [a, b] = toOwn(x, z);
-    if (q.holes.some(ring => inside(ring, a, b))) return null;
-    if (q.id === -1) for (const pool of this.basins) {
-      if (!inside(pool.ring, a, b)) continue;
-      const [left, near] = pool.ring[0];
-      const inset = pool.step === 'w' ? a - left : pool.step === 'n' ? b - near : pool.ring.at(-1)[1] - b;
-      return y - Math.min(pool.deep, 0.25 * (1 + Math.floor(inset / 0.32)));
-    }
-    return y;
+    return q.holes.some(ring => inside(ring, a, b)) ? null : y;
   }
 
   storey(foot) {

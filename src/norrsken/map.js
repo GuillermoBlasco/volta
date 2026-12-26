@@ -1,7 +1,7 @@
 import { DEEP, FIRMS, FRAME, LIFTS, TIP, endAt, toWorld } from './plan.js';
 
 const labels = {
-  '-1': [['Spa', 48, 9]],
+  '-1': [['Pools', 49, 5], ['Skylight', 63.4, 11], ['Sauna', 31, 5], ['Changing', 36.5, 21], ['Studio', 48.2, 25.6]],
   0: [['FIKA', 29, 4], ['Exit', 17.6, 26], ['NFC', 23, 14], ['Inner Flow', 53, 12]],
   1: [['Orbit', 53, 10]],
   3: [['Town Hall', 54, 4]],

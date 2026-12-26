@@ -66,6 +66,7 @@ void main() {
   else if (kind == ${KIND.marble}) { float a = fb(vU * 2.2), t = abs(fb(vU * 1.4 + a * 1.9) - .48); c *= .92 + .1 * a; c = mix(c, c * vec3(.62, .60, .58), smoothstep(.035, .0, t) * .55); }
   else if (kind == ${KIND.mesh}) { vec2 q = fract(vU / s.x) - .5; float f = 1. - smoothstep(.15, .6, w.x / s.x); if (f > .15 && dot(q, q) < .075 * f) discard; if (f <= .15 && h1(gl_FragCoord.xy) > .74) discard; }
   else if (kind == ${KIND.paving}) { vec2 q = vU / s; q.x += mod(floor(q.y), 2.) * .5; vec2 id = floor(q), e = min(fract(q), 1. - fract(q)) * s; float j = smoothstep(.004, .008 + w.x, min(e.x, e.y)); c *= (.82 + .3 * h1(id)) * (.85 + .3 * fb(vU * 5.)) * (.55 + .45 * j); }
+  else if (kind == ${KIND.lattice}) { vec2 q = vU / s, i = floor(q), g = fract(q); float f = 1. - smoothstep(.12, .45, max(w.x / s.x, w.y / s.y)), v = (g.y - .12) / .76, t = abs(abs(g.x * 2. - 1.) - v) * .5, bar = max(1. - smoothstep(.07, .10, min(g.y, 1. - g.y)), 1. - smoothstep(.10, .13, t)); if (bar < .5 && f > .3) { if (far < 9.) discard; c *= .16; } else c *= mix(.62, 1., f) * (.86 + .28 * h1(i)) * (.9 + .2 * fb(vU * 9.)); }
   else if (kind == ${KIND.green}) { c *= .55 + .9 * fb(vU * 9.); }
   else c *= .97 + .06 * fb(vU * 2.1);
   vec3 day = vDay, lamp = vLamp; if (vMap > .5) { vec4 o = vec4(0.); vec2 q = vec2(vS.x * .5, vS.y); vec3 a = texture2D(tLight, q).rgb, b = texture2D(tLight, q + vec2(.5, 0.)).rgb; day = a * a * uScale.w; lamp = b * b * uScale.w; }
@@ -81,8 +82,8 @@ void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 
   if (vF == ${NAMES.indexOf('water')}) {
     vec2 q = vP.xz * 3.; float t = uTime * .7;
     vec2 g = vec2(ns(q + vec2(t, t * .4)) - ns(q + vec2(t, t * .4) + vec2(.12, 0.)), ns(q * 1.1 - vec2(t * .6, t)) - ns(q * 1.1 - vec2(t * .6, t) + vec2(0., .12)));
-    n = normalize(n + vec3(g.x, 0., g.y)); float ripple = pow(1. - abs(fb(q + t * .3) - .5) * 2., 8.);
-    vec3 E = vC * (.55 + .85 * ripple) * (vLamp + vec3(.12, .29, .31)) * uLamp;
+    n = normalize(n + vec3(g.x, 0., g.y)); float ripple = pow(1. - abs(fb(q + t * .3) - .5) * 2., 8.), foam = smoothstep(.42, .56, vC.r) * smoothstep(.36, .62, fb(q * 1.6 + vec2(t * 2.1, -t * 1.7)) * .6 + fb(q * 3.7 - t * 2.6) * .5);
+    vec3 E = (vC * (.55 + .85 * ripple) + foam * .8) * (vLamp + vec3(.12, .29, .31)) * uLamp;
     gl_FragColor = vec4(E + textureLod(tRoom, reflect(-v, n), 2.).rgb * uRoom * .15, .55 + .4 * pow(1. - abs(dot(n, v)), 3.)); return;
   }
   float nv = max(dot(n, v), 0.), f = .035 + .965 * pow(1. - nv, 5.); vec3 r = textureLod(tRoom, reflect(-v, n), .6).rgb * uRoom, tone = mix(vec3(1.), vC, .5); float a = clamp(f + .035 + (1. - min(vC.r, min(vC.g, vC.b))) * .35, 0., .9); gl_FragColor = vec4((r * f + (vDay * uDay * uGain.x + vLamp * uLamp * uGain.y) * tone * .02) / a, a); }`;
