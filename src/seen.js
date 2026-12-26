@@ -47,7 +47,10 @@ export class Seen {
   holds(m, p) { if (!m || this.near > m.eye.near) return false; const { places, reach: r } = m.eye, up = OPEN(r); for (const [x, y, z] of places) if (Math.abs(p.x - x) <= r && Math.abs(p.z - z) <= r && Math.abs(p.y - y) <= up) return true; return false; }
   /** Once a picture, with the camera where it will be drawn from. True if there is an answer for this place. */
   look() {
-    const p = AT.setFromMatrixPosition(this.camera.matrixWorld), t = performance.now(), dt = Math.min(.2, (t - (this.then || t)) / 1000), was = this.was ??= p.clone(); this.then = t; this.frame++; if (p.y - H(p.x, p.z) > MAX_HEIGHT_ABOVE_GROUND) return false; this.near = this.camera.near * 2.5; if (dt > 0) { this.pace.lerp(was.sub(p).multiplyScalar(-1 / dt), Math.min(1, dt * 6)); if (this.pace.length() > 60) this.pace.set(0, 0, 0); } was.copy(p);
+    const p = AT.setFromMatrixPosition(this.camera.matrixWorld), t = performance.now(), dt = Math.min(.2, (t - (this.then || t)) / 1000), was = this.was ??= p.clone(); this.then = t; this.frame++;
+    const height = p.y - H(p.x, p.z);
+    if (height < 0 || height > MAX_HEIGHT_ABOVE_GROUND) return false;
+    this.near = this.camera.near * 2.5; if (dt > 0) { this.pace.lerp(was.sub(p).multiplyScalar(-1 / dt), Math.min(1, dt * 6)); if (this.pace.length() > 60) this.pace.set(0, 0, 0); } was.copy(p);
     if (this.next && (this.holds(this.next, p) || !this.holds(this.answer, p))) { if (this.answer) this.spare.push(this.answer.maps); this.answer = this.next; this.next = null; } const ok = this.holds(this.answer, p); this.stats.frames++; if (!ok) this.stats.blind++; this.view = this.ahead(); this.ask(p, t, ok); return ok;
   }
   /** The parts of the round view that lie in the picture, as bits; all of them if it holds the point straight above or below. */

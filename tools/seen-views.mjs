@@ -61,8 +61,9 @@ try {
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, a = new Uint32Array(w * h), b = new Uint32Array(w * h);
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const draw = () => { F.fresh = true; F.render(L.scene, C, L.sky.exposure); };
+    const picture = F.picture;
     const shot = pixels => {
-      info.reset(); draw(); R.setRenderTarget(null);
+      info.reset(); F.fresh = true; picture.call(F, L.scene, C, L.sky.exposure); R.setRenderTarget(null);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(pixels.buffer));
       return [info.render.calls, info.render.triangles];
     };
@@ -91,9 +92,15 @@ try {
           C.quaternion.copy(q).premultiply(yaw);
           F.rt = previous; S.on = true; draw(); draw();
           F.rt = compare; draw();
-          const on = shot(a), covered = S.holds(S.answer, S.was);
-          S.on = false;
-          const off = shot(b);
+          let on, off, covered;
+          F.picture = () => {
+            const { frames, blind } = S.stats;
+            on = shot(a);
+            covered = S.stats.frames > frames && S.stats.blind === blind;
+            S.on = false;
+            off = shot(b);
+          };
+          try { draw(); } finally { F.picture = picture; }
           let changed = 0;
           for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) changed++;
           out.push({ on, off, changed, covered });

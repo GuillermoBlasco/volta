@@ -11,7 +11,7 @@
 5. The result gives a minimum visible height per square. Squares are 2 m near the camera and 8 m farther out. Each takes the lowest threshold of its neighbours. Very large objects use 128 m squares. Each fixed object gets a 32-bit mask of directions where some part can be seen. Turning the camera only changes which bits are tested.
 6. Moving crowds and tree instances share draw calls. Each frame the camera checks the bounds of their copies until one passes. The full batch then draws.
 
-The camera uses its actual position, including the third-person offset. Outside the tested patches, above 150 m, after a worker error or before an answer arrives, the renderer uses its ordinary draw list. Geometry with negative polygon offset stays on the ordinary path because its depth can put it in front of a wall. The roof model is an approximation. Gaps in buildings or wall bases and very narrow sight lines need checks against the rendered frame.
+The camera uses its actual position, including the third-person offset. Outside the tested patches, below ground, above 150 m, after a worker error or before an answer arrives, the renderer uses its ordinary draw list. Geometry with negative polygon offset stays on the ordinary path because its depth can put it in front of a wall. The roof model is an approximation. Gaps in buildings or wall bases and very narrow sight lines need checks against the rendered frame.
 
 ## Adding objects
 
@@ -22,7 +22,7 @@ The camera uses its actual position, including the third-person offset. Outside 
 
 ## Checking
 
-Run `node tools/seen-check.mjs` for the worker checks. For the browser, build with `PUBLIC=1 npx vite build`, serve the build and run `node tools/seen-views.mjs URL`. Pass space-separated zero-based place numbers after the URL to check a subset. The test stops the simulation, turns the camera in 45° steps and compares RGBA pixels with `LDN.cells.seen.on` enabled and disabled. It holds the shadow maps fixed. Measure shadow work separately with a forced update.
+Run `node tools/seen-check.mjs` for the worker checks. For the browser, build with `PUBLIC=1 npx vite build`, serve the build and run `node tools/seen-views.mjs URL`. Pass space-separated zero-based place numbers after the URL to check a subset. The test stops the simulation, turns the camera in 45° steps and compares RGBA pixels with `LDN.cells.seen.on` enabled and disabled. Both passes use the same terrain geometry, shadow maps and previous colour and depth buffers. Measure shadow work separately with a forced update.
 
 `LDN.cells.seen.stats.blind` counts frames drawn without a usable answer. A fallback frame with matching pixels provides no evidence of culling.
 
