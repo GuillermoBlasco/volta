@@ -1,13 +1,34 @@
 // ROSIE, the lead character: she knows every shortcut in London and never takes one. docs/HERO.md has the measures.
 import * as THREE from 'three';
-import { Body } from './hero/body.js'; import { INDEX } from './hero/rig.js'; import { level, looks, paint, helmet, STIR } from './hero/skin.js'; import { Face, EYES } from './hero/face.js'; import { ACTS, LENGTH, ride, sitting, solve, mix, own, stepping, OWN } from './hero/acts.js'; import { damp, clamp } from './data.js'; import { whole } from './land.js';
+import { Body } from './hero/body.js'; import { INDEX } from './hero/rig.js'; import { level, looks, sheets, STIR, DYE } from './hero/skin.js'; import { Helmet } from './hero/helmet.js'; import { Face, EYES } from './hero/face.js'; import { ACTS, LENGTH, ride, sitting, solve, mix, own, stepping, OWN } from './hero/acts.js'; import { damp, clamp } from './data.js'; import { whole } from './land.js'; import { personOf } from './together/people.js';
 /** The colours of her sleeves and hands, for the view over the bars. She rides with bare hands. */
 export const HERO = { name: 'Rosie', line: 'Knows every shortcut in London and never takes one.', sleeve: 0xd9930f, cuff: 0x17171a, glove: null, skin: 0xd6a78c, nail: 0xdfb0a3, jeans: 0x27344e, shoe: 0xe4e0d6, bag: 0x5d6243, hair: 0xc09a62 };
+/** TONE: the skin of Rosie's face, linear; her hands are painted to go with it. */
+const cutOf = id => personOf(id).cut ? '-' + personOf(id).cut : '', TONE = [.6172, .2874, .1812];
 export class Hero {
-  constructor(scene) { this.body = new Body(); this.root = new THREE.Group(); this.root.name = 'hero'; this.root.rotation.order = 'YXZ'; this.root.add(this.body.root); this.skel = new THREE.Skeleton(this.body.bones); this.body.moved = () => this.face?.follow?.(this.small()); this.L = {}; this.on = true; this.t = 0; this.s = { foot: 0, stand: 0, effort: 0, brake: 0, look: 0, bell: 0, steer: 0, lean: 0 }; this.scene = scene; whole(this.root); scene?.add(this.root); }
+  /** look: who she is, as for become(). Without it she is Rosie, as in the film. */
+  constructor(scene, look) { this.body = new Body(); this.root = new THREE.Group(); this.root.name = 'hero'; this.root.rotation.order = 'YXZ'; this.root.add(this.body.root); this.skel = new THREE.Skeleton(this.body.bones); this.body.moved = () => this.face?.follow?.(this.small()); this.L = {}; this.on = true; this.t = 0; this.look = { person: 'rosie', coat: null, helmet: null, ...look }; this.s = { foot: 0, stand: 0, effort: 0, brake: 0, look: 0, bell: 0, steer: 0, lean: 0 }; this.scene = scene; whole(this.root); scene?.add(this.root); }
   /** quality: 'play' for the game (it brings its own far version), 'film' for close shots. Call once more with 'film' to raise it. */
-  async load(q = 'play') { await Promise.all([this.need(q), this.need('far'), paint(q === 'far' ? 'play' : q), this.face ??= new Face(this).load().then(f => this.face = f)]); if (!this.hat) { const b = this.body.bones[4]; this.hat = helmet(); this.hat.applyMatrix4(this.skel.boneInverses[4]); this.hat.visible = false; b.add(this.hat); } this.use(q); this.body.rest(); this.ready = true; return this; }
-  async need(q) { if (this.L[q]) return this.L[q]; const m = new THREE.SkinnedMesh(await level(q), looks().body); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); return this.L[q] = [m]; }
+  async load(q = 'play') { const cut = this.cut = cutOf(this.look.person), [, , cloth] = await Promise.all([this.need(q), this.need('far'), sheets(q === 'far' ? 'play' : q, cut), this.face ??= new Face(this, this.look.person).load().then(f => this.face = f)]); this.clothe(cloth); if (!this.hat) { this.helm = new Helmet(); this.hat = this.helm.mesh; this.hat.visible = false; this.body.bones[4].add(this.hat); this.face.wearing(this.helm); } this.use(q); this.body.rest(); this.ready = true; this.dye(); return this; }
+  /** Puts new pictures on the clothes and lets go of the old ones. */
+  clothe(cloth) { const m = looks().body; for (const k in cloth) { if (this.ready) m[k]?.dispose(); m[k] = cloth[k]; } }
+  /** The colours of jacket, helmet and hands. A helmet won in the game (src/play/hats.js) goes over the chosen one, a cap leaves none. */
+  dye() { const { coat, helmet } = this.look, hat = this.capOn ? null : this.won ?? helmet, { skin } = personOf(this.look.person), [r, g, b] = this.face.h.d.meta.tone, tone = (skin ? new THREE.Color(skin) : new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)).toArray(); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
+  /** Turns into somebody else, or wears other colours; all at once, when everything is there. look: { person: a name in src/together/people.js, coat, helmet: colours, helmet null: none }. prepare(meshes): called before they are shown, to make them ready on the graphics card. */
+  become(look, prepare) {
+    this.look = { ...this.look, ...look }; const { person } = this.look; if (this.face.id === person) { this.coming = null; this.dye(); return Promise.resolve(this); }
+    if (this.coming?.person !== person) { const coming = this.coming = { person }; coming.done = this.turn(coming, prepare); } return this.coming.done;
+  }
+  /** The work of become(). If somebody else is wanted by the time all is there, it is let go again. */
+  async turn(coming, prepare) {
+    const cut = cutOf(coming.person), other = cut !== this.cut, q = this.best, [face, near, far, cloth] = await Promise.all([new Face(this, coming.person).load(), ...(other ? [this.make(q, cut), this.make('far', cut), sheets(q, cut)] : [])]), body = other ? [near, far] : [];
+    await prepare?.([...face.all, ...body]); if (this.coming !== coming) { face.dispose(); for (const m of body) { m.removeFromParent(); m.geometry.dispose(); } for (const k in cloth) cloth[k].dispose(); return this; }
+    const old = this.face; this.coming = null; if (!other && this.below?.length) { const m = this.below[2]; m.geometry = face.h.far; m.bind(face.skel, new THREE.Matrix4()); }
+    if (other) { for (const m of this.below || []) { m.removeFromParent(); m.geometry.dispose(); } this.below = null; for (const m of Object.values(this.L).flat()) { m.removeFromParent(); m.geometry.dispose(); } this.L = { [q]: [near], far: [far] }; this.cut = cut; this.clothe(cloth); }
+    this.face = face; old.dispose(); face.wearing(this.helm); this.dye(); if (this.bike && this.riding !== false) this.who(this.bike); else this.show(this.on); return this;
+  }
+  async make(q, cut) { const m = new THREE.SkinnedMesh(await level(q, cut), looks().body); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); return m; }
+  async need(q) { return this.L[q] ??= [await this.make(q, this.cut)]; }
   use(q) { this.best = q === 'far' ? this.best : q; this.now = q; this.show(this.on); }
   show(on) { this.on = on; for (const k in this.L) for (const m of this.L[k]) m.visible = on && k === this.now; this.face?.show?.(on && !STIR.uEyes.value); if (this.hat) this.hat.visible = !!(on && this.hatOn && !STIR.uEyes.value); }
   /** What of her is there while the game looks through her eyes: her legs and the hem of her coat, for a look down, and the shade of all of her, which nobody sees but the road. Hands and sleeves are src/rider.js. */

@@ -12,3 +12,5 @@ venv/
 *.wav
 __pycache__/
 deploy/.sent
+deploy/.wrangler/
+dist-public/

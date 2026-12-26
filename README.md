@@ -49,6 +49,7 @@ node tools/open-check.mjs dist                      # nothing private left in it
 | Where | What |
 |---|---|
 | `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/` |
+| `src/together/` | who one is, and the others who ride along: [TOGETHER](docs/TOGETHER.md) |
 | `src/play/interview/` | doors, bells, offices and interviews |
 | `src/film/` | the launch film, loaded only with `?film` |
 | `public/data/` | the city in cells of 512 m, and everything that stands in it |
