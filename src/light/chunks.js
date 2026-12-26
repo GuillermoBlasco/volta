@@ -73,12 +73,17 @@ float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n
     float k = smoothstep(.86, .98, e); if (k > 0. && lQ.y > .5) s = mix(s, farShade(w, n, phi), k); }
   if (on > 0.) { float t = keptShade(w, n, phi); if (t > 0. && e < 1. && c.z <= 1.) t = min(t, ring5(m, c, max(.034 * lSh.x, 1.1 / size.x), phi)); s = mix(s, t, on); }
   vec2 o = 1. - 2. * floor(fract(gl_FragCoord.xy * .5) * 2.); float sx = s + dFdx(s) * o.x * .5; return clamp(sx + dFdy(sx) * o.y * .5, 0., 1.); } // each block of four pixels shares its findings, so that the scatter does not show as a weave
+#ifdef WILD
+#define FAR_TOO 0. // the hills lie beyond the map of the town
+#else
+#define FAR_TOO 1.
+#endif
 // for leaves and grass, which have their own rules of light: moving is what the small picture says, sc its place there, w the place on the flat town
 float leafKept(mat4 M, mat4 B, mat4 S, vec3 w, float phi) {
   vec3 c = mat3(M) * (w + vec3(0., vLand, 0.)); float a = keptRim(c, B[0], S[0]) * 1.04, b = keptRim(c, B[1], S[1]) * 1.03, s = 1.; if (a < 1.) return kept5(lKept, keptAt(c, B[0], S[0], .16), .06 * S[0].x, phi);
-  if (b < 1.) s = kept4(lKept, keptAt(c, B[1], S[1], .2), 1.1 * S[1].w * S[1].x, phi); float f = lQ.y > .5 ? smoothstep(.9, 1., b) : 0.; return f > 0. ? mix(s, farIn(c + mat3(M)[1] * .9, B[2], S[2], w, vec3(0., 1., 0.), phi), f) : s; }
+  if (b < 1.) s = kept4(lKept, keptAt(c, B[1], S[1], .2), 1.1 * S[1].w * S[1].x, phi); float f = lQ.y > .5 ? smoothstep(.9, 1., b) * FAR_TOO : 0.; return f > 0. ? mix(s, farIn(c + mat3(M)[1] * .9, B[2], S[2], w, vec3(0., 1., 0.), phi), f) : s; }
 float leafShade(float moving, vec4 sc, vec3 w) {
-  float on = lNowB[3].w, s = moving; vec2 e = abs(sc.xy / sc.w - .5); float k = smoothstep(.86, .98, max(e.x, e.y) * 2.); if (on < 1. && k > 0. && lQ.y > .5) s = mix(s, farShade(w, vec3(0., 1., 0.), 1.3), k);
+  float on = lNowB[3].w, s = moving; vec2 e = abs(sc.xy / sc.w - .5); float k = smoothstep(.86, .98, max(e.x, e.y) * 2.); if (on < 1. && k > 0. && lQ.y * FAR_TOO > .5) s = mix(s, farShade(w, vec3(0., 1., 0.), 1.3), k);
   if (on > 0.) { float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, t = leafKept(lNowM, lNowB, lNowS, w, phi), f = lNowB[3].x; if (f > 0.) t = mix(t, leafKept(lWasM, lWasB, lWasS, w, phi), f); s = mix(s, min(moving, t), on); } return s; }
 #endif`;
 { const at = C.lights_fragment_begin, a = at.indexOf('getShadow( directionalShadowMap'), b = at.indexOf(': 1.0;', a); if (a < 0) throw new Error('light: three.js changed the sun'); C.lights_fragment_begin = at.slice(0, a) + 'sunShade( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias, directionalLightShadow.shadowMapSize, lW, lN ) ' + at.slice(b); }
