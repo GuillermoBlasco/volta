@@ -84,8 +84,8 @@ export class Finish {
   /** Draws the world with the eye shaken by part of a dot, and notes how everything has moved. */
   world(scene, camera) {
     const r = this.r, P = camera.projectionMatrix, e = P.elements, x = e[8], y = e[9]; this.motion.begin(camera, scene);
-    if (this.remembers) { shake(this.motion.frame, this.jit); e[8] = x - 2 * this.jit.x * this.inner.z; e[9] = y - 2 * this.jit.y * this.inner.w; camera.projectionMatrixInverse.copy(P).invert(); L.lAir.value.w = 5.588238 * (1 + this.motion.frame % 32); } else this.jit.set(0, 0);
-    r.setRenderTarget(this.rt); r.clear(); try { if (this.paint) this.paint(r, scene, camera); else r.render(scene, camera); /* src/transit/below.js draws two worlds into one picture */ } finally { e[8] = x; e[9] = y; camera.projectionMatrixInverse.copy(P).invert(); L.lAir.value.w = 0; this.motion.end(); }
+    if (this.remembers) { shake(this.motion.frame, this.jit); e[8] = x - 2 * this.jit.x * this.inner.z; e[9] = y - 2 * this.jit.y * this.inner.w; camera.projectionMatrixInverse.copy(P).invert(); L.lTick.value = 5.588238 * (1 + this.motion.frame % 32); } else this.jit.set(0, 0);
+    r.setRenderTarget(this.rt); r.clear(); try { if (this.paint) this.paint(r, scene, camera); else r.render(scene, camera); /* src/transit/below.js draws two worlds into one picture */ } finally { e[8] = x; e[9] = y; camera.projectionMatrixInverse.copy(P).invert(); L.lTick.value = 0; this.motion.end(); }
   }
   picture(scene, camera, ex) {
     LOOK.level = this.level; const nice = this.ao, wet = U.uWet.value > .3, all = this.warm; this.world(scene, camera); const { rt, half, inner, outer, motion } = this, [color, face, go] = rt.textures, depth = rt.depthTexture, t = Math.tan(camera.fov * Math.PI / 360), P = (this.P ??= new THREE.Vector4()).set(t * camera.aspect, t, 0, 0), full = this.level > 1 || all, tick = this.remembers ? motion.frame % 32 : 0;

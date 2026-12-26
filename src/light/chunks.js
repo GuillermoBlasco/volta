@@ -6,7 +6,7 @@ import '../land.js'; // the lie of the land goes into the same text blocks. lW i
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
 export const L = {
   lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
-  lKept: { value: new THREE.Texture() }, lWas: { value: new THREE.Matrix4() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
+  lKept: { value: new THREE.Texture() }, lWas: { value: new THREE.Matrix4() }, lTick: { value: 0 }, /* moves every scatter from picture to picture while pictures are laid over one another (steady.js); nought keeps it still */ lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const WALL_H = 200; // the tallest height the map can hold; stored as a square root, so low walls stay exact
 
@@ -46,8 +46,8 @@ float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = 
 C.fog_pars_fragment = `
 #ifndef LIGHT_PARS
 #define LIGHT_PARS
-uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lWas;
-#define lDot (gl_FragCoord.xy + lAir.w)
+uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lWas; uniform float lTick;
+#define lDot (gl_FragCoord.xy + lTick)
 float lGrain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 ${HAZE}
 ${FACE}
@@ -164,7 +164,7 @@ C.opaque_fragment += /* glsl */`
 C.opaque_fragment += /* glsl */`
 #ifdef LIGHT_PARS
 #ifdef ALPHA_TO_COVERAGE
-  if (lAir.w > 0.) { if (gl_FragColor.a < lGrain(lDot + 17.)) discard; gl_FragColor.a = 1.; }
+  float covered = gl_FragColor.a; if (lTick > 0.) { if (gl_FragColor.a < lGrain(lDot + 17.)) discard; gl_FragColor.a = 1.; }
 #endif
 #if defined(MANY_OUT) && defined(USE_FOG) && (defined(OPAQUE) || defined(ALPHA_TO_COVERAGE))
   #ifdef STANDARD
@@ -172,7 +172,11 @@ C.opaque_fragment += /* glsl */`
   #ifdef USE_CLEARCOAT
     float coatK = material.clearcoat * envShare(.04, material.clearcoatRoughness, abs(dot(clearcoatNormal, normalize(vViewPosition)))); if (coatK > faceK * .5) { faceN = clearcoatNormal; faceR = material.clearcoatRoughness; faceK = coatK; }
   #endif
-    pc_face = vec4(octa(normalize(faceN)), max(faceR, .01), faceK); }
+    pc_face = vec4(octa(normalize(faceN)), max(faceR, .01), faceK);
+  #if defined(THIN) && defined(ALPHA_TO_COVERAGE)
+    if (lTick > 0. && covered < .95) pc_face.b = 2.;
+  #endif
+  }
   #endif
   if (dot(vGo, vGo) > 1e-11) { vec3 goAt = vHz * mat3(viewMatrix); vec4 goA = lWas * vec4(goAt, 1.), goB = lWas * vec4(goAt - vGo, 1.); if (min(goA.w, goB.w) > .01) pc_go.xy = (goA.xy / goA.w - goB.xy / goB.w) * .5; }
 #endif

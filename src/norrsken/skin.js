@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FINISH, KIND, NAMES } from './finishes.js';
+import { L } from '../light/chunks.js';
 import { level as storey } from './plan.js';
 
 const VERT = `
@@ -35,7 +36,7 @@ float under(vec3 p, vec3 n) { float s = 1.; if (n.y < .5) return s; for (int i =
 const FRAG = `
 precision highp float; precision highp int; precision highp sampler2D;
 varying vec3 vP, vN, vC, vDay, vLamp; varying vec2 vU, vS; flat varying int vF; flat varying float vMap; varying float vSeed;
-uniform sampler2D tLight, tSigns; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
+uniform float lTick; uniform sampler2D tLight, tSigns; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
 void main() {
   vec4 F = uF[vF]; int kind = int(F.x + .5); vec3 c = vC, n = normalize(vN), v = normalize(uEye - vP); float rough = F.y, metal = floor(F.z) / 10., wet = fract(F.z), ao = 1.; if (!gl_FrontFacing) n = -n; vec2 s = vec2(max(fract(F.w) * 10., .001), floor(F.w) / 100.), w = max(fwidth(vU), vec2(1e-5));
   vec3 tx = normalize(abs(n.y) > .8 ? vec3(1., 0., 0.) : cross(vec3(0., 1., 0.), n)), ty = cross(n, tx); float far = length(uEye - vP);
@@ -64,7 +65,7 @@ void main() {
   else if (kind == ${KIND.rubber}) { float a = ns(vU * 160.); c *= .8 + .3 * a; c = mix(c, vec3(.35), step(.93, h1(floor(vU * 120.))) * (1. - smoothstep(.004, .02, w.x)) * .6); }
   else if (kind == ${KIND.books}) { float k = vU.x / s.x, id = floor(k + h1(vec2(floor(k), 2.)) * .4), h = h1(vec2(id, floor(vU.y / .4))), g = h1(vec2(id, 9.)); vec3 a = h < .2 ? vec3(.55, .16, .10) : h < .4 ? vec3(.12, .20, .30) : h < .55 ? vec3(.62, .55, .42) : h < .7 ? vec3(.16, .26, .20) : h < .85 ? vec3(.70, .42, .14) : vec3(.72, .70, .66); c = a * (.6 + .5 * g) * mix(1., smoothstep(0., .12, min(fract(k), 1. - fract(k))) * .7 + .3, 1. - smoothstep(.2, .8, w.x / s.x)); }
   else if (kind == ${KIND.marble}) { float a = fb(vU * 2.2), t = abs(fb(vU * 1.4 + a * 1.9) - .48); c *= .92 + .1 * a; c = mix(c, c * vec3(.62, .60, .58), smoothstep(.035, .0, t) * .55); }
-  else if (kind == ${KIND.mesh}) { vec2 q = fract(vU / s.x) - .5; float f = 1. - smoothstep(.15, .6, w.x / s.x); if (f > .15 && dot(q, q) < .075 * f) discard; if (f <= .15 && h1(gl_FragCoord.xy) > .74) discard; }
+  else if (kind == ${KIND.mesh}) { vec2 q = fract(vU / s.x) - .5; float f = 1. - smoothstep(.15, .6, w.x / s.x); if (f > .15 && dot(q, q) < .075 * f) discard; if (f <= .15 && h1(gl_FragCoord.xy + lTick) > .74) discard; }
   else if (kind == ${KIND.paving}) { vec2 q = vU / s; q.x += mod(floor(q.y), 2.) * .5; vec2 id = floor(q), e = min(fract(q), 1. - fract(q)) * s; float j = smoothstep(.004, .008 + w.x, min(e.x, e.y)); c *= (.82 + .3 * h1(id)) * (.85 + .3 * fb(vU * 5.)) * (.55 + .45 * j); }
   else if (kind == ${KIND.rock}) { vec2 q = vU * 13., e = vec2(.13, 0.); float f = 1. - smoothstep(.02, .12, w.y), a = fb(q), up = fb(q + e.yx * 3.) - a, side = fb(q + e.xy * 3.) - a; c *= mix(.62, clamp(.74 - up * 3.4, .2, 1.5) * (.6 + .7 * a), .35 + .65 * f); n = normalize(n - (tx * side + ty * up) * 3.2 * f); }
   else if (kind == ${KIND.lattice}) { vec2 q = vU / s, i = floor(q), g = fract(q); float f = 1. - smoothstep(.12, .45, max(w.x / s.x, w.y / s.y)), v = (g.y - .12) / .76, t = abs(abs(g.x * 2. - 1.) - v) * .5, bar = max(1. - smoothstep(.07, .10, min(g.y, 1. - g.y)), 1. - smoothstep(.10, .13, t)); if (bar < .5 && f > .3) { if (far < 15.) discard; c *= .16; } else c *= mix(.62, 1., f) * (.86 + .28 * h1(i)) * (.9 + .2 * fb(vU * 9.)); }
@@ -110,6 +111,7 @@ export const HOUSE = {
   uShadeOn: { value: 0 },
   uBody: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   tSigns: { value: null },
+  lTick: L.lTick,
 };
 /** kind, roughness, metal and wetness in one number, size of the pattern in another. */
 const table = () =>
