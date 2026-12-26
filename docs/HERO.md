@@ -20,14 +20,15 @@ Her body and clothes are made in code. Her head is a person of the Microsoft Roc
 | `tools/hero/sleeve-bake.mjs` | cloth settled on an arm, in two poses -> `hero-sleeve.*` (1 to 2 min; `--keep` only paints again) |
 | `tools/hero/*.mjs` | the sculpt of clothes and hands (distance functions), its colours and weights |
 | `tools/people/scan/groom.mjs`, `dress.mjs` | what is changed on the library's person for her: softer jaw, neck and nose, even skin, hair roots; her jacket in the interviews |
-| `tools/hero-bake.mjs` | sculpt to `public/data/hero-*` (`--half` for a quick half size pass) |
+| `tools/hero-bake.mjs` | sculpt to `public/data/wear/` (`--half` for a quick half size pass) |
 
 ## Somebody else
 
-The player may be anybody of `src/together/people.js` ([TOGETHER](TOGETHER.md)); in the film she is always Rosie. `new Hero(scene, { person, coat, helmet })` or later `hero.become({ ... }, prepare)`: a head of the library on the same bones, all at once when it is there.
+Players can choose any rider in `src/together/people.js` ([TOGETHER](TOGETHER.md)). The film always uses Rosie. Pass the initial choice to `new Hero(scene, { person, top, bottom, shoes, helmet })`. Later, `hero.become(look, prepare)` switches the face and outfit together once the requested pieces are ready.
 
-- **Two cuts** of the clothes, both baked from `tools/hero/wear.mjs`: hers, and with `CUT=m` a broader one with a flat chest and a straight waist, its rucksack straps laid out for it (`hero-play-m.*`, `hero-far-m.json`). `cutOf(hers, his)` marks every measure that differs.
-- **Colours.** Points of jacket, hood and collar have `kind` 2; the material swaps mustard for `DYE.uCoat` and leaves lining and zip alone. `DYE.uSkin` tints the hands, in the first person too, by the tone of the face.
+- The two cuts share a skeleton. Each top and bottom has a broader variant with the suffix `-m`. Shoes fit both. The two jumpers share a mesh and use separate colour maps.
+- The skirt includes fitted cycling shorts in the same colour. The raincoat hides the upper section of the bottoms to keep the fabric from showing through when the rider bends.
+- Each piece takes a style and an RGB colour. The dye mask in the colour texture leaves details like laces and zips intact. `src/hero/clothes.js` combines the three pieces into one skinned mesh per detail level. The skin tint follows the face, including exposed arms in first person.
 - **Helmet** (`src/hero/helmet.js`): slots, a dark rim, straps laid round the jaw of whoever wears it. Hair is pressed in under it and comes out wide again below the rim (`PRESSED` in `face.js`).
 - **Necks.** `fitNeck` draws every neck into the collar; the library's painted shade of other clothes is taken off the nape (`bright`).
 
@@ -88,7 +89,7 @@ node tools/hero.mjs turn film        node tools/hero.mjs face film
 node tools/hero.mjs act film hire 12 1 9.6                  # 12 frames from two sides, from 1 s to 9.6 s
 node tools/hero.mjs pose film ride 2 '{"stand":1}' "az,el,distance,x,y,z,fov"
 node tools/hero.mjs look film .72 golden .95 name           # six sides of head and hair: smile, morning | golden | night, distance (.95 close)
-CORES=5 node tools/hero-bake.mjs                            # sculpt again, about 25 s
+CORES=5 node tools/hero-bake.mjs                            # bake all garments
 node tools/hero/street.mjs                                  # in the real game, with draw calls and cost
 ```
 Pictures go to `work/hero`.

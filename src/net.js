@@ -2,13 +2,33 @@
 // Imported first by the game and by each worker. While developing, the plain files are used.
 const real = self.fetch.bind(self), early = new Map(), asked = new Set(); let mapHere; const map = new Promise(r => mapHere = r), Z = /^(.*\/data-\w+\/.*)\.json$/;
 const open = r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { status: 200 }) : r;
-if (import.meta.env?.PROD) self.fetch = (u, o) => { const m = typeof u === 'string' && Z.exec(u); if (!m) return real(u, o); const k = m[1] + '.z', e = early.get(k); early.delete(k); asked.add(k); return (e ? e.catch(() => real(k, o)) : real(k, o)).then(open); };
+const garment = u => /\/data-\w+\/wear\/[^/]+\.webp$/.test(u);
+if (import.meta.env?.PROD) self.fetch = (u, o) => {
+  if (typeof u !== 'string') return real(u, o);
+  const m = Z.exec(u);
+  if (!m && !garment(u)) return real(u, o);
+  const k = m ? m[1] + '.z' : u, e = early.get(k);
+  early.delete(k);
+  asked.add(k);
+  const response = e ? e.catch(() => real(k, o)) : real(k, o);
+  return m ? response.then(open) : response;
+};
 /** To be called once the map itself has arrived: only then does the rest of the queue move on. */
 export { mapHere };
-/** Starts fetching files that will be wanted soon, a few at a time wave by wave, so that a slow line brings first what is needed first. Pictures only warm the browser's own store. */
+/** Fetches the files needed first in small batches. Keep compressed data and the selected outfit for the first reader. */
 export async function ahead(base, names) {
-  if (!import.meta.env?.PROD) return; const wave = n => /^(tx-|wall-|streets|parked)/.test(n) ? 0 : /^(people|hero|heads|sky|shops|riders)|\.car\.json$|mini|british|police/.test(n) ? 2 : 1; // 0: the streets, 1: what stands on them, 2: who moves about
-  const one = async (n) => { const u = base + n; try { if (!n.endsWith('.json')) return await (await real(u, { priority: 'low' })).blob(); const k = u.slice(0, -5) + '.z'; if (asked.has(k)) return; const p = real(k); early.set(k, p); p.catch(() => {}); await (await p).clone().arrayBuffer(); } catch { /* the game asks again itself */ } };
+  if (!import.meta.env?.PROD) return; const wave = n => /^(tx-|wall-|streets|parked)/.test(n) ? 0 : /^(people|hero|wear|heads|sky|shops|riders)|\.car\.json$|mini|british|police/.test(n) ? 2 : 1; // 0: the streets, 1: what stands on them, 2: who moves about
+  const one = async n => {
+    const u = base + n, zipped = n.endsWith('.json');
+    try {
+      if (!zipped && !garment(u)) return await (await real(u, { priority: 'low' })).blob();
+      const k = zipped ? u.slice(0, -5) + '.z' : u;
+      if (asked.has(k)) return;
+      const p = real(k);
+      early.set(k, p);
+      await (await p).clone().arrayBuffer();
+    } catch {}
+  };
   const send = async w => { const L = names.filter(n => wave(n) === w); let i = 0; await Promise.all(Array.from({ length: 24 }, async () => { while (i < L.length) await one(L[i++]); })); };
   await Promise.all([send(0), map]); await send(1); await send(2);
 }

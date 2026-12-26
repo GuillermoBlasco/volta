@@ -1,5 +1,5 @@
 /** How a rider travels over the net: 18 bytes, the same on the page, on the server and in the tests. Places are told from the corner of the patch whose room carries them, so that two bytes reach two centimetres. */
-export const PATCH = 768, OVER = 256, BYTES = 18, RATE = 10, VERSION = 1;
+export const PATCH = 768, OVER = 256, BYTES = 18, RATE = 10, VERSION = 2;
 /** What a rider is doing. below: in the metro; inside: in a house, at an interview. Those two are not seen in the street. */
 export const WAYS = ['bike', 'foot', 'wing', 'below', 'inside'];
 /** Things that happen once. Their count goes up with each, so that a lost packet repeats nothing and hides nothing. */

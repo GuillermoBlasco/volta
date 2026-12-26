@@ -1,3 +1,4 @@
+import { packLook, unpackLook } from '../../src/together/people.js';
 // node --test tools/together/room.test.mjs      the room server as Cloudflare runs it, on this computer
 import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { local } from './local.mjs'; import { Robot, sleep } from './robot.mjs'; import { BYTES, VERSION } from '../../src/together/wire.js';
 let S; before(async () => { S = await local(); }); after(() => S.stop());
@@ -9,8 +10,8 @@ test('two riders hear of each other, and where the other is', async () => {
   await b.leave(); assert.ok(await until(() => !a.others.has(b.slot))); await a.leave();
 });
 test('a name may be no insult, no page of text and no code', async () => {
-  const a = await sit({ x: 1000 }), say = async name => { const r = await sit({ x: 1000, hello: { v: VERSION, key: 'k'.repeat(20) + Math.random(), name, person: 'bm4b', coat: 99, helmet: 'x', bike: '<b>' } }); await until(() => a.others.has(r.slot)); const seen = a.others.get(r.slot); await r.leave(); return seen; };
-  assert.match((await say(['p', 'u', 't', 'a'].join(''))).name, /^\p{L}+ \d+$/u); assert.equal((await say('Núria')).name, 'Núria'); assert.equal([...(await say('x'.repeat(60))).name].length, 16); const odd = await say('<img src=x>'); assert.ok(!/[<>=]/.test(odd.name)); assert.deepEqual([odd.person, odd.coat, odd.helmet, 'bike' in odd], ['rosie', 0, 0, false]); await a.leave();
+  const a = await sit({ x: 1000 }), say = async name => { const r = await sit({ x: 1000, hello: { v: VERSION, key: 'k'.repeat(20) + Math.random(), name, look: '////', bike: '<b>' } }); await until(() => a.others.has(r.slot)); const seen = a.others.get(r.slot); await r.leave(); return seen; };
+  assert.match((await say(['p', 'u', 't', 'a'].join(''))).name, /^\p{L}+ \d+$/u); assert.equal((await say('Núria')).name, 'Núria'); assert.equal([...(await say('x'.repeat(60))).name].length, 16); const odd = await say('<img src=x>'); assert.ok(!/[<>=]/.test(odd.name)); assert.deepEqual([odd.look, 'bike' in odd], ['AAAA', false]); await a.leave();
 });
 test('nonsense ends the line', async () => {
   for (const hello of ['', 'hello', '{}', JSON.stringify({ v: 99, key: 'k'.repeat(20) }), 'x'.repeat(5000)]) assert.equal(await new Robot({ host: S.host, x: 2000, hello }).closed, 1008, hello.slice(0, 20));
@@ -27,4 +28,4 @@ test('a full room opens a second one, and a free place is taken again', async ()
   const L = []; for (let i = 0; i < 31; i++) L.push(await sit({ x: 4000 })); const last = L[30]; assert.equal(last.slot, 0); assert.equal(last.others.size, 0); assert.equal(L[29].others.size, 29); await L[7].leave(); await sleep(200); const next = await sit({ x: 4000 }); assert.equal(next.slot, 7); assert.equal(next.others.size, 29); await Promise.all([...L, next].map(r => r.leave()));
 });
 test('the same rider twice: the older line gives way', async () => { const key = 'one and the same rider', a = await sit({ x: 6000, key }), b = await sit({ x: 6000, key }); assert.equal(await a.closed, 4000); assert.equal(b.others.size, 0); await b.leave(); });
-test('another jacket on the way', async () => { const a = await sit({ x: 7000 }), b = await sit({ x: 7000 }); await until(() => a.others.has(b.slot)); const { id } = a.others.get(b.slot); b.ws.send(JSON.stringify({ ...b.hi, coat: 6 })); assert.ok(await until(() => a.others.get(b.slot).coat === 6)); assert.equal(a.others.get(b.slot).id, id); await a.leave(); await b.leave(); });
+test('other clothes on the way', async () => { const a = await sit({ x: 7000 }), b = await sit({ x: 7000 }); await until(() => a.others.has(b.slot)); const { id } = a.others.get(b.slot); b.ws.send(JSON.stringify({ ...b.hi, look: packLook({ ...unpackLook(b.hi.look), top: ['tee', 6] }) })); assert.ok(await until(() => String(unpackLook(a.others.get(b.slot).look).top) === 'tee,6')); assert.equal(a.others.get(b.slot).id, id); await a.leave(); await b.leave(); });

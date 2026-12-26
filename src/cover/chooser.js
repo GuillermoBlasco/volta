@@ -1,4 +1,4 @@
-import { PEOPLE, COATS, HELMETS } from '../together/people.js';
+import { PEOPLE, CLOTHES, HELMETS } from '../together/people.js';
 import { LONGEST, allowed, madeUp } from '../together/names.js';
 import { me, change, shuffle } from '../together/me.js';
 
@@ -9,7 +9,7 @@ const hex = c => '#' + c.toString(16).padStart(6, '0'), make = (tag, name, html 
 export const portrait = id => `background-image:url(./cover/people.webp);background-position:${PEOPLE.findIndex(p => p.id === id) / (PEOPLE.length - 1) * 100}% 0`;
 /** One of several to choose: round buttons that the arrow keys go through. list: [value, what a screen reader says, style, class]. */
 function round(name, list, now, pick) {
-  const box = make('div', 'round ' + name); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', name); const all = list.map(([value, says, style, kind]) => { const b = make('button', kind); b.type = 'button'; b.style.cssText = style; b.title = says; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', says); b.onclick = () => pick(value); box.append(b); return b; });
+  const box = make('div', name === 'faces' ? 'round faces' : 'round'); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', name); const all = list.map(([value, says, style, kind]) => { const b = make('button', kind); b.type = 'button'; b.style.cssText = style; b.title = says; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', says); b.onclick = () => pick(value); box.append(b); return b; });
   const mark = () => all.forEach((b, i) => { const on = list[i][0] === now(); b.setAttribute('aria-checked', on); b.tabIndex = on || !list.some(q => q[0] === now()) && !i ? 0 : -1; });
   box.onkeydown = e => { const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return; e.preventDefault(); e.stopPropagation(); const i = (all.indexOf(document.activeElement) + step + all.length) % all.length; all[i].focus(); pick(list[i][0]); }; mark(); return { box, mark };
 }
@@ -18,12 +18,30 @@ export function nameField() {
   const f = make('input', 'nick'); f.type = 'text'; f.maxLength = LONGEST; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('autocapitalize', 'words'); f.setAttribute('enterkeyhint', 'done'); f.setAttribute('aria-label', 'Your name'); f.name = 'nickname'; const fill = () => { if (document.activeElement !== f) f.value = me.name; }, wide = () => { f.style.width = `${Math.max(4, [...f.value].length) + 1.5}ch`; };
   f.oninput = wide; f.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') f.blur(); if (e.key === 'Escape') { f.value = me.name; f.blur(); } }; f.onfocus = () => f.select(); f.onblur = () => { const n = allowed(f.value), good = !!n; if (n !== me.name) change(good ? { name: n, own: true } : { name: madeUp(), own: false }); f.value = me.name; wide(); }; fill(); wide(); return { box: f, mark: () => { fill(); wide(); } };
 }
-/** Everything there is to choose, in one block: faces, jacket and helmet. */
 export function choices() {
-  const box = make('div', 'choices'), rows = [round('faces', PEOPLE.map(p => [p.id, p.is, portrait(p.id)]), () => me.person, person => change({ person }))];
-  const row = (name, list, now, pick) => { const r = round(name, list, now, pick), line = make('div', 'hue', `<span>${name}</span>`); line.append(r.box); rows.push(r); return line; };
-  box.append(rows[0].box, row('Jacket', COATS.map(([n, c], i) => [i, n, `--c:${hex(c)}`]), () => me.coat, coat => change({ coat })), row('Helmet', HELMETS.map(([n, c], i) => [i, n, c === null ? '' : `--c:${hex(c)}`, c === null ? 'none' : '']), () => me.helmet, helmet => change({ helmet })));
-  return { box, mark: () => rows.forEach(r => r.mark()) };
+  const box = make('div', 'choices');
+  const faces = round('faces', PEOPLE.map(p => [p.id, p.is, portrait(p.id)]), () => me.person, person => change({ person }));
+  const marks = [faces.mark];
+  box.append(faces.box);
+  const colours = (label, control, list, now, pick) => {
+    const row = make('div', 'hue'), swatches = round(label, list.map(([name, c], i) => [i, name, c === null ? '' : '--c:' + hex(c), c === null ? 'none' : '']), now, pick);
+    row.append(control, swatches.box);
+    box.append(row);
+    marks.push(swatches.mark);
+  };
+  for (const [key, label, styles, palette] of CLOTHES) {
+    const style = make('select', 'garment');
+    style.setAttribute('aria-label', label);
+    for (const [id, name] of styles) style.add(new Option(name, id));
+    style.onchange = () => change({ [key]: [style.value, me[key][1]] });
+    style.onkeydown = e => { if (e.key !== 'Escape') e.stopPropagation(); };
+    marks.push(() => { style.value = me[key][0]; });
+    colours(label + ' colour', style, palette, () => me[key][1], i => change({ [key]: [me[key][0], i] }));
+  }
+  colours('Helmet', make('span', '', 'Helmet'), HELMETS, () => me.helmet, helmet => change({ helmet }));
+  const mark = () => marks.forEach(refresh => refresh());
+  mark();
+  return { box, mark };
 }
 export const randomButton = () => { const b = make('button', 'pill', `${DICE}<span>Random</span>`); b.type = 'button'; b.onclick = shuffle; return b; };
 

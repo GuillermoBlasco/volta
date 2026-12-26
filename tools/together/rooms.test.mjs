@@ -3,7 +3,7 @@ import test, { before, after } from 'node:test'; import assert from 'node:assert
 let S; before(async () => { S = await local(); }); after(() => S.stop()); let n = 0;
 /** WebSocket as a page has it, which tells its origin by itself. */
 class Line extends WebSocket { constructor(u) { super(u, { headers: { origin: `http://${S.host}`, 'cf-connecting-ip': `10.7.${n++ >> 3}.1` } }); } }
-const page = (o = {}) => new Rooms({ url: k => `ws://${S.host}/room/${k}`, rider: () => ({ name: 'Núria', person: 'bf1', coat: 2, helmet: 1 }), Line, ...o }), at = (x, z, o) => ({ x, y: 20, z, yaw: Math.PI / 2, v: 5, lean: 0, steer: 0, pitch: 0, crank: 0, way: 'bike', flags: 2, deed: '', count: 0, ...o });
+const page = (o = {}) => new Rooms({ url: k => `ws://${S.host}/room/${k}`, rider: () => ({ name: 'Núria', person: 'bf1', top: ['tee', 2], bottom: ['shorts', 3], shoes: ['boots', 1], helmet: 1 }), Line, ...o }), at = (x, z, o) => ({ x, y: 20, z, yaw: Math.PI / 2, v: 5, lean: 0, steer: 0, pitch: 0, crank: 0, way: 'bike', flags: 2, deed: '', count: 0, ...o });
 
 test('near an edge one is in both rooms, near a corner in four, and lets go later than one joins', () => {
   assert.deepEqual(wanted(400, 400), ['0_0']); assert.deepEqual(wanted(PATCH - 100, 400), ['0_0', '1_0']); assert.deepEqual(new Set(wanted(10, 10)), new Set(['0_0', '-1_0', '0_-1', '-1_-1'])); assert.deepEqual(wanted(PATCH - 180, 400), ['0_0']); assert.deepEqual(wanted(PATCH - 180, 400, new Set(['1_0'])), ['0_0', '1_0']);
