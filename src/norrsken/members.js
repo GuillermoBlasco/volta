@@ -17,7 +17,8 @@ const staff = [
 ];
 const SEATED = /^(taskchair|hallchair|barnchair|clubchair|redchair|orangechair|canechair|tanchair|sofa|wicker)$/;
 const members = ['f', 'm', 'm', 'f', 'm', 'f', 'm'];
-const BAG = 7;
+const BAG = 7, HEADPHONES = 8;
+const accessories = { student_f: [BAG], student_m: [BAG, HEADPHONES], linen_woman: [BAG] };
 
 /** Borrow the existing crowd for one visit. Every storey keeps the same people while it can be seen, so nobody appears or leaves as one climbs. Return the original people and all allocated animation rows on exit. */
 export function membersOf(house) {
@@ -64,7 +65,7 @@ export function membersOf(house) {
     p.pal = outfit?.pal ?? wear ?? p.pal;
     outfits.set(key, { id, pal: p.pal, scale: p.scale, wide: p.wide, seed: p.seed });
     const colours = palette(p.id, p.pal, Math.floor(p.seed * 100));
-    if (p.id === 'student_f' || p.id === 'linen_woman') colours[BAG * 4 + 3] = -1;
+    for (const slot of accessories[p.id] ?? []) colours[slot * 4 + 3] = -1;
     people.crowd.colours(p.row, colours);
     Object.assign(p, { storey: here.id, part, topic: topic(here.id, z, p.n) }, role);
     here.people.push(p);

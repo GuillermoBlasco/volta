@@ -13,7 +13,7 @@ export const cast = {
   mar: { name: 'Mar', sex: 'f', age: 29, face: 'f15', body: 'linen_woman', wear: { hair: 0x5a2f1c, top: 0x5a6a72, bottom: 0x1b1b1d, shoes: 0x141414 } },
   pau: { name: 'Pau', sex: 'm', age: 28, face: 'm16', body: 'office_man', wear: { hair: 0xa8804e, top: 0x8c3f36, bottom: 0x64798a, shoes: 0x202226 } },
   leo: { name: 'Leo', sex: 'm', age: 34, face: 'm20', gym: 'm20t', body: 'office_man', wear: { hair: 0x3a2018, top: 0x33251f, bottom: 0x2b333b, shoes: 0x8a8d90 } },
-  toni: { name: 'Toni', sex: 'm', age: 26, face: 'm01', body: 'office_man', wear: { hair: 0x241a16, top: 0x55504a, bottom: 0x3a4654, shoes: 0x2a2624 } },
+  toni: { name: 'Toni', sex: 'm', age: 26, face: 'm01', body: 'student_m', wear: { hair: 0x382823, top: 0xf2eee3, bottom: 0xb7a37a, shoes: 0x514b44 } },
   reception: { name: 'Reception', sex: 'f', age: 30, face: 'berta', body: 'linen_woman', wear: { hair: 0x271b15, top: 0xde9993, bottom: 0x55738b, shoes: 0x593928 } },
   barista: { name: 'Barista', sex: 'm', age: 32, face: 'm09', body: 'waiter', wear: { hair: 0x201916, top: 0x202129, bottom: 0x556170, shoes: 0x27272c, acc2: 0x252835 } },
   barista2: { name: 'Barista', sex: 'f', age: 30, face: 'f11', body: 'mum', wear: { hair: 0x191310, top: 0x2a2932, bottom: 0x21212b, shoes: 0x201d1b } },
