@@ -35,12 +35,14 @@ export class Inside {
   async shade(work) { this.busy = true; this.veil.style.opacity = 1; await new Promise(r => setTimeout(r, 170)); try { return await work(); } finally { this.busy = false; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); this.veil.style.opacity = 0; } }
   enter(id = 'nativity') {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (this.on || this.busy) return null;
-    return this.shade(async () => { await this.need(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); });
+    return this.shade(async () => { await this.need(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); this.entered = d; for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); });
   }
   leave(id) {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (!this.on || this.busy || bird.on) return null;
-    return this.shade(async () => { const [x, z] = toWorld(d.out.x, d.out.z); F.sat = F.act = null; F.land(null, x, z, undefined, turned(d.yaw + Math.PI)); this.G.walk.head = F.yaw; this.G.bike.look = this.G.bike.camPitch = 0; this.saved.at = null; this.ui.save(); for (const p of this.parts) p.leave?.(d); this.G.sound.one('knock', .12, { rate: .5, send: .4 }); if (F.left && !F.left.dock && !F.left.away) F.loss.start(); emit('inside', { on: false, door: d.id }); });
+    return this.shade(async () => { const [x, z] = toWorld(d.out.x, d.out.z); F.sat = F.act = null; F.land(null, x, z, undefined, turned(d.yaw + Math.PI)); this.G.walk.head = F.yaw; this.G.bike.look = this.G.bike.camPitch = 0; this.end(d); this.G.sound.one('knock', .12, { rate: .5, send: .4 }); if (F.left && !F.left.dock && !F.left.away) F.loss.start(); emit('inside', { on: false, door: d.id }); });
   }
+  /** The visit is over, whichever way she went: the people go back to the street, the room falls silent. */
+  end(d) { this.entered = null; this.saved.at = null; this.ui.save(); for (const p of this.parts) p.leave?.(d); }
   /** Straight in from wherever one is: the place chooser, the map. */
   async visit(id = 'nativity') {
     const { A, walk } = this.G, d = DOORS.find(q => q.id === id), [x, z] = toWorld(d.out.x, d.out.z); if (this.on) return; this.veil.style.opacity = 1; if (this.G.mode === 'pause') A.resume(); const built = this.need(); await walk.set(x, z, turned(d.yaw)); walk.glide(0); await built; await this.enter(id);
@@ -74,8 +76,9 @@ export class Inside {
     if (free(P, x, z, .02)) this.safe = [p.x, p.z]; else if (!F.act && this.safe) [p.x, p.z] = this.safe; if (this.G.K.gaze && !F.shot) { I.looking = true; this.G.bike.camPitch = Math.min(1.1, this.G.bike.camPitch + dt * 1.6); this.gazed = true; } else if (this.gazed) { this.gazed = false; I.looking = false; }
     for (const q of this.parts) q.step?.(dt);
   }
-  /** From src/transit/below.js, once a picture while one is not inside: is it time to build? */
+  /** From src/transit/below.js, once a picture while one is not inside: is it time to build? Ends the visit if the map took her away. */
   frame() {
+    if (this.entered && !this.on && !this.busy) this.end(this.entered);
     const p = this.G.pigeon.at, d = Math.hypot(p.x - FRAME.x, p.z - FRAME.z); if (d < NEAR && !this.making && !this.b.on) this.need().catch(() => {}); else if (d > FAR && this.room) this.drop(); if (!this.foot.on && !bird.on && !this.busy) { const h = this.G.mode === 'ride' && this.before() && Math.abs(this.G.bike.v) < 2.2; if (h !== this.told) { this.told = h; if (h) this.ui.hint('<kbd class="tap">E</kbd> Go into the Sagrada Família'); else if (/Go into/.test(this.ui.h0 || '')) this.ui.hint(''); } } for (const q of this.parts) q.street?.();
   }
   /** Takes the place of below.render while one is inside. */
