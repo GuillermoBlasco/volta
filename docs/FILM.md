@@ -1,8 +1,8 @@
 # The launch film
 
-"Who is riding?" A film of 86 seconds shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
+"Who is riding?" A film of 75.6 seconds, 126 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
 
-The shots: 1 `sea`, 2 `sagrada`, 3 `batllo`, 4 `glories`, 5 `guell`, 6 `spire`, 7 `fall`, 8 `rambla`, 9 `arc`, 10 `macba`, 11 `look`, 12 `pigeon`, 12b `metro`, 13 `interview`, 14 `carmel`, 15 `coat`, 16 `flight`, 17 `wish`.
+The shots in their order: `sea`, `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `window`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
 
 ## Make it again
 
@@ -65,7 +65,7 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 - **Expressions**: `faceMove()` in `santa.js` is one field for smile, wink and jaw. Skin, beard, moustache and every hair go through it, so they stay together. Lids and brows are bones.
 - **Coats** are modelled with lifted arms (`UP2`, `LOW2`) and carried back to the rest pose by `lowered()`; `spread()` lets the weights run along the cloth. So there is cloth under the arm, and no crease when he waves.
 - **What hides him** is `cloak`, `scarf`, `toque`, `helmet`; `FLY` says how each leaves him.
-- The title's address: `ADDRESS` in `src/film/shots/17_wish.js`.
+- The title's address: `ADDRESS` in `src/film/shots/20_turn.js`.
 
     blender -b --factory-startup --python tools/film/santa_head.py -- Male_Adult_03.fbx head.npz
     python tools/film/santa_bake.py head.npz folder/of/Male_Adult_03
@@ -76,7 +76,7 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 
 `tools/film/letters_bake.py` turns the outlines of Great Vibes into triangles and finds the way of the pen (`WAY`: the points each letter's stroke passes). `Print.fine` in `look.js` draws them apart from the town, at every sliver, and lays them over the finished print: no glow, grain or film curve touches their edge. Anything else that must stay razor sharp can be added to `Print.fine`.
 
-## People, a pigeon and a room (shots 8, 10 to 13)
+## People, a pigeon and a room
 
 | | |
 |---|---|
@@ -86,11 +86,11 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 | `['tray', {...}]`, `['drop', {...}]` | the pigeon in the rider's tray, and what it lets fall: `src/film/pigeon.js` |
 | `['slip', {...}]`, `['macba', { at, bearing }]` | something that slips out of a hand (`folk.js`); the white front of the museum with its plinth and steps (`macba.js`), for the map has only a plain block there |
 
-**Whose office it is (shot 13).** `BRAND` at the top of `src/film/office.js`: `'amazon'` (standard) or `'none'`: the same room, poster, parcels and jackets without any mark, other words on the poster (the motto is Amazon's too), and NIT DE REIS LOGISTICS on the glass. Change the word, film the shot again; nothing has to be built. The mark belongs to Amazon. Its letters and the smile are strokes and curves in `src/film/amazon.js`; no picture of it is in the project. The jackets are cut by `courier()` in `tools/people/fine/wardrobe.mjs` in white cloth; `src/film/jacket.js` draws on them, from the place of each spot on the hanging jacket, the blue yoke, the reflecting band, seams, zip and signs, so these follow every fold and stay sharp in 4K.
+**Whose office it is (`interview`).** `BRAND` at the top of `src/film/office.js`: `'amazon'` (standard) or `'none'`: the same room, poster, parcels and jackets without any mark, other words on the poster (the motto is Amazon's too), and NIT DE REIS LOGISTICS on the glass. Change the word, film the shot again; nothing has to be built. The mark belongs to Amazon. Its letters and the smile are strokes and curves in `src/film/amazon.js`; no picture of it is in the project. The jackets are cut by `courier()` in `tools/people/fine/wardrobe.mjs` in white cloth; `src/film/jacket.js` draws on them, from the place of each spot on the hanging jacket, the blue yoke, the reflecting band, seams, zip and signs, so these follow every fold and stay sharp in 4K.
 
 **A shot that is not there yet.** `"off": true` in `tools/score2.cut.json` keeps it out of the score; `tools/score2.py with=<id> out=<name>` plays it all the same.
 
-**Under the ground (shot 12b).** `set: 'metro'` is `src/film/metro.js`: the true Urquinaona (`src/transit/special/urquinaona`) and a train of the 2100 series, built for the film alone, without the game's clock, player or passengers. Places are those of the station's own frame (`urquinaona/plan.js`). `play.parts` says which part of it plays from which second (`steps`, `gate`, `platform`, `doors`, `ride`, `leave`); `train: { in, v, stop, lamps }` is the second its front leaves the tunnel, its speed there, where it stands and how bright its lamps fall on the tiles; `others` are people who wait. The ride stands still: the tunnel goes by, 5 m a lamp. The hall's shader has room for ten lines of light and uses them all, so the train borrows the one farthest from the lens. `alone: 1` on a camera leaves the guest out. The gate he taps is `src/film/gate.js`: a finer machine that stands over the station's own, with steel that mirrors the hall (filmed once from the reader's place), the lamp, the edges and red discs of the wings, the card, and the yellow panels of the way down. He gets off at Maragall: most stations of the line have a wall between the tracks, and one would see only black through the window. `him` in `look` is the place of his eyes.
+**Under the ground (`metro`).** `set: 'metro'` is `src/film/metro.js`: the true Urquinaona (`src/transit/special/urquinaona`) and a train of the 2100 series, built for the film alone, without the game's clock, player or passengers. Places are those of the station's own frame (`urquinaona/plan.js`). `play.parts` says which part of it plays from which second (`steps`, `gate`, `platform`, `doors`, `ride`, `leave`); `train: { in, v, stop, lamps }` is the second its front leaves the tunnel, its speed there, where it stands and how bright its lamps fall on the tiles; `others` are people who wait. The ride stands still: the tunnel goes by, 5 m a lamp. The hall's shader has room for ten lines of light and uses them all, so the train borrows the one farthest from the lens. `alone: 1` on a camera leaves the guest out. The gate he taps is `src/film/gate.js`: a finer machine that stands over the station's own, with steel that mirrors the hall (filmed once from the reader's place), the lamp, the edges and red discs of the wings, the card, and the yellow panels of the way down. He gets off at Maragall: most stations of the line have a wall between the tracks, and one would see only black through the window. `him` in `look` is the place of his eyes.
 
 **One table for words.** `lines` of a shot in `tools/score2.cut.json`: who says what, from which second, how long at most. `tools/score2.py` leaves the places for the voices there, the subtitles read it, and
 
@@ -99,6 +99,22 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 measures how loud each line is, sixty times a second, for the lips (`public/data/film-voices.json`). Put a recording at `work/film2/voices/<id>.wav` and run it again: until then the Mac's own voice stands in. A shot's page must not import anything of the game: `tools/film.mjs` reads it outside a browser.
 
 Invented faces: `film-marta`, `film-oriol`, `film-calb`, `film-avi`, `film-lladre` in `tools/people/cast`.
+
+## The new pieces of the cut
+
+- **Display.** `hud` lays the game's display over a shot (`src/film/hud.js`): meter, points, trick, map, ways to go, speed. All of it is a function of the shot's time; the map is the game's own. A test checks that the points go on from shot to shot.
+- **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`, `window`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`.
+- **The girl (`eyes`, `window`).** Drawn in Blender Cycles, 60 pictures a second:
+
+      blender -b --factory-startup -P tools/blender/girl.py -- eyes work/plates/eyes [--frames 1-144/2,2-144/2] [--size 1920x1080] [--samples 128]
+      blender -b --factory-startup -P tools/blender/window.py -- work/plates/window [--frames 1-252/2,2-252/2] [--samples 64]
+      blender -b --factory-startup -P tools/blender/girl.py -- still out.png --smile .2      one picture to judge the face
+
+  Pictures already there are left alone, so a stopped job goes on. Her head is `Female_Child_01` of the Rocketbox library, made a little younger in `younger()`; fringe, combed sides (`hair()`) and the two plaits (`Plaits`, made anew for every turn of the head) grow from it. `BROWN` is the colour of her hair, `TIE` where a plait begins. The lashes stand on the lids themselves (`rooted()`), so they go with a blink.
+- **The doorbell (`panel`, `phone`).** Sets `panel` and `phone` are stages of their own; panel, door phone and hand come from `src/play/interview`. The phone's screen is a second scene, filmed live through a fish eye. The hand is the MakeHuman base mesh (CC0), exported by `tools/film/bell_hand.mjs`.
+- **The stairs.** `set: 'well'` is the round stairwell of `src/play/interview/stairwell.js`, lit by `bell_well.js`. `PACE` in the shot's page gives footfalls a second; his steps, coat and the camera follow from it. Sun through the windows is a spot lamp that carries the picture of the glass; his clothes take only its brightness, because orange on navy turns crimson.
+- **Marta and Oriol.** `crown()` in `src/people/rocket.js` seats a head of the Rocketbox library on a person of the fine grade. `locks` puts on hair grown for that skull (`src/people/head/hair.js`), `strands` carries the hair of the body's own file over. `HEADS` in `src/film/office.js` holds both.
+- **The snap (`coat`).** At cue `snap` his thumb and middle finger snap, sparks burst (`burst`), the helmet is gone and the red cap is there; the string of presents wakes with it.
 
 ## How it works
 
@@ -123,8 +139,9 @@ Invented faces: `film-marta`, `film-oriol`, `film-calb`, `film-avi`, `film-lladr
 writes `work/film/score.wav`, `score.png` (spectrogram, loudness) and `score-scratch.mp4` (a card for each shot, on the beat). `tools/score2.cut.json` is the only table: length of each shot in beats, and cues such as `lock`, `splat`, `stamp` in beats from its start (negative: from its end). Change a number and music, noises and places for voices follow. `interview=34 out=other` tries another length without touching the table.
 
 - `score2_band.py`: instruments and rooms. `score2_city.py`: noises. `score2.py`: the score, the places for voices, the mix.
-- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). Its first line is heard far away in shot 14 and gets no answer. When the coat leaves his shoulders (beat 4 of shot 15, after half a beat of silence) it begins again, whole, and he winks on the third "fum" (beat 10). The second half, with the whole band, starts when the wheels leave the ground (`lift`, beat 4 of shot 16); "n'és nat en una establia" is sung twice, and the last three "fum" fall on beats 7 to 9 of shot 17, counted from 0, together with "Ho, ho, ho".
-- The lines and their times go to `work/film2/voices.json`. Put recordings at `work/film2/voices/<id>.wav` and run it again: the interview then takes the real length of each line.
+- The carol is "Fum, fum, fum" as printed in *Segona serie de cançons populars catalanes* (1909). The band hides it until the coat falls. Its first three notes sound far away at the fogged window and get no answer; on the hill the horns finish the line. After half a beat of silence it comes whole. The second half starts at `lift` and is counted back from `title` in `turn`, so that the last "fum" lights the name; `score2.py` chooses how often the call is sung. No sleigh bells before the coat.
+- The film opens with the band over the sea. `eyes` and `window` are nearly silent: train, heart, her breath on the glass, a finger on wet glass. `snap` has the crack of the fingers and a run of small bells.
+- The lines and their times go to `work/film2/voices.json`. Recordings go to `work/film2/voices/<id>.wav`; stand-ins lie in `robot/`. "Qui és?" is a stand-in, made with `uv run --with numpy,praat-parselmouth tools/film/mouths.py`.
 
 ## Key art
 
@@ -137,6 +154,6 @@ The pictures behind the game's first screen, one for each way to go: `key_bike`,
 
 ## Credits
 
-- Face: "Male_Adult_03", Microsoft Rocketbox avatar library, MIT licence (`docs/licences/rocketbox-MIT.txt`).
+- Heads: "Male_Adult_03" (Santa), "Female_Child_01" (the girl), "Female_Adult_02" (her grandmother), "Female_Adult_05" (Marta), "Medical_Male_01" (Oriol), "Business_Male_05" (the figure in the train), Microsoft Rocketbox avatar library, MIT licence (`docs/licences/rocketbox-MIT.txt`).
 - Letters: Great Vibes, The Great Vibes Pro Project Authors, SIL Open Font License 1.1 (`docs/licences/great-vibes-OFL.txt`).
 - Moon: NASA's Scientific Visualization Studio, CGI Moon Kit (Lunar Reconnaissance Orbiter), public domain.

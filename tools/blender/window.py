@@ -6,11 +6,10 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../..')); A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def opt(k, d): return A[A.index('--' + k) + 1] if '--' + k in A else d
-OUT = os.path.abspath(A[0]) if A and not A[0].startswith('--') else os.path.join(ROOT, 'work/plates/window'); DATA = opt('props', os.path.join(ROOT, 'work/window')); HEAD = opt('data', os.path.join(ROOT, 'work/blender')); PEOPLE = opt('people', os.path.join(ROOT, 'work/faces-lab/src/rbx')); W, H = map(int, opt('size', '1920x1080').split('x')); SAMPLES = int(opt('samples', 64)); FPS, BEAT = 60, .6
+OUT = os.path.abspath(A[0]) if A and not A[0].startswith('--') else os.path.join(ROOT, 'work/plates/window'); HEAD = opt('data', os.path.join(ROOT, 'work/blender')); PEOPLE = opt('people', os.path.join(ROOT, 'work/faces-lab/src/rbx')); W, H = map(int, opt('size', '1920x1080').split('x')); SAMPLES = int(opt('samples', 64)); FPS, BEAT = 60, .6
 CUE = next(q for q in json.load(open(os.path.join(ROOT, 'tools/score2.cut.json')))['shots'] if q['id'] == 'window')['cues']; BREATH, DRAW, DRAWN, LOOK = (CUE[k] * BEAT for k in ('breath', 'draw', 'drawn', 'look')); BLOWN = BREATH + 1.3 * BEAT
 sys.path.insert(0, HERE); import girl as G
 Tree, plain = G.Tree, G.plain
-fa = lambda n, *s: np.fromfile(f'{DATA}/{n}.f', np.float32).reshape(*s).astype(np.float64); ia = lambda n, *s: np.fromfile(f'{DATA}/{n}.i', np.int32).reshape(*s)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); world = lambda P: np.stack([-np.asarray(P)[..., 0], np.asarray(P)[..., 2], np.asarray(P)[..., 1]], -1) * 10; unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 def spring(t, t0, T, over=.06):
     """0 to 1 from t0 in T seconds, a little past it and back to rest."""
