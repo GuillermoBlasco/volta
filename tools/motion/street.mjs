@@ -77,7 +77,8 @@ async function take(spec) {
   if (!T || !(view in views || ['eyes', 'game'].includes(view))) throw Error(`Unknown take: ${spec}`);
   const file = path.join(out, `${name}-${view}${+slow === 1 ? '' : '-slow'}`);
   await p.evaluate(() => { resumeFrames(); window.view = null; });
-  if (T.platform || name === 'temple') await p.waitForFunction(() => window.LDN?.below?.temple);
+  if (T.platform) await p.waitForFunction(() => window.LDN?.below);
+  if (name === 'temple') await p.waitForFunction(() => window.LDN?.below?.temple);
   if (T.platform) await p.evaluate(platform, T.platform);
   else if (T.setup) await p.evaluate(T.setup);
   else await p.evaluate(at => { LDN.go(...at); }, T.at || [41.3901, 2.18172, 139.7]);
@@ -85,6 +86,7 @@ async function take(spec) {
   await p.evaluate(([view, az]) => {
     const F = LDN.foot;
     F.view = view === 'eyes' ? 0 : 1;
+    if (!F.active) LDN.bike.setView(F.view);
     window.view = az == null ? null : { x: F.pos.x, z: F.pos.z, yaw: F.yaw + az, feet: view === 'feet', over: view === 'over' };
     window.byHand = true;
   }, [view, views[view]]);
@@ -114,6 +116,9 @@ async function take(spec) {
   fs.writeFileSync(file + '.json', JSON.stringify(marks));
   console.log(spec, marks.length, slides(marks), jumps(marks));
   if (name === 'train' && !marks.some(m => m.car)) throw Error('Did not board the train');
+  if (name === 'kerb' && Math.abs(marks[0].g - marks.at(-1).g) < .1) throw Error('Did not cross the kerb');
+  const distance = Math.hypot(marks[0].x - marks.at(-1).x, marks[0].z - marks.at(-1).z);
+  if (name === 'temple' && (distance < 5 || !(await p.evaluate(() => LDN.below.temple.on && LDN.foot.away)))) throw Error(`Temple walk: ${distance.toFixed(2)} m`);
 }
 
 try {
