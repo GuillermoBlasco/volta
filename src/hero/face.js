@@ -5,6 +5,8 @@ import { INDEX } from './rig.js'; import { STIR } from './skin.js';
 
 /** Where the middle between her eyes stands in the pose she is modelled in, and how much larger than life the library's head is taken so that it suits her body. */
 export const EYES = new THREE.Vector3(0, 1.664, -.085), SCALE = 1.035;
+/** Her own look at rest, under every expression: a hint of a smile, brows without a frown, eyes awake. */
+const EASE = { smile: .16, brows: -.30, eyes: .14 };
 const CARRIES = ['head', 'neck', 'chest'], NEAR = 1.0, TINY = 26;
 const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -38,7 +40,7 @@ function loosen(m) {
   m.onBeforeCompile = s => {
     was(s); Object.assign(s.uniforms, STIR);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uStir, uFlap, uHelm; uniform vec3 uSway; varying float vCut;')
-      .replace('#include <skinning_vertex>', `{ float free = smoothstep(.105, -.045, position.y), ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += free * (out_ * uStir * (.0045 + .0040 * sin(ph) + .0022 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .006) * uStir + uSway * vec3(.5, .5, max(0., sign(uSway.z)) * .5)); vCut = uHelm * step(.018 - position.z * .16, position.y); }\n#include <skinning_vertex>`);
+      .replace('#include <skinning_vertex>', `{ float free = smoothstep(.105, -.045, position.y), ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += free * (out_ * uStir * (.0045 + .0040 * sin(ph) + .0022 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .006) * uStir + uSway * vec3(.5, .5, max(0., sign(uSway.z)) * .5)); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut;').replace('#include <map_fragment>', 'if (vCut > .5) discard;\n#include <map_fragment>');
   };
 }
@@ -66,7 +68,7 @@ export class Face {
     if (this.renderer && !h.paper) h.paint(this.renderer); // never while a picture is being drawn: that leaves the textures of the outer one unbound
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;
-    h.set({ smileLeft: smile * (1 + crook) * .85, smileRight: smile * (1 - crook) * .85, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: (f.frown || 0) * .7, eyeSquint: (f.squint || 0) * .55, eyeWide: (f.wide || 0) * .6 });
+    h.set({ smileLeft: EASE.smile + smile * (1 + crook) * 1.05, smileRight: EASE.smile + smile * (1 - crook) * 1.05, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: EASE.brows + (f.frown || 0) * .9, eyeSquint: (f.squint || 0) * .45, eyeWide: (EASE.eyes + (f.wide || 0) * .6) * (1 - blink) });
     this.point.set(Math.sin(right) * 3, Math.sin(up) * 3, -Math.cos(right) * 3).applyMatrix4(h.skull.matrixWorld); h.look(this.point).tick();
   }
 }
