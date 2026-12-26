@@ -1,29 +1,131 @@
-// Films her on foot in the real game, one picture for each sixtieth of a second of the game, and measures how far each foot slides while it stands.
-//   node tools/motion/street.mjs DIST OUT take[:view[:slow]] ...      DIST: a built copy; OUT: folder for the films; view: side left front back over game eyes; slow: 1 true speed, .25 a quarter
-import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { serve } from '../serve.mjs'; import { open } from '../chrome.mjs'; import { TAKES } from './takes.mjs'; import { slides } from './slides.mjs';
-const [, , dist, out, ...wanted] = process.argv; fs.mkdirSync(out, { recursive: true }); const [W, H] = (process.env.SIZE || '640x720').split('x').map(Number), who = `?as=${process.env.WHO || 'rosie'}`;
-const t0 = Date.now(), told = (...a) => process.env.TELL && console.log(((Date.now() - t0) / 1000).toFixed(1), ...a); const s = await serve(path.resolve(dist), 0), g = await open('about:blank', { w: W, h: H }), { p, errors } = g, wait = ms => p.waitForTimeout(ms); p.setDefaultTimeout(150000);
-await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let Q = []; window.NOW = 0; window.requestAnimationFrame = f => window.BYHAND ? (Q.push(f), 1) : raf(t => f(window.NOW = Math.max(t, window.NOW))); window.STEP = () => { window.NOW += 1000 / 60; const L = Q; Q = []; for (const f of L) f(window.NOW); }; });
-try {
-  await p.goto(`http://127.0.0.1:${s.port}/${who}`); await p.waitForFunction(() => window.LDN); told('there'); await wait(5000); await p.keyboard.press('Enter'); await wait(1000); await p.evaluate(() => { LDN.ride(); LDN.fly = null; LDN.A.when(LDN.TIME || 'noon'); LDN.go(41.3901, 2.18172, 139.7); }); await wait(5000); await p.keyboard.press('z'); await wait(3000); await p.keyboard.press('Enter'); await wait(500);
-  await p.evaluate(() => {
-    const L = LDN, F = L.foot, fin = L.finish, R = fin.render, B = L.bike.hero.body, at = (n, v) => { const b = B.bones.find(b => b.name === n); b.updateWorldMatrix(true, false); return v.applyMatrix4(b.matrixWorld); }, V = L.camera.position.constructor;
-    window.MARK2 = () => ['L', 'R'].map(s => { const b = B.bones.find(b => b.name === 'foot' + s); L.bike.hero.root.updateWorldMatrix(true, true); const v = new V(s === 'L' ? .008 : -.008, -.096, -.111).applyMatrix4(b.matrixWorld), h = new V(0, -.096, .069).applyMatrix4(b.matrixWorld); return [v.x, v.y, v.z, h.x, h.y, h.z]; });
-    fin.render = (sc, c, ...r) => { const V0 = window.VIEW; if (!V0) return R.call(fin, sc, c, ...r); const q = F.pos, y = window.YAW + V0.az, P = c.position.clone(), Q = c.quaternion.clone(), f = c.fov, E = window.EYE ??= { x: q.x, z: q.z }, k = V0.lag ?? .25; E.x += (q.x - E.x) * k; E.z += (q.z - E.z) * k; const base = P.y - (F.eyeY ?? F.y) - (V0.py ?? 0); c.position.set(E.x + Math.sin(y) * V0.d, F.eyeY - (F.lift || 0) + V0.h, E.z - Math.cos(y) * V0.d); c.lookAt(E.x, F.eyeY - (F.lift || 0) + (V0.to ?? .95), E.z); const near = c.near; c.fov = V0.fov; c.near = Math.max(near, V0.d - 1.5); c.updateProjectionMatrix(); c.updateMatrixWorld(); const v = R.call(fin, sc, c, ...r); c.position.copy(P); c.quaternion.copy(Q); c.fov = f; c.near = near; c.updateProjectionMatrix(); return v; };
-    window.CLEAR = () => { for (const q of F.people.p) if (Math.hypot(q.x - F.pos.x, q.z - F.pos.z) < 7 && !q.ctl) { q.x += 60; q.ox = undefined; } };
-  });
-  const VIEWS = { side: { az: Math.PI / 2, d: 4.6, h: 1.05, fov: 30 }, left: { az: -Math.PI / 2, d: 4.6, h: 1.05, fov: 30 }, front: { az: 0, d: 4.6, h: 1.15, fov: 30 }, back: { az: Math.PI, d: 4.6, h: 1.25, fov: 30 }, over: { az: 2.4, d: 5.2, h: 2.1, fov: 30 }, feet: { az: Math.PI / 2, d: 2.1, h: .35, to: .22, fov: 34 }, game: null, eyes: 'eyes' };
-  for (const w of wanted) {
-    const [name, view = 'side', slow = 1] = w.split(':'), T = TAKES[name]; if (!T) { console.log('no take', name); continue; } const n = Math.round(T.len * 60), file = path.join(out, `${name}-${view}${+slow === 1 ? '' : '-slow'}.mp4`);
-    await p.evaluate(() => { window.BYHAND = false; window.VIEW = null; }); if (T.setup) await p.evaluate(T.setup); else await p.evaluate(([a, b, c]) => LDN.go(a, b, c), T.at || [41.3901, 2.18172, 139.7]); await wait(T.wait || 2500); await p.evaluate(v => { const F = LDN.foot; F.view = v === 'eyes' ? 0 : 1; window.EYE = null; window.YAW = F.yaw; }, view); const cam = VIEWS[view]; await p.evaluate(v => { window.VIEW = v; window.BYHAND = true; }, typeof cam === 'object' ? cam : null); await wait(120);
-    for (let i = 0; i < 30; i++) await p.evaluate(() => { CLEAR(); STEP(); });
-    told(name, 'begins'); const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(60 * slow), '-c:v', 'mjpeg', '-i', '-', '-r', '60', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] }), end = new Promise(r => ff.on('close', r)), marks = [], down = new Set();
-    for (let i = 0; i < n; i++) {
-      for (const [t, k, on] of T.keys) if (Math.round(t * 60) === i) { if (on === undefined) await p.keyboard.press(k, { delay: 5 }); else if (on) { await p.keyboard.down(k); down.add(k); } else { await p.keyboard.up(k); down.delete(k); } }
-      const [u, m] = await p.evaluate(every => { if (every) CLEAR(); STEP(); const u = LDN.renderer.domElement.toDataURL('image/jpeg', .9), F = LDN.foot; return [u, { feet: MARK2(), y: F.y - (F.lift || 0), x: F.pos.x, z: F.pos.z, air: F.air, v: F.v, yaw: F.yaw, act: F.act?.name || '', held: F.feet && [F.feet.f.L.held, F.feet.f.R.held], g: F.ground(), drop: LDN.bike.hero.body.drop, hip: LDN.bike.hero.body.p[0].toArray(), eye: LDN.camera.position.toArray() }]; }, i % 6 === 0); marks.push(m); if (i % 60 === 0) told(name, i); if (!ff.stdin.write(Buffer.from(u.split(',')[1], 'base64'))) await new Promise(r => ff.stdin.once('drain', r));
-    }
-    for (const k of down) await p.keyboard.up(k); ff.stdin.end(); await end; fs.writeFileSync(file.replace('.mp4', '.json'), JSON.stringify(marks)); console.log(path.basename(file), n, slides(marks));
-  }
-} catch (e) { console.log('failed', e.message.slice(0, 700)); }
-console.log('errors', [...new Set(errors)].filter(e => !/404|Failed to load/.test(e)).slice(0, 4)); await Promise.race([g.close(), new Promise(r => setTimeout(r, 3000))]); s.close(); process.exit();
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { serve } from '../serve.mjs';
+import { open } from '../chrome.mjs';
+import { TAKES, platform } from './takes.mjs';
+import { slides, jumps } from './slides.mjs';
 
+const [, , dist, out, ...wanted] = process.argv;
+const [w, h] = (process.env.SIZE || '640x720').split('x').map(Number);
+const views = { side: Math.PI / 2, left: -Math.PI / 2, front: 0, back: Math.PI, over: 2.4, feet: Math.PI / 2 };
+fs.mkdirSync(out, { recursive: true });
+const server = await serve(path.resolve(dist), 0);
+const g = await open('about:blank', { w, h }), { p, errors } = g;
+p.setDefaultTimeout(150000);
+
+/** Each captured frame advances the game by 1/60 s. Return queued callbacks to the live clock between takes. */
+function clock() {
+  const raf = window.requestAnimationFrame.bind(window);
+  let pending = [], time = 0;
+  window.requestAnimationFrame = f => window.byHand ? pending.push(f) : raf(t => f(time = Math.max(time, t)));
+  window.stepFrame = () => {
+    time += 1000 / 60;
+    for (const f of pending.splice(0)) f(time);
+  };
+  window.resumeFrames = () => {
+    window.byHand = false;
+    for (const f of pending.splice(0)) window.requestAnimationFrame(f);
+  };
+}
+
+function camera() {
+  const L = LDN, F = L.foot, fin = L.finish, render = fin.render, B = L.bike.hero.body, V = L.camera.position.constructor;
+  const belt = F.belt.bind(F);
+  let bx = 0, bz = 0;
+  F.belt = dt => {
+    const { x, z } = F.pos;
+    belt(dt);
+    bx += F.pos.x - x;
+    bz += F.pos.z - z;
+  };
+  const feet = ['L', 'R'].map(s => B.bones.find(b => b.name === 'foot' + s));
+  window.mark = () => {
+    L.bike.hero.root.updateWorldMatrix(true, true);
+    const sole = (bone, z) => {
+      const a = new V(0, -.096, z).applyMatrix4(bone.matrixWorld);
+      if (F.car) a.applyMatrix4(F.car.matrix.clone().invert());
+      else { a.x -= bx; a.z -= bz; }
+      return a.toArray();
+    };
+    return {
+      feet: feet.map(b => [...sole(b, -.111), ...sole(b, .069)]),
+      held: F.feet && ['L', 'R'].map(s => F.feet.f[s].held && !F.feet.f[s].step),
+      car: !!F.car, y: F.y - (F.lift || 0), x: F.pos.x, z: F.pos.z, air: F.air, v: F.v, yaw: F.yaw,
+      act: F.act?.name || '', g: F.ground(), drop: B.drop, hip: B.p[0].toArray(), eye: L.camera.position.toArray(),
+      pts: ['handL', 'handR', 'head', 'shinL', 'shinR', 'footL', 'footR', 'bag'].map(n => B.P(n).toArray()),
+    };
+  };
+  fin.render = function (scene, c, ...args) {
+    const v = window.view;
+    if (!v) return render.call(this, scene, c, ...args);
+    const P = c.position.clone(), Q = c.quaternion.clone(), { fov, near } = c;
+    const y = F.eyeY - (F.lift || 0), d = v.feet ? 2.1 : 4.6;
+    v.x += (F.pos.x - v.x) * .35; v.z += (F.pos.z - v.z) * .35;
+    c.position.set(v.x + Math.sin(v.yaw) * d, y + (v.feet ? .35 : v.over ? 2.1 : 1.15), v.z - Math.cos(v.yaw) * d);
+    c.lookAt(v.x, y + (v.feet ? .22 : .95), v.z);
+    c.fov = v.feet ? 34 : 30; c.near = Math.max(near, d - 1.5);
+    c.updateProjectionMatrix(); c.updateMatrixWorld();
+    try { return render.call(this, scene, c, ...args); }
+    finally { c.position.copy(P); c.quaternion.copy(Q); c.fov = fov; c.near = near; c.updateProjectionMatrix(); }
+  };
+}
+
+async function take(spec) {
+  const [name, view = 'side', slow = '1'] = spec.split(':'), T = TAKES[name];
+  if (!T || !(view in views || ['eyes', 'game'].includes(view))) throw Error(`Unknown take: ${spec}`);
+  const file = path.join(out, `${name}-${view}${+slow === 1 ? '' : '-slow'}`);
+  await p.evaluate(() => { resumeFrames(); window.view = null; });
+  if (T.platform || name === 'temple') await p.waitForFunction(() => window.LDN?.below?.temple);
+  if (T.platform) await p.evaluate(platform, T.platform);
+  else if (T.setup) await p.evaluate(T.setup);
+  else await p.evaluate(at => { LDN.go(...at); }, T.at || [41.3901, 2.18172, 139.7]);
+  await p.waitForTimeout(T.wait || 2500);
+  await p.evaluate(([view, az]) => {
+    const F = LDN.foot;
+    F.view = view === 'eyes' ? 0 : 1;
+    window.view = az == null ? null : { x: F.pos.x, z: F.pos.z, yaw: F.yaw + az, feet: view === 'feet', over: view === 'over' };
+    window.byHand = true;
+  }, [view, views[view]]);
+  await p.waitForTimeout(120);
+  for (let i = 0; i < 30; i++) await p.evaluate(() => stepFrame());
+  console.log('Recording', spec);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(60 * +slow), '-c:v', 'mjpeg', '-i', '-', '-r', '60', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const end = once(ff, 'close'), marks = [], down = new Set();
+  try {
+    for (let i = 0; i < Math.round(T.len * 60); i++) {
+      for (const [t, k, on] of T.keys) if (Math.round(t * 60) === i) {
+        if (on === undefined) await p.keyboard.press(k, { delay: 5 });
+        else if (on) { await p.keyboard.down(k); down.add(k); }
+        else { await p.keyboard.up(k); down.delete(k); }
+      }
+      for (const [t, act] of T.acts || []) if (Math.round(t * 60) === i) await p.evaluate(act);
+      const [u, m] = await p.evaluate(() => { stepFrame(); return [LDN.renderer.domElement.toDataURL('image/jpeg', .94), mark()]; });
+      if (!m.pts.flat().every(Number.isFinite)) throw Error(`Invalid pose at frame ${i}`);
+      marks.push(m);
+      if (!ff.stdin.write(Buffer.from(u.split(',')[1], 'base64'))) await once(ff.stdin, 'drain');
+    }
+  } finally {
+    ff.stdin.end();
+    for (const k of down) await p.keyboard.up(k);
+  }
+  if ((await end)[0] !== 0) throw Error(`Encoding failed: ${file}`);
+  fs.writeFileSync(file + '.json', JSON.stringify(marks));
+  console.log(spec, marks.length, slides(marks), jumps(marks));
+  if (name === 'train' && !marks.some(m => m.car)) throw Error('Did not board the train');
+}
+
+try {
+  await p.addInitScript(clock);
+  await p.goto(`http://127.0.0.1:${server.port}/?as=${process.env.WHO || 'rosie'}`);
+  await p.waitForFunction(() => window.LDN);
+  await p.waitForTimeout(5000); await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+  await p.evaluate(() => { LDN.ride(); LDN.fly = null; LDN.A.when('noon'); LDN.go(41.3901, 2.18172, 139.7); });
+  await p.waitForTimeout(5000); await p.keyboard.press('z'); await p.waitForTimeout(3000); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  await p.evaluate(camera);
+  for (const spec of wanted) await take(spec);
+  console.log('errors', [...new Set(errors)].slice(0, 4));
+} catch (e) { console.error(e); process.exitCode = 1; }
+finally { await Promise.race([g.close(), new Promise(r => setTimeout(r, 3000))]); server.close(); }
+process.exit(process.exitCode || 0);

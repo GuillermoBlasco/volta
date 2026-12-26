@@ -2,7 +2,7 @@
 //   settle(D, at, dt)   changes the feet and the height of the hips in the draft D of a moment      ride(...)   the ground has carried her along: a train, an escalator      reset()   she is somewhere else
 import { clamp, damp, lerp, angleTo } from '../data.js'; import { STANCE } from './gait.js';
 const S = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, LR = ['L', 'R'], side = s => s === 'L' ? -1 : 1;
-const FAR = .3, NEAR = .075, TWIST = .36, STILL = .32; // metres a standing foot may stay behind the stride; metres and radians after which somebody standing puts a foot right; metres a second below which she stands
+const FAR = .42, NEAR = .075, TWIST = .36, STILL = .32; // metres a standing foot may stay behind the stride; metres and radians after which somebody standing puts a foot right; metres a second below which she stands
 const blank = () => ({ held: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, w0: 0, from: 0, slope: 0, step: null, at: null });
 
 export class Feet {
@@ -15,7 +15,7 @@ export class Feet {
     const { x, z, yaw, y, level, v, spin, ground } = at, c = Math.cos(yaw), n = Math.sin(yaw), world = (a, b, k = c, m = n) => [x + k * a - m * b, z + m * a + k * b], under = (a, b) => clamp(ground(a, b) - y, -.75, .75), stands = Math.abs(v) < STILL && !D.air, lost = f => f.at && Math.hypot(f.at.x - x, f.at.z - z) > 1.6;
     if (this.new || lost(this.f.L) || lost(this.f.R)) { this.f = { L: blank(), R: blank() }; this.new = false; }
     for (const s of LR) { const f = this.f[s], g = D.feet[s], m = side(s); if (stands) this.stand(s, f, g, m, { x, z, yaw, spin, under }, dt); else this.go(f, g, m, { D, c, n, yaw, v, world, under }, dt); f.at = { x: f.px, z: f.pz, yaw: f.pyaw }; const dx = f.px - x, dz = f.pz - z; g.x = c * dx + n * dz; g.z = -n * dx + c * dz; g.y = f.y; g.out = m * angleTo(yaw, f.pyaw); g.lift = f.lift; g.slope = f.slope; }
-    const low = Math.min(this.f.L.y, this.f.R.y), high = Math.max(this.f.L.y, this.f.R.y); this.carry(D.air, level, dt); if (!D.air) { D.body[1] += clamp(this.body - level, -.1, .1) + (stands ? clamp((low + high) / 2, -.12, 0) : 0); if (stands) for (const s of LR) if (this.f[s].step) D.body[0] -= side(s) * .022 * Math.sin(Math.min(1, this.f[s].step.t) * Math.PI); }
+    const low = Math.min(this.f.L.y, this.f.R.y), high = Math.max(this.f.L.y, this.f.R.y); this.carry(D.air, level, dt); if (!D.air) { D.body[1] += clamp(this.body - level, -.1, .1) + (stands ? clamp((low + high) / 2, -.12, .2) : 0); if (stands) for (const s of LR) if (this.f[s].step) D.body[0] -= side(s) * .022 * Math.sin(Math.min(1, this.f[s].step.t) * Math.PI); }
     return D;
   }
   /** The height her body has: a step in the ground is softened, a long slope followed without delay. */

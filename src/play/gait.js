@@ -37,8 +37,8 @@ function step(M, s, u, stride, duty, k, back) {
   const w = (u - duty) / (1 - duty), q = [0, 0, 0, 0]; for (const [L, g] of M) { const r = row(L.swing, w * (L.swing.n - 1)); for (let i = 0; i < 4; i++) q[i] += r[i] * g; }
   return put(-ahead + stride * u - stride * q[2], { ground: false, w, x: x - m * q[0] * k, y: Math.max(0, q[1]) * k, lift: q[3] * k, bend: 1 - S(.02, .3, w) * .8, next: back ? lerp(STANCE.z, stride * duty - ahead, k) + w * (1 - duty) * stride : lerp(STANCE.z, -ahead, k) - (1 - w) * (1 - duty) * stride });
 }
-function going(M, c, v, t, back) {
-  const k = S(.1, 1.1, v), stride = strideOf(v), duty = sum(M, L => L.duty), body = new Float32Array(24), q = row(quiet.body, t * quiet.rate % quiet.body.n, true);
+function going(M, c, v, t, back, short) {
+  const k = S(.1, 1.1, v), stride = strideOf(v) * short, duty = sum(M, L => L.duty), body = new Float32Array(24), q = row(quiet.body, t * quiet.rate % quiet.body.n, true);
   for (const [L, w] of M) { const r = row(L.body, c * L.body.n, true), amp = Math.min(1.12, .25 + .75 * stride / L.stride); for (let i = 0; i < 24; i++) body[i] += (L.mean[i] + (r[i] - L.mean[i]) * amp) * w; }
   const late = sum(M, L => row(L.body, (c - .07) * L.body.n, true)[1]) - body[1]; for (let i = 0; i < 24; i++) body[i] = lerp(q[i], body[i], k); body[1] -= .04 * S(1.5, 2.3, v) * (1 - S(2.5, 3.3, v)); return { body, k, bag: late * k, feet: { L: step(M, 'L', c, stride, duty, k, back), R: step(M, 'R', (c + .5) % 1, stride, duty, k, back) } };
 }
@@ -70,10 +70,10 @@ function bound(D, { dip, air, vy, land, hit, off, fell }) {
 }
 
 // ---------- all of it
-/** The draft for a moment. t: seconds; cycle: strides gone so far; v: metres a second (< 0 backwards); cut: 'm' for the broader of the two bodies (src/together/people.js);
+/** The draft for a moment. t: seconds; cycle: strides gone so far; v: metres a second (< 0 backwards); cut: 'm' for the broader of the two bodies (src/together/people.js); short: how much shorter her steps are than on even ground, 1 not at all;
  *  dip: seconds since the key for a jump, still on the ground; air, vy: seconds off the ground, metres a second upwards; fell: she did not jump; off: the foot she jumped with; land, hit: seconds since she came down, and how hard */
-export function draft({ t = 0, cycle = 0, v = 0, cut = '', dip = 0, air = 0, vy = 0, fell = false, off = null, land = 9, hit = 0 } = {}) {
-  const a = Math.abs(v), D = going(mixture(cast(cut), a), ((cycle % 1) + 1) % 1, a, t, v < 0), o = { dip, air, vy, land, hit, off, fell }, run = S(1.2, 2.8, a); D.air = air; D.vy = vy; D.a = a; D.t = t; D.cut = cut; if (!dip && !air && land > .8) return D;
+export function draft({ t = 0, cycle = 0, v = 0, cut = '', short = 1, dip = 0, air = 0, vy = 0, fell = false, off = null, land = 9, hit = 0 } = {}) {
+  const a = Math.abs(v), D = going(mixture(cast(cut), a), ((cycle % 1) + 1) % 1, a, t, v < 0, short), o = { dip, air, vy, land, hit, off, fell }, run = S(1.2, 2.8, a); D.air = air; D.vy = vy; D.a = a; D.t = t; D.cut = cut; if (!dip && !air && land > .8) return D;
   const d = run >= 1 ? bound(D, o) : run <= 0 ? spring(D, o) : mixed(spring(D, o), bound(D, o), run); return { ...D, body: d.body, feet: d.feet };
 }
 const MID = R('thighL').clone().setX(0), HIP = R('hips').clone().sub(MID), turned = (a, i, k = 1) => { const x = a[i] * k, y = a[i + 1] * k, z = a[i + 2] * k, l = Math.hypot(x, y, z); return l < 1e-6 ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(V(x / l, y / l, z / l), l); };

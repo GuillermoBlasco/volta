@@ -63,12 +63,13 @@ def at(a, i): j = np.clip(np.floor(i).astype(int), 0, len(a) - 2); w = (i - j).r
 
 def strides(p, reach=.994):
     """Each whole stride of a recording, from left foot down to left foot down."""
-    f = frames(p); L, R = p.stands('L'), p.stands('R'); out = []
+    L, R = p.stands('L'), p.stands('R')
+    if len(L) < 2 or not R: return []
+    f = frames(p, reach); out = []
     for (a, b), (c, _) in zip(L, L[1:]):
         r = [q for q in R if a < q[0] < c]
         if a < 1 or not r: continue
-        before = [q for q in R if q[0] < a]; ra, rb = r[0]
-        if rb >= len(p.t) - 1: continue
+        if r[0][1] >= len(p.t) - 1: continue
         way = f['mid'][c] - f['mid'][a]; S = np.hypot(way[0], way[2]); t = np.arange(BODY) / BODY; i = a + t * (c - a); ground = np.outer(t, [way[0], 0, way[2]]) + [f['mid'][a:c, 0].mean() - way[0] / 2, 0, f['mid'][a:c, 2].mean() - way[2] / 2]
         g = {'S': S, 'T': (c - a) / p.fps, 'duty': (b - a) / (c - a), 'body': np.concatenate([at(f['mid'], i) - ground] + [at(f[n], i) for n in ('hips', 'chest', 'head', 'upL', 'foreL', 'upR', 'foreR')], 1)}
         w = np.linspace(0, 1, STAND); u = np.linspace(0, 1, SWING)
@@ -128,12 +129,15 @@ def frames_still(p):
 
 def packed(o):
     if isinstance(o, dict): return {k: packed(v) for k, v in o.items()}
-    if isinstance(o, np.ndarray): a = np.atleast_2d(o.T).T; return {'w': a.shape[1], 'd': base64.b64encode(np.round(np.clip(a, -3.99, 3.99) * 8192).astype('<i2').tobytes()).decode()}
+    if isinstance(o, np.ndarray):
+        if not np.isfinite(o).all(): raise ValueError('Non-finite motion sample')
+        a = np.atleast_2d(o.T).T
+        return {'w': a.shape[1], 'd': base64.b64encode(np.round(np.clip(a, -3.99, 3.99) * 8192).astype('<i2').tobytes()).decode()}
     return round(o, 5) if isinstance(o, float) else o
 
 
 F, M, N = 'accad/Female1_bvh/Female1_', 'accad/Male1_bvh/Male1_', 'accad/Male2_bvh/Male2_'
-HER_WALK, HIS_WALK, STROLL, BRISK = (F + 'B03_Walk1.bvh',), (N + 'B3_Walk.bvh',), (M + 'B3_Walk.bvh',), tuple(f'cmu/07_{n:02d}.bvh' for n in (9, 10, 11))
+HER_WALK, HIS_WALK, STROLL = (F + 'B03_Walk1.bvh',), (N + 'B3_Walk.bvh',), (M + 'B3_Walk.bvh',)
 JOG, HER_RUN, HIS_RUN = tuple(f'cmu/09_{n:02d}.bvh' for n in range(1, 12)), (F + 'C03_Run.bvh',), (M + 'C03_Run.bvh',)
 CASTS = {
     'her': {'walk': lambda: loop({HER_WALK: .8, HIS_WALK: .2}, width=.04, out=.08, rise=.008), 'jog': lambda: loop({JOG: 1}, width=.012, out=.04), 'run': lambda: loop({HER_RUN: 1}, {HER_RUN: .3, JOG: .7}, width=.012, out=.03)},
@@ -144,5 +148,6 @@ if __name__ == '__main__':
     casts = {}
     for who, C in CASTS.items(): print(who); casts[who] = {k: f() for k, f in C.items()}
     data = {'CASTS': casts, 'QUIET': quiet('style100/Neutral_ID.bvh', 655, 1555, 12), 'JUMP': leap('cmu/13_42.bvh', 1.52, 2.11, .5, .8, keep=True), 'LEAP': leap('cmu/49_05.bvh', .42, .88, .2, .3)}
-    head = '// Recorded people, made by tools/motion/bake.py. Numbers are 16 bit, 8192 to the metre or radian. Where they come from: docs/MOTION.md.\n'
-    text = head + '\n'.join(f'export const {k} = {json.dumps(packed(v), separators=(",", ":"))};' for k, v in data.items()) + '\n'; open(os.path.join(ROOT, 'src/play/recorded.js'), 'w').write(text); print(len(text), 'bytes')
+    text = '\n'.join(f'export const {k} = {json.dumps(packed(v), separators=(",", ":"), allow_nan=False)};' for k, v in data.items()) + '\n'
+    with open(os.path.join(ROOT, 'src/play/recorded.js'), 'w') as dst: dst.write(text)
+    print(len(text), 'bytes')

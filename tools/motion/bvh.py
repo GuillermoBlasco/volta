@@ -13,7 +13,7 @@ class Bvh:
     """names, parent, off (joints x 3), dt, P (frames x joints x 3), Q (frames x joints x 3 x 3), both in the world of the file."""
 
     def __init__(self, path):
-        text = open(path, errors='ignore').read(); head, body = text.split('MOTION', 1)
+        with open(path, errors='ignore') as source: head, body = source.read().split('MOTION', 1)
         self.names, self.parent, self.off, self.chan = [], [], [], []; stack, i, end = [], -1, False
         for line in head.splitlines():
             w = line.split()
