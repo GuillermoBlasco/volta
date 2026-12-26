@@ -10,7 +10,7 @@ const V = (...a) => ({ value: new THREE.Vector3(...a) }), N = v => ({ value: v }
 /** Clouds that pass before the sun, the same for everybody at the same moment. */
 export function drift(ms) { const t = ms / 2.1e5, n = k => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); }, i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f), v = n(i % 9973) * (1 - s) + n((i + 1) % 9973) * s; return .8 * clamp((v - .62) / .2, 0, 1); }
 /** How a picture is developed in here (src/light/finish.js). */
-export const LOOK_INSIDE = { con: 1.72, sat: 1.12, cool: .35, warm: .15, bloom: .08, key: .4 }, EXPOSURE = 1.4;
+export const LOOK_INSIDE = { con: 1.72, sat: 1.12, cool: .35, warm: .15, bloom: .08, key: .4 }, EXPOSURE = 1.8;
 export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.72 + .1 * (1 - D.day), key: .24 + .24 * D.day, bloom: .08 + .05 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
 
 export class TempleLight {
@@ -19,7 +19,7 @@ export class TempleLight {
     room.group.updateWorldMatrix(true, false); const place = room.group.matrixWorld.clone(), raw = room.raw || room.plan, plan = this.plan = { ...openings(raw), ...fittings(raw) }, { walls, panes } = plan; if (walls.length > WALLS) throw new Error('inside: more walls than the shaders know: ' + walls.length);
     this.r = renderer; this.room = room; this.high = place.elements[13]; for (const p of panes) walls[p.wall].glazed = true; this.sheetSize = sheetSize; this.perMetre = sheet(walls, sheetSize); this.group = new THREE.Group(); this.group.name = 'temple light'; this.group.matrixAutoUpdate = false; this.eyeAt = 1; this.casts = Object.values(room.meshes).filter(m => m.castShadow);
     const each = (f, none) => N(Array.from({ length: WALLS }, (_, i) => new THREE.Vector4(...(walls[i] ? f(walls[i]) : none))));
-    this.u = { wA: each(w => [...w.n, w.d, 0], [0, 0, 1, 0]), wB: each(w => [w.u0, w.u1, w.v0, w.v1], [0, 0, 0, 0]), wC: each(w => w.map, [-9, -9, 0, 0]), tPanes: N(null), perM: N(this.perMetre), sunDir: V(0, 1, 0), sunCol: V(), skyCol: V(), glowCol: V(), townCol: V(), allCol: V(), openCol: V(), night: N(0), lampsOn: N(0), time: N(0), tField: N(null), tPlan: N(null), tShade: N(null), tSun: N(null), sunView: { value: new THREE.Vector2(.01, 100) }, mShade: N(new THREE.Matrix4()), shadeOn: N(0), bodies: N(Array.from({ length: 12 }, () => new THREE.Vector4())), place: N(place), temple: N(place.clone().invert()), gain: N(.52), frost: N(.024), air: N(.03) };
+    this.u = { wA: each(w => [...w.n, w.d, 0], [0, 0, 1, 0]), wB: each(w => [w.u0, w.u1, w.v0, w.v1], [0, 0, 0, 0]), wC: each(w => w.map, [-9, -9, 0, 0]), tPanes: N(null), perM: N(this.perMetre), sunDir: V(0, 1, 0), sunCol: V(), skyCol: V(), glowCol: V(), townCol: V(), allCol: V(), openCol: V(), night: N(0), lampsOn: N(0), time: N(0), tField: N(null), tPlan: N(null), tShade: N(null), tSun: N(null), sunView: { value: new THREE.Vector2(.01, 100) }, mShade: N(new THREE.Matrix4()), shadeOn: N(0), bodies: N(Array.from({ length: 12 }, () => new THREE.Vector4())), place: N(place), temple: N(place.clone().invert()), gain: N(.42), frost: N(.024), air: N(.03) };
     this.field = new Field(renderer, this.u); this.u.tField.value = this.field.rt.texture; this.shadeMap(); lightUp(room.material, this.u);
   }
   /** Lets the graphics card build the shaders of a scene aside, for the target they will draw to. */
@@ -34,7 +34,7 @@ export class TempleLight {
   ground(columns) { const W = 400, H = 256, d = new Uint8Array(W * H).fill(255); for (const c of columns) { const i0 = (c.x + 46) * 4, j0 = (c.z + 32) * 4, R = Math.ceil((8 + c.radius) * 4); for (let j = Math.max(0, Math.floor(j0 - R)); j < Math.min(H, j0 + R); j++) for (let i = Math.max(0, Math.floor(i0 - R)); i < Math.min(W, i0 + R); i++) { const m = (Math.hypot(i + .5 - i0, j + .5 - j0) / 4 - c.radius) / 8 * 255, k = j * W + i; if (m < d[k]) d[k] = Math.max(0, m); } } const t = new THREE.DataTexture(d, W, H, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
   /** Small panes that stand together in one wall count as one source. */
   gather() {
-    const { walls, panes } = this.plan, by = []; for (const p of panes) { const a = areaOf(p.ring), v = p.v + p.h * .47, c = wash(p.tone), q = a < 14 && by.find(b => b.wall === walls[p.wall] && b.a < 14 && Math.hypot(b.u / b.a - p.u, b.v / b.a - v) < 3.6); if (q) { q.a += a; q.u += p.u * a; q.v += v * a; q.sum = q.sum.map((k, i) => k + c[i] * a); } else by.push({ wall: walls[p.wall], a, u: p.u * a, v: v * a, sum: c.map(k => k * a) }); }
+    const { walls, panes } = this.plan, by = []; for (const p of panes) { const a = areaOf(p.ring), v = p.v + p.h * .47, c = wash(p.tone).map(k => k * p.glow), q = a < 14 && by.find(b => b.wall === walls[p.wall] && b.a < 16 && Math.hypot(b.u / b.a - p.u, (b.v / b.a - v) * .7) < 4.4); if (q) { q.a += a; q.u += p.u * a; q.v += v * a; q.sum = q.sum.map((k, i) => k + c[i] * a); } else by.push({ wall: walls[p.wall], a, u: p.u * a, v: v * a, sum: c.map(k => k * a) }); }
     this.windows = by.map(q => ({ ...q, tone: q.sum.map(k => k / q.a), at: onWall(q.wall, q.u / q.a, q.v / q.a, .1), out: [q.wall.n[0], 0, q.wall.n[1]] }));
   }
   /** Where a beam that comes in at a window ends: on the floor or on a wall. */
@@ -75,8 +75,10 @@ export class TempleLight {
   /** Before each picture. ms: the moment in the city (Clock.moment()). cloud 0..1. bodies: [{ x, y, z, h }] in the temple's frame, the first twelve throw a shade. */
   update(ms, { cloud = 0, dt = .016, bodies = [] } = {}) {
     const u = this.u; this.eyeAt += (1 - this.eyeAt) * (1 - Math.exp(-dt / 1.7)); u.time.value = (u.time.value + dt) % 1000; for (let i = 0; i < 12; i++) { const b = bodies[i]; u.bodies.value[i].set(b?.x || 0, b?.y || 0, b?.z || 0, b?.h || 0); }
-    const { turned, dimmed } = this.set(ms, cloud); if (turned > FAR || dimmed > .5) { this.field.at = 0; this.field.run(); this.todo = 0; this.cast(); this.people(); } else if (turned > STEP || dimmed > .04) { this.todo ||= 93; if (turned > STEP) this.cast(); } else if (this.todo > 0) { this.field.run(6); this.todo -= 6; if (this.todo <= 0) this.people(); }
+    const { turned, dimmed } = this.set(ms, cloud); if (this.behindTime) { this.behindTime = false; this.cast(); this.people(); } if (turned > FAR || dimmed > .5) { this.field.at = 0; this.field.run(); this.todo = 0; this.cast(); this.people(); } else if (turned > STEP || dimmed > .04) { this.todo ||= 93; if (turned > STEP) this.cast(); } else if (this.todo > 0) { this.field.run(6); this.todo -= 6; if (this.todo <= 0) this.people(); }
   }
+  /** While she is still in the street before the door: the light in here keeps up with the sun in small steps, so that nothing is left to do when she comes in. */
+  keep(ms, cloud = 0) { const { turned, dimmed } = this.set(ms, cloud); if (turned > STEP || dimmed > .04) { this.todo = 93; this.behindTime = true; } if (this.todo > 0) { this.field.run(3); this.todo -= 3; } }
   /** Call when somebody comes in from the street: the eye needs some seconds to open. */
   enter() { this.eyeAt = this.now.night > .5 ? 1.5 : .3; }
   get exposure() { return EXPOSURE * this.eyeAt; }
@@ -87,7 +89,7 @@ export class TempleLight {
 export async function light(I, r, breath = () => new Promise(q => setTimeout(q))) {
   const T = new TempleLight(I.G.renderer, r), S = I.stage; for (const q of T.steps(Clock.moment())) { await q; await breath(); } S.taken = true; I.scene.fog.density = .0002;
   return {
-    light: T, group: T.group, swap: () => T.swap(), enter() { T.enter(); }, drop() { T.dispose(); },
+    light: T, group: T.group, swap: () => T.swap(), enter() { T.enter(); }, street() { const ms = Clock.moment(); T.keep(ms, Math.max(U.uWet.value, drift(ms))); }, drop() { T.dispose(); },
     frame(dt) {
       const ms = Clock.moment(), D = T.now, p = I.own(), here = { x: p[0], y: 0, z: p[1], h: 1.72 }; T.update(ms, { dt, cloud: Math.max(U.uWet.value, drift(ms)), bodies: [here, ...I.bodies?.() || []] }); I.exposure = T.exposure; I.develop = lookAt(D); 
       // for people: a soft light from above that gives them a side and a shade; the colour of the place comes from the map

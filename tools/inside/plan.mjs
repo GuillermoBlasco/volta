@@ -5,7 +5,7 @@ const { PI, cos, sin, sqrt } = Math, TAU = PI * 2;
 export const BAY = 7.5, WALL = 22.4, END = 30, GLORY = 52.5, SIDE = 15, APSE = { x: -25, wall: 19.4, from: -1.7, to: 1.7, bays: 7 };
 export const HEIGHT = { aisle: 30, nave: 45, crossing: 60, ambulatory: 27, apse: 75, loft: 15 };
 /** Four stones, one rule: with n points a column is 2 n metres high with its knot (base n/10, shaft 1.75 n) and 0.175 n thick between the hollows of its star; radius is that of the points. */
-export const STONES = { sandstone: { n: 6, colour: 0xccbfa4 }, granite: { n: 8, colour: 0xb7b8b4 }, basalt: { n: 10, colour: 0x6c7270 }, porphyry: { n: 12, colour: 0x88746f } };
+export const STONES = { sandstone: { n: 6, colour: 0xccbfa4 }, granite: { n: 8, colour: 0xb7b8b4 }, basalt: { n: 10, colour: 0x7b8080 }, porphyry: { n: 12, colour: 0x88746f } };
 for (const s of Object.values(STONES)) Object.assign(s, { radius: +(.103 * s.n).toFixed(3), knot: +(1.925 * s.n).toFixed(3) });
 
 const signs = [-1, 1], round = a => a.map(v => +v.toFixed(3));

@@ -4,7 +4,7 @@ import { VAULT, NAVE, SIDE_LAMP, cell, rim, stone, seam } from './vault.mjs'; im
 const { PI, cos, sin, hypot, atan2, max, min, abs } = Math, lerp = (a, b, t) => a + (b - a) * t;
 /** What a surface is made of; src/inside/stone.js knows these numbers. */
 export const S = { ASHLAR: 0, CARVED: 1, SMOOTH: 2, VAULT: 3, FLOOR: 4, GOLD: 5, BRONZE: 6, WOOD: 7, DARK: 8, CLOTH: 9, COLUMN: 10, GLOW: 11, TIN: 12, SHELL: 13, LAMP: 14, STAR: 15 };
-export const INK = { wall: 0xcfc4ad, pale: 0xdcd5c6, vault: 0xe0dace, star: 0xe6cbab, limb: 0xc9c8c2, high: 0xdad4c7, concrete: 0xc6baa4, plaster: 0xd9d3c6, floor: 0xd2c4aa };
+export const INK = { wall: 0xcfc4ad, pale: 0xdcd5c6, vault: 0xe0dace, star: 0xe6cbab, limb: 0xc9c8c2, high: 0xdad4c7, concrete: 0xc6baa4, plaster: 0xd9d3c6, floor: 0xe2d6bf };
 
 const feet = room => room === 'nave' ? [true, true, false, false] : [true, true, true, true];
 /** Corners of a wall panel whose foot follows the rim of a lower vault. */
