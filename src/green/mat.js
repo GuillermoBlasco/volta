@@ -13,7 +13,7 @@ export const WOOD = { a: 12, b: 38, c: 420, ahead: .52, film: 800, keep: .24 };
 /** The dry grey-green of the hills in June, held against the orthophoto: over every tree of the woods, near and as a picture. The canopy in woods.js has colours of its own, matched to these. */
 export const DRY = 'vec3(.8, .69, 1.16)';
 /** Moonlight on the woods: leaves throw back a little more of it than their colour by day would say, and bluer, or a wooded hill is black paper. */
-export const MOONLIT = 'mix(vec3(1.), vec3(2.25, 2.4, 3.5), uNight)';
+export const MOONLIT = 'mix(vec3(1.), vec3(2.25, 2.45, 3.05), uNight)';
 export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 } }; // uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
 
 // ---------- pictures. A plain colour stands in until they have loaded
