@@ -10,7 +10,7 @@ const CSS = `
 @media (max-height: 760px) { .walkask.bell { bottom: 20px; max-height: calc(100vh - 40px) } .walkask.bell .opts button { min-height: 36px; padding-top: 4px; padding-bottom: 4px } }
 .panel:not(.off) ~ .chase, .panel:not(.off) ~ .walkask { visibility: hidden } /* the menu lies over the walk */
 .chase { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: var(--red); padding: 9px 18px 9px 13px; font-weight: 700; font-size: 18px; white-space: nowrap } .chase svg { width: 26px; height: 26px; fill: #fff } .chase small { font-weight: 500; font-size: 15px; opacity: .92 }
-.wind { position: absolute; right: 26px; bottom: 122px; width: 132px; height: 8px; background: #14161a99 } .wind i { display: block; height: 100%; background: #ffd23a } .wind.low i { background: var(--red) }
+.wind { position: absolute; right: 26px; bottom: 152px; width: 132px; height: 8px; background: #14161a99 } .wind i { display: block; height: 100%; background: #ffd23a } .wind.low i { background: var(--red) }
 .ring { position: absolute; left: 50%; top: 46%; width: 200px; height: 200px; margin: -100px } .ring b { position: absolute; left: 0; right: 0; bottom: -20px; text-align: center; font-size: 19px; text-shadow: 0 1px 6px #000 } .ring circle { fill: none; stroke: #fff; stroke-width: 5 } .ring .aim { stroke: #ffd23a; stroke-width: 13; opacity: .75 } .ring.now .aim { stroke: #37d67a; opacity: 1 }`;
 export class Ask {
   constructor(root) {

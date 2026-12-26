@@ -28,6 +28,17 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | P H | camera, hide the display | the same | | |
 | Esc | menu | menu | leave | close |
 
+## Buttons on the screen
+| Where | What | Same as |
+|---|---|---|
+| top right | time of day: Now, Morning, Midday, Golden hour, Night | T, and the first row of the menu |
+| top right | weather: Dry, Rain | the second row of the menu |
+| bottom right | bike, walk, pigeon; as the pigeon also "Bike, come here" | Z, Tab |
+| bottom right | city map, camera, menu and settings | M, P, Esc |
+| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land | B, Space, V, S, F |
+
+The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
+
 Who listens: `src/main.js` (CODE, TAP), `src/play/keys.js` (HOLDS, TAPS, gamepad), `src/play/ask.js` (digits, only while a question is open; it stops them there), `src/play/bigmap.js` (G always, the rest while open), `src/play/interview/ui.js` (first in line while an interview runs; `door.js` stops everything it does not use). `src/play/walk.js` (Z, C, Tab and Enter on foot, the mouse, seats). What stations, trains and buses know of keys stands in `foot.more`. E on foot is dealt out by `key()` in `src/play/foot.js`, in the order of the table.
 
 Gamepad: A hop, B wheelie, X bars, Y grind, LB feet, RB hands, LB+RB special, LT brake, RT pedal, L3 skid, R3 = E, D-pad up bell, left finger, right view, down look behind, Back run, Start menu.

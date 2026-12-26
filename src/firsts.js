@@ -10,6 +10,8 @@ export const brace = (ms = 450) => { hold = Math.max(hold, performance.now() + m
 export const tense = () => performance.now() < hold;
 /** Waits for a moment in which a short stop hurts nobody; never longer than `most` ms. */
 export async function lull(most = 15000) { for (const t = performance.now(); tense() && performance.now() - t < most;) await frame(); }
+/** Resolves when the graphics card is through with all it was given; at the earliest after the next picture. */
+export async function through(gl) { const t = performance.now(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await frame(); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t < 3000); gl.deleteSync(f); }
 /** What makes three.js take another version of a material's shader for this object. */
 const kind = (g, o) => (o.isInstancedMesh ? o.instanceColor ? 3 : 1 : 0) + (o.isBatchedMesh ? o._colorsTexture ? 12 : 4 : 0) + (o.isSkinnedMesh ? 16 : 0) + (g.attributes.color?.itemSize === 4 ? 32 : 0) + (g.attributes.tangent ? 64 : 0) + (g.morphAttributes?.position ? 128 : 0);
 const seen = (g, m, o) => { const S = m[KNOWN]; return S !== undefined && S.has(kind(g, o)); }, note = (g, m, o) => { (m[KNOWN] ??= new Set()).add(kind(g, o)); };
@@ -52,7 +54,7 @@ export class Firsts {
   /** One job after the other: a calm moment, the job, waiting until the card is through with it, a rest. */
   async go() {
     if (this.busy) return; this.busy = true; const gl = this.G.renderer.getContext();
-    for (let job; (job = this.jobs.shift());) { await lull(); const t = performance.now(); try { job(); } catch (e) { console.warn(e); } const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await frame(); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t < 3000); gl.deleteSync(f); const ms = performance.now() - t; if (ms > 60 && !this.hasty) { this.stops.push(Math.round(ms)); await sleep(Math.min(900, (ms - 30) * this.rest)); } }
+    for (let job; (job = this.jobs.shift());) { await lull(); const t = performance.now(); try { job(); } catch (e) { console.warn(e); } await through(gl); const ms = performance.now() - t; if (ms > 60 && !this.hasty) { this.stops.push(Math.round(ms)); await sleep(Math.min(900, (ms - 30) * this.rest)); } }
     this.busy = false;
   }
 }
