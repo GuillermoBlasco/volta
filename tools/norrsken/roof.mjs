@@ -108,6 +108,7 @@ function head(L) {
   S.slab(LOBBY, y, 'oakfloor', { color: '#8f6540' });
   lobby(L, '5', false);
   S.slab(LOBBY, L.top, 'white', { up: false });
+  for (let i = 0; i < 4; i++) L.downlight(29 + i * 2.05, 13.6, 1.6, 0.09, L.top - 0.02);
   L.wall([STAIRS.x0, STAIRS.z0], [STAIRS.x0, LIFTS[0].door], { finish: 'paint', color: '#f1ece2' });
   L.wall([36.4, LIFTS[0].door], [36.4, STAIRS.z0], { finish: 'paint', color: '#f1ece2', back: 'paint', holes: [{ from: 1.2, to: 3.6, y1: y + 2.3, trim: 'steel' }] });
   L.wall([36.4, STAIRS.z0 + 0.05], [HEAD.east - 0.1, STAIRS.z0 + 0.05], { finish: 'paint', color: '#f1ece2' });
@@ -117,7 +118,10 @@ function head(L) {
   wall([H.x1, H.z1], [H.x1, LIFTS[0].door + 3.6]);
   S.wall([H.x1, LIFTS[0].door + 3.6], [H.x1, LIFTS[0].door + 1.2], y + 2.3, low, 'ribbed', o);
   wall([H.east, H.z1], [H.x1, H.z1]);
-  const door = [21.8, 23.7];
+  const door = [21.8, 23.7],
+    sill = { color: '#b7b9ba' };
+  S.slab(oblong(H.east - 0.1, door[0], H.east, door[1]), y, 'steel', sill);
+  S.slab(oblong(36.35, LIFTS[0].door + 1.2, H.x1, LIFTS[0].door + 3.6), y, 'steel', sill);
   wall([H.east, door[0]], [H.east, H.z1]);
   wall([H.east, H.south], [H.east, door[1]]);
   S.wall([H.east, door[1]], [H.east, door[0]], y + 2.3, low, 'ribbed', o);

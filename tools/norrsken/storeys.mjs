@@ -30,8 +30,6 @@ export function shell(L, { holes = [], open = [], wood = [] }) {
   S.slab(out, L.y, 'carpet', { holes: [...holes, ...planks, SHAFT] });
   for (const w of planks) S.slab(w, L.y, 'oakfloor');
   S.slab(out, L.top, 'ceiling', { up: false, holes: [...open, SHAFT] });
-  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.y, 'carpet');
-  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.top, 'ceiling', { up: false });
   L.facade([WEST, 0], [TIP, 0]);
   if (L.id !== 3) L.facade([TIP, 0], END);
   L.facade(END, [STAIRS.x1, DEEP]);
@@ -71,11 +69,13 @@ export function shell(L, { holes = [], open = [], wood = [] }) {
     S.rod([z > LIFTS[0].door && z < STAIRS.z0 ? LOBBY[1][0] + 0.15 : 27, L.top - 0.42 + r, z], [endAt(z) - 1, L.top - 0.42 + r, z], r, 'ceiling', { sides: r > 0.1 ? 14 : 7 });
 }
 
-/** The end of the bridge between the two courts, with its bar. low: only a glass rail towards the courts, as over the hall. */
-function bridge(L) {
+/** The bridge of a storey between the two courts, with its bar; on the first floor only a glass rail closes it towards them. */
+export function bridge(L) {
   const B = BRIDGE,
     low = L.id === 1,
     S = L.solid;
+  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.y, 'carpet');
+  S.slab(oblong(4.6, B.z0, WEST, B.z1), L.top, 'ceiling', { up: false });
   L.wall([18, B.z1], [18, B.z0], { finish: 'slats' });
   for (const [z, a, b] of [
     [B.z0, 18.05, WEST],
@@ -422,7 +422,6 @@ export function first() {
     up = FLOORS[2].void,
     ring = bow(O);
   shell(L, { wood: [ring], open: [hollow()] });
-  bridge(L);
   hallway(L);
   fit(L, F);
   lights(L, F, [bow(up)]);
@@ -486,7 +485,6 @@ export function second() {
     v = F.void,
     H = hollow();
   shell(L, { holes: [H] });
-  bridge(L);
   hallway(L);
   fit(L, F);
   lights(L, F, []);
@@ -568,7 +566,6 @@ export function third() {
     ring = bow(T),
     S = L.solid;
   shell(L, { wood: [ring], open: [OPENING] });
-  bridge(L);
   hallway(L);
   fit(L, F);
   lights(L, F, [ring]);

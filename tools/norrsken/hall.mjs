@@ -1,6 +1,6 @@
 import { Level } from './level.mjs';
 import { circle, hash, oblong } from './kit.mjs';
-import { FONT, SHAFT, kitchen, lobby, rail, word } from './storeys.mjs';
+import { FONT, SHAFT, bridge, kitchen, lobby, rail, word } from './storeys.mjs';
 import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, LIFTS, STAIRS, TIP, endAt, level } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
@@ -362,10 +362,6 @@ export function hall() {
   L.facade([X, DEEP], [STAIRS.x1, DEEP], { shut: () => true });
   L.facade([STAIRS.x0, DEEP], [CITY[2][0], DEEP], { shut: () => true });
   L.facade([CITY[3][0], DEEP], [west, DEEP], { shut: () => false });
-  tall(L, [BEACH[0][0], 0], [BEACH[1][0], 0], LOFT, null);
-  const c0 = CITY[2][0],
-    c1 = CITY[3][0];
-  tall(L, [c0, DEEP], [c1, DEEP], LOFT, { at: c0 - G.revolve.x, w: G.revolve.r + 0.15 });
   drum(L);
   for (const c of [...COLUMNS.filter(c => c.x < X), ...HALLCOLUMNS]) {
     S.at(c.x, 0, c.z, 0, q =>
@@ -557,6 +553,9 @@ export function courts() {
     }
     if (!o.norail) rail(L, a, b, y + 0.32, { h: 0.78 });
   };
+  tall(L, b0, b1, LOFT, null);
+  tall(L, c2, c3, LOFT, { at: c2[0] - GROUND.revolve.x, w: GROUND.revolve.r + 0.15 });
+  for (const id of [1, 2, 3]) bridge(L.storey(id));
   edge(1, b1, b2, { norail: true });
   edge(1, c1, c2, { norail: true, k: 1 });
   const decks = [[1.2, 0], b0, b3, [4.6, b3[1]], [4.6, c0[1]], c0, c3, [1.2, DEEP]];

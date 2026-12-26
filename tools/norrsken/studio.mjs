@@ -443,7 +443,7 @@ export function spa() {
       [61.4, 14],
     ],
   ])
-    S.wall(b, a, L.top, L.top + 0.6, 'white', { lit: false });
+    S.wall(a, b, L.top, L.top + 0.6, 'white', { lit: false });
   S.slab(oblong(61.4, 12, 64.6, 14), L.top + 0.6, 'glow', { up: false, color: '#bfe3df', lit: false });
   L.lamps.push({ kind: 'area', x: 63, y: L.top + 0.5, z: 13, w: 3, d: 1.8, power: 9, reach: 9, color: [0.72, 0.95, 0.92] });
 

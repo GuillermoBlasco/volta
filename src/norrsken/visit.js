@@ -133,7 +133,7 @@ export function visit(I) {
       }
     let best,
       distance = 1.15;
-    for (const s of I.house.levels.get(id).info.seats) {
+    for (const s of [...I.house.levels.get(id).info.seats, ...I.house.levels.get(9).info.seats]) {
       if (I.members?.seats.has(s)) continue;
       const d = Math.hypot(s.x - x, s.z - z);
       if (d >= distance || Math.abs(s.y + I.y - F.y) > 1.05) continue;

@@ -95,9 +95,9 @@ export function club() {
   windowTables(L);
   south(L);
   reading(L);
-  for (let x = 37.6; x < 77; x += 2.6)
+  for (let x = 37.6; x < 92; x += 2.6)
     for (const z of [6.6, 9.4, 12.2, 15.2, 17.4])
-      if (!over(x, z, 0.9) && !(x > BAR.x0 - 0.6 && x < BAR.x1 + 0.8 && z > 12.4 && z < 17.2) && !hidden(x, z)) L.downlight(x, z, 0.75, 0.08);
+      if (x < endAt(z) - 1.5 && !(x > 76.5 && z < 8.6) && !over(x, z, 0.9) && !(x > BAR.x0 - 0.6 && x < BAR.x1 + 0.8 && z > 12.4 && z < 17.2) && !hidden(x, z)) L.downlight(x, z, 0.75, 0.08);
   return L;
 }
 /** Whether a place lies inside something solid of this floor. */
@@ -192,12 +192,12 @@ function bar(L) {
     turn = k => [[x1, z1 + k], [x0 + 1.5, z1 + k], ...circle(x0 + 1.5, m, 1.5 + k, 16, PI / 2, PI * 1.5, (z1 - z0) / 2 + k), [x1, z0 - k]],
     top = [...turn(0.12), ...turn(-0.5).reverse()],
     stone = { color: '#ded3c0' };
-  S.band(turn(0), y, y + 1.05, 'bluetile');
+  S.band(turn(0).reverse(), y, y + 1.05, 'bluetile');
   S.slab(top, y + 1.11, 'marble', stone);
   S.slab(top, y + 1.05, 'marble', { up: false, ...stone });
-  S.band(turn(0.12), y + 1.05, y + 1.11, 'marble', { ...stone, lit: false });
-  S.band(turn(-0.5).reverse(), y, y + 1.05, 'wood', { color: '#5f3f29' });
-  S.band(turn(0.02), y, y + 0.09, 'brass');
+  S.band(turn(0.12).reverse(), y + 1.05, y + 1.11, 'marble', { ...stone, lit: false });
+  S.band(turn(-0.5), y, y + 1.05, 'wood', { color: '#5f3f29' });
+  S.band(turn(0.02).reverse(), y, y + 0.09, 'brass');
   L.fences(turn(0), y, y + 1.15, true);
   S.box(x1, y, z0 - 0.1, x1 + 0.45, L.top, z1 + 0.1, 'slats', { color: '#8d5c38' });
   L.block(x1 + 0.22, m, 0.24, (z1 - z0) / 2 + 0.1, y, L.top);
@@ -213,7 +213,7 @@ function bar(L) {
   for (const h of [0.34, 0.72]) {
     S.slab([...rack, ...inner], L.top - h, 'wood', { color: '#a3703f', lit: false });
     S.slab([...rack, ...inner], L.top - h - 0.035, 'wood', { color: '#a3703f', up: false, lit: false });
-    S.band(rack, L.top - h - 0.035, L.top - h, 'wood', { color: '#a3703f', lit: false });
+    S.band(rack.slice().reverse(), L.top - h - 0.035, L.top - h, 'wood', { color: '#a3703f', lit: false });
   }
   for (const z of [z0 + 0.27, z1 - 0.27]) {
     bottles(L, null, L.top - 0.72, x0 + 1.5, x1 - 0.1, 7, z);

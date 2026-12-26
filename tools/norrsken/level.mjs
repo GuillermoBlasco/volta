@@ -170,6 +170,12 @@ export class Level {
     this.solid.lamps = this.lamps = [];
   }
 
+  /** The same bag of things at the height of another storey, for what a group holds of several. */
+  storey(id) {
+    const { y, high } = level(id);
+    return Object.assign(Object.create(this), { id, y, high, top: y + high });
+  }
+
   /** Sets a thing of the library down: h metres above the floor. o.scale: one number or three; o.free: she can walk through it; o.color tints it. */
   put(name, x, z, yaw = 0, o = {}) {
     const y = this.y + (o.h || 0),

@@ -179,6 +179,11 @@ export function parapet(L) {
     { glow: true, fine: 240 }
   );
   for (let i = -2; i <= 2; i++) L.lamps.push({ kind: 'ball', x: T.x + i * 0.6, y: CLUB + 0.3, z: T.bend - T.sea + 0.5, r: 0.1, power: 0.35, reach: 5, color: [1, 0.62, 0.3] });
+  for (const x of [-2, 2])
+    for (const z of [6.6, 9.2, 11.8]) {
+      L.downlight(T.x + x, z, 3, 0.09);
+      L.lamps.at(-1).reach = 10;
+    }
   const rail = grown(0.45);
   for (let i = 1; i < rail.length; i++) S.rod([rail[i - 1][0], L.top - 0.06, rail[i - 1][1]], [rail[i][0], L.top - 0.06, rail[i][1]], 0.014, 'black', { sides: 4 });
   for (const [a, b] of [

@@ -51,7 +51,7 @@ export function landing(L, { x0, z0, x1, z1 }, y, { thick = 0.3, edges = '', fin
     ['s', [x0, z1], [x1, z1]],
     ['w', [x0, z0], [x0, z1]],
   ])
-    if (edges.includes(side)) S.wall(a, b, y - thick, y, 'white', { color: white, lit: false });
+    if (edges.includes(side)) S.wall(a, b, y - thick, y, 'white', { color: white, lit: true });
   if (walk) L.floors.push({ kind: 'flat', x0, z0, x1, z1, y, sound, top: 3, id });
 }
 

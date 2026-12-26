@@ -72,10 +72,10 @@ export function stairwell() {
     L.wall([W.x1 + 0.1, W.z0 - 0.05], [W.x0 - 0.1, W.z0 - 0.05], {
       y0: y,
       y1: up,
-      finish: 'paint',
-      color: '#eeefea',
-      back: dark ? 'darkslats' : 'paint',
-      backcolor: dark ? '#6d4a31' : '#f1ece2',
+      finish: dark ? 'darkslats' : 'paint',
+      color: dark ? '#6d4a31' : '#f1ece2',
+      back: 'paint',
+      backcolor: '#eeefea',
       holes: [{ from: W.x1 + 0.1 - W.door[1], to: W.x1 + 0.1 - W.door[0], y1: y + 2.2, trim: 'paint', trimcolor: '#8f857b' }],
     });
     frame(L, y);
