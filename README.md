@@ -44,7 +44,7 @@ node tools/open-check.mjs dist                      # nothing private left in it
 
 `PUBLIC=1` puts invented people in the place of real founders. Publish nothing that was built without it.
 
-GitHub Actions builds the public site, checks for private content, starts the game in Chrome, runs a Wrangler dry run and tests the visitor counter. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if both jobs pass. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
+GitHub Actions builds the public site, checks for private content, starts the game in Chrome, and runs a Wrangler dry run. The visitor counter has a workflow of its own (`counter.yml`), which only runs when something in `counter/` changes. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if the build passes. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
 
 The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired.
 
