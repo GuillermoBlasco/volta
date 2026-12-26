@@ -5,6 +5,7 @@ import { HouseFloors } from '/src/norrsken/walk.js';
 import { movingDoors } from '/src/norrsken/doors.js';
 import { Finish, LOOK } from '/src/light/finish.js';
 import { U } from '/src/data.js';
+import { DEVELOPED } from '/src/norrsken/skin.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -21,7 +22,7 @@ movingDoors(house, new HouseFloors(house.head.levels, 0));
 scene.add(new THREE.HemisphereLight(0xfff4e3, 0x746353, 1.8));
 window.house = house;
 let last;
-window.view = ({ from, at, fov = 66, levels, hour = 'noon' }) => {
+window.view = ({ from, at, fov = 66, levels, hour = 'noon', wet = 0 }) => {
   camera.position.set(...from);
   camera.lookAt(...at);
   camera.fov = fov;
@@ -30,8 +31,8 @@ window.view = ({ from, at, fov = 66, levels, hour = 'noon' }) => {
   if (last !== hour) light.sun(renderer, hour);
   last = hour;
   for (const [id, l] of house.levels) l.group.visible = !levels || levels.includes(id);
-  light.set(camera.position, hour);
-  Object.assign(LOOK, { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06 });
+  light.set(camera.position, hour, wet);
+  Object.assign(LOOK, DEVELOPED);
   renderer.info.autoReset = false;
   renderer.info.reset();
   finish.fresh = true;

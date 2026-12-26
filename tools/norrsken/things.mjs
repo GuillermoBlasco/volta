@@ -1,9 +1,9 @@
-import { Bag, hash } from './kit.mjs';
+import { Bag, circle, hash } from './kit.mjs';
 const PI = Math.PI,
   OAK = '#c39a6b',
   PALE = '#d9bd94',
   WALNUT = '#7c4c2c',
-  TEAK = '#a55c2b',
+  TEAK = '#9a6038',
   CREAM = '#d9cfbd',
   BLACK = '#1f2021',
   RUST = '#9a4426';
@@ -196,11 +196,6 @@ export const THINGS = {
       { sides: 5 }
     );
   },
-  linelamp(b) {
-    b.box(-0.62, 0, -0.03, 0.62, 0.045, 0.03, 'white', { color: '#f2ede2' });
-    b.quad([-0.6, -0.001, -0.02], [0.6, -0.001, -0.02], [0.6, -0.001, 0.02], [-0.6, -0.001, 0.02], 'glow', { color: '#fff0d8' });
-    for (const x of [-0.5, 0.5]) b.rod([x, 0.045, 0], [x, 0.95, 0], 0.002, 'black', { sides: 3 });
-  },
   spot(b) {
     b.rod([0, 0, 0], [0, -0.07, 0], 0.012, 'white');
     b.lathe(
@@ -215,15 +210,6 @@ export const THINGS = {
       { sides: 12 }
     );
     b.disc(0, -0.199, 0, 0.028, 0.003, 'glow', { color: '#ffe9cc' });
-  },
-  hedge(b) {
-    b.box(-0.68, 0, -0.14, 0.68, 0.82, 0.14, 'white', { color: '#e8e2d5' });
-    for (let i = 0; i < 34; i++) {
-      const x = -0.6 + 1.2 * hash(i, 1),
-        z = (hash(i, 2) - 0.5) * 0.16,
-        a = hash(i, 3) * 6.28;
-      b.leaf([x, 0.8, z], [Math.sin(a) * 0.3, 1, Math.cos(a) * 0.3], 0.34 + 0.28 * hash(i, 4), 0.055, 0.12, i % 3 ? '#466b3b' : '#6f8d4c');
-    }
   },
   trough(b) {
     b.box(-0.24, 0, -0.24, 0.24, 0.8, 0.24, 'wood', { color: OAK });
@@ -276,18 +262,6 @@ export const THINGS = {
     b.band(fold, 0.06, H - 0.02, 'fabric', { color: '#a99f8a' });
     b.band(fold.slice().reverse(), 0.06, H - 0.02, 'fabric', { color: '#a99f8a' });
   },
-  locker(b) {
-    b.box(-0.4, 0, -0.24, 0.4, 2.05, 0.24, 'dark', { color: '#4a5355' });
-    for (const x of [-0.4, 0])
-      for (const y of [0.06, 1.06]) {
-        b.box(x + 0.008, y, -0.252, x + 0.392, y + 0.97, -0.24, 'dark', { color: '#566063' });
-        b.ball(x + 0.33, y + 0.5, -0.262, 0.013, 'steel', { sides: 6, rings: 4 });
-      }
-  },
-  cabinet(b) {
-    b.box(-0.4, 0, -0.24, 0.4, 1.1, 0.24, 'wood', { color: OAK });
-    for (const x of [-0.4, 0]) b.box(x + 0.008, 0.05, -0.25, x + 0.392, 1.05, -0.24, 'wood', { color: PALE });
-  },
   hanger(b) {
     for (const x of [-0.7, 0.7]) {
       b.rod([x, 0, -0.2], [x, 1.65, 0], 0.016, 'black');
@@ -322,10 +296,10 @@ export const THINGS = {
     shell(b, 0.27, -1.1, 1.1, 0.64, 0.83, 0.02, 'wood', PALE, 0.03, 0.24);
   },
   barnchair(b) {
-    legs(b, 0.4, 0.38, 0.44, 0.018, 'wood', '#8f5b36', 0.02);
-    b.cushion(0, 0.44, 0, 0.46, 0.045, 0.42, 'leather', { color: '#9b5b41', r: 0.02 });
-    for (const s of [-1, 1]) b.rod([s * 0.2, 0.44, 0.19], [s * 0.2, 0.8, 0.24], 0.015, 'wood', { color: '#8f5b36' });
-    shell(b, 0.34, -0.75, 0.75, 0.68, 0.8, 0.022, 'wood', '#8f5b36', 0.01, 0.24);
+    legs(b, 0.4, 0.38, 0.44, 0.018, 'wood', '#7d5535', 0.02);
+    b.cushion(0, 0.44, 0, 0.46, 0.045, 0.42, 'leather', { color: '#93664c', r: 0.02 });
+    for (const s of [-1, 1]) b.rod([s * 0.2, 0.44, 0.19], [s * 0.2, 0.8, 0.24], 0.015, 'wood', { color: '#7d5535' });
+    shell(b, 0.34, -0.75, 0.75, 0.68, 0.8, 0.022, 'wood', '#7d5535', 0.01, 0.24);
   },
   rustchair(b) {
     for (const s of [-1, 1]) {
@@ -506,26 +480,15 @@ export const THINGS = {
     b.disc(0, 0.025, 0, 0.32, 0.025, 'white');
   },
   clubtable(b) {
-    b.at(
-      0,
-      0,
-      0,
-      0,
-      q =>
-        q.lathe(
-          [
-            [1e-6, 0.7],
-            [1, 0.7],
-            [1.02, 0.715],
-            [1.02, 0.74],
-            [1, 0.755],
-            [1e-6, 0.755],
-          ],
-          'wood',
-          { color: '#8a4f28', sides: 44 }
-        ),
-      [1.55, 1, 0.82]
-    );
+    const top = k => circle(0, 0, 1.58 * k, 48, 0, PI * 2, 0.84 * k);
+    b.slab(top(1), 0.755, 'wood', { color: '#5f4326' });
+    b.slab(top(0.97), 0.7, 'wood', { color: '#5a3820', up: false });
+    b.band([...top(1), top(1)[0]].reverse(), 0.725, 0.755, 'wood', { color: '#5a3820' });
+    const [low, high] = [top(0.97), top(1)];
+    for (let i = 0; i < 48; i++) {
+      const j = (i + 1) % 48;
+      b.quad([low[j][0], 0.7, low[j][1]], [low[i][0], 0.7, low[i][1]], [high[i][0], 0.725, high[i][1]], [high[j][0], 0.725, high[j][1]], 'wood', { color: '#4e301b' });
+    }
     b.at(
       0,
       0,
@@ -538,7 +501,7 @@ export const THINGS = {
             [0.44, 0.7],
           ],
           'slats',
-          { color: '#7c4826', sides: 28 }
+          { color: '#80532f', sides: 28 }
         ),
       [1.5, 1, 0.8]
     );
@@ -555,10 +518,10 @@ export const THINGS = {
     b.box(-0.9, 0.2, -0.23, 0.9, 0.78, 0.23, 'wood', { color: TEAK });
     for (let i = 0; i < 4; i++) {
       const y = 0.23 + i * 0.135;
-      b.box(-0.87, y, -0.245, -0.02, y + 0.125, -0.23, 'wood', { color: '#b0642f' });
-      b.quad([-0.2, y + 0.095, -0.262], [-0.7, y + 0.095, -0.262], [-0.62, y + 0.122, -0.246], [-0.28, y + 0.122, -0.246], 'wood', { color: '#8a4a20' });
+      b.box(-0.87, y, -0.245, -0.02, y + 0.125, -0.23, 'wood', { color: '#a3683d' });
+      b.quad([-0.2, y + 0.095, -0.262], [-0.7, y + 0.095, -0.262], [-0.62, y + 0.122, -0.246], [-0.28, y + 0.122, -0.246], 'wood', { color: '#7d4a28' });
     }
-    b.box(0.02, 0.23, -0.245, 0.87, 0.75, -0.23, 'wood', { color: '#b0642f' });
+    b.box(0.02, 0.23, -0.245, 0.87, 0.75, -0.23, 'wood', { color: '#a3683d' });
     for (const x of [-0.7, 0.7]) for (const z of [-0.15, 0.15]) b.rod([x, 0, z], [x * 1.0, 0.2, z], 0.02, 'wood', { r2: 0.035, color: '#a0561f' });
   },
   tablelamp(b) {
@@ -588,7 +551,7 @@ export const THINGS = {
       { sides: 28 }
     );
     b.ball(0, -0.02, 0, 0.1, 'glow', { color: '#ffd9a0' });
-    b.rod([0, 0.43, 0], [0, 3.4, 0], 0.004, 'black', { sides: 3 });
+    b.rod([0, 0.43, 0], [0, 13, 0], 0.004, 'black', { sides: 3 });
   },
   dome(b) {
     const R = 0.43;
@@ -672,7 +635,7 @@ export const THINGS = {
     b.rod([0, 0.37, 0], [0, 1.6, 0], 0.004, 'black', { sides: 3 });
   },
   bulb(b) {
-    b.ball(0, 0, 0, 0.055, 'glow', { color: '#ffd9a0', sides: 10, rings: 6 });
+    b.ball(0, 0, 0, 0.042, 'glow', { color: '#ffd9a0', sides: 10, rings: 6 });
     b.rod([0, 0.04, 0], [0, 0.12, 0], 0.02, 'black', { sides: 6 });
   },
 
@@ -1054,19 +1017,9 @@ export const THINGS = {
     b.rod([-0.25, 0.81, 0.27], [0.25, 0.81, 0.27], 0.013, 'gloss', { color: paint });
   },
   wicker(b) {
-    legs(b, 0.42, 0.42, 0.42, 0.018, 'rattan', '#b98148', 0.05);
-    b.disc(0, 0.45, 0, 0.26, 0.04, 'rattan', { color: '#c08a50' });
-    shell(b, 0.27, -1.75, 1.75, 0.45, 0.78, 0.02, 'rattan', '#b98148', 0.04, 0.27);
-  },
-  roofsofa(b) {
-    b.box(-1.1, 0.16, -0.4, 1.1, 0.24, 0.4, 'wood', { color: '#8d7a62' });
-    legs(b, 2, 0.66, 0.16, 0.02, 'wood', '#8d7a62');
-    for (const s of [-1, 1]) {
-      b.cushion(s * 0.5, 0.24, -0.03, 0.98, 0.16, 0.74, 'fabric', { color: '#8c9a68', r: 0.06 });
-      b.cushion(s * 0.5, 0.4, 0.27, 0.96, 0.34, 0.18, 'fabric', { color: '#8c9a68', r: 0.08, puff: 1 });
-      b.box(s * 1.08 - 0.03, 0.24, -0.4, s * 1.08 + 0.03, 0.58, 0.4, 'rattan', { color: '#a08a6a' });
-    }
-    b.box(-1.1, 0.24, 0.37, 1.1, 0.66, 0.41, 'rattan', { color: '#a08a6a' });
+    legs(b, 0.42, 0.42, 0.42, 0.018, 'rattan', '#d0a565', 0.05);
+    b.disc(0, 0.45, 0, 0.26, 0.04, 'rattan', { color: '#d6ab6c' });
+    shell(b, 0.27, -1.75, 1.75, 0.45, 0.78, 0.02, 'rattan', '#d0a565', 0.04, 0.27);
   },
   parasol(b) {
     b.disc(0, 0.08, 0, 0.3, 0.08, 'black');
@@ -1367,6 +1320,94 @@ export const THINGS = {
   bougain(b) {
     for (let k = 0; k < 9; k++)
       b.at((hash(k, 1) - 0.5) * 1.5, (hash(k, 2) - 0.5) * 0.9, -0.06 - hash(k, 3) * 0.16, k, q => tuft(q, 0, 13, 0.3, 0.11, 0.7, 1, k * 5, ['#a02a6e', '#b63c82', '#4c6b35', '#8a2360'][k % 4]));
+  },
+  locker(b) {
+    b.box(-0.4, 0, -0.235, 0.4, 2.05, 0.24, 'dark', { color: '#3d4041' });
+    for (const x of [-0.4, 0])
+      for (let r = 0; r < 5; r++) {
+        const y = 0.07 + r * 0.394;
+        b.box(x + 0.004, y, -0.25, x + 0.396, y + 0.387, -0.235, 'dark', { color: '#55585a', skip: 'Z' });
+        b.box(x + 0.315, y + 0.17, -0.266, x + 0.345, y + 0.2, -0.25, 'black', { color: '#111213', skip: 'Z' });
+        b.box(x + 0.02, y + 0.345, -0.253, x + 0.075, y + 0.37, -0.25, 'white', { color: '#e9e9e4', skip: 'Z' });
+      }
+  },
+  cabinet(b) {
+    b.box(-0.4, 0, -0.22, 0.4, 2.05, 0.24, 'wood', { color: OAK });
+    for (const x of [-0.4, 0])
+      for (const [y0, y1] of [
+        [0.08, 1.0],
+        [1.01, 1.98],
+      ]) {
+        b.box(x + 0.004, y0, -0.24, x + 0.396, y1, -0.22, 'dark', { color: '#69726d', skip: 'Z' });
+        b.box(x + (x ? 0.03 : 0.345), (y0 + y1) / 2, -0.256, x + (x ? 0.055 : 0.37), (y0 + y1) / 2 + 0.025, -0.24, 'black', { skip: 'Z' });
+      }
+  },
+  pod(b) {
+    const C = '#ddd5c6';
+    for (const x of [-0.78, 0.78]) for (const z of [-0.36, 0.36]) b.rod([x, 0, z], [x, 0.14, z], 0.013, 'steel', { sides: 6 });
+    b.box(-0.85, 0.13, -0.42, 0.85, 0.2, 0.44, 'steel', { color: '#b9bcbc' });
+    for (const s of [-1, 1]) b.cushion(s * 0.37, 0.2, -0.04, 0.72, 0.26, 0.74, 'fabric', { color: C, r: 0.07, puff: 0.8 });
+    for (let i = 0; i < 6; i++) {
+      const y = 0.24 + i * 0.185;
+      b.cushion(0, y, 0.39, 1.72, 0.18, 0.1, 'fabric', { color: C, r: 0.045, fine: 3 });
+      for (const s of [-1, 1]) b.at(s * 0.81, y, 0, PI / 2, q => q.cushion(0, 0, 0, 0.84, 0.18, 0.1, 'fabric', { color: C, r: 0.045, fine: 3 }));
+    }
+  },
+  swivel(b) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i * PI) / 2 + 0.78;
+      b.rod([0, 0.07, 0], [Math.sin(a) * 0.32, 0.015, Math.cos(a) * 0.32], 0.018, 'steel', { r2: 0.011 });
+    }
+    b.rod([0, 0.05, 0], [0, 0.38, 0], 0.024, 'steel');
+    b.cushion(0, 0.38, -0.02, 0.56, 0.08, 0.52, 'fabric', { color: '#d8cfbd', r: 0.035 });
+    shell(b, 0.31, -1.5, 1.5, 0.42, 0.72, 0.03, 'white', '#efeae0', 0.05, 0.28);
+    shell(b, 0.34, -1.6, 1.6, 0.68, 0.76, 0.05, 'white', '#efeae0', 0.02, 0.31);
+  },
+  floorbox(b) {
+    b.disc(0, 0.012, 0, 0.16, 0.012, 'steel', { color: '#8f9292', sides: 20 });
+    for (const r of [0.05, 0.09, 0.13]) b.disc(0, 0.0135, 0, r, 0.002, 'steel', { color: r === 0.09 ? '#6f7272' : '#9b9e9e', sides: 16 });
+  },
+  pothos(b) {
+    b.box(-0.68, 0, -0.17, 0.68, 0.84, 0.17, 'white', { color: '#e4ddcf' });
+    b.box(-0.64, 0.8, -0.13, 0.64, 0.845, 0.13, 'bark', { color: '#3a2b20' });
+    for (let i = 0; i < 74; i++) {
+      const x = -0.62 + 1.24 * hash(i, 1),
+        z = (hash(i, 2) - 0.5) * 0.26,
+        a = hash(i, 3) * 6.28,
+        out = hash(i, 5) > 0.72;
+      b.leaf([x, 0.84 + 0.12 * hash(i, 6) * (out ? 0 : 1), z], [Math.sin(a) * (out ? 1 : 0.7), out ? 0.3 : 0.9, Math.cos(a) * (out ? 1 : 0.7)], 0.2 + 0.16 * hash(i, 4), 0.12, out ? 1.7 : 0.7, ['#4f7a34', '#5f8c3d', '#3f6a2d', '#7ba04c'][i % 4]);
+    }
+  },
+  bed(b) {
+    for (let i = 0; i < 96; i++) {
+      const x = -0.5 + hash(i, 1),
+        z = (hash(i, 2) - 0.5) * 0.34,
+        a = hash(i, 3) * 6.28;
+      b.leaf([x, 0, z], [Math.sin(a) * 0.45, 1, Math.cos(a) * 0.45], 0.34 + 0.34 * hash(i, 4), 0.045, 0.7, ['#3a5f2c', '#4b7237', '#2f5226', '#66863f'][i % 4]);
+    }
+  },
+  linelamp(b) {
+    b.rod([0, 0, 0], [0, 0.7, 0], 0.013, 'gloss', { color: '#f2efe8', sides: 8 });
+    b.disc(0, 0.012, 0, 0.09, 0.012, 'gloss', { color: '#f2efe8', sides: 20 });
+    b.box(-0.66, 0.7, -0.05, 0.66, 0.73, 0.05, 'gloss', { color: '#f2efe8' });
+    for (const s of [-1, 1]) b.box(s > 0 ? 0.64 : -0.68, 0.655, -0.05, s > 0 ? 0.68 : -0.64, 0.73, 0.05, 'gloss', { color: '#f2efe8' });
+    b.quad([-0.62, 0.698, -0.04], [0.62, 0.698, -0.04], [0.62, 0.698, 0.04], [-0.62, 0.698, 0.04], 'glow', { color: '#fff3df' });
+  },
+  roofsofa(b) {
+    const W = '#e7e3d8',
+      G = '#99a57e';
+    legs(b, 1.96, 0.66, 0.24, 0.018, 'white', W, 0.04);
+    b.box(-1.08, 0.24, -0.4, 1.08, 0.28, 0.42, 'white', { color: W });
+    for (const s of [-1, 1]) {
+      b.cushion(s * 0.51, 0.28, -0.04, 1, 0.17, 0.76, 'fabric', { color: G, r: 0.06, puff: 0.8 });
+      b.at(s * 0.51, 0.42, 0.25, 0, q => q.cushion(0, 0, 0, 0.98, 0.4, 0.2, 'fabric', { color: G, r: 0.09, puff: 1 }));
+      b.rod([s * 1.08, 0.26, -0.4], [s * 1.1, 0.62, -0.36], 0.014, 'white', { color: W });
+      b.rod([s * 1.1, 0.62, -0.36], [s * 1.1, 0.64, 0.42], 0.014, 'white', { color: W });
+      for (let i = 0; i < 12; i++) b.rod([s * 1.08, 0.28, -0.32 + i * 0.063], [s * 1.1, 0.63, -0.3 + i * 0.063], 0.009, 'white', { color: W, sides: 4 });
+      b.at(s * 0.86, 0.44, 0.02, s * 0.5, q => q.cushion(0, 0, 0, 0.42, 0.36, 0.13, 'fabric', { color: '#a7b18e', r: 0.055, puff: 1 }));
+    }
+    b.rod([-1.1, 0.68, 0.44], [1.1, 0.68, 0.44], 0.015, 'white', { color: W });
+    for (let i = 0; i <= 34; i++) b.rod([-1.08 + i * 0.0635, 0.27, 0.42], [-1.08 + i * 0.0635, 0.68, 0.44], 0.009, 'white', { color: W, sides: 4 });
   },
 };
 

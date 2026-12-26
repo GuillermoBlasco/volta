@@ -5,7 +5,7 @@ import { curtain, over, parapet } from './townhall.mjs';
 import { COLUMNS, DEEP, FLOORS, LIFTS, OPENING, SETBACK, STAIRS, TIP, endAt } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
-  FLOOR = '#8f6540',
+  FLOOR = '#80684f',
   SLATS = '#b27a48',
   FRAME = '#1f1e1d',
   X0 = 23.5,
@@ -15,7 +15,7 @@ const PI = Math.PI,
   /** The rooms of the club, each with the side its door is on. */
   LIVING = { x0: X0 + 0.1, z0: Z0, x1: 36.6, z1: 8.4 },
   SPEAKEASY = { x0: 36.8, z0: 19.6, x1: 48.6, z1: DEEP },
-  KITCHEN = { x0: 48.8, z0: 18.4, x1: 60.4, z1: DEEP },
+  KITCHEN = { x0: 56.4, z0: 18.4, x1: 61.2, z1: DEEP },
   RED = { x0: 61.4, z0: 17.6, x1: 73.8, z1: DEEP },
   BLUE = { x0: 80.8, z0: Z0, x1: 92, z1: 8.3 },
   BAR = { x0: 39, x1: 46.6, z0: 13, z1: 16.6 };
@@ -56,7 +56,7 @@ export function club() {
   L.core({ x0: STAIRS.x1, z0: STAIRS.z0, x1: 36.5, z1: DEEP - 0.12 }, 'darkslats');
   L.core({ x0: 27.7, z0: LIVING.z1, x1: 36.5, z1: 8.6 }, 'wood', { color: '#8a5c3a' });
   L.sign(
-    `<text x='50%' y='44' text-anchor='middle' font-size='46' font-weight='700' fill='#ffe6bd' ${FONT}>&lt;norrsken&gt;</text><text x='64%' y='88' text-anchor='middle' font-size='46' font-weight='700' fill='#ffe6bd' ${FONT}>club</text>`,
+    `<text x='50%' y='44' text-anchor='middle' font-size='46' font-weight='700' letter-spacing='1' fill='#8d5c33' stroke='#ffc27a' stroke-width='1.1' paint-order='stroke' ${FONT}>&lt;norrsken&gt;</text><text x='64%' y='88' text-anchor='middle' font-size='46' font-weight='700' letter-spacing='1' fill='#8d5c33' stroke='#ffc27a' stroke-width='1.1' paint-order='stroke' ${FONT}>club</text>`,
     34.4,
     y + 1.85,
     STAIRS.z0 - 0.03,
@@ -207,7 +207,7 @@ function bar(L) {
     S.box(x1 - 0.03, h + 0.06, z0 + 0.2, x1 - 0.005, h + 0.46, z1 - 0.2, 'glow', { color: '#d98a3c', lit: false });
     bottles(L, x1 - 0.16, h + 0.03, z0 + 0.35, z1 - 0.3, r);
   }
-  for (let i = 0; i < 5; i++) L.lamps.push({ kind: 'ball', x: x1 - 0.5, y: y + 2, z: z0 + 0.5 + i * 0.6, r: 0.1, power: 1.1, color: [1, 0.62, 0.3] });
+  for (let i = 0; i < 5; i++) L.lamps.push({ kind: 'ball', x: x1 - 0.5, y: y + 2, z: z0 + 0.5 + i * 0.6, r: 0.1, power: 1.1, color: [1, 0.7, 0.4] });
   const rack = turn(-0.12),
     inner = turn(-0.42).reverse();
   for (const h of [0.34, 0.72]) {
@@ -226,7 +226,7 @@ function bar(L) {
   L.put('espresso', x1 - 1.2, z0 + 0.22, 0, { h: 1.11, scale: 0.85 });
   L.put('till', x0 + 2.2, z1 - 0.22, 0, { h: 1.11 });
   L.marks.bar = [x0 + 4.6, m];
-  table(L, 43.4, 9.2);
+  table(L, 45.6, 9.3);
 }
 /** The oval table on its striped rug, eight chairs, seven lamps of amber. */
 function table(L, x, z) {
@@ -246,7 +246,7 @@ function table(L, x, z) {
     [0.1, 0.42, 2.55],
   ]) {
     L.put('amber', x + dx, z + dz, 0, { h });
-    L.lamps.push({ kind: 'ball', x: x + dx, y: L.y + h, z: z + dz, r: 0.15, power: 0.95, color: [1, 0.56, 0.24] });
+    L.lamps.push({ kind: 'ball', x: x + dx, y: L.y + h, z: z + dz, r: 0.15, power: 0.95, color: [1, 0.7, 0.42] });
   }
 }
 /** Tables by the windows on the beach, a branch of small white lamps over each. */
@@ -395,8 +395,8 @@ function speakeasy(L) {
   shelf(r.x0, r.z0 + 2, 4, 'w');
   shelf(r.x1 - 6.2, r.z0, 1.5);
   shelf(r.x1 - 4.2, r.z0, 1.5);
-  for (const z of [21.6, 23, 24.4, 25.4]) L.lamps.push({ kind: 'ball', x: r.x0 + 0.5, y: y + 1.9, z, r: 0.15, power: 1.1, color: [1, 0.58, 0.26] });
-  for (const x of [r.x1 - 5.4, r.x1 - 3.4]) L.lamps.push({ kind: 'ball', x, y: y + 1.9, z: r.z0 + 0.5, r: 0.15, power: 1.1, color: [1, 0.58, 0.26] });
+  for (const z of [21.6, 23, 24.4, 25.4]) L.lamps.push({ kind: 'ball', x: r.x0 + 0.5, y: y + 1.9, z, r: 0.15, power: 1.1, color: [1, 0.68, 0.38] });
+  for (const x of [r.x1 - 5.4, r.x1 - 3.4]) L.lamps.push({ kind: 'ball', x, y: y + 1.9, z: r.z0 + 0.5, r: 0.15, power: 1.1, color: [1, 0.68, 0.38] });
   const tx = 45.4,
     tz = 22.7;
   L.put('clubtable', tx, tz, 0, { scale: [0.95, 1, 0.95] });
@@ -405,7 +405,16 @@ function speakeasy(L) {
     L.put('blackchair', tx + Math.cos(a) * 1.9, tz + Math.sin(a) * 1.3, a - PI / 2);
   }
   L.put('rings', tx, tz, 0, { h: 1.85 });
-  L.lamps.push({ kind: 'area', x: tx, y: y + 1.84, z: tz, w: 0.8, d: 0.8, power: 3.2, color: [1, 0.62, 0.36] });
+  L.lamps.push({ kind: 'area', x: tx, y: y + 1.84, z: tz, w: 0.8, d: 0.8, power: 3.2, color: [1, 0.74, 0.52] });
+  for (const x of [42.8, 44.65])
+    S.at(x, y + 1.95, r.z0 + 0.09, 0, q => {
+      const C = circle(0, 0, 0.17, 28);
+      C.forEach((p, i) => {
+        const g = C[(i + 1) % 28];
+        q.quad([p[0] * 0.55, p[1] * 0.55, 0.03], [p[0], p[1], 0], [g[0], g[1], 0], [g[0] * 0.55, g[1] * 0.55, 0.03], 'white', { color: '#f2ede2', lit: false });
+        q.quad([0, 0, 0.028], [p[0] * 0.55, p[1] * 0.55, 0.028], [g[0] * 0.55, g[1] * 0.55, 0.028], [0, 0, 0.028], 'glow', { color: '#ffcf98', lit: false });
+      });
+    });
   L.put('curvesofa', 41.9, 25.4, 0, { scale: 0.95 });
   L.block(41.9, 25.6, 1.6, 0.5, y, y + 0.75);
   L.put('lowround', 41.9, 23.9);
@@ -423,7 +432,7 @@ function kitchen(L) {
     y = L.y,
     k = KITCHEN,
     slat = { color: SLATS },
-    p = [51.6, 57.2];
+    p = [57.3, 60.3];
   S.wall([k.x0, k.z0], [k.x0, DEEP - 0.1], y, L.top, 'slats', slat);
   S.wall([k.x1, DEEP - 0.1], [k.x1, k.z0], y, L.top, 'slats', slat);
   L.wall([k.x1, k.z0 + 0.05], [k.x0, k.z0 + 0.05], { finish: 'slats', ...slat, holes: [{ from: k.x1 - p[1], to: k.x1 - p[0], y0: y + 1.08, y1: y + 1.95, trim: 'wood', trimcolor: '#8a5a36' }] });
@@ -433,8 +442,8 @@ function kitchen(L) {
   S.wall([p[1] + 0.3, k.z0 + 0.1], [p[1] + 0.3, k.z0 + 1.6], y + 0.9, y + 2.5, 'bluetile', { color: '#1f4a35' });
   S.slab(oblong(p[0] - 0.3, k.z0 + 0.1, p[1] + 0.3, k.z0 + 1.6), y + 1.06, 'steel');
   S.slab(oblong(p[0] - 0.3, k.z0 + 0.1, p[1] + 0.3, k.z0 + 1.6), y + 2.5, 'dark', { up: false });
-  for (let i = 0; i < 4; i++) {
-    const x = p[0] + 0.7 + i * 1.4;
+  for (let i = 0; i < 3; i++) {
+    const x = p[0] + 0.4 + i * 1.1;
     L.put('sagedome', x, k.z0 + 0.5, 0, { h: 1.62, scale: [0.4, 0.5, 0.4] });
     L.lamps.push({ kind: 'spot', x, y: y + 1.62, z: k.z0 + 0.5, r: 0.05, power: 1.2, color: [1, 0.76, 0.44] });
   }
@@ -444,11 +453,19 @@ function kitchen(L) {
     for (let i = 1; i < 5; i++) S.box(k.x0 - 0.07, y + 1.05 + i * 0.26, z + 0.12, k.x0 - 0.06, y + 1.07 + i * 0.26, z + 0.7, 'wood', { color: '#8a5a36', lit: false });
     S.box(k.x0 - 0.05, y + 0.05, z, k.x0, y + 0.9, z + 0.82, 'wood', { color: '#a8703c', lit: false });
   }
-  for (const [a, b] of [
-    [49.4, 52.9],
-    [56, 59.6],
-  ])
-    booth(L, a, b, k.z0 - 0.75);
+  booth(L, 56.6, 61, k.z0 - 0.75);
+  for (const [x, z] of [
+    [50.6, 25],
+    [54, 25],
+    [50.4, 20.8],
+  ]) {
+    L.put('oaktable', x, z);
+    L.around('clubchair', x, z, 0.92, 4, 0.78);
+    L.put('branch', x, z, 0, { h: 2.05 });
+    L.lamps.push({ kind: 'area', x, y: y + 2, z, w: 1, d: 0.1, power: 1, color: [1, 0.88, 0.7] });
+  }
+  L.put('dracaena', 49.4, 26.5, 1);
+  L.put('ficus', 55.6, 26.4, 2);
 }
 /** A long upholstered bench with its back to a low wall topped with ribbed glass, small tables before it. */
 function booth(L, x0, x1, z) {
@@ -508,7 +525,7 @@ function lounge(L) {
     a = 62.6,
     b = 75.6,
     z = 9;
-  L.wall([a, z + 0.05], [b, z + 0.05], { finish: 'wood', color: '#b98450', back: 'wood', backcolor: '#b98450' });
+  L.wall([a, z + 0.05], [b, z + 0.05], { finish: 'slats', color: '#a9845c', back: 'wood', backcolor: '#b08050' });
   shelves(L, [b, z], [a, z], y + 0.9, y + 2.7, { seed: 11 });
   S.box(a, y, z - 0.42, b, y + 0.9, z, 'wood', { color: '#c6975f' });
   L.block((a + b) / 2, z - 0.2, (b - a) / 2, 0.24, y, L.top);
@@ -533,7 +550,7 @@ function lounge(L) {
     L.put('clubchair', x + Math.cos(g) * 2, t + Math.sin(g) * 1.3, g - PI / 2);
   }
   L.put('cone', x, t, 0, { h: 1.9, scale: 1.25 });
-  L.lamps.push({ kind: 'area', x, y: y + 1.9, z: t, w: 0.9, d: 0.9, power: 3.2, color: [1, 0.78, 0.5] });
+  L.lamps.push({ kind: 'area', x, y: y + 1.9, z: t, w: 0.9, d: 0.9, power: 2.2, color: [1, 0.78, 0.5] });
   L.put('sofa', 67.8, 15.9, PI);
   L.put('sideboard', 67.8, 16.7, 0);
   L.put('tablelamp', 67.1, 16.7, 0, { h: 0.78 });

@@ -29,8 +29,8 @@ export function tiers(L) {
       z1 = last ? T.bend + T.city : z0 + DEPTH,
       y = LOW + (i + 1) * RISE,
       w = wide(z0);
-    S.quad([T.x + w, y - RISE, z0], [T.x - w, y - RISE, z0], [T.x - w, y, z0], [T.x + w, y, z0], 'rug', { color: SEAT });
-    S.slab(strip(z0, z1), y, last ? 'oakfloor' : 'rug', { color: last ? '#8f6540' : SEAT });
+    S.quad([T.x + w, y - RISE, z0], [T.x - w, y - RISE, z0], [T.x - w, y, z0], [T.x + w, y, z0], 'weave', { color: SEAT });
+    S.slab(strip(z0, z1), y, last ? 'oakfloor' : 'weave', { color: last ? '#80684f' : SEAT });
     if (last) L.floors.push({ kind: 'flat', x0: T.x - w, z0, x1: T.x + w, z1: z1 + 0.1, y, sound: 'wood', top: 3.3, id: 4 });
     else L.tread(T.x - w, z0, T.x + w, z1, y, 'rubber', 3);
     const k = i === 0 ? 0.8 : T.aisle;
@@ -169,7 +169,7 @@ export function parapet(L) {
   L.fences(inner, CLUB - 0.6, top + 0.05, true);
   L.hole(OPENING);
   L.sign(
-    `<text x='50%' y='76' text-anchor='middle' font-size='92' font-weight='700' letter-spacing='1' fill='#ffd9a0' ${FONT}>&lt;norrsken&gt;</text>`,
+    `<text x='50%' y='76' text-anchor='middle' font-size='92' font-weight='700' letter-spacing='3' fill='#8d5c33' stroke='#ffc27a' stroke-width='1.9' paint-order='stroke' ${FONT}>&lt;norrsken&gt;</text>`,
     T.x,
     CLUB + 0.34,
     T.bend - T.sea + 0.3,

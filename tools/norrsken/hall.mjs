@@ -4,8 +4,8 @@ import { FONT, SHAFT, kitchen, lobby, rail, word } from './storeys.mjs';
 import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, LIFTS, STAIRS, TIP, endAt, level } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
-  UP = level(1).y,
-  GLASSROOF = 7.75,
+  /** Where the ceiling of the two courts lies, under the terrace. */
+  LOFT = 19.1,
   [BEACH, CITY] = COURTS.map(c => c.ring);
 
 /** The white trusses that hold the tall glass: posts of tube with a second tube behind, struts between. */
@@ -24,10 +24,10 @@ function tall(L, a, b, y1, door) {
     S.rod([p[0], skip ? 2.7 : 0, p[1]], [p[0], y1, p[1]], 0.035, 'white', { sides: 10 });
     if (skip) continue;
     S.rod([q[0], 0, q[1]], [q[0], y1, q[1]], 0.045, 'white', { sides: 10 });
-    for (let k = 0; k < 6; k++) S.rod([p[0], 0.7 + k * 1.25, p[1]], [q[0], 0.7 + k * 1.25, q[1]], 0.016, 'white', { sides: 5 });
+    for (let h = 0.7; h < y1; h += 1.3) S.rod([p[0], h, p[1]], [q[0], h, q[1]], 0.016, 'white', { sides: 4 });
     L.pillar(q[0], q[1], 0.06, 0, 3);
   }
-  for (const y of [2.62, 5.2]) {
+  for (let y = 2.62; y < y1; y += 2.62) {
     const p = at(0, 0.02),
       q = at(l, 0.02);
     S.rod([p[0], y, p[1]], [q[0], y, q[1]], 0.028, 'white', { sides: 6 });
@@ -362,10 +362,10 @@ export function hall() {
   L.facade([X, DEEP], [STAIRS.x1, DEEP], { shut: () => true });
   L.facade([STAIRS.x0, DEEP], [CITY[2][0], DEEP], { shut: () => true });
   L.facade([CITY[3][0], DEEP], [west, DEEP], { shut: () => false });
-  tall(L, [BEACH[0][0], 0], [BEACH[1][0], 0], GLASSROOF, null);
+  tall(L, [BEACH[0][0], 0], [BEACH[1][0], 0], LOFT, null);
   const c0 = CITY[2][0],
     c1 = CITY[3][0];
-  tall(L, [c0, DEEP], [c1, DEEP], GLASSROOF, { at: c0 - G.revolve.x, w: G.revolve.r + 0.15 });
+  tall(L, [c0, DEEP], [c1, DEEP], LOFT, { at: c0 - G.revolve.x, w: G.revolve.r + 0.15 });
   drum(L);
   for (const c of [...COLUMNS.filter(c => c.x < X), ...HALLCOLUMNS]) {
     S.at(c.x, 0, c.z, 0, q =>
@@ -518,27 +518,30 @@ export function hall() {
   return L;
 }
 
-/** What stands in the two courts from the first floor up: parapets with ferns, the roof of glass, and the fronts of the other half of the building. */
+/** The two courts from the first floor to the ceiling under the terrace: the galleries of the other half of the house, parapets with ferns, the bridges as one sees them from below, and the windows of the upper floors as they look from outside. */
 export function courts() {
   const L = new Level(9),
     S = L.solid,
-    y0 = level(0).high,
-    T = 15.4;
-  L.airs = [2, 6, 10, 14];
-  const edge = (a, b, o = {}) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    [b0, b1, b2, b3] = BEACH,
+    [c0, c1, c2, c3] = CITY,
+    under = id => (id === 1 ? level(0).high : level(id).y - 0.5);
+  L.airs = [2, 7, 12, 17];
+  /** The edge of a floor towards a court, with ferns on it and a rail. */
+  const edge = (id, a, b, o = {}) => {
+    const y = level(id).y,
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.max(1, Math.round(l / 1.9)),
       ux = (b[0] - a[0]) / l,
       uz = (b[1] - a[1]) / l;
-    S.wall(a, b, y0, UP + 0.32, 'white');
-    S.wall(b, a, UP, UP + 0.32, 'white');
+    S.wall(a, b, under(id), y + 0.32, 'white');
+    S.wall(b, a, y, y + 0.32, 'white');
     for (let i = 0; i < n; i++) {
       const s = (l * (i + 0.5)) / n,
         x = a[0] + ux * s - uz * 0.02,
         z = a[1] + uz * s + ux * 0.02,
         yaw = Math.atan2(uz, ux);
-      if (!o.plain)
-        S.at(x, y0 + 0.3, z, yaw, q => {
+      if (id === 1)
+        S.at(x, under(1) + 0.3, z, yaw, q => {
           const C = circle(0, 0, 0.15, 18);
           for (let k = 0; k < 18; k++) {
             const p = C[k],
@@ -547,66 +550,67 @@ export function courts() {
             q.quad([0, 0, 0.004], [p[0] * 0.52, p[1] * 0.52, 0.004], [r[0] * 0.52, r[1] * 0.52, 0.004], [0, 0, 0.004], 'gloss', { lit: false });
           }
         });
+      if (id > 1 && i % 2) continue;
       const g = [x - ux * 0.4 + uz * 0.24, z - uz * 0.4 - ux * 0.24];
-      L.put('ledgefern', g[0], g[1], i * 2.1, { h: UP + 0.3, scale: 0.95 });
-      if ((i + (o.k || 0)) % 2) L.put('vine', x - uz * 0.06, z + ux * 0.06, yaw, { h: UP + 0.26, scale: 0.8 + 0.5 * hash(i, 4) });
+      L.put('ledgefern', g[0], g[1], i * 2.1, { h: y + 0.3, scale: 0.95 });
+      if ((i + (o.k || 0)) % 2 || id === 2) L.put('vine', x - uz * 0.06, z + ux * 0.06, yaw, { h: y + 0.26, scale: 0.8 + 0.5 * hash(i, 4 + id) });
     }
-    if (!o.norail) rail(L, a, b, UP + 0.32, { h: 0.78 });
+    if (!o.norail) rail(L, a, b, y + 0.32, { h: 0.78 });
   };
-  const [b0, b1, b2, b3] = BEACH,
-    [c0, c1, c2, c3] = CITY;
-  edge(b1, b2, { norail: true });
-  edge(c2, c1, { norail: true, k: 1 });
-  edge(b3, b0, { k: 1 });
-  edge(c0, c3);
-  for (const [p, q] of [[b2, b3], [c1, c0].reverse()]) {
-    S.wall(p, q, y0, UP + 0.02, 'white');
-  }
-
-  const deck = [[1.2, 0], b0, b3, [4.6, b3[1]], [4.6, c0[1]], c0, c3, [1.2, DEEP]];
-  S.slab(deck, UP, 'carpet');
-  for (const [p, q] of [
-    [
-      [b3[0] - 1.6, b3[1]],
-      [b0[0] - 1.6, 0],
-    ],
-    [
-      [c3[0] - 1.6, DEEP],
-      [c0[0] - 1.6, c0[1]],
-    ],
-  ])
-    S.wall(q, p, UP, GLASSROOF, 'gloss', { color: '#9fb5ab' });
-  S.slab(deck, GLASSROOF - 0.1, 'white', { up: false });
-
-  for (const R of [BEACH, CITY]) {
-    const xs = R.map(p => p[0]),
-      zs = R.map(p => p[1]),
-      x1 = Math.max(...xs),
-      z0 = Math.min(...zs),
-      z1 = Math.max(...zs),
-      left = z => {
-        const [p, q] = R === BEACH ? [b0, b3] : [c0, c3];
-        return p[0] + ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]);
-      };
-    L.glass.quad([left(z1), GLASSROOF, z1], [x1, GLASSROOF, z1], [x1, GLASSROOF, z0], [left(z0), GLASSROOF, z0], 'gloss', { color: '#e9f5ef' });
-    for (let z = z0 + 0.1; z <= z1; z += (z1 - z0 - 0.2) / 6) S.box(left(z), GLASSROOF - 0.34, z - 0.05, x1, GLASSROOF - 0.02, z + 0.05, 'white', { lit: false });
-    for (let i = 1; i < 6; i++) {
-      const x = left(z0) + ((x1 - left(z0)) * i) / 6;
-      S.rod([Math.max(x, left(z0)), GLASSROOF - 0.06, z0], [Math.max(x, left(z1)), GLASSROOF - 0.06, z1], 0.03, 'white', { sides: 6 });
-    }
-  }
-  const front = (a, b) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = Math.round(l / 1.7);
-    for (let k = 0; k < 2; k++)
-      for (let i = 0; i < n; i++) {
-        const P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
-          h0 = GLASSROOF + 0.1 + k * 3.8,
-          c = hash(i + k * 9, Math.round(a[0]));
-        S.wall(P(i / n), P((i + 1) / n), h0, h0 + 3.8, c > 0.6 ? 'white' : 'gloss', { color: c > 0.6 ? '#a9d3bb' : c > 0.3 ? '#5d7f86' : '#7fb79b' });
+  edge(1, b1, b2, { norail: true });
+  edge(1, c1, c2, { norail: true, k: 1 });
+  const decks = [[1.2, 0], b0, b3, [4.6, b3[1]], [4.6, c0[1]], c0, c3, [1.2, DEEP]];
+  for (const id of [1, 2, 3, 4]) {
+    const y = level(id).y;
+    edge(id, b3, b0, { k: 1 });
+    edge(id, c3, c0);
+    for (const [p, q] of [
+      [b2, b3],
+      [c0, c1],
+    ])
+      S.wall(p, q, under(id), y + 0.04, 'white');
+    S.slab(decks, y, 'carpet');
+    S.slab(decks, under(id), 'white', { up: false });
+    if (id > 1) S.slab(oblong(4.6, BRIDGE.z0, b1[0], BRIDGE.z1), under(id), 'white', { up: false });
+    if (id === 4) S.slab(oblong(4.6, BRIDGE.z0, b1[0], BRIDGE.z1), y, 'gravel');
+    const top = id === 4 ? LOFT : under(id + 1);
+    for (const [p, q, k] of [
+      [[b3[0] - 1.6, b3[1]], [b0[0] - 1.6, 0], 0],
+      [[c3[0] - 1.6, DEEP], [c0[0] - 1.6, c0[1]], 5],
+    ])
+      front(L, p, q, y, top, id * 3 + k, false);
+    for (const [p, q, k] of [
+      [b1, b2, 2],
+      [c1, c2, 9],
+    ])
+      if (id > 1) {
+        S.wall(p, q, under(id), y + 0.1, 'white');
+        front(L, [23.42, p[1]], [23.42, q[1]], y + 0.1, top, id * 5 + k, true);
+        const ledge = oblong(p[0], Math.min(p[1], q[1]), 23.5, Math.max(p[1], q[1]));
+        S.slab(ledge, y + 0.1, 'white');
+        S.slab(ledge, under(id), 'white', { up: false });
       }
-  };
-  front(b3, b0);
-  front(c3, c0);
+  }
+  S.slab(oblong(1.2, 0, b1[0], DEEP), LOFT, 'white', { up: false });
+  for (const [x0, x1, z] of [
+    [9.4, 23, 3],
+    [10.4, 23, 8.6],
+    [13, 23, 18],
+    [15, 23, 23.6],
+  ])
+    for (let x = x0 + 1.4; x < x1; x += 2.9) L.downlight(x, z, 3, 0.22, LOFT - 0.02);
   return L;
+}
+/** The windows of a storey as they look from a court: panes between white posts, a curtain drawn behind most of them. One sees them from the court only. */
+function front(L, a, b, y0, y1, seed, drawn) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    n = Math.max(1, Math.round(l / 1.72)),
+    at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 0; i < n; i++) {
+    const shut = hash(i, seed) < (drawn ? 0.7 : 0.35);
+    L.solid.wall(at((i + 0.03) / n), at((i + 0.97) / n), y0 + 0.08, y1 - 0.12, shut ? 'fabric' : 'gloss', { color: shut ? '#cfc4b0' : '#5f7c80' });
+    L.solid.wall(at((i - 0.03) / n), at((i + 0.03) / n), y0, y1, 'white', { lit: false });
+  }
+  L.solid.wall(a, b, y1 - 0.12, y1, 'white', { lit: false });
+  L.solid.wall(a, b, y0, y0 + 0.08, 'white', { lit: false });
 }

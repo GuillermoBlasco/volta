@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FINISH, KIND, NAMES } from './finishes.js';
+import { level as storey } from './plan.js';
 
 const VERT = `
 precision highp float; precision highp int;
@@ -25,7 +26,7 @@ float ns(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); r
 float fb(vec2 p) { return ns(p) * .5 + ns(p * 2.03 + 7.1) * .28 + ns(p * 4.1 + 3.7) * .15 + ns(p * 8.3) * .07; }`;
 
 const LIT = `
-uniform vec3 uEye, uDay, uSun, uSunC; uniform float uLamp, uTime, uGlow; uniform samplerCube tRoom; uniform float uRoom; uniform highp sampler2D tShade; uniform mat4 uShade; uniform float uShadeOn; uniform vec4 uBody[8];
+uniform vec3 uEye, uDay, uSun, uSunC; uniform vec2 uGain; uniform float uLamp, uTime, uGlow; uniform samplerCube tRoom; uniform float uRoom; uniform highp sampler2D tShade; uniform mat4 uShade; uniform float uShadeOn; uniform vec4 uBody[8];
 /** What is left of the sun at p: the walls between it and here, with a soft edge. */
 float sunAt(vec3 p, vec3 n) { if (uShadeOn < .5) return 0.; vec3 q = (uShade * vec4(p + n * .05, 1.)).xyz; vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .497) return 0.; vec2 m = vec2(textureSize(tShade, 0)), c = q.xy * m - .5, f = fract(c); ivec2 b = ivec2(floor(c)); float s = 0., z = q.z - .0009; for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 k = vec2(x < 0 ? 1. - f.x : x > 1 ? f.x : 1., y < 0 ? 1. - f.y : y > 1 ? f.y : 1.); s += k.x * k.y * step(z, texelFetch(tShade, b + ivec2(x, y), 0).r); } return s / 9.; }
 /** Soft shade under those who stand about. */
@@ -43,9 +44,9 @@ void main() {
   else if (kind == ${KIND.planks} || kind == ${KIND.mixed} || kind == ${KIND.deck}) {
     vec2 u = vU; float zone = 0.; if (kind == ${KIND.mixed}) { vec2 z = vU * .16; zone = step(fract(z.x + z.y * .55), .5) + 2. * step(fract(z.x * .7 - z.y), .45); if (zone > 1.5) u = mat2(.86, .5, -.5, .86) * u; }
     float row = floor(u.y / s.x), sh = h1(vec2(row, zone + 3.)) * s.y; vec2 q = vec2((u.x + sh) / s.y, u.y / s.x), id = vec2(floor(q.x), row), e = min(fract(q), 1. - fract(q)) * vec2(s.y, s.x); float h = h1(id + zone * 7.), h2 = h1(id * 1.7 + 4.), fade = 1. - smoothstep(.15, .8, max(w.x, w.y) / s.x), gap = kind == ${KIND.deck} ? .004 : .0012;
-    float grain = fb(vec2(u.x * 1.6 + h * 30., u.y * 46.)) * .7 + ns(vec2(u.x * 5. + h * 9., u.y * 190.)) * .3; c *= mix(1., .72 + .55 * grain, .5 + .5 * fade); c *= .86 + .28 * h;
+    float grain = fb(vec2(u.x * 1.6 + h * 30., u.y * 46.)) * .7 + ns(vec2(u.x * 5. + h * 9., u.y * 190.)) * .3; c *= mix(1., .72 + .55 * grain, .5 + .5 * fade); c *= .9 + .2 * h;
     if (kind == ${KIND.mixed}) { float k = h2 + (zone - 1.5) * .16; c *= k < .28 ? vec3(.62, .60, .60) : k < .55 ? vec3(1.05, .98, .92) : k < .8 ? vec3(1.35, 1.12, .88) : vec3(.84, .86, .9); }
-    float j = smoothstep(gap, gap + .0016 + w.y, min(e.x, e.y)); c *= mix(1., .3 + .7 * j, fade); rough = clamp(rough + (grain - .5) * .22, .12, 1.); n = normalize(n + ty * (ns(vec2(u.x * 2., u.y * 60.)) - .5) * .02 * fade + tx * (h - .5) * .008); wet *= mix(.5, 1., j); }
+    float j = smoothstep(gap, gap + .0016 + w.y, min(e.x, e.y)); c *= mix(1., kind == ${KIND.planks} ? .66 + .34 * j : .3 + .7 * j, fade); rough = clamp(rough + (grain - .5) * .22, .12, 1.); n = normalize(n + ty * (ns(vec2(u.x * 2., u.y * 60.)) - .5) * .02 * fade + tx * (h - .5) * .008); wet *= mix(.5, 1., j); }
   else if (kind == ${KIND.carpet}) { float f = 1. - smoothstep(.002, .02, max(w.x, w.y)); float a = ns(vU * 260.), b = fb(vU * 14.), d = fb(vU * .7); c *= mix(1., .62 + .75 * a, f * .8) * (.9 + .2 * b) * (.93 + .14 * d); n = normalize(n + (tx * (ns(vU * 200. + 3.) - .5) + ty * (ns(vU * 200. + 9.) - .5)) * .5 * f); }
   else if (kind == ${KIND.sisal}) { float f = 1. - smoothstep(.2, .9, w.y / s.x), a = abs(fract(vU.y / s.x) - .5) * 2., m = smoothstep(.0, .5, a); c *= mix(.86, .55 + .55 * m, f) * (.85 + .3 * ns(vec2(vU.x * 90., floor(vU.y / s.x) * 3.))); if (s.y > 0.) { float g = abs(fract(vU.x / s.y) - .5) * s.y; c = mix(c, c * 1.5, smoothstep(.02, .012, g) * .7); } n = normalize(n + ty * (fract(vU.y / s.x) - .5) * .7 * f); }
   else if (kind == ${KIND.slats}) { float q = vU.x / s.x, e = fract(q), id = floor(q), f = 1. - smoothstep(.1, .42, w.x / s.x), g = s.y, k = smoothstep(1. - g - .05, 1. - g + .02, e) + smoothstep(.04, .0, e); vec2 u = vec2(vU.y, vU.x); float grain = fb(vec2(vU.y * 2. + h1(vec2(id, 1.)) * 20., vU.x * 60.)); c *= (.74 + .5 * grain) * (.88 + .24 * h1(vec2(id, 7.))); c *= mix(1. - g * .85, mix(1., .13, clamp(k, 0., 1.)), f); n = normalize(n + tx * (e / (1. - g) - .5) * .55 * f * step(e, 1. - g)); rough = mix(rough, 1., k * f); }
@@ -59,7 +60,7 @@ void main() {
   else if (kind == ${KIND.velvet}) { c *= .86 + .3 * fb(vU * 7. + vSeed * 11.); float rim = pow(1. - max(dot(n, v), 0.), 2.5); c *= .92 + rim * .6; }
   else if (kind == ${KIND.wood}) { vec2 u = vU + vSeed * 3.; float a = fb(vec2(u.x * 2.4, u.y * 34.)), b = ns(vec2(u.x * 9., u.y * 210.)); c *= .74 + .42 * a + .12 * b; rough = clamp(rough + (a - .5) * .2, .1, 1.); }
   else if (kind == ${KIND.rattan}) { vec2 q = vec2(vU.x * 26., vU.y * 70.); float a = sin(q.x * 3.14159), b = fract(q.y + step(0., a) * .5), f = 1. - smoothstep(.1, .7, w.y * 70.), g = smoothstep(.5, .1, abs(b - .5)); if (f > .3 && g < .32 && h1(floor(q)) > .3 && far < 14.) discard; c *= mix(.8, .5 + .75 * g, f) * (.85 + .3 * h1(floor(q))); vec3 lamp = vec3(1., .62, .28) * uGlow * .10; c += lamp * .5; }
-  else if (kind == ${KIND.leaf}) { float r = abs(vU.x - .5) * 2.; c *= (.72 + .5 * smoothstep(0., .1, r)) * (.86 + .26 * fb(vU * vec2(7., 12.) + vSeed * 5.)); float back = pow(max(dot(-v, uSun), 0.), 2.); c += c * back * .8; }
+  else if (kind == ${KIND.leaf}) { float r = abs(vU.x - .5) * 2.; c *= .74 * (.72 + .5 * smoothstep(0., .1, r)) * (.86 + .26 * fb(vU * vec2(7., 12.) + vSeed * 5.)); float back = pow(max(dot(-v, uSun), 0.), 2.); c += c * back * .8; }
   else if (kind == ${KIND.rubber}) { float a = ns(vU * 160.); c *= .8 + .3 * a; c = mix(c, vec3(.35), step(.93, h1(floor(vU * 120.))) * (1. - smoothstep(.004, .02, w.x)) * .6); }
   else if (kind == ${KIND.books}) { float k = vU.x / s.x, id = floor(k + h1(vec2(floor(k), 2.)) * .4), h = h1(vec2(id, floor(vU.y / .4))), g = h1(vec2(id, 9.)); vec3 a = h < .2 ? vec3(.55, .16, .10) : h < .4 ? vec3(.12, .20, .30) : h < .55 ? vec3(.62, .55, .42) : h < .7 ? vec3(.16, .26, .20) : h < .85 ? vec3(.70, .42, .14) : vec3(.72, .70, .66); c = a * (.6 + .5 * g) * mix(1., smoothstep(0., .12, min(fract(k), 1. - fract(k))) * .7 + .3, 1. - smoothstep(.2, .8, w.x / s.x)); }
   else if (kind == ${KIND.marble}) { float a = fb(vU * 2.2), t = abs(fb(vU * 1.4 + a * 1.9) - .48); c *= .92 + .1 * a; c = mix(c, c * vec3(.62, .60, .58), smoothstep(.035, .0, t) * .55); }
@@ -68,7 +69,7 @@ void main() {
   else if (kind == ${KIND.green}) { c *= .55 + .9 * fb(vU * 9.); }
   else c *= .97 + .06 * fb(vU * 2.1);
   vec3 day = vDay, lamp = vLamp; if (vMap > .5) { vec4 o = vec4(0.); vec2 q = vec2(vS.x * .5, vS.y); vec3 a = texture2D(tLight, q).rgb, b = texture2D(tLight, q + vec2(.5, 0.)).rgb; day = a * a * uScale.w; lamp = b * b * uScale.w; }
-  vec3 E = day * uDay + lamp * uLamp; float nl = dot(n, uSun), sun = nl > 0. && uSunC.r > .001 ? sunAt(vP, normalize(vN)) * nl : 0.; float shade = under(vP, n); E *= shade; if (kind == ${KIND.leaf}) sun = max(sun, sunAt(vP, n) * abs(nl) * .6);
+  vec3 E = day * uDay * uGain.x + lamp * uLamp * uGain.y; float nl = dot(n, uSun), sun = nl > 0. && uSunC.r > .001 ? sunAt(vP, normalize(vN)) * nl : 0.; float shade = under(vP, n); E *= shade; if (kind == ${KIND.leaf}) sun = max(sun, sunAt(vP, n) * abs(nl) * .6);
   float nv = max(dot(n, v), 0.), gloss = 1. - rough; vec3 f0 = mix(vec3(.04), c, metal), fr = f0 + (max(vec3(gloss), f0) - f0) * pow(1. - nv, 5.); vec3 r = reflect(-v, n), room = textureLod(tRoom, vec3(r.x, r.y, r.z), rough * 6.5).rgb * uRoom; float lum = dot(E, vec3(.3, .59, .11)); room *= mix(1., clamp(lum * 1.6, .06, 1.6), .75);
   vec3 hv = normalize(uSun + v); float a2 = pow(max(rough, .12), 4.), nh = max(dot(n, hv), 0.), dd = nh * nh * (a2 - 1.) + 1., spec = a2 / (3.14159 * dd * dd) * .25;
   gl_FragColor = vec4(c * (1. - metal) * (E + uSunC * sun) + fr * room + (fr + .02) * uSunC * sun * min(spec, 12.), 1. - wet * smoothstep(.7, .95, n.y));
@@ -84,8 +85,10 @@ void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 
     vec3 E = vC * (.55 + .85 * ripple) * (vLamp + vec3(.12, .29, .31)) * uLamp;
     gl_FragColor = vec4(E + textureLod(tRoom, reflect(-v, n), 2.).rgb * uRoom * .15, .55 + .4 * pow(1. - abs(dot(n, v)), 3.)); return;
   }
-  float nv = max(dot(n, v), 0.), f = .035 + .965 * pow(1. - nv, 5.); vec3 r = textureLod(tRoom, reflect(-v, n), .6).rgb * uRoom, tone = mix(vec3(1.), vC, .5); float a = clamp(f + .035 + (1. - min(vC.r, min(vC.g, vC.b))) * .35, 0., .9); gl_FragColor = vec4((r * f + (vDay * uDay + vLamp * uLamp) * tone * .02) / a, a); }`;
+  float nv = max(dot(n, v), 0.), f = .035 + .965 * pow(1. - nv, 5.); vec3 r = textureLod(tRoom, reflect(-v, n), .6).rgb * uRoom, tone = mix(vec3(1.), vC, .5); float a = clamp(f + .035 + (1. - min(vC.r, min(vC.g, vC.b))) * .35, 0., .9); gl_FragColor = vec4((r * f + (vDay * uDay * uGain.x + vLamp * uLamp * uGain.y) * tone * .02) / a, a); }`;
 
+/** How a picture of the inside is developed: src/light/finish.js. key: how bright the eye wants the whole; open: how far deep shade is opened, here always and not as the street has it. */
+export const DEVELOPED = { con: 1.2, sat: 1.06, cool: 0, warm: 0.02, bloom: 0.06, key: 0.52, open: 1 };
 /** Numbers the shader reads; all skins of the house share them, so one change is a change everywhere. */
 export const HOUSE = {
   uEye: { value: new THREE.Vector3() },
@@ -120,6 +123,7 @@ export function skins(head, level, light, air) {
       uHigh: { value: new THREE.Vector4(...A.ys) },
       tAir: { value: air },
       tLight: { value: light },
+      uGain: { value: new THREE.Vector2(...storey(level.id).light) },
       uF: { value: table() },
     },
     make = (fragmentShader, o = {}) => {

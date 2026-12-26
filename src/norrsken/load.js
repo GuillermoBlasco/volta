@@ -19,8 +19,13 @@ const picture = (url, o = {}) =>
       () => no(new Error(`norrsken: ${url} is missing; node tools/norrsken/bake.mjs makes it`))
     )
   );
+/** The corners of n of its faces from the first one on, in the smallest numbers that hold them. */
+const faces = (I, r, from = 0, n = r.in) => {
+  const T = r.wide ? Uint32Array : Uint16Array;
+  return new THREE.BufferAttribute(new T(I, r.i0 + from * T.BYTES_PER_ELEMENT, n), 1);
+};
 /** One stretch of the packed corners as a geometry. */
-function shape(V, I, r, i0 = r.i0, n = r.in) {
+function shape(V, I, r) {
   const g = new THREE.BufferGeometry(),
     at = r.v0 * 24,
     a16 = new THREE.InterleavedBuffer(new Uint16Array(V, at, r.vn * 12), 12),
@@ -62,7 +67,7 @@ function shape(V, I, r, i0 = r.i0, n = r.in) {
       true
     )
   );
-  g.setIndex(new THREE.BufferAttribute(new Uint32Array(I, i0 * 4, n), 1));
+  g.setIndex(faces(I, r));
   return g;
 }
 /** The box round some corners, for leaving out what is not in the picture. */
@@ -114,7 +119,7 @@ export async function load(breath = async () => {}) {
     for (const [i0, n] of L.solid.chunks) {
       const g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(whole.attributes)) g.setAttribute(k, a);
-      g.setIndex(new THREE.BufferAttribute(new Uint32Array(I, (L.solid.i0 + i0) * 4, n), 1));
+      g.setIndex(faces(I, L.solid, i0, n));
       const m = new THREE.Mesh(bound(g, head), skin.solid);
       G.add(m);
     }

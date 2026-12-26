@@ -5,7 +5,7 @@ const box = (x0, y0, z0, x1, y1, z1) => new Box3(new Vector3(x0, y0, z0), new Ve
 const orbit = FLOORS[1].orbit,
   spa = GROUND.studio.stairs,
   walk = level(4).y,
-  courts = box(1, 0, 0, 24, 16, 28),
+  courts = box(1, 0, 0, 24, 19, 28),
   shaft = box(WELL.x0 - 0.2, 0, WELL.z0 - 0.3, HEAD.east, level(5).y + 3, DEEP),
   round = box(orbit.x0, 7.2, 4, orbit.x1, 8.2, 15),
   above = box(TIERS.x - TIERS.half, walk - 0.7, TIERS.bend - TIERS.sea, TIERS.x + TIERS.half, walk + 3.3, TIERS.bend + TIERS.city),
@@ -26,7 +26,10 @@ export function inSight(id, eye, view) {
     for (const l of LEVELS) if (!l.hidden && l.id >= 0 && l.y > y - 5.3 && l.y < y + 2.6) add(l.id);
   }
   if (id <= 0 && x > spa.x0 - 3 && x < spa.x1 + 3 && z > spa.z0 - 3.5) add(-1, 0);
-  if (id >= 0 && id <= 3 && x < 32 && view.intersectsBox(courts)) add(0, 1, 9);
+  if (id >= 0 && id <= 4 && x < 46 && view.intersectsBox(courts)) {
+    add(9);
+    if (id <= 1 || x < 29) add(0, 1);
+  }
   if ((id === 1 || id === 2) && (view.intersectsBox(round) || (x > orbit.x0 - 1 && x < orbit.x1 + 1 && z > 4 && z < 15))) add(1, 2);
   if (id === 3 && view.intersectsBox(above)) add(4);
   if (id === 4 && overRail(eye) && view.intersectsBox(below)) add(3);

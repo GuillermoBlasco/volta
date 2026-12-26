@@ -31,7 +31,7 @@ function order({ foot, ui, G }) {
 function reception({ foot }) {
   foot.ask.show({
     title: 'Welcome to Norrsken House',
-    text: 'Your NFC card is ready. Tap it at the glass gates to reach the lifts. Walk past them for the gym.',
+    text: 'Your NFC card is ready. Tap it at the glass gates to reach the lifts and the stairs. Walk past them for the gym.',
     options: [
       {
         text: 'Where are the companies?',

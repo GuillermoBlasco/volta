@@ -19,7 +19,7 @@ const DOTS = QUICK ? 5 : 8,
   MOST = 6;
 /** Small or thin things that would cost much and shade little. */
 const LIGHTWEIGHT =
-  /^(laptop|monitor|mug|linelamp|spot|cups|croissant|bun|till|grinder|vine|ledgefern|bulb|globe|dome|sagedome|amber|cone|kettlebell|towels|hanger|tablelamp|tree|bushes)$/;
+  /^(laptop|monitor|mug|linelamp|spot|cups|croissant|bun|till|grinder|vine|ledgefern|bulb|globe|dome|sagedome|amber|cone|kettlebell|towels|hanger|tablelamp|tree|bushes|floorbox|branch|cylinder|cube|lantern|grass|bougain|bed|pothos)$/;
 
 const L = library(),
   levels = house();
@@ -179,7 +179,7 @@ levels.forEach((l, a) => {
   }
 });
 const lamps = levels.flatMap(l => l.lamps),
-  E = await shine({ tris: { pos, color, at: where, sheet }, dots, sheets, probes: { pos: points }, lamps, grids, rays: QUICK ? 24 : 96, say: t => say(t) });
+  E = await shine({ tris: { pos, color, at: where, sheet }, dots, sheets, probes: { pos: points }, lamps, grids, rays: QUICK ? 24 : 96, passes: QUICK ? 3 : 4, say: t => say(t) });
 
 const code = v => Math.max(0, Math.min(255, Math.round(Math.sqrt(Math.max(0, v) / MOST) * 255)));
 for (const [a, l] of levels.entries()) {
@@ -284,7 +284,8 @@ const pack = (B, l) => {
     mid = i => (B.p[B.i[i * 3] * 3] + B.p[B.i[i * 3 + 1] * 3] + B.p[B.i[i * 3 + 2] * 3]) / 3,
     bin1 = i => (l ? Math.floor(mid(i) / 17) : 0);
   F.sort((a, b) => bin1(a) - bin1(b));
-  const idx = new Uint32Array(B.i.length),
+  const wide = n > 65535,
+    idx = new (wide ? Uint32Array : Uint16Array)(B.i.length),
     chunks = [];
   F.forEach((f, i) => {
     const b = bin1(f);
@@ -292,10 +293,12 @@ const pack = (B, l) => {
     chunks.at(-1).n += 3;
     for (let c = 0; c < 3; c++) idx[i * 3 + c] = B.i[f * 3 + c];
   });
-  const r = { v0: bin.v.reduce((s, b) => s + b.length, 0) / 24, vn: n, i0: bin.n, in: idx.length, chunks: l ? chunks.map(c => [c.i0, c.n]) : undefined };
+  const r = { v0: bin.v.reduce((s, b) => s + b.length, 0) / 24, vn: n, i0: bin.n, in: idx.length, wide: wide || undefined, chunks: l ? chunks.map(c => [c.i0, c.n]) : undefined };
   bin.v.push(v);
-  bin.i.push(Buffer.from(idx.buffer));
-  bin.n += idx.length;
+  const bytes = Buffer.alloc(Math.ceil(idx.byteLength / 4) * 4);
+  Buffer.from(idx.buffer).copy(bytes);
+  bin.i.push(bytes);
+  bin.n += bytes.length;
   parts.push(r);
   return r;
 };

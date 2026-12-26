@@ -34,6 +34,23 @@ export function beach() {
     }
     quad([x-.25,-.325,z], [x+.25,-.325,z], [x-2.6,-.325,z+6], [x-3.1,-.325,z+6], 0x938776);
   }
+  /** The tower of the harbour cable car, 78 m of steel lattice with a cabin on top. */
+  function tower(x, z) {
+    const half = y => 8.5 - 4.2 * Math.min(1, y / 58),
+      corner = (y, i) => [x + half(y) * [-1, 1, 1, -1][i % 4], y, z + half(y) * [-1, -1, 1, 1][i % 4]],
+      bar = (a, b, w, light) => quad([a[0] - w, a[1], a[2] + w], [a[0] + w, a[1], a[2] - w], [b[0] + w, b[1], b[2] - w], [b[0] - w, b[1], b[2] + w], 0x6d747b, light);
+    for (let i = 0; i < 4; i++)
+      for (let y = 0; y < 60; y += 7.5) {
+        bar(corner(y, i), corner(y + 7.5, i), .55, .9);
+        bar(corner(y, i), corner(y + 7.5, i + 1), .28, .75);
+        bar(corner(y + 7.5, i), corner(y, i + 1), .28, .75);
+      }
+    for (const [low, high, r, paint] of [[60, 62, 7.5, 0x8d9398], [62, 69, 6.4, 0xc7c2b4], [69, 71, 8, 0x9a9f9f], [71, 75.5, 5.2, 0xbdb8aa], [75.5, 77, 6, 0x8d9398]])
+      for (let i = 0; i < 8; i++) {
+        const p = k => [x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r], [a, b] = [p(i), p(i + 1)];
+        quad([a[0], low, a[1]], [b[0], low, b[1]], [b[0], high, b[1]], [a[0], high, a[1]], paint, .62 + .38 * Math.abs(Math.cos(i * .8)));
+      }
+  }
   for (let i = -4; i < 16; i++) palm(i * 10.1 + random(), -14 + random() * .5, 6 + random() * 5);
   for (let i = 0; i < 8; i++) palm(-12 + i * 17, -23.5, 4.8 + random() * 4);
   for (let i = 0; i < 46; i++) {
@@ -58,6 +75,7 @@ export function beach() {
     quad(sail(i,j),sail(i+1,j),sail(i+1,j+.93),sail(i,j+.93),0x6da4b9,.65 + Math.sin(i*.22)*.35 + random()*.23);
     quad(sail(i,j+.93),sail(i+1,j+.93),sail(i+1,j+1),sail(i,j+1),0xc9dfe0);
   }
+  tower(-364, -200);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

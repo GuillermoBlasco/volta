@@ -7,7 +7,7 @@ const PI = Math.PI,
   Z0 = SETBACK,
   Z1 = DEEP - 0.8,
   WALK = 2.8,
-  TIMBER = '#a9622b',
+  TIMBER = '#b0702f',
   STEELWORK = '#7c4a35',
   WEATHERED = '#80776a',
   RIBBED = '#e6e3da',
@@ -32,7 +32,7 @@ export function rooftop() {
     stairs = oblong(HEAD.x0, HEAD.z1, HEAD.east, HEAD.south),
     deck = oblong(SOFAS.x0, WALK, SOFAS.x1, HEAD.z0 - 0.02);
   S.slab(outline, y, 'slabs', { holes: [lifts, stairs, deck, oblong(PLANT.x0, PLANT.z0, PLANT.x1, PLANT.z1)] });
-  S.slab(deck, y, 'deck', { turn: true, color: '#7d4f38' });
+  S.slab(deck, y, 'deck', { turn: true, color: '#765039' });
   L.tread(X0, Z0, TIP, Z1, y, 'stone', 9);
   L.hole(oblong(HEAD.x0, HEAD.z1, HEAD.east - 0.1, HEAD.south));
   for (const [a, b] of [
@@ -167,7 +167,8 @@ function canopy(L, x0, x1, z0, z1, h) {
   const S = L.solid,
     y = L.y + h,
     grey = { color: '#aeb2b1', lit: false };
-  S.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], 'net', { color: '#a5a9a8' });
+  S.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], 'ribbed', { color: '#b4b8b7' });
+  S.quad([x1, y + 0.01, z0], [x0, y + 0.01, z0], [x0, y + 0.01, z1], [x1, y + 0.01, z1], 'steel', grey);
   for (const z of [z0 + 0.7, z1 - 1.4]) {
     S.box(x0, y + 0.02, z - 0.08, x1, y + 0.26, z + 0.08, 'steel', grey);
     for (let x = x0 + 2.4; x < x1; x += 8.5)
@@ -214,7 +215,7 @@ function sofas(L) {
     L.put('blocktable', m, z0 + 0.8, PI / 2, { scale: [0.92, 1, 0.9] });
     if (i % 2) {
       L.put('teaktable', m, z1 - 1.75);
-      for (const d of [-0.6, 0, 0.6]) for (const s of [-1, 1]) L.put('wicker', m + d, z1 - 1.75 + s * 0.72, s > 0 ? 0 : PI);
+      for (const d of [-0.6, 0, 0.6]) for (const s of [-1, 1]) L.put(s > 0 ? 'greenchair' : 'wicker', m + d, z1 - 1.75 + s * 0.72, s > 0 ? 0 : PI);
     } else {
       L.put('whitetable', m, z1 - 1.75);
       L.around('wicker', m, z1 - 1.75, 0.95, 4, 0.6);
@@ -229,9 +230,9 @@ function sofas(L) {
     }
     bulbs(L, [m - w / 2, z0 + 0.1], [m + w / 2, z0 + 0.1], 6, h - 0.28);
   }
-  S.box(x0, y, z1 - 0.42, x1, y + 0.82, z1 - 0.12, 'wood', { color: '#8f5636', skip: 'yZ' });
+  S.box(x0, y, z1 - 0.42, x1, y + 0.8, z1 - 0.12, 'oldwood', { color: '#9a5f3d', skip: 'yZ' });
   L.fence([x0, z1 - 0.44], [x1, z1 - 0.44], y, y + 1.2);
-  for (let i = 0; i < 26; i++) L.put('bushes', x0 + 0.4 + i * 0.79, z1 - 0.26, i % 2 ? 0 : PI, { h: 0.74, scale: [0.72, 0.8, 0.5] });
+  for (let i = 0; i < 20; i++) L.put('bed', x0 + 0.52 + i * 1.03, z1 - 0.26, i % 2 ? 0 : PI, { h: 0.78, scale: [1.05, 1, 0.6] });
   bamboo(L, [x1, z1], [x0, z1], 2.05);
 }
 
@@ -307,7 +308,7 @@ function tables(L) {
   bamboo(L, [x1 + 0.1, 25], [x1 + 0.1, 18.4], 2.3);
   S.box(x1 - 0.2, y, 8.2, x1 + 0.75, y + 0.7, 17.6, 'oldwood', { color: '#8c5b3f' });
   L.block(x1 + 0.27, 12.9, 0.48, 4.7, y, y + 1.4);
-  for (let i = 0; i < 11; i++) L.put(i % 3 ? 'bushes' : 'ledgefern', x1 + 0.28, 8.7 + i * 0.85, PI / 2, { h: 0.66, scale: 1.05 });
+  for (let i = 0; i < 11; i++) L.put(i % 4 === 3 ? 'ledgefern' : 'bed', x1 + 0.28, 8.7 + i * 0.85, PI / 2, { h: 0.66, scale: [1, 1.3, 1.6] });
 }
 
 /** The machines behind ribbed walls, bougainvillea on them, beds of green towards the beach. */
@@ -345,7 +346,7 @@ function plant(L) {
   ]) {
     S.box(a, y, 5, b, y + 0.55, 6.6, 'oldwood', { color: '#8c5b3f' });
     L.block((a + b) / 2, 5.8, (b - a) / 2, 0.8, y, y + 1.3);
-    for (let i = 0; i < (b - a) / 0.95 - 1; i++) L.put(['bushes', 'ledgefern', 'bushes', 'grass'][i % 4], a + 0.7 + i * 0.95, 5.8 + (i % 2 ? 0.25 : -0.25), i, { h: 0.52, scale: 1.05 });
+    for (let i = 0; i < (b - a) / 0.95 - 1; i++) L.put(['bed', 'ledgefern', 'bed', 'grass'][i % 4], a + 0.7 + i * 0.95, 5.8 + (i % 2 ? 0.25 : -0.25), i, { h: 0.52, scale: [1.1, 1.2, 2] });
   }
   L.put('olive', 61, 5.7, 1, { scale: 1.8 });
   L.put('olive', 74.2, 5.7, 2, { scale: 1.8 });

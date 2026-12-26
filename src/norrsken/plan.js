@@ -7,17 +7,17 @@ export const DEEP = 27.4,
   SLANT = 0.729;
 export const endAt = z => TIP - z * SLANT;
 
-/** Every level by its number: y of the floor, clear height, what the lift calls it. */
+/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there. */
 export const LEVELS = [
-  { id: -1, y: -4.3, high: 3.3, name: 'Inner Flow', text: 'Spa and changing rooms' },
-  { id: 0, y: 0, high: 3.55, name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
-  { id: 1, y: 4.1, high: 3.3, name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
-  { id: 2, y: 7.9, high: 3.3, name: 'Second floor', text: 'Remotely, Alinia AI' },
-  { id: 3, y: 11.7, high: 3.3, name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
-  { id: 4, y: 15.6, high: 3.3, name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
-  { id: 5, y: 19.5, high: 2.7, name: 'Rooftop', text: 'Terrace over beach and sea' },
-  { id: 8, y: 0, high: 22.2, name: 'Stairwell', hidden: true },
-  { id: 9, y: 0, high: 15.6, name: 'Courts', hidden: true },
+  { id: -1, y: -4.3, high: 3.3, light: [1, 1.25], name: 'Inner Flow', text: 'Spa and changing rooms' },
+  { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
+  { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
+  { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI' },
+  { id: 3, y: 11.7, high: 3.3, light: [1.7, 3], name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
+  { id: 4, y: 15.6, high: 3.3, light: [1.7, 1.9], name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
+  { id: 5, y: 19.5, high: 2.7, light: [1.5, 2.6], name: 'Rooftop', text: 'Terrace over beach and sea' },
+  { id: 8, y: 0, high: 22.2, light: [2.1, 2.4], name: 'Stairwell', hidden: true },
+  { id: 9, y: 0, high: 19.1, light: [1.45, 1.4], name: 'Courts', hidden: true },
 ];
 export const level = id => LEVELS.find(q => q.id === id);
 
@@ -66,7 +66,7 @@ export const HEAD = { x0: 27.5, z0: 8.4, x1: 36.6, z1: 16.35, east: 34, south: 2
 export const SETBACK = 1.25;
 export const ESCAPE = ring(E3, [1378, 510], [1625, 525], [1625, 633], [1548, 633], [1548, 738], [1378, 738]);
 
-/** The two courts of the hall: open from the ground to a glass roof over the first floor, open air above. The bridge runs between them. */
+/** The two courts of the hall, open from the ground to the ceiling under the terrace, behind tall glass at both ends. The bridges run between them. */
 export const COURTS = [
   { id: 'beach', ring: ring(W3, [320, 180], [790, 180], [790, 570], [418, 570]) },
   { id: 'city', ring: ring(W3, [440, 680], [800, 680], [800, 1083], [528, 1083]) },
@@ -204,12 +204,14 @@ const FIRST = {
       ['sofa', 804, 547, Math.PI / 2],
       ['low', 844, 553],
       ['armchair', 843, 511, Math.PI],
-      ['armchair', 804, 696],
-      ['armchair', 845, 696],
+      ['swivel', 804, 696],
+      ['swivel', 845, 696],
     ]),
     ...spots(E1, [
-      ['armchair', 158, 817, Math.PI],
-      ['armchair', 720, 819, Math.PI],
+      ['pod', 158, 822, Math.PI],
+      ['pod', 720, 822, Math.PI],
+      ['swivel', -40, 806, 0.5],
+      ['swivel', -8, 830, 0.1],
       ['sofa', 1198, 725, -Math.PI / 2],
       ['low', 1156, 722],
     ]),
@@ -347,11 +349,13 @@ const THIRD = {
       ['armchair', 844, 517, 2.2],
       ['armchair', 844, 557, 1.1],
       ['low', 876, 533],
-      ['armchair', 830, 698],
-      ['armchair', 875, 698],
+      ['swivel', 830, 698],
+      ['swivel', 875, 698],
+      ['swivel', 1345, 700, 0.4],
+      ['swivel', 1290, 690, -0.3],
       ['round', 1599, 297, 0, { seats: 4 }],
-      ['sofa', 1801, 727, Math.PI / 2],
-      ['sofa', 1868, 727, -Math.PI / 2],
+      ['pod', 1796, 727, Math.PI / 2],
+      ['pod', 1872, 727, -Math.PI / 2],
       ['low', 1833, 727],
       ['long', 1839, 827, 0, { seats: 10 }],
     ]),
