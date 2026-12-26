@@ -15,11 +15,14 @@ function sandOf(gp) {
   const V = gp.get('v'), J = gp.get('i'), v = [], I = [], T = gp.head.tile; for (const t of gp.head.tiles) { const [vo, vn, io, ii] = t.slice(22, 26), n = v.length / 2; if (!ii) continue; for (let i = vo; i < vo + vn; i++) v.push((V[i * 2] - 2000) / 100 + t[0] * T, (V[i * 2 + 1] - 2000) / 100 + t[1] * T); for (let i = io; i < io + ii; i++) I.push(J[i] + n); } return { v, I };
 }
 
-/** Builds the beaches, or returns null where the map has none. shore: flat list x, z, x, z of the water's edge. */
-export function beach(gp, T, group) {
-  const { v, I } = sandOf(gp); if (!I.length) return null;
-  const wet = new Grid(16), sea = rim(gp.get('river.v'), gp.get('river.i')); for (const s of sea) wet.add(s, s[0], s[1], s[2], s[3]); const shore = [], G = new Grid(16);
-  for (const s of rim(v, I)) { const n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 8)); for (let i = 0; i < n; i++) { const c = [0, 1].flatMap(k => [s[0] + (s[2] - s[0]) * (i + k) / n, s[1] + (s[3] - s[1]) * (i + k) / n]), x = (c[0] + c[2]) / 2, z = (c[1] + c[3]) / 2; if (wet.near(x, z, 1.2).some(q => off(x, z, q) < 1.2)) { shore.push(...c); G.add(c, c[0], c[1], c[2], c[3]); } } }
+/** The water's edge of a whole map: flat list x, z, x, z. Slow; tools/cells.mjs gives every cell its part. */
+export function shoreOf(gp) {
+  const { v, I } = sandOf(gp), shore = []; if (!I.length) return shore; const wet = new Grid(16), sea = rim(gp.get('river.v'), gp.get('river.i')); for (const s of sea) wet.add(s, s[0], s[1], s[2], s[3]);
+  for (const s of rim(v, I)) { const n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 8)); for (let i = 0; i < n; i++) { const c = [0, 1].flatMap(k => [s[0] + (s[2] - s[0]) * (i + k) / n, s[1] + (s[3] - s[1]) * (i + k) / n]), x = (c[0] + c[2]) / 2, z = (c[1] + c[3]) / 2; if (wet.near(x, z, 1.2).some(q => off(x, z, q) < 1.2)) shore.push(...c); } } return shore;
+}
+/** Builds the beaches of one cell, or returns null where it has none. The cell's shore reaches 70 m past its rim, so that neighbours bend their sand alike. */
+export function beach(gp, mat, put) {
+  const { v, I } = sandOf(gp); if (!I.length) return null; const shore = gp.get('shore'), G = new Grid(16); for (let i = 0; i < shore.length; i += 4) { const c = shore.subarray(i, i + 4); G.add(c, c[0], c[1], c[2], c[3]); }
   const dist = (x, z) => { for (const r of [16, 64]) { let d = 1e9; for (const s of G.near(x, z, r)) d = Math.min(d, off(x, z, s)); if (d < r) return d; } return 64; };
   const height = d => { const t = Math.min(1, d / FALL); return WATER + .012 + (TOP - WATER - .012) * (1 - (1 - t) ** 2.2); };
   // finer and finer towards the water. Whether an edge is cut depends on that edge alone, so neighbours always agree
@@ -30,14 +33,14 @@ export function beach(gp, T, group) {
   const n = P.length / 2, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), ad = new Float32Array(n); for (let i = 0; i < n; i++) { const x = P[i * 2], z = P[i * 2 + 1]; pos[i * 3] = x; pos[i * 3 + 1] = height(D[i]); pos[i * 3 + 2] = z; ad[i] = D[i]; const h = .5, near = D[i] < FALL + 1, sx = near ? (height(dist(x + h, z)) - height(dist(x - h, z))) / (2 * h) : 0, sz = near ? (height(dist(x, z + h)) - height(dist(x, z - h))) / (2 * h) : 0, l = Math.hypot(sx, 1, sz); nor[i * 3] = -sx / l; nor[i * 3 + 1] = 1 / l; nor[i * 3 + 2] = -sz / l; }
   for (let i = 0; i < done.length; i += 3) { const [a, b, c] = [done[i], done[i + 1], done[i + 2]], up = (P[b * 2 + 1] - P[a * 2 + 1]) * (P[c * 2] - P[a * 2]) - (P[b * 2] - P[a * 2]) * (P[c * 2 + 1] - P[a * 2 + 1]); if (up < 0) { done[i + 1] = c; done[i + 2] = b; } }
   // in blocks, so that a beach behind you costs nothing
-  const mat = sandMat(T), blocks = new Map(), all = { position: [pos, 3], normal: [nor, 3], aD: [ad, 1] }; for (let i = 0; i < done.length; i += 3) { const k = Math.floor(P[done[i] * 2] / 256) + ',' + Math.floor(P[done[i] * 2 + 1] / 256); if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(done[i], done[i + 1], done[i + 2]); }
-  const at = Object.fromEntries(Object.entries(all).map(([k, [a, s]]) => [k, new THREE.BufferAttribute(a, s)])); for (const L of blocks.values()) { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(L); const b = new THREE.Box3(), p = new THREE.Vector3(); for (const i of L) b.expandByPoint(p.fromArray(pos, i * 3)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+  const blocks = new Map(), all = { position: [pos, 3], normal: [nor, 3], aD: [ad, 1] }; for (let i = 0; i < done.length; i += 3) { const k = Math.floor(P[done[i] * 2] / 256) + ',' + Math.floor(P[done[i] * 2 + 1] / 256); if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(done[i], done[i + 1], done[i + 2]); }
+  const at = Object.fromEntries(Object.entries(all).map(([k, [a, s]]) => [k, new THREE.BufferAttribute(a, s)])); for (const L of blocks.values()) { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(L); const b = new THREE.Box3(), p = new THREE.Vector3(); for (const i of L) b.expandByPoint(p.fromArray(pos, i * 3)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; put(m); }
   return { shore, triangles: done.length / 3, height: (x, z) => height(dist(x, z)) };
 }
 
 /** aD: metres to the water's edge. */
 const SAND = `
-  vec2 w = vP.xz; float far = length(vP - cameraPosition), px = length(fwidth(w)), kd = 9.; vec4 n1 = texture2D(tN, w / 61.), n2 = texture2D(tN, w / 13.), n3 = texture2D(tN, w / 2.3), n4 = texture2D(tN, w / .61);
+  vec2 w = vP.xz; float far = length(vP - landEye), px = length(fwidth(w)), kd = 9.; vec4 n1 = texture2D(tN, w / 61.), n2 = texture2D(tN, w / 13.), n3 = texture2D(tN, w / 2.3), n4 = texture2D(tN, w / .61);
   float run = swash(w), damp = smoothstep(5.6, 3.4, vD + (n2.r - .5) * 2.2), film = smoothstep(run + .15, run - .5, vD), dry = 1. - damp, near = smoothstep(26., 6., far), e = .012; vec3 h3 = vec3(0.);
   if (near > .01) { h3 = vec3(tread(w), tread(w + vec2(e, 0.)), tread(w + vec2(0., e))); }
   float rake = smoothstep(.52, .60, texture2D(tN, w / 90. + .4).r) * smoothstep(12., 18., vD) * smoothstep(.06, .015, px), rs = cos(vD * 25.13 + n2.r * 5.) * rake; vec2 soft = (texture2D(tN, w / 3.1 + vec2(.01, 0.)).rg - texture2D(tN, w / 3.1).rg) * vec2(3.) + (n3.rg - .5) * .5;
@@ -47,7 +50,7 @@ const SAND = `
   diffuseColor.rgb = c; gRough = mix(mix(.96, .50, damp), .20, film * (1. - rim)); vec2 t = -(h3.yz - h3.x) / e * near * mix(1., .25, damp) + soft * .16 * dry + vec2(rs) * .12 * dry; vec3 nw = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz); gN = normalize(nw + vec3(t.x, 0., t.y) * (1. - film)); gGloss = 0.;
   if (uWet > .01) { diffuseColor.rgb *= mix(1., .58, uWet * dry); gRough = mix(gRough, .55, uWet * dry); }`;
 export function sandMat(T) {
-  return patch(new THREE.MeshStandardMaterial(), 'sand', { vary: 'varying float vD;', vhead: 'attribute float aD;', vert: 'vD = aD;', uniforms: W, colour: SAND, head: `${SWASH}
+  return patch(new THREE.MeshStandardMaterial(), 'sand', { level: true, vary: 'varying float vD;', vhead: 'attribute float aD;', vert: 'vD = aD;', uniforms: W, colour: SAND, head: `${SWASH}
   // footprints: in every cell of 34 cm perhaps a heel and a ball of a foot, pressed in with a small lip round them; trodden over and over they become the soft hollows of dry sand
   float tread(vec2 w) { float h = (texture2D(tN, w / 1.7).r - .5) * .050 + (texture2D(tN, w / .53).g - .5) * .020; for (int k = 0; k < 2; k++) { vec2 g = w / .34 + float(k) * vec2(.5, .37), c0 = floor(g); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec2 c = c0 + vec2(x, y) - step(fract(g), vec2(.5)) * 1., s = c + float(k) * 71.; float r = hs(s); if (r > .8) continue; float an = floor(hs(s + 9.) * 5.) * 1.2566 + hs(floor(s / 6.)) * 6.28; vec2 d = (g - c - .3 - .4 * vec2(hs(s + 3.), hs(s + 5.))) * .34; d = vec2(dot(d, vec2(cos(an), sin(an))), dot(d, vec2(-sin(an), cos(an)))); float q1 = length((d - vec2(.045, .006)) / vec2(.082, .050)), q2 = length((d + vec2(.062, 0.)) / vec2(.056, .040)), q = -log(exp(-q1 * 5.) + exp(-q2 * 5.)) / 5. + (texture2D(tN, w / .37).r - .5) * .9; h += (-.013 * smoothstep(1.15, .25, q) + .004 * smoothstep(2., 1.3, q) * smoothstep(.9, 1.3, q)) * (1. - .8 * r); } } return h; }` });
 }
