@@ -78,7 +78,7 @@ export class World {
       else q.lazy = true; q.cx ??= x; q.cz ??= z; q.reach = q.lazy ? 330 : Math.max(200, Math.min(620, q.r * 1.4 + q.h * 1.4)); q.sight = ALWAYS.has(q.id) ? Infinity : 420 + q.h * 28 + q.r * 5; this.marks.push(q);
       for (const ring of m.meta.solid || []) for (let j = 0; j < ring.length; j++) { const a = ring[j], b = ring[(j + 1) % ring.length]; this.s.wall(a[0] + x, a[1] + z, b[0] + x, b[1] + z); } if (i % 3 === 0) { say?.(i / L.length); await new Promise(r => setTimeout(r)); }
     } LAZY.on = false; const M = materials();
-    for (const [slot, list] of slots) { let n = 0; for (const [p] of list) n += p.geo.attributes.position.count; const b = new THREE.BatchedMesh(list.length, n, 0, M[slot]); b.castShadow = !M[slot].userData.noShadow; b.receiveShadow = true; b.sortObjects = slot === 'clear' || slot === 'water'; b.frustumCulled = false; b.name = 'far:' + slot; for (const [p, at, q] of list) { const id = b.addInstance(b.addGeometry(p.geo)); b.setMatrixAt(id, at); q.ids.push([b, id]); p.geo.dispose(); } this.scene.add(b); }
+    for (const [slot, list] of slots) { let n = 0; for (const [p] of list) n += p.geo.attributes.position.count; const b = new THREE.BatchedMesh(list.length, n, 0, M[slot]); b.castShadow = !M[slot].userData.noShadow; b.receiveShadow = true; b.sortObjects = slot === 'clear' || slot === 'water'; b.userData.fixed = true; b.name = 'far:' + slot; for (const [p, at, q] of list) { const id = b.addInstance(b.addGeometry(p.geo)); b.setMatrixAt(id, at); q.ids.push([b, id]); p.geo.dispose(); } this.scene.add(b); }
     const f = footings(this.marks); if (f) this.scene.add(f);
     for (const q of this.marks) cache.delete(q.id + 1 + false); return this;
   }
@@ -109,4 +109,4 @@ export class World {
 }
 const rest = () => new Promise(r => setTimeout(r));
 /** Works out where a landmark's pieces are; for good, if none of them ever moves. */
-function fix(o, c) { o.updateMatrixWorld(true); if (!c.animate) o.updateMatrixWorld = () => {}; }
+function fix(o, c) { o.updateMatrixWorld(true); if (c.animate) return; o.updateMatrixWorld = () => {}; o.traverse(q => { q.userData.fixed = true; }); }

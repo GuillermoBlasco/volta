@@ -38,6 +38,26 @@ const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5
 /** A picture at half its width and height. */
 function half(a, w, h, n) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * n), r = w * n; for (let y = 0; y < H; y++) for (let x = 0, i = y * 2 * r, j = y * W * n; x < W; x++, i += n) for (let k = 0; k < n; k++, i++, j++) o[j] = a[i] + a[i + n] + a[i + r] + a[i + r + n] + 2 >> 2; return o; }
 
+/** Bounds for the instances in a roof or tree batch, including pitched peaks and the growth of distant crowns. */
+function spotsOf(o) {
+  const { iA, iB } = o.geometry.attributes, a = iA.array, b = iB?.array, m = o.matrixWorld.elements, spots = new Float32Array(o.userData.n * 4);
+  let town = true;
+  for (let i = 0; i < spots.length; i += 4) {
+    spots[i] = a[i] + m[12]; spots[i + 2] = a[i + 2] + m[14];
+    if (!b) {
+      spots[i + 1] = a[i + 1] + a[i + 3] * 2.7;
+      spots[i + 3] = a[i + 3] * 1.9;
+    } else {
+      const width = b[i] / 10, depth = b[i + 1] / 10, kind = Math.floor(b[i + 3] / 1000);
+      const rise = kind === 0 ? Math.min(depth * .16, 1.8) : kind === 1 ? Math.min(depth * .22, 2.6) : kind === 5 ? Math.min(depth * .09, 2.4) : kind === 6 ? depth * .5 : 0;
+      spots[i + 1] = a[i + 1] + b[i + 2] / 10 + .55 * rise;
+      spots[i + 3] = Math.hypot(width, depth) / 2;
+      if (kind > 8 || Math.floor(a[i + 3] / (Math.PI * 2) + 1e-4) !== 4) town = false;
+    }
+  }
+  return { spots, town };
+}
+
 export class Horizon {
   constructor(scene, sky, { renderer, ground, base = './data/', holes = [] } = {}) {
     this.holes = holes; // where landmarks stand (footprints() of world.js): no plain box there
@@ -142,8 +162,8 @@ export class Horizon {
     this.boxes = cut([P, N, M, F]); this.box = this.boxes(); { const k = 4 * 3; P = P.slice(0, k * 3); N = N.slice(0, k * 3); M = M.slice(0, k * 3); F = F.slice(0, k); face(4, [0, 1, 0], [-h, 1, h], [h, 1, h], [h, 1, -h], [-h, 1, -h]); this.terraces = cut([P, N, M, F]); } /* walls and, on a flat roof, one sheet instead of two slopes */
     const ball = d => { const g = new THREE.IcosahedronGeometry(1, d), m = new Map(), p = [], ix = [], a = g.attributes.position; for (let i = 0; i < a.count; i++) { const k = [a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(3)).join(); if (!m.has(k)) { m.set(k, p.length / 3); p.push(a.getX(i), a.getY(i), a.getZ(i)); } ix.push(m.get(k)); } return { position: f32(p, 3), index: new THREE.BufferAttribute(new Uint16Array(ix), 1) }; }; this.ball = ball; this.balls = [ball(1), ball(0), ball(2)]; this.crowns = (n = 6) => { const p = [0, 0, 1], ix = [], r = Math.sqrt(4.9 / (n * Math.sin(Math.PI * 2 / n))); for (let i = 0; i < n; i++) { const a = (i + .5) * Math.PI * 2 / n; p.push(Math.cos(a) * r, Math.sin(a) * r, 0); ix.push(0, i + 1, (i + 1) % n + 1); } return { position: f32(p, 3), index: new THREE.BufferAttribute(new Uint16Array(ix), 1) }; }; { const P = [], N = [], bx = (x0, x1, y0, y1, w, t = 0) => { const v = (x, y, z) => [y > y0 ? x - Math.sign(x - (x0 + x1) / 2) * t : x, y, z * (y > y0 && t ? .86 : 1)], q = (n, ...c) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...c[i]); N.push(...n); } }; q([0, 1, 0], v(x0, y1, -w), v(x0, y1, w), v(x1, y1, w), v(x1, y1, -w)); q([0, 0, 1], v(x0, y0, w), v(x1, y0, w), v(x1, y1, w), v(x0, y1, w)); q([0, 0, -1], v(x1, y0, -w), v(x0, y0, -w), v(x0, y1, -w), v(x1, y1, -w)); q([1, 0, 0], v(x1, y0, w), v(x1, y0, -w), v(x1, y1, -w), v(x1, y1, w)); q([-1, 0, 0], v(x0, y0, -w), v(x0, y0, w), v(x0, y1, w), v(x0, y1, -w)); }; bx(-2.2, 2.2, .2, .82, .9); bx(-1.7, 1.05, .82, 1.45, .82, .45); this.auto = { position: f32(P, 3), normal: f32(N, 3) }; }
   }
-  geo(base, inst, r) { const g = new THREE.InstancedBufferGeometry(); for (const k in base) k === 'index' ? g.setIndex(base[k]) : g.setAttribute(k, base[k]); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(inst[k], 4)); if (!base.normal) g.setAttribute('normal', base.position); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), r); return g; }
-  add(g, m, x = 0, z = 0, to = this.air) { const o = new THREE.Mesh(g, m); o.position.set(x, 0, z); o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); to.add(o); return o; }
+  geo(base, inst, r) { const g = new THREE.InstancedBufferGeometry(); if (base !== this.auto) g.fixedSpots = spotsOf; for (const k in base) k === 'index' ? g.setIndex(base[k]) : g.setAttribute(k, base[k]); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(inst[k], 4)); if (!base.normal) g.setAttribute('normal', base.position); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), r); return g; }
+  add(g, m, x = 0, z = 0, to = this.air) { const o = new THREE.Mesh(g, m); if (m === this.mGround || this.sheets?.some(([water]) => water === m)) g.userData.fixed = true; o.position.set(x, 0, z); o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); to.add(o); return o; }
   points(a, n, m, x = 0, z = 0, r = 0) { const g = new THREE.BufferGeometry(); g.setAttribute('iA', new THREE.BufferAttribute(a, n)); g.setAttribute('position', new THREE.BufferAttribute(a, n)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), r || 1e6); const o = new THREE.Points(g, m); o.position.set(x, 0, z); o.matrixAutoUpdate = false; o.updateMatrix(); o.frustumCulled = !!r; o.renderOrder = 6; this.air.add(o); return o; }
   water(ground) { // near the ride area the sea is the game's own water; farther out it turns, dot by dot, into a sheet that is made for being seen from afar
     ground?.group?.traverse(o => { if (o.geometry?.parameters?.width === 26000) o.visible = false; }); /* the grey floor of the game would lie over the sea, which leaves no depth */ const y = this.level = ground ? ground.level - .03 : SEA, sheet = (b, y, m, order = 0, to = this.group, n = 1) => { const g = new THREE.PlaneGeometry(b[2] - b[0], b[3] - b[1], n, n).rotateX(-Math.PI / 2); g.translate((b[0] + b[2]) / 2, y, (b[1] + b[3]) / 2); const o = this.add(g, m, 0, 0, to); o.renderOrder = order; o.receiveShadow = false; return o; };

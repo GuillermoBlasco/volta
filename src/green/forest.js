@@ -6,7 +6,7 @@ import { U, clamp, hash } from '../data.js';
 import { MASK, IN_TOWN } from '../cells.js';
 import { Grid } from '../streets.js';
 import { L } from '../light/chunks.js';
-import { owns } from '../land.js';
+import { owns, H } from '../land.js';
 import { woodUniforms, uGrid, WOODS_GROUND, WOOD_TREE, YOUNG } from './woods.js';
 import { mat, depthMat, load, G, FAR, WOOD, DRY, MOONLIT, LIGHT, NOISE, TINT } from './mat.js';
 import { SMALL } from './wild.js';
@@ -15,7 +15,7 @@ const FILM = /[?&]film/.test(globalThis.location?.search || ''), AHEAD = new THR
 
 const view = (geo, [s, n]) => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.setDrawRange(s, n); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox; return g; };
 export class Copies { // one InstancedMesh with a tint, a reach and a wind phase for each copy
-  constructor(scene, geo, range, max, name) { const g = this.g = view(geo, range); this.max = max; this.I = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.I.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', this.I); const m = this.m = new THREE.InstancedMesh(g, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = depthMat; m.name = 'green:' + name; m.frustumCulled = false; m.receiveShadow = m.castShadow = true; m.count = 0; m.visible = false; m.renderOrder = 2; scene.add(m); this.n = 0; }
+  constructor(scene, geo, range, max, name) { const g = this.g = view(geo, range); this.max = max; this.I = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.I.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', this.I); const m = this.m = new THREE.InstancedMesh(g, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.crowd = this; this.meshes = [m]; this.items = []; m.customDepthMaterial = depthMat; m.name = 'green:' + name; m.receiveShadow = m.castShadow = true; m.count = 0; m.visible = false; m.renderOrder = 2; scene.add(m); this.n = 0; }
   begin() { this.n = 0; this.items = []; }
   /** tree: 0 a plant, .3 a shrub on wild ground, 1 a tree of the town, 2 one of the woods. */
   add(o, tree, reach) { const i = this.n; if (i >= this.max) return false; const M = this.m.instanceMatrix.array, k = i * 16, c = Math.cos(o.yaw), s = Math.sin(o.yaw), w = o.sx, h = o.sy; M[k] = c * w; M[k + 1] = 0; M[k + 2] = s * w; M[k + 4] = 0; M[k + 5] = h; M[k + 6] = 0; M[k + 8] = -s * w; M[k + 9] = 0; M[k + 10] = c * w; M[k + 12] = o.x; M[k + 13] = o.y; M[k + 14] = o.z; M[k + 15] = 1; const A = this.I.array; A[i * 4] = o.tint; A[i * 4 + 1] = reach; A[i * 4 + 2] = tree; A[i * 4 + 3] = o.phase; this.items.push(o); this.n++; return true; }
@@ -29,7 +29,7 @@ class Stand {
 /** One kind of tree or plant: near copies, thinned copies, and shapes that only throw a shadow. */
 class Kind {
   constructor(scene, id, v, geo, o) { this.id = id; this.v = v; this.geo = geo; this.o = o; const R = geo.userData; this.near = new Copies(scene, geo, R.a, o.max ?? 36, id); this.mid = new Copies(scene, geo, R.b, o.maxMid ?? 170, id + ':mid'); this.all = [this.near, this.mid]; for (const [q, a] of [[this.near, R.a], [this.mid, R.b]]) { q.m.onBeforeShadow = () => q.g.setDrawRange(R.s[0], R.s[1]); q.m.onBeforeRender = () => { const w = q === this.mid && !G.uFull.value ? R.b2 : a; q.g.setDrawRange(w[0], w[1]); }; }
-    if (o.pic && !o.see) { const f = this.far = new Copies(scene, geo, R.c, 260, id + ':shade'), m = f.m; m.onBeforeShadow = () => { m.count = f.n; }; m.onBeforeRender = () => { m.count = 0; }; m.renderOrder = -5; this.all.push(f); } else { this.mid.m.castShadow = (o.see ?? 60) > 50 && o.shadow !== false; if (o.shadow === false) this.near.m.castShadow = false; } }
+    if (o.pic && !o.see) { const f = this.far = new Copies(scene, geo, R.c, 260, id + ':shade'), m = f.m; m.onBeforeShadow = () => { m.count = f.n; }; m.onBeforeRender = () => { m.count = 0; }; m.shade = true; m.renderOrder = -5; this.all.push(f); } else { this.mid.m.castShadow = (o.see ?? 60) > 50 && o.shadow !== false; if (o.shadow === false) this.near.m.castShadow = false; } }
 }
 
 // ---------- the pictures. Colour is kept multiplied by its cover, so that small versions average correctly; the shader divides it again
@@ -70,7 +70,7 @@ const farMat = pictureMat(false), woodMat = pictureMat(true);
 export class Forest {
   constructor(scene) { this.scene = scene; this.kinds = []; this.by = new Map(); this.grid = new Grid(48); this.last = null; const seed = this.pictures([[0, -900, 0, 0]], [[0, 0, 0, 0]], [[1, 1, 0]]); seed.visible = false; scene.add(seed); /* so that its shader is made while loading */ }
   /** Trees as pictures, in one draw. P: x, y, z, yaw; Q: width, height, row on the sheet, tint; R: size, crown, 1 beyond the window. */
-  pictures(P, Q, R) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [n, d, c] of [['aP', P, 4], ['aQ', Q, 4], ['aR', R, 3]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(d.flat()), c)); g.instanceCount = P.length; const m = new THREE.Mesh(g, farMat); m.name = 'green:far'; m.receiveShadow = true; m.renderOrder = 1; return m; }
+  pictures(P, Q, R) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [n, d, c] of [['aP', P, 4], ['aQ', Q, 4], ['aR', R, 3]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(d.flat()), c)); g.instanceCount = P.length; const m = new THREE.Mesh(g, farMat); m.name = 'green:far'; m.receiveShadow = true; m.renderOrder = 1; m.userData.fixed = true; m.userData.spots = new Float32Array(P.flatMap((p, i) => { const wide = R[i][0]; return [p[0], p[1] + (R[i][2] === 1 ? 0 : H(p[0], p[2])) + wide * Q[i][1], p[2], wide * Q[i][0] * .6]; })); return m; }
   /** Grows the shapes of one model file. Returns its kinds, one for each variant. */
   add(id, mod) { if (this.by.has(id)) return this.by.get(id); const g = mod.green, L = []; for (let v = 0; v < (g.variants || 1); v++) { const k = new Kind(this.scene, id, v, g.make(v), g); if (g.pic) { k.row = this.rows = (this.rows ?? -1) + 1; } this.kinds.push(k); L.push(k); } this.by.set(id, L); return L; }
   /** list: {x, y, z, yaw, sx, sy, tint 0..1, phase 0..1, kind: Kind} */
