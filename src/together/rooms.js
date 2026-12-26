@@ -1,3 +1,4 @@
+import { packLook, unpackLook } from './people.js';
 import { patchOf, put, get, PATCH, BYTES, RATE, VERSION } from './wire.js';
 import { Track } from './track.js';
 
@@ -27,14 +28,14 @@ export class Rooms {
   /** After a line broke: the next try 2 s later, then 4, 8 ... 90, with a little chance in it so that not everybody comes back at once. */
   failed(was) { this.fails = was ? 0 : this.fails + 1; this.again = this.now() + Math.min(LONGEST_WAIT, FIRST * 2 ** this.fails) * (.7 + Math.random() * .6); }
   close(k, l) { this.lines.delete(k); clearInterval(l.knock); this.empty(l); try { l.ws.close(1000); } catch {} }
-  hello() { return JSON.stringify({ v: VERSION, key: this.key, ...this.rider() }); }
+  hello() { const rider = this.rider(); return JSON.stringify({ v: VERSION, key: this.key, name: rider.name, look: packLook(rider) }); }
   /** One's own looks or name have changed. */
   changed() { for (const l of this.lines.values()) if (l.ready) l.ws.send(this.hello()); }
   word(l, text) {
     if (text === 'q') return; const w = JSON.parse(text); if (w.you !== undefined) { l.ready = true; this.fails = 0; for (const r of w.all) this.comes(l, r); this.sentAt = -1e9; }
     if (w.in) this.comes(l, w.in); if (w.out !== undefined) this.goes(l, w.out);
   }
-  comes(l, r) { this.goes(l, r.slot, r.id); l.slots.set(r.slot, r.id); let p = this.people.get(r.id); if (!p) this.people.set(r.id, p = { id: r.id, track: new Track(), via: new Set() }); p.via.add(l); p.track.back(); const { slot, ...looks } = r; p.looks = looks; }
+  comes(l, r) { this.goes(l, r.slot, r.id); l.slots.set(r.slot, r.id); let p = this.people.get(r.id); if (!p) this.people.set(r.id, p = { id: r.id, track: new Track(), via: new Set() }); p.via.add(l); p.track.back(); p.looks = { id: r.id, name: r.name, ...unpackLook(r.look) }; }
   /** Whoever sat on this slot has left this room; if no other room has them they fade. */
   goes(l, slot, but) { const id = l.slots.get(slot); if (id === undefined || id === but) return; l.slots.delete(slot); const p = this.people.get(id); p?.via.delete(l); if (p && !p.via.size) p.track.leave(this.now()); }
   empty(l) { for (const slot of [...l.slots.keys()]) this.goes(l, slot); }

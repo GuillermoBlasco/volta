@@ -1,7 +1,6 @@
 import { PEOPLE, CLOTHES, HELMETS, personOf, wearable } from './people.js';
 import { nameFor, madeUp } from './names.js';
 
-/** Who sits at this computer: { name, own, person, top, bottom, shoes, helmet }, kept in this browser and nowhere else. own: the name was typed, not made up; person is an id, top, bottom and shoes [style, place of the colour], helmet a place in the list of people.js. The cover of the page and the game share one object; `me` on the window tells that it has changed. */
 const KEY = 'volta-me', any = L => Math.floor(Math.random() * L.length), pick = L => L[any(L)], place = (n, L) => Number.isInteger(n) && n >= 0 && n < L.length;
 const outfit = p => ({ person: p.id, top: p.top, bottom: p.bottom, shoes: p.shoes, helmet: p.helmet });
 const keep = (key, o) => { try { localStorage.setItem(key, JSON.stringify(o)); } catch {} };

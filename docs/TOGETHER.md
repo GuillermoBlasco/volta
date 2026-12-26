@@ -4,7 +4,7 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 
 | file | what |
 |---|---|
-| `src/together/people.js` | the twelve people, jackets and helmets to choose from; the page, the game and the server read the same lists. The bike is Bicing red for everybody: there is no choice of it anywhere, and none travels over the net |
+| `src/together/people.js` | the twelve people, tops, bottoms, shoes and helmets shared by the page, game and room server. All bikes stay Bicing red. |
 | `src/together/names.js` | what a name may be: 16 letters, no insults, however they are dressed up; made-up ones |
 | `src/together/me.js` | who sits here, kept in the browser as `volta-me`; `me` on the window tells of a change; `?as=m12` plays as somebody |
 | `src/together/wardrobe.js` | puts the choice on the rider |
@@ -18,6 +18,7 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 ## The net
 
 - **Patches.** The city is cut into squares of 768 m, each with a room of at most 30. A full room opens a second one, up to twelve. Within 150 m of an edge one is in the next room as well, and lets go of it at 200 m: whoever stands within 150 m of you shares a room with you, and nobody appears or vanishes at an edge.
+- The version 2 greeting sends the face, helmet and three style and colour pairs in 23 bits, encoded as four Base64 characters. The room validates the code and only resends it when a rider joins or changes their look or name.
 - **Packets.** One rider is 18 bytes, ten times a second while something changes, every two seconds while all stands still. The room gathers and sends one packet to all, ten times a second and only if there is news. Thirty riders are 5.6 KB a second for each.
 - **Behind.** Others are shown about .15 s behind the news, up to .7 s on a bad net. Without news they ride on in the direction they had for 1.6 s, then fade; who stands still fades after 7 s.
 - **Heights** are those of the flat town, as everywhere in the game: the receiver's own ground lifts them.
@@ -42,13 +43,20 @@ They start Cloudflare's own server on this computer (`npx wrangler dev --local`)
 
 ## The people
 
-Each is a head of the library (`docs/HEADS.md`) on the bones of the hero (`docs/HERO.md`), in one of two cuts of her clothes. To add one: a line at the end of `PEOPLE`, never somebody with `likeness`; look at them from behind too; then the three pictures:
+Choose a face, helmet, top, bottoms and shoes on the cover or under You. Each garment has eight colours. Random keeps a typed name. Old saves keep the jacket colour and drop any bike colour. The film keeps Rosie in her original clothes.
 
-```
-node tools/together/faces.mjs                                  # public/cover/people.webp, the round ones
-node tools/together/cover.mjs draw bike,walk rosie,<id>        # them in the two pictures of the cover, about 10 s each
-node tools/together/cover.mjs pack                             # public/cover/who/*.webp and src/cover/who.js; wants the raw pictures of all
-```
-The first `draw` of a computer needs Rosie's with every colour, and `CUT=m node tools/hero-bake.mjs` for the broader clothes at film quality.
+Add people to the end of `PEOPLE` in `src/together/people.js`. Choose a public head without a likeness, check both sides, and set its default clothes. The indices are part of the room protocol.
 
-**In the cover's picture.** Everybody is taken once all in white, once with a black jacket, a white and a black helmet. What is missing when white becomes black says how much of each dot is jacket or helmet, soft edges and all; the page multiplies the white with the colour (`dressCover`). Rosie as she comes is the picture itself and loads nothing.
+Run these from the worktree root to regenerate the pictures.
+
+```sh
+node tools/hero-bake.mjs
+node tools/hero/arm-bake.mjs
+node tools/together/faces.mjs
+node tools/together/cover.mjs draw bike,walk
+node tools/together/cover.mjs pack
+```
+
+The first command bakes meshes for both cuts at play and distance detail. Film detail for the cover goes in `work/hero/data/wear` except for Rosie's original outfit, which also ships with the film. The first-person arm only loads with a T-shirt.
+
+The cover draws the background, heads, helmets and garments separately in the two film poses. Each cached layer in `work/together/layers` has a JSON receipt. Remove the corresponding receipt before redrawing a changed piece. Packing writes `public/cover/who/` and `src/cover/who.js`. The two halves of each WebP hold the image and the dye mask. Mask alpha holds depth and one bit for exposed skin. The browser only requests the chosen layers and compares depths at each pixel. Shoes are outside the walking picture. The default Rosie uses the original cover directly.

@@ -1,19 +1,23 @@
-// What she wears, put together from its pieces: one top with the hands and the rucksack, one bottom, one pair of shoes (public/data/wear, tools/hero-bake.mjs). Each piece has its own shapes and pictures; here they become one shape and one picture, so that a rider costs as much to draw as before.
 import * as THREE from 'three';
 import { drop } from '../lean.js';
 
-/** Where each piece lies on the common picture, in parts of its width and height: x, y, w, h. The top is twice as fine as the others. */
 const PLACE = { top: [0, 0, 2 / 3, 1], bottom: [2 / 3, 0, 1 / 3, .5], shoes: [2 / 3, .5, 1 / 3, .5] };
-/** What the raincoat hides of trousers and skirt, in metres above the ground, is left out: in a deep bend it would come through. */
 const COVERED = .73;
-export const raw = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+const raw = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 export const buf = s => { const a = raw(s); return a.byteOffset || a.byteLength !== a.buffer.byteLength ? a.slice().buffer : a.buffer; };
 export const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
-const json = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const pending = new Map();
+function json(url) {
+  if (!pending.has(url)) pending.set(url, fetch(url).then(r => {
+    if (!r.ok) throw new Error(url + ' ' + r.status);
+    return r.json();
+  }).finally(() => pending.delete(url)));
+  return pending.get(url);
+}
 const pause = () => new Promise(r => setTimeout(r));
 
 /** The files of an outfit: { top, bottom, shoes } by name, cut '' or '-m'. The striped jumper is the plain one in another picture. */
-export const files = ({ top, bottom, shoes }, cut) => ({ top: [(top === 'stripes' ? 'jumper' : top) + cut, top + cut], bottom: [bottom + cut, bottom + cut], shoes: [shoes, shoes] });
+const files = ({ top, bottom, shoes }, cut) => ({ top: [(top === 'stripes' ? 'jumper' : top) + cut, top + cut], bottom: [bottom + cut, bottom + cut], shoes: [shoes, shoes] });
 
 /** One shape of the pieces, 'play', 'far' or 'film'. */
 export async function shape(outfit, cut, level) {

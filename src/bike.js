@@ -29,7 +29,7 @@ export class Bike {
     this.lampL = new THREE.SpotLight(0xfff1d2, 0, 34, .5, .7, 1.3); this.lampL.position.set(0, .94, -.64); this.lampL.target.position.set(0, .1, -9); this.root.add(this.lampL, this.lampL.target); this.feel = new Feel(this); this.setView(0);
   }
   /** Swap the simple bike for the workshop's Bicing. */
-  async load() { const arms = dressArms(this.hands, this.arms); this.hero = (await new Hero(this.root.parent, lookOf(me)).load()).attach(this); await arms; const [c, d] = await Promise.all([model('bicing_bike', -1, false), model('bicing_bike', 0, false)]); if (!c || c === 'later') return; const both = this.both = [c, d && d !== 'later' ? d : c].map(k => { const m = single(k); wear(m.meshes); this.root.add(m); return m; }); for (const o of [this.simple, this.rw, this.cr, this.simpleHead, this.fw]) o.visible = false; this.fine(); }
+  async load() { const arms = dressArms(this.hands, this.arms, lookOf(me).top[0]); this.hero = (await new Hero(this.root.parent, lookOf(me)).load()).attach(this); await arms; const [c, d] = await Promise.all([model('bicing_bike', -1, false), model('bicing_bike', 0, false)]); if (!c || c === 'later') return; const both = this.both = [c, d && d !== 'later' ? d : c].map(k => { const m = single(k); wear(m.meshes); this.root.add(m); return m; }); for (const o of [this.simple, this.rw, this.cr, this.simpleHead, this.fw]) o.visible = false; this.fine(); }
   /** the fine bike at high quality, the ordinary one below that: the finer tray and strap are half a millisecond, which medium and low should not pay */
   fine() { if (!this.both) return; const [a, b] = this.both, m = LOOK.level < 2 ? b : a; if (m === this.m) return; a.visible = m === a; b.visible = m === b; this.m = m; }
   /** Goods in the front tray. */
