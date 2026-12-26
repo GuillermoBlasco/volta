@@ -36,6 +36,7 @@ Every lit material takes part without being changed. three.js builds all its lit
 
 - **The world is drawn smaller than the screen** (`share` in `Q`, `src/main.js`: .8, .85, .66 of its width) and with one sample a dot. The memory makes up for both.
 - **How things say that they have moved.** Nothing to do for a mesh, an `InstancedMesh` or a skinned body: `motion.js` compares their places from picture to picture and hands the step to the shader in two attributes, `lGoA` and `lGoB`, which nobody else may use (places 14 and 15). A shader that puts its vertices somewhere by itself says `#define MOVE_OWN` and sets `vec3 moveOwn`, the step in metres, before `<project_vertex>` (`src/people/crowd.js`). Leaves in the wind say nothing: the memory bends itself to them.
+- **What is thinner than a dot** (bars of a railing far off) says `#define THIN`, gives its share of the dot as alpha and uses `alphaToCoverage`. There is one sample a dot, so `chunks.js` scatters it over the pictures, and the memory lets its colour stand if it is seen within two dots. Never scatter it with `gl_FragCoord` alone: a pattern that stands still leaves dots.
 - **What is gone in the next picture** (rain, sparks) writes `pc_face = vec4(0., 0., -1., 1.)` inside `#ifdef MANY_OUT`, or the memory wipes it out.
 - **The film and every stage of its own** (workshop, samples) have no memory: `finish.remembers` is false, edges are smoothed by samples, each picture stands alone and comes out the same every time.
 
@@ -95,7 +96,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - Names starting `l` plus a capital (`lW`, `lN`, `lV`, `lSky`) are taken inside lit shaders. `lW` and `lN` (world place and normal) can be used after `lights_fragment_begin`.
 - A target that the world is drawn into must be made with `alike()` of `finish.js`. With other pictures in it the driver builds every pipeline anew, and the game stands still.
 - Every fragment shader gets its two further outputs from `manyOutputs` in `motion.js`, on the way to the graphics card. `new Finish` must therefore come before the first shader. Blended things leave them alone by writing noughts with alpha nought.
-- A scatter that stays the same from picture to picture does not even out in the memory. Inside lit shaders take `lGrain(lDot)`, which changes every time (and stays as it is in the film).
+- A scatter that stays the same from picture to picture does not even out in the memory. Inside lit shaders take `lGrain(lDot)`, which changes every time (and stays as it is in the film). A shader of its own adds the uniform `L.lTick` to `gl_FragCoord.xy`. Do not carry it in anything that `src/transit/below.js` or `src/inside/light.js` exchange for their own light, or it stands still down there.
 - Two texture units of the sixteen are used here, on top of three.js's own three (shadow, environment, lookup). A material may use at most eleven of its own; pack more into an array texture.
 - Alpha of solid lit things is a note for the finishing pass (dry: share of soft light; wet: mirror strength). Do not write your own after `opaque_fragment`. One exception: -1 (her long hair) means it brings its own shade, so corner shade mostly and contact shadows wholly stay off it.
 - The town map comes from map data, so it does not know about new building shapes made in `buildings.js`.
