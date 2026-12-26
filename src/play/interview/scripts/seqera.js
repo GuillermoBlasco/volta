@@ -4,7 +4,7 @@ export default {
   role: { title: 'Software Engineer, Platform', team: 'Platform', url: 'https://jobs.ashbyhq.com/seqera.io/a3ab4ac9-3be9-49d1-aa43-fe33ad7c67c2', seen: '2026-12-25' }, room: 'lab',
   people: {
     evan: { person: 'm02b', name: 'Evan Floden', title: 'Co-founder and CEO', voice: { gender: 'm', age: 38, accent: 'neutral', mood: 'open, big laugh' } },
-    paolo: { person: 'm03p', name: 'Paolo Di Tommaso', title: 'Co-founder', voice: { gender: 'm', age: 50, accent: 'neutral European', mood: 'few words, dry' } },
+    paolo: { person: 'm05p', name: 'Paolo Di Tommaso', title: 'Co-founder', voice: { gender: 'm', age: 50, accent: 'neutral European', mood: 'few words, dry' } },
     ines: { name: 'Inês Prata', title: 'Leads the platform team', invented: true, voice: { gender: 'f', age: 36, accent: 'light Portuguese', mood: 'fast, precise' } },
   },
   receptionist: { gender: 'f', name: 'Mireia' },

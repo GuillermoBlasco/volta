@@ -79,7 +79,7 @@ The game's own code is [MIT](LICENSE). Everything made by others is listed with 
 | Shops, trees, house numbers, signs, Bicing stations | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
 | Metro and buses | TMB (data of 23 November 2026), AMB; FGC, CC BY 4.0 |
 | 3D models by others in `public/data/m/` | CC BY 4.0 or CC0, see `src/credits/` |
-| People | MakeHuman, CC0; Santa's face: Microsoft Rocketbox, MIT |
+| People | In the street: MakeHuman, CC0. In the interviews, and Santa's face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
 | Skies and surfaces | Poly Haven and ambientCG, CC0 |
 | Fonts | Cabin, Archivo Narrow, Great Vibes, SIL OFL 1.1 |
 | Moon in the film | NASA, public domain |

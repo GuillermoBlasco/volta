@@ -6,7 +6,6 @@ import { Film } from '/src/play/interview/camera.js';
 import { addClips, embody, HAND_BONES } from '/src/people/head/motion.js';
 import { drive } from '/src/people/head/drive.js';
 import { head } from '/src/people/head/mesh.js';
-import { hair as hairOf } from '/src/people/head/hair.js';
 
 /** The chairs of the room stand so far back that hands would hang before the table's edge. */
 const FORWARD = .16;
@@ -122,7 +121,6 @@ export class Real extends THREE.Group {
     const h = this.h = head(id, { renderer });
     await h.ready;
     this.add(h.root);
-    if (h.look_?.hair) { const w = hairOf(h.look_.hair); await w.ready; h.wear(w); }
     this.driven = drive(h);
     this.body = { eyes: this.driven.score.eyes };
     this.info = { gaps: this.driven.score.gaps, shapes: Object.keys(h.S.moves) };

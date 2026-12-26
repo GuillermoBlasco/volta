@@ -17,11 +17,15 @@ h.dispose();
 
 **Holding on to the face** (hair, beard, brows, glasses). Put things into `h.skull`: it rides on the head bone, and its origin is the middle between the eyeballs, again metres and -z to the front. What moves with the skin: `h.after(fn)` calls `fn(h)` after every change. `h.now` (Float32Array x, y, z) has the points now, `h.rest` at rest, `h.normal` the normals, all in the space of `h.skull`. `h.S.near` are the triangles of the skin, `h.S.uv` its sheet, `h.S.c` the counts (skin points are `0 .. c.skin`). `h.S.canon` has the same points on an average head (metres, eyes at y .035, chin -.076): zones are the same numbers there for everybody. `h.pic.mask` (green) and the skin picture `h.pic.color` say where hair is painted. `h.d.meta.landmarks`: nose, lips, brow, chin.
 
-**Hair, brows, beard** of `src/people/head/hair.js`: `const w = hair('f05'); await w.ready; h.wear(w);` binds them to the face, puts away the library's own cards and my lashes, and hides a ponytail that is painted on the head. Which hair belongs to whom: `hair` in `looks.js`.
+**Hair** is the library's own: painted on the head and hanging over it in cards. Both are lit alike (`strandLight` in `skin.js`), along the way the photographed hairs run, which the build tool reads out of the picture (`tools/people/scan/strands.mjs`). `dye` in `looks.js` makes dark hair as light as a room shows it.
 
-**Parts** (`h.parts`): skin, mouth, body, hair (the library's cards; `hair.visible = false` when other hair takes their place), eyeLeft, eyeRight, lashes.
+**Parts** (`h.parts`): skin, mouth, body, hair (the cards), eyeLeft, eyeRight, lashes.
 
-**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, `node tools/people/scan/build.mjs berta=Female_Adult_05` makes the file. Lashes, age and eye colour by hand: `src/people/head/looks.js`.
+**Who there is.** `src/people/head/looks.js`: sex, years, clothes, eyes, glasses, and from whom in the library. `likeness: true` is made for one founder in the private build: casting never picks it for anybody else and `tools/open.mjs` leaves its file out of the public copy.
+
+**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, one line in `looks.js` says who it is, `node tools/people/scan/build.mjs berta` makes the file, `node tools/people/scan/check.mjs berta` checks it (at most 1.5 MB). Three things can be changed without a new person, in `tools/people/scan/dress.mjs`: the clothes of another one (`body`; all men share one skeleton, all women another), their colour or pattern (`paint`), and a photographed beard (`beard: [from whom, how much]`). The library's smile hardly smiles: `tools/people/scan/muscles.mjs` makes a better one with the bones of the mouth and cheeks.
+
+**In the interviews' own light.** `node tools/people/scan/room.mjs` keeps a browser open that photographs anybody in the rooms, lamps and lens of the interviews; what to send it stands in its first lines. Judge there first, at .6 m, front and three quarters, then in the built game with `tools/play/interview-film.mjs`.
 
 **The bench.** `node tools/people/scan/bench.mjs name '[{"id":"berta","az":0,"d":0.6,"light":"office","set":{"mouthSmile":0.3}}]'` photographs into `work/faces-lab/new/name.png`. Lights: `office`, `evening`, `street`. Other keys: `el`, `fov`, `up`, `side`, `turn`, `look`, `level`, `film` (the interviews' own film). `--cost` measures. For many rounds: `tools/people/scan/live.mjs`.
 
