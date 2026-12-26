@@ -5,13 +5,15 @@ import * as THREE from 'three';
 import { drop } from '../lean.js';
 import { U } from '../data.js';
 
-export const TILE = Object.fromEntries(['planeA', 'planeB', 'planeC', 'lime', 'chestnut', 'cherry', 'birch', 'holly', 'box', 'willow', 'ivy', 'laurel', 'flowerA', 'flowerB', 'tall', 'lawn', 'feather', 'palm', 'pine', 'cypress'].map((n, i) => [n, i]));
-export const BARK = { plane: 1, ridged: 2, cherry: 3, birch: 4, scaly: 5, smooth: 6, plain: 7, leafy: 8 }, ROWS = 5, SOLID = [.96875, 3.875 / ROWS]; // ROWS: tiles down the leaf sheet, four across. SOLID: a white spot on it
+export const TILE = Object.fromEntries(['planeA', 'planeB', 'planeC', 'lime', 'chestnut', 'cherry', 'birch', 'holly', 'box', 'willow', 'ivy', 'laurel', 'flowerA', 'flowerB', 'tall', 'lawn', 'feather', 'palm', 'pine', 'cypress', 'straw', 'heath', 'aleppo', 'weeds', 'holm', 'holmB', 'aleppoB', 'mastic'].map((n, i) => [n, i]));
+export const BARK = { plane: 1, ridged: 2, cherry: 3, birch: 4, scaly: 5, smooth: 6, plain: 7, leafy: 8 }, ROWS = 7, SOLID = [.96875, 3.875 / ROWS]; // ROWS: tiles down the leaf sheet, four across. SOLID: a white spot on it
 export const FAR = { a: 36, b: 84, band: 8, keep: .74, less: .36, shade: .3 }; // full tree up to a, thinned tree up to b, then a picture; share of cards kept by the thinned tree at high quality, and below
-/** Trees of the woods stand close and are many: full to a, a few large cards to b, then a picture to c, then only the canopy (woods.js). keep: share of cards from a on. */
-export const WOOD = { a: 12, b: 38, c: 230, keep: .24 };
+/** Trees of the woods stand close and are many: full to a, a few large cards to b, then a picture to c, then only the canopy (woods.js). The circle of pictures lies ahead of the eye by this share of c, so that one sees single trees to 640 m; film: that picture reach while filming, where no frame is late. keep: share of cards from a on. */
+export const WOOD = { a: 12, b: 38, c: 420, ahead: .52, film: 800, keep: .24 };
 /** The dry grey-green of the hills in June, held against the orthophoto: over every tree of the woods, near and as a picture. The canopy in woods.js has colours of its own, matched to these. */
-export const DRY = 'vec3(.78, .64, .93)';
+export const DRY = 'vec3(.8, .69, 1.16)';
+/** Moonlight on the woods: leaves throw back a little more of it than their colour by day would say, and bluer, or a wooded hill is black paper. */
+export const MOONLIT = 'mix(vec3(1.), vec3(2.25, 2.45, 3.05), uNight)';
 export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 } }; // uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
 
 // ---------- pictures. A plain colour stands in until they have loaded
@@ -38,6 +40,7 @@ G.tLeaf.value = blank([90, 110, 60, 255]); G.tTilt.value = blank([128, 128, 100,
 
 // ---------- light. Leaves wrap light round the crown, glow when the sun is behind them, and shine a little; the same sums light the far pictures
 export const LIGHT = `
+  float gWild = 0.; // 1 in the woods: there the moon also reaches into the shade, thrown on from crown to crown, or whole trees would be black paper
   vec3 greenLight(vec3 alb, vec3 N, vec3 V, float thin, float sky, float gloss, vec3 P, vec3 F) { // F: the way the card really faces, towards the viewer
     vec3 o = vec3(0.); IncidentLight dl; float sh = 1.; bool lit = false;
     #if NUM_DIR_LIGHTS > 0
@@ -58,7 +61,7 @@ export const LIGHT = `
         if (receiveShadow) sh = getSunShadow(sunShadowMap[0], sunLightShadows[0], 0);
       #endif
     #endif
-    if (lit) { float nl = dot(N, dl.direction), leafy = step(.001, thin), fl = dot(F, dl.direction), front = mix(max(nl, 0.), max(nl * .7 + .3, 0.) * mix(1., clamp(fl * 1.6 + .75, 0., 1.35), .75), leafy), back = max(-fl, 0.) * (.75 + .6 * pow(max(dot(-V, dl.direction), 0.), 4.)); sh = mix(sh, 1., leafy * (.02 + .06 * sky));
+    if (lit) { float nl = dot(N, dl.direction), leafy = step(.001, thin), fl = dot(F, dl.direction), front = mix(max(nl, 0.), max(nl * .7 + .3, 0.) * mix(1., clamp(fl * 1.6 + .75, 0., 1.35), .75), leafy), back = max(-fl, 0.) * (.75 + .6 * pow(max(dot(-V, dl.direction), 0.), 4.)); sh = mix(sh, 1., leafy * (.02 + .06 * sky + .24 * gWild * uNight));
       vec3 H = normalize(dl.direction + V); o += dl.color * sh * (alb * front + alb * vec3(1.2, 1.36, .42) * back * thin * 1.3 + vec3(gloss) * (pow(max(dot(N, H), 0.), 22.) + .5 * pow(max(abs(dot(F, H)), 0.), 40.)) * step(-.2, nl)); }
     vec3 ir = vec3(0.);
     #if NUM_HEMI_LIGHTS > 0
@@ -87,7 +90,7 @@ export const LIGHT = `
 export const TINT = `vec3 treeTint(float t) { return mix(vec3(.86, .94, 1.), vec3(1.08, 1.03, .86), t) * (.8 + .34 * fract(t * 157.6)) * mix(vec3(1.24, 1.08, .76), vec3(1.), step(.065, fract(t * 97.3))); }`;
 export const NOISE = `float gh(vec3 p) { p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`;
 const VERT = `
-  attribute vec3 aC; attribute vec4 aT, aG; varying vec4 vT; varying vec2 vB; varying float vFade; flat varying float vKind; varying vec3 vL; uniform vec4 uEye; uniform float uTime, uWind, uFull, uPart;
+  attribute vec3 aC; attribute vec4 aT, aG; varying vec4 vT; varying vec2 vB; varying float vFade; flat varying float vKind; flat varying float vWood; varying vec3 vL; uniform vec4 uEye; uniform float uTime, uWind, uFull, uPart, uNight;
   #ifdef USE_INSTANCING
     attribute vec4 aI;
   #endif
@@ -112,11 +115,12 @@ export const mat = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.D
 mat.onBeforeCompile = s => {
   Object.assign(s.uniforms, G, { uTime: U.uTime, uWind: U.uWind, uNight: U.uNight, uWet: U.uWet });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <begin_vertex>', `#include <begin_vertex>\n vL = position; vB = aC.xy; ${MOVE(false)} if (aG.x > .5) vB = aC.xy;
-    vKind = aG.x; vT = vec4(aT.rgb * aT.rgb * 2., aT.a);
+    vKind = aG.x; vT = vec4(aT.rgb * aT.rgb * 2., aT.a); vWood = 0.;
     #ifdef USE_INSTANCING
-      if (aG.x < .5 && aI.z > .5) vT.rgb *= treeTint(aI.x) * (aI.z > 1.5 ? ${DRY} : vec3(1.)); else if (aG.x < .5) vT.rgb *= mix(vec3(.86, .93, .95), vec3(1.16, 1.06, .92), aI.x) * (.93 + .14 * fract(aI.x * 7.3));
+      vWood = aI.z > .2 && aI.z < .4 || aI.z > 1.5 ? 1. : 0.; // .3: a shrub on wild ground
+      if (aG.x < .5 && aI.z > .5) vT.rgb *= treeTint(aI.x) * (aI.z > 1.5 ? ${DRY} * ${MOONLIT} : vec3(1.)); else if (aG.x < .5) vT.rgb *= mix(vec3(.86, .93, .95), vec3(1.16, 1.06, .92), aI.x) * (.93 + .14 * fract(aI.x * 7.3)) * mix(vec3(1.), ${MOONLIT}, .34 * vWood);
     #endif`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform sampler2D tTilt; uniform highp sampler2DArray tBark; uniform float uNight, uWet; varying vec4 vT; varying vec2 vB; varying vec3 vL; varying float vFade; flat varying float vKind; ${NOISE}`)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform sampler2D tTilt; uniform highp sampler2DArray tBark; uniform float uNight, uWet; varying vec4 vT; varying vec2 vB; varying vec3 vL; varying float vFade; flat varying float vKind; flat varying float vWood; ${NOISE}`)
     .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + LIGHT)
     .replace('#include <map_fragment>', `
       if (vFade < 1. && gh(vec3(gl_FragCoord.xy, 7.)) > vFade) discard; float gGloss = 0., gThin = 0.; vec3 gTilt = vec3(0.), gFace = vec3(0., 0., 1.);
@@ -131,12 +135,12 @@ mat.onBeforeCompile = s => {
       vec3 normal = normalize(vNormal), nonPerturbedNormal = normal; float faceDirection = 1.;
       if (vKind < .5) normal = normalize(normal + (viewMatrix * vec4(gTilt.x, gTilt.y * .35, gTilt.y, 0.)).xyz * .8);
       else if (gTilt.z > .5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (gTilt.x * r1 + gTilt.y * r2) * .03; normal = normalize(abs(det) * normal - gr); }`)
-    .replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', 'reflectedLight.directDiffuse = greenLight(diffuseColor.rgb, normal, normalize(vViewPosition), gThin, vT.a, gGloss * vT.a, -vViewPosition, normalize(gFace + gTilt * .5));').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <aomap_fragment>', '');
+    .replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', 'gWild = vWood; reflectedLight.directDiffuse = greenLight(diffuseColor.rgb, normal, normalize(vViewPosition), gThin, vT.a, gGloss * vT.a, -vViewPosition, normalize(gFace + gTilt * .5));').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <aomap_fragment>', '');
 }; mat.customProgramCacheKey = () => 'green';
 
 /** The shadow a tree throws: a tenth to a third of the cards, each grown to make up for the rest. */
 export const depthMat = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
-depthMat.onBeforeCompile = s => { Object.assign(s.uniforms, G, { uTime: U.uTime, uWind: U.uWind });
+depthMat.onBeforeCompile = s => { Object.assign(s.uniforms, G, { uTime: U.uTime, uWind: U.uWind, uNight: U.uNight });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec2 vS;\n${VERT}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${MOVE(true)} vKind = aG.x; vS = uv; vT = aT; vB = aC.xy; vL = position;`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vS; flat varying float vKind; uniform sampler2D tLeaf;').replace('#include <map_fragment>', 'if (vKind < .5 && texture2D(tLeaf, vS).a < .38) discard;').replace('#include <alphatest_fragment>', '').replace('#include <alphamap_fragment>', '');
 }; depthMat.customProgramCacheKey = () => 'green-depth';
