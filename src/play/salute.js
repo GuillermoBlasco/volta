@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { angleTo, clamp, damp } from '../data.js'; import { GRASP } from '../rider.js'; import { LEAVES } from './poses.js';
 const UP = .9, RISE = .16, JAB = .36, TALL = .195; // seconds held, until the push, for the push; metres from the wrist to the tip
 const WARM = 3; // seconds, the trial run behind the loading screen among them, in which the arm stays in the picture too small to see: what src/main.js finds there it makes ready before the game begins
-const SHARE = .5, LEFT = .36, LOW = -.08, FACING = .3; // of the picture's height; from the middle to the left edge; below the middle; how far the palm is turned to her eyes
+const SHARE = .5, LEFT = .33, LOW = -.08, FACING = .3; // of the picture's height; from the middle to the left edge; below the middle; how far the palm is turned to her eyes
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const TURN = new THREE.Quaternion(), UP_TURN = new THREE.Euler(0, 0, 0, 'YXZ'), HOME = new THREE.Vector3(), UPRIGHT = new THREE.Vector3(), ON_BAR = (() => { const y = new THREE.Vector3(.25, .5, -.83).normalize(), z = new THREE.Vector3(.85, -.5, .1).addScaledVector(y, -new THREE.Vector3(.85, -.5, .1).dot(y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); })(); // how the hand lies when it comes off the bar
 export class Salute {
@@ -29,7 +29,7 @@ export class Salute {
   /** Before the camera, so that it takes the same share of the picture whatever the lens and the shape of the window. */
   place(jab, afoot) {
     const { arm, k } = this, c = this.play.camera, B = this.play.bike, half = Math.tan(c.fov * Math.PI / 360), d = TALL / (2 * half * SHARE), high = half * d, a = clamp(this.turn - (B.look || 0), -.5, .5), sway = Math.sin(this.t * 2.3) * .0015;
-    UPRIGHT.set(-high * c.aspect * LEFT + a * .05 + sway, high * LOW + jab * .012 + sway, -d - jab * .06); TURN.setFromEuler(UP_TURN.set(-.1 - jab * .16, FACING - a * .75, -.05 + (B.lean || 0) * .25));
+    UPRIGHT.set(-high * c.aspect * LEFT + a * .03 + sway, high * LOW + jab * .012 + sway, -d - jab * .06); TURN.setFromEuler(UP_TURN.set(-.1 - jab * .16, FACING - a * .75, .04 + (B.lean || 0) * .25));
     if (afoot) HOME.set(UPRIGHT.x - high * .5, UPRIGHT.y - high * 2.1, UPRIGHT.z + .05); else c.worldToLocal(B.hands.localToWorld(HOME.copy(GRASP))); const e = afoot ? k : (k - LEAVES) / (1 - LEAVES); arm.position.lerpVectors(HOME, UPRIGHT, e); arm.quaternion.slerpQuaternions(ON_BAR, TURN, Math.min(1, e));
   }
 }
