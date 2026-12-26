@@ -12,7 +12,7 @@ export function wanted(x, z, have = new Set()) {
 
 /** The lines to the rooms round the rider, and everybody who is heard through them. If no room answers it goes on trying, ever more seldom, and nobody hears of it. */
 export class Rooms {
-  /** url(patch): the address of a room; rider(): { name, person, coat, helmet, bike } of who sits here; Line: WebSocket, or something like it for a test. */
+  /** url(patch): the address of a room; rider(): { name, person, top, bottom, shoes, helmet } of who sits here; Line: WebSocket, or something like it for a test. */
   constructor({ url, rider, Line = globalThis.WebSocket, now = () => performance.now() }) { Object.assign(this, { url, rider, Line, now }); this.lines = new Map(); this.people = new Map(); this.key = [...crypto.getRandomValues(new Uint8Array(18))].map(v => v.toString(16).padStart(2, '0')).join(''); this.sent = null; this.sentAt = -1e9; this.fails = 0; this.again = 0; this.buffer = new DataView(new ArrayBuffer(BYTES)); }
   /** Where one is and what one does, as put() of wire.js wants it; to be called about ten times a second. Tells it to the rooms: at once while something changes, every two seconds while all stands still. */
   tell(s) {

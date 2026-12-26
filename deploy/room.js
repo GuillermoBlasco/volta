@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { BYTES, RATE, VERSION, sound } from '../src/together/wire.js';
 import { nameFor } from '../src/together/names.js';
-import { PEOPLE, COATS, HELMETS } from '../src/together/people.js';
+import { CLOTHES, HELMETS, personOf, wearable } from '../src/together/people.js';
 
 /** The most riders in one room, and the most of them from one address: a school or an office shares one. */
 export const FULL = 30, SAME_ADDRESS = 16;
@@ -38,11 +38,11 @@ export class Room extends DurableObject {
     const now = Date.now(), s = this.speed.get(ws) || { left: BURST, at: now, over: 0 }; s.left = Math.min(BURST, s.left + (now - s.at) * .015); s.at = now; this.speed.set(ws, s);
     if (s.left >= 1) { s.left--; s.over = Math.max(0, s.over - .5); return true; } if (++s.over > PATIENCE) this.end(ws, 1008, 'too fast'); return false;
   }
-  /** The first words: { v, key, name, person, coat, helmet, bike }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
+  /** The first words: { v, key, name, person, top, bottom, shoes, helmet }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
   async hello(ws, a, text) {
     let h; try { h = text.length <= HELLO && JSON.parse(text); } catch {} if (!h || h.v !== VERSION || typeof h.key !== 'string' || h.key.length < 16) return this.end(ws, 1008, 'not understood');
     const id = a.rider?.id ?? (await digest(h.key)).getUint32(0), was = a.rider?.name, name = was && String(h.name) === was ? was : nameFor(h.name);
-    const rider = { slot: a.slot, id, name, person: PEOPLE.some(p => p.id === h.person) ? h.person : PEOPLE[0].id, coat: place(h.coat, COATS), helmet: place(h.helmet, HELMETS), bike: /^[a-z]{1,16}$/.test(h.bike) ? h.bike : 'blue' }, fresh = !a.rider;
+    const who = personOf(h.person), rider = { slot: a.slot, id, name, person: who.id, ...Object.fromEntries(CLOTHES.map(([k]) => [k, wearable(k, h[k]) ? [h[k][0], h[k][1]] : who[k]])), helmet: place(h.helmet, HELMETS) }, fresh = !a.rider;
     for (const [other, b] of this.lines()) if (fresh && b.rider?.id === id && other !== ws) this.end(other, 4000, 'here again');
     ws.serializeAttachment({ ...a, rider }); if (fresh) ws.send(JSON.stringify({ you: a.slot, name, all: this.lines().filter(([o, b]) => o !== ws && b.rider).map(([, b]) => b.rider) }));
     this.shout(JSON.stringify({ in: rider }), ws);

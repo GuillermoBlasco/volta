@@ -4,10 +4,10 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 
 | file | what |
 |---|---|
-| `src/together/people.js` | the twelve people, jackets, helmets and paints to choose from; the page, the game and the server read the same lists |
+| `src/together/people.js` | the twelve people, jackets and helmets to choose from; the page, the game and the server read the same lists. The bike is Bicing red for everybody: there is no choice of it anywhere, and none travels over the net |
 | `src/together/names.js` | what a name may be: 16 letters, no insults, however they are dressed up; made-up ones |
 | `src/together/me.js` | who sits here, kept in the browser as `volta-me`; `me` on the window tells of a change; `?as=m12` plays as somebody |
-| `src/together/wardrobe.js` | puts the choice on the rider and the bike |
+| `src/together/wardrobe.js` | puts the choice on the rider |
 | `src/together/wire.js` | a rider in 18 bytes |
 | `src/together/rooms.js` | the lines to the rooms, which patches to be in, trying again |
 | `src/together/track.js` | the way of one other rider, smooth again |
@@ -51,4 +51,4 @@ node tools/together/cover.mjs pack                             # public/cover/wh
 ```
 The first `draw` of a computer needs Rosie's with every colour, and `CUT=m node tools/hero-bake.mjs` for the broader clothes at film quality.
 
-**In the cover's picture.** Everybody is taken once all in white, once with a black jacket, a black bike, a white and a black helmet. What is missing when white becomes black says how much of each dot is jacket, bike or helmet, soft edges and all; the page multiplies the white with the colour (`dressCover`). Rosie as she comes is the picture itself and loads nothing.
+**In the cover's picture.** Everybody is taken once all in white, once with a black jacket, a white and a black helmet. What is missing when white becomes black says how much of each dot is jacket or helmet, soft edges and all; the page multiplies the white with the colour (`dressCover`). Rosie as she comes is the picture itself and loads nothing.
