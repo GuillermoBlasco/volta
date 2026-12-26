@@ -1,5 +1,5 @@
 import { Floors } from '../transit/floor.js';
-import { FLOORS, FRAME, GROUND, toOwn, toWorld } from './plan.js';
+import { FRAME, GROUND, toOwn, toWorld } from './plan.js';
 
 function inside(ring, x, z) {
   let hit = false;
@@ -11,20 +11,17 @@ function inside(ring, x, z) {
   return hit;
 }
 
-/** The continuous floor in the city frame. Keep the top landing out of the stairwell so the same flight works in both directions. */
+/** The continuous floor in the city frame. A level floor carries nobody over the openings of its own storey, so the same flight works in both directions. */
 export class HouseFloors extends Floors {
   constructor(levels, y) {
     super({ ...FRAME, y });
-    this.basins = [];
     for (const l of levels) {
       for (const { a, b, y0, y1 } of l.walls) this.wall(a, b, y0, y1);
+      const holes = l.floors.filter(q => q.kind === 'hole').map(q => q.ring);
       for (const q of l.floors) {
-        const o = { id: l.id, sound: q.sound, top: q.top ?? l.high };
-        if (q.kind === 'stair') {
-          this.stair(q.a, q.b, q.w, q.y0, q.y1, { ...o, steps: l.id === 1 ? 22 : l.id === 0 ? 24 : 18 });
-        } else if (q.kind === 'basin') {
-          this.basins.push(q);
-        } else this.flat(q.x0, q.z0, q.x1, q.z1, q.y, o);
+        const o = { id: q.id ?? l.id, sound: q.sound, top: q.top ?? (q.kind === 'stair' ? 3 : l.high) };
+        if (q.kind === 'stair') this.stair(q.a, q.b, q.w, q.y0, q.y1, q.steps ? { ...o, steps: q.steps } : o);
+        else if (q.kind === 'flat') this.flat(q.x0, q.z0, q.x1, q.z1, q.y, { ...o, holes: q.id === undefined ? holes : [] });
       }
     }
     const { gates, terrace } = GROUND;
@@ -39,19 +36,9 @@ export class HouseFloors extends Floors {
 
   on(q, x, z, slack) {
     const y = super.on(q, x, z, slack);
-    if (y === null || q.steps || (q.id !== -1 && q.id !== 2)) return y;
+    if (y === null || q.steps || !q.holes.length) return y;
     const [a, b] = toOwn(x, z);
-    if (q.id === 2) {
-      const flight = FLOORS[1].orbit.stair;
-      return a > flight.x0 && a < flight.x1 && b > flight.z0 && b < flight.z1 ? null : y;
-    }
-    for (const pool of this.basins) {
-      if (!inside(pool.ring, a, b)) continue;
-      const [left, near] = pool.ring[0];
-      const inset = pool.step === 'w' ? a - left : pool.step === 'n' ? b - near : pool.ring.at(-1)[1] - b;
-      return y - Math.min(pool.deep, 0.25 * (1 + Math.floor(inset / 0.32)));
-    }
-    return y;
+    return q.holes.some(ring => inside(ring, a, b)) ? null : y;
   }
 
   storey(foot) {

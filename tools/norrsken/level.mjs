@@ -22,6 +22,7 @@ const TAKES = {
   greensofa: [1.02, 0.48, 0.8],
   leathersofa: [1.1, 0.46, 0.8],
   woodchair: [0.34, 0.38, 0.8],
+  tanlounge: [0.34, 0.38, 0.8],
   clubchair: [0.27, 0.78],
   cafetable: [0.32, 0.75],
   oaktable: [0.56, 0.75],
@@ -33,10 +34,13 @@ const TAKES = {
   lowtable: [0.6, 0.4, 0.36],
   lowround: [0.44, 0.38],
   sideboard: [0.9, 0.24, 0.78],
-  hedge: [0.68, 0.16, 1.1],
+  pothos: [0.68, 0.18, 1.1],
+  couch: [0.34, 0.96, 0.6],
+  pod: [0.87, 0.46, 1.35],
+  swivel: [0.3, 0.75],
   trough: [0.25, 0.25, 1.2],
   locker: [0.4, 0.26, 2.05],
-  cabinet: [0.4, 0.25, 1.1],
+  cabinet: [0.4, 0.25, 2.05],
   hanger: [0.8, 0.25, 1.7],
   printer: [0.32, 0.32, 1.1],
   ficus: [0.3, 1.5],
@@ -63,6 +67,26 @@ const TAKES = {
   parasol: [0.1, 2.4],
   mosaictable: [0.36, 0.36, 0.75],
   deskone: [0.55, 0.35, 0.74],
+  barstool: [0.2, 1],
+  canechair: [0.23, 0.86],
+  blackchair: [0.27, 0.8],
+  tanchair: [0.25, 0.8],
+  plychair: [0.27, 0.72],
+  tuftsofa: [1.3, 0.55, 0.7],
+  canetable: [1.15, 0.42, 0.74],
+  longtable: [3, 0.55, 0.75],
+  dinner: [0.8, 0.4, 0.75],
+  blocktable: [0.6, 0.32, 0.36],
+  whitetable: [0.55, 0.75],
+  whitestool: [0.2, 0.45],
+  teaktable: [0.95, 0.45, 0.74],
+  roundred: [0.48, 0.75],
+  orangechair: [0.26, 0.8],
+  greenchair: [0.26, 0.8],
+  sling: [0.32, 0.6],
+  slingred: [0.32, 0.6],
+  jar: [0.38, 1.1],
+  clayplant: [0.3, 0.6],
 };
 /** Where one sits in them: height of the seat, and how far before the middle. */
 const SEATS = {
@@ -79,11 +103,23 @@ const SEATS = {
   lady: 0.4,
   armchair: 0.4,
   woodchair: 0.4,
+  tanlounge: 0.4,
   clubchair: 0.47,
   redchair: 0.45,
   wicker: 0.46,
   spinbike: 0.98,
   lounger: 0.42,
+  barstool: 0.76,
+  swivel: 0.45,
+  canechair: 0.48,
+  blackchair: 0.48,
+  tanchair: 0.46,
+  plychair: 0.4,
+  whitestool: 0.45,
+  orangechair: 0.45,
+  greenchair: 0.45,
+  sling: 0.26,
+  slingred: 0.26,
 };
 const BENCHES = {
   sofa: [
@@ -98,9 +134,18 @@ const BENCHES = {
     [-0.5, 0.43],
     [0.5, 0.43],
   ],
+  tuftsofa: [
+    [-0.8, 0.42],
+    [0, 0.42],
+    [0.8, 0.42],
+  ],
   roofsofa: [
-    [-0.5, 0.4],
-    [0.5, 0.4],
+    [-0.5, 0.44],
+    [0.5, 0.44],
+  ],
+  pod: [
+    [-0.37, 0.45],
+    [0.37, 0.45],
   ],
   curvesofa: [
     [-0.7, 0.4],
@@ -126,6 +171,12 @@ export class Level {
     this.signs = [];
     this.marks = {};
     this.solid.lamps = this.lamps = [];
+  }
+
+  /** The same bag of things at the height of another storey, for what a group holds of several. */
+  storey(id) {
+    const { y, high } = level(id);
+    return Object.assign(Object.create(this), { id, y, high, top: y + high });
   }
 
   /** Sets a thing of the library down: h metres above the floor. o.scale: one number or three; o.free: she can walk through it; o.color tints it. */
@@ -160,9 +211,14 @@ export class Level {
     this.floors.push({ kind: 'flat', x0, z0, x1, z1, y, sound, top });
     return this;
   }
-  /** Steps from a to b, the middles of their two ends. */
-  steps(a, b, w, y0, y1, sound = 'wood') {
-    this.floors.push({ kind: 'stair', a, b, w, y0, y1, sound });
+  /** Steps from a to b, the middles of their two ends. o.steps: how many; o.id: the storey they belong to if it is not this one. */
+  steps(a, b, w, y0, y1, sound = 'wood', o = {}) {
+    this.floors.push({ kind: 'stair', a, b, w, y0, y1, sound, ...o });
+    return this;
+  }
+  /** An opening in the floor of this level: its level floors do not carry anybody there. */
+  hole(ring) {
+    this.floors.push({ kind: 'hole', ring });
     return this;
   }
   fence(a, b, y0 = this.y, y1 = this.top, o = {}) {
@@ -228,6 +284,8 @@ export class Level {
       s = h.to;
     }
     part(s, l, y0, y1);
+    B.wall(at(0, -t), at(0, t), y0, y1, finish, { color, lit: false });
+    B.wall(at(l, t), at(l, -t), y0, y1, finish, { color, lit: false });
     if (solid) {
       let q = 0;
       for (const h of H)
@@ -297,7 +355,7 @@ export class Level {
     return this.fence(hinge, to, y0, y1);
   }
 
-  /** A walled room of the plan: { x0, z0, x1, z1, door: [side, 0..1], glass: 'ns..' }. */
+  /** A walled room of the plan: { x0, z0, x1, z1, door: [side, 0..1], glass: 'ns..' }. hinge: at which end of the opening the door hangs, 1 the first, -1 the last, if not the nearer wall. */
   room(r, o = {}) {
     const { x0, z0, x1, z1 } = r,
       D = o.wide || 0.95,
@@ -324,7 +382,7 @@ export class Level {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         k = r.door?.[0] === side ? r.door[1] : null,
         c = k === null ? 0 : Math.max(D / 2 + 0.08, Math.min(l - D / 2 - 0.08, (side === 's' || side === 'w' ? 1 - k : k) * l)),
-        holes = k === null ? [] : [{ from: c - D / 2, to: c + D / 2, leaf: k > 0.5 === (side === 'n' || side === 'e') ? -1 : 1, trim: 'wood', trimcolor: OAK }];
+        holes = k === null ? [] : [{ from: c - D / 2, to: c + D / 2, leaf: r.hinge || (k > 0.5 === (side === 'n' || side === 'e') ? -1 : 1), trim: 'wood', trimcolor: OAK }];
       if (r.glass?.includes(side)) this.screen(a, b, { holes: holes.map(h => ({ ...h, swing: -1.45 })), color: o.frame });
       else this.wall(a, b, { holes, finish: o.finish || 'paint', back: o.back || o.finish || 'paint', color: o.color, backcolor: o.backcolor });
     }
@@ -381,8 +439,11 @@ export class Level {
         side = d.one ? [d.one] : [-1, 1];
       if (d.one) this.put('deskone', x, z, d.one > 0 ? -PI / 2 : PI / 2);
       else this.put('desk', x, z, yaw);
-      this.put('linelamp', x, z, yaw, { h: 2.15 });
-      this.lamps.push({ kind: 'area', x, y: this.y + 2.14, z, w: d.turn ? 1.2 : 0.06, d: d.turn ? 0.06 : 1.2, power: 0.62, color: [1, 0.88, 0.72] });
+      if (i % 2 === 0) {
+        this.put('linelamp', x, z, yaw, { h: 0.738 });
+        this.lamps.push({ kind: 'area', x, y: this.y + 1.43, z, w: d.turn ? 1.2 : 0.06, d: d.turn ? 0.06 : 1.2, power: 0.5, color: [1, 0.93, 0.82] });
+        this.lamps.push({ kind: 'up', x, y: this.y + 1.5, z, w: d.turn ? 1.2 : 0.06, d: d.turn ? 0.06 : 1.2, power: 0.9, reach: 5, color: [1, 0.95, 0.87] });
+      }
       for (const s of side) {
         const seed = Math.round(d.x * 31 + d.z * 17) + i * 5 + s,
           off = d.one ? 0.62 : 0.98,
@@ -403,7 +464,7 @@ export class Level {
     }
     if (d.hedge) {
       const k = d.hedge * ((d.rows * DESK.wide) / 2 + 0.18);
-      this.put('hedge', d.x + (d.turn ? k : 0), d.z + (d.turn ? 0 : k), d.turn ? PI / 2 : 0);
+      this.put('pothos', d.x + (d.turn ? k : 0), d.z + (d.turn ? 0 : k), d.turn ? PI / 2 : 0);
     }
     if (!d.one) this.block(d.x, d.z, d.turn ? (d.rows * DESK.wide) / 2 : DESK.deep, d.turn ? DESK.deep : (d.rows * DESK.wide) / 2, this.y, this.y + 0.74);
     return this;
@@ -469,7 +530,13 @@ export class Level {
     this.solid.at(x, y - 0.05, z, 0, q =>
       q.quad([-r * 0.66, 0, -r * 0.66], [r * 0.66, 0, -r * 0.66], [r * 0.66, 0, r * 0.66], [-r * 0.66, 0, r * 0.66], 'glow', { color: '#fff1da', lit: false })
     );
-    this.lamps.push({ kind: 'area', x, y: y - 0.05, z, w: r * 1.4, d: r * 1.4, power, color: [1, 0.86, 0.68] });
+    this.lamps.push({ kind: 'area', x, y: y - 0.05, z, w: r * 1.4, d: r * 1.4, power, color: [1, 0.9, 0.76] });
+    return this;
+  }
+  /** A narrow lamp that throws a pool of light on the floor below it. */
+  pool(x, z, power = 3.4, color = [1, 0.92, 0.8]) {
+    this.put('spot', x, z, 0, { h: this.high - 0.02 });
+    this.lamps.push({ kind: 'beam', x, y: this.top - 0.24, z, r: 0.03, power, color });
     return this;
   }
   /** Lamps on a rail under the ceiling. */
@@ -546,8 +613,19 @@ export class Level {
         const a = (turn ? b.z0 : b.x0) + ((i + 0.5) * long) / n,
           c = (turn ? b.x0 + b.x1 : b.z0 + b.z1) / 2 + (two ? k * 0.25 : 0);
         this.put(name, turn ? c : a, turn ? a : c, (turn ? PI / 2 : 0) + (k < 0 ? 0 : PI), { scale: [s, 1, Math.min(1.1, deep / (two ? 1.0 : 0.5))] });
-        if (name === 'cabinet' && !(((i + b.x0) | 0) % 2)) this.put('philo', turn ? c : a, turn ? a : c, i, { h: 1.1, free: true, scale: 0.62 });
       }
+    if (name === 'locker' || name === 'cabinet') {
+      const oak = { color: '#c39a6b', lit: false },
+        [m, e] = [(turn ? b.x0 + b.x1 : b.z0 + b.z1) / 2, (two ? 0.52 : 0.26) * Math.min(1.1, deep / (two ? 1.0 : 0.5))];
+      for (const [p, q] of [
+        [turn ? b.z0 : b.x0, -0.03],
+        [turn ? b.z1 : b.x1, 0.03],
+      ])
+        turn
+          ? this.solid.box(m - e, this.y, Math.min(p, p + q), m + e, this.y + 2.1, Math.max(p, p + q), 'wood', oak)
+          : this.solid.box(Math.min(p, p + q), this.y, m - e, Math.max(p, p + q), this.y + 2.1, m + e, 'wood', oak);
+      turn ? this.solid.box(m - e, this.y + 2.05, b.z0, m + e, this.y + 2.1, b.z1, 'wood', oak) : this.solid.box(b.x0, this.y + 2.05, m - e, b.x1, this.y + 2.1, m + e, 'wood', oak);
+    }
     return this;
   }
 }

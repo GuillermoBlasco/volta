@@ -3,8 +3,11 @@ import { load } from '/src/norrsken/load.js';
 import { Daylight } from '/src/norrsken/daylight.js';
 import { HouseFloors } from '/src/norrsken/walk.js';
 import { movingDoors } from '/src/norrsken/doors.js';
+import { level } from '/src/norrsken/plan.js';
+import { inSight } from '/src/norrsken/sight.js';
 import { Finish, LOOK } from '/src/light/finish.js';
 import { U } from '/src/data.js';
+import { DEVELOPED } from '/src/norrsken/skin.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -21,7 +24,7 @@ movingDoors(house, new HouseFloors(house.head.levels, 0));
 scene.add(new THREE.HemisphereLight(0xfff4e3, 0x746353, 1.8));
 window.house = house;
 let last;
-window.view = ({ from, at, fov = 66, levels, hour = 'noon' }) => {
+window.view = ({ from, at, fov = 66, levels, hour = 'noon', wet = 0 }) => {
   camera.position.set(...from);
   camera.lookAt(...at);
   camera.fov = fov;
@@ -30,13 +33,46 @@ window.view = ({ from, at, fov = 66, levels, hour = 'noon' }) => {
   if (last !== hour) light.sun(renderer, hour);
   last = hour;
   for (const [id, l] of house.levels) l.group.visible = !levels || levels.includes(id);
-  light.set(camera.position, hour);
-  Object.assign(LOOK, { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06 });
+  light.set(camera.position, hour, wet);
+  Object.assign(LOOK, DEVELOPED, { key: level(levels?.[0] ?? 0).key ?? DEVELOPED.key });
   renderer.info.autoReset = false;
   renderer.info.reset();
   finish.fresh = true;
   U.uWet.value = 0.5;
   finish.render(scene, camera, 1.15);
   return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+};
+const small = new THREE.WebGLRenderTarget(320, 180),
+  frustum = new THREE.Frustum();
+/** Draws only some groups of the house, small, and hands back the picture. */
+function glance(want) {
+  for (const [n, l] of house.levels) l.group.visible = want(n);
+  renderer.setRenderTarget(small);
+  renderer.clear();
+  renderer.render(scene, camera);
+  const pixels = new Uint8Array(320 * 180 * 4);
+  renderer.readRenderTargetPixels(small, 0, 0, 320, 180, pixels);
+  renderer.setRenderTarget(null);
+  return pixels;
+}
+const apart = (a, b) => {
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some(c => Math.abs(a[i + c] - b[i + c]) > 12)) n++;
+  return n / (a.length / 4);
+};
+/** What an eye would miss if only the groups that inSight picks were drawn: the share of the picture, and the groups it lacks. */
+window.missing = ({ from, yaw, pitch, id }) => {
+  camera.position.set(...from);
+  camera.rotation.set(pitch, -yaw, 0, 'YXZ');
+  camera.fov = 66;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  light.set(camera.position, 'noon');
+  frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const seen = inSight(id, camera.position, frustum),
+    drawn = glance(n => seen.has(n)),
+    share = apart(glance(() => true), drawn);
+  if (share < 0.002) return { share };
+  return { share, lost: [...house.levels.keys()].filter(q => !seen.has(q) && apart(glance(n => seen.has(n) || n === q), drawn) > 0.001) };
 };
 window.ready = true;
