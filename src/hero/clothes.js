@@ -4,6 +4,8 @@ import { drop } from '../lean.js';
 
 /** Where each piece lies on the common picture, in parts of its width and height: x, y, w, h. The top is twice as fine as the others. */
 const PLACE = { top: [0, 0, 2 / 3, 1], bottom: [2 / 3, 0, 1 / 3, .5], shoes: [2 / 3, .5, 1 / 3, .5] };
+/** What the raincoat hides of trousers and skirt, in metres above the ground, is left out: in a deep bend it would come through. */
+const COVERED = .73;
 export const raw = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 export const buf = s => { const a = raw(s); return a.byteOffset || a.byteLength !== a.buffer.byteLength ? a.slice().buffer : a.buffer; };
 export const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
@@ -20,7 +22,7 @@ export async function shape(outfit, cut, level) {
   for (const [[x, y, w, h], f] of L) {
     const p = new Uint16Array(buf(f.pos)), u = new Uint16Array(buf(f.uv)), ix = f.v > 65535 ? new Uint32Array(buf(f.ix)) : new Uint16Array(buf(f.ix)); for (let i = 0; i < p.length; i++) P[at * 3 + i] = f.min[i % 3] + p[i] / 65535 * (f.max[i % 3] - f.min[i % 3]);
     for (let i = 0; i < f.v; i++) { U[(at + i) * 2] = u[i * 2] * w + x * 65535; U[(at + i) * 2 + 1] = u[i * 2 + 1] * h + y * 65535; }
-    const nrm = raw(f.nrm); N.set(new Int8Array(nrm.buffer, nrm.byteOffset, nrm.length), at * 3); SI.set(raw(f.si), at * 4); SW.set(raw(f.sw), at * 4); K.set(raw(f.kind), at); for (const i of ix) I.push(i + at); at += f.v;
+    const nrm = raw(f.nrm); N.set(new Int8Array(nrm.buffer, nrm.byteOffset, nrm.length), at * 3); SI.set(raw(f.si), at * 4); SW.set(raw(f.sw), at * 4); K.set(raw(f.kind), at); for (let i = 0; i < ix.length; i += 3) { const t = [ix[i] + at, ix[i + 1] + at, ix[i + 2] + at]; if (!(x && !y && outfit.top === 'raincoat' && t.every(j => P[j * 3 + 1] > COVERED))) I.push(...t); } at += f.v;
   }
   const g = new THREE.BufferGeometry(); for (const [name, a, size, norm] of [['position', P, 3], ['normal', N, 3, true], ['uv', U, 2, true], ['skinIndex', SI, 4], ['skinWeight', SW, 4, true], ['kind', K, 1]]) g.setAttribute(name, new THREE.BufferAttribute(a, size, !!norm)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return g;
 }

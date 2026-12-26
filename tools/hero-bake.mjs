@@ -1,11 +1,11 @@
 // Bakes the clothes, piece by piece, and with them the hands: meshes at three levels, bone weights and textures, all from the shapes in tools/hero/. Nothing is downloaded, but bare arms and legs need the MakeHuman data (tools/people/mh.mjs).
-//   node tools/hero-bake.mjs                     everything -> public/data/wear/: about five minutes
+//   node tools/hero-bake.mjs                     everything -> public/data/wear/: about eight minutes
 //   node tools/hero-bake.mjs jeans tee-m         only these. -m: the broader cut (CUT=m, tools/hero/wear.mjs); shoes have one cut for all
 //   --half quick textures, for trying things; --only=hood,collar takes the shape of the other parts from the last run
 // The film version of what only the cover's pictures need goes to work/hero/data/wear.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { Worker, isMainThread, parentPort } from 'node:worker_threads'; import { fileURLToPath } from 'node:url';
 import { PARTS, PIECES } from './hero/parts.mjs'; import { net, prune, thin, grad } from './hero/mesh.mjs'; import { BONES, INDEX, V3 } from '../src/hero/rig.js';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), LEVELS = ['film', 'play', 'far'], NAME = process.env.PIECE, SHOES = ['trainers', 'hightops', 'boots'], TOPS = ['jacket', 'jumper', 'stripes', 'tee'], ALL = [...TOPS, 'jeans', 'chinos', 'shorts'].flatMap(n => [n, n + '-m']).concat(SHOES);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), LEVELS = ['film', 'play', 'far'], NAME = process.env.PIECE, SHOES = ['trainers', 'hightops', 'boots', 'espadrilles'], TOPS = ['jacket', 'jumper', 'stripes', 'tee', 'raincoat'], ALL = [...TOPS, 'jeans', 'wide', 'shorts', 'skirt'].flatMap(n => [n, n + '-m']).concat(SHOES);
 const fine = P => (x, y, z) => P.sdf(x, y, z) + (P.micro ? -P.micro(x, y, z) : 0);
 /** Which sheet a triangle lies on, and where. Points past the closing line of a tube are carried on, so no triangle runs backwards. */
 function lay(P, M) {

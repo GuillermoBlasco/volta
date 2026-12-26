@@ -27,7 +27,7 @@ export const HEM = 91.5, ZIP = 126; export const vw = y => y < ZIP ? 0 : 6.6 * (
 export const form = (x, y, z) => { const yy = clamp(y, 88, 150), w = W(yy), d = Dp(yy), zz = z - Zc(yy), n = cutOf(2.45, 2.8), q = ((Math.abs(x) / w) ** n + (Math.abs(zz) / d) ** n) ** (1 / n), l = Math.hypot(x, zz); let e = l < .5 ? -Math.min(w, d) : (1 - 1 / q) * l; if (y > 150) e = Math.max(e, (y - 150)); if (y < 88) e = Math.max(e, 88 - y); return e * .92; };
 export const round = (x, y, z) => { const yy = clamp(y, 88, 150); return Math.atan2(x / W(yy), (z - Zc(yy)) / Dp(yy)) * 16.7; }; // cm round the body from the zip
 /** How much closer than the jacket another top lies (TOP in the environment), by height. */
-const CLOSER = { jumper: spline([[88, 0], [96, .15], [106, .5], [130, .6], [150, .3]]), tee: spline([[86, -.3], [92, -.1], [98, .35], [108, .95], [122, 1.15], [136, .8], [150, .3]]) }[globalThis.process?.env.TOP];
+const CLOSER = { jumper: spline([[88, 0], [96, .15], [106, .5], [130, .6], [150, .3]]), tee: spline([[86, -.3], [92, -.1], [98, .35], [108, .95], [122, 1.15], [136, .8], [150, .3]]), raincoat: spline([[86, -1.6], [100, -1.3], [118, -1.2], [138, -.8], [150, -.4]]) }[globalThis.process?.env.TOP];
 export function trunk(X, y, z) { const d = shape(X, y, z); return CLOSER ? d + CLOSER(clamp(y, 86, 150)) : d; }
 function shape(X, y, z) { const x = ab(X); let d = form(x, y, z); d = smin(d, cap(x, y, z, 6, 146.3, -3.2, J.arm[0] - cutOf(1.4, .4), J.arm[1] - cutOf(2.7, 2.2), J.arm[2], cutOf(3.4, 3.9), cutOf(4.8, 5.6)), 5); return BROAD ? d : CLOSER ? smin(d, ell(x, y, z, 0, 126.6, 4.9, 14.4, 8.4, 7.1), 5) : smin(d, ell(x, y, z, 7.6, 126.5, 5.8, 7, 8, 6.2), 5); } // without a zip the cloth is stretched across
 const hood = curve([[5.7, 146.0, 3.5], [7.7, 147.4, 1.6], [9.5, 149.2, -1.8], [9.9, 150.6, -7], [6, 150.6, -12.2], [0, 150.2, -14.2]], 22), hoodIn = curve([[7.8, 151, 3], [8.8, 152.8, -2], [8, 154, -7.4], [4.6, 154.4, -10.6], [0, 154.2, -11.8]], 14);
@@ -95,6 +95,8 @@ export function shoe(x, y, z) {
 const bowA = curve([[0, .6, -3.4], [1.2, 1.2, -3.0], [2.9, .6, -2.2], [3.3, -.5, -2.6], [2.2, .2, -3.4], [.2, .6, -3.5]], 18), bowB = curve([[0, .6, -3.4], [-1.4, 1.15, -3.5], [-3.0, .4, -3.2], [-3.4, -.8, -2.4], [-2.0, .1, -2.4], [-.1, .5, -3.3]], 18);
 // ---------- rucksack: canvas, a flap with two leather straps, a pocket, shoulder straps that lie on the jacket
 export const BAG = [0, 122.5, -20.6]; const strap = curve(cutOf([[6.2, 143, -13.5], [7.8, 150, -8.5], [9.4, 151.5, -2.5], [10.6, 146, 5], [12.2, 136, 9.3], [14.2, 126, 8.6], [16.4, 119, 4], [16.4, 113, -5], [12.8, 108, -13.2]], [[6.4, 143, -13.7], [8.2, 150.4, -8.6], [10.0, 151.8, -2.4], [11.2, 146.4, 5.6], [12.8, 136, 10.6], [15.6, 126, 10.4], [18.9, 119, 4.6], [18.9, 113, -5], [14, 108, -13.4]]), 34);
+const BACK = [[9.0, 150.6, -5.2], [8.6, 150.3, -8.2], [7.9, 148.6, -11.2], [7.1, 145.2, -13.6], [6.6, 140.5, -15.2]];
+export const HOODED = !CLOSER || process.env.TOP === 'raincoat';
 export function bag(X, y, z) {
   const x = ab(X), bx = x, by = y - BAG[1], bz = z - BAG[2] - .02 * by; let d = rbox(bx, by, bz, 13.2 + .6 * Math.cos(by * .09), 17.6, 5.6 + .9 * Math.cos(by * .1) - .02 * by, 4.4); d += .6 * noise(X * .13, y * .11, z * .13) + .22 * noise(X * .4 + 9, y * .22, z * .35) + .5 * gau(by + 1.5 + .4 * Math.sin(X * .3), 1.1) * sstep(4, 10, Math.abs(bz) + Math.abs(bx) * .5) * .4;
   const pk = rbox(bx, by + 8.6, bz + 6.6, 8.6, 6.6, 2.0, 1.5); d = smin(d, pk, .4); // front pocket
@@ -102,6 +104,7 @@ export function bag(X, y, z) {
   { const o = Math.max(Math.abs(bx - 6.4) - 1.15, by - 13, -by - 6.2), sh = Math.min(d, 99); d = Math.min(d, smax(sh - .28, Math.max(o, bz + 2), .15)); d = Math.min(d, rbox(bx - 6.4, by + 3.0, bz + 8.0 - 0 * by, 1.6, 1.15, .95, .3)); } // leather straps, buckles
   d = smin(d, smax(near(hdl, x, y, z)[0] - .55, -9, .2), .2);
   const h = near(strap, x, y, z), w = lerp(2.9, 1.9, sstep(.52, .62, h[1])); if (h[0] < 7) { if (y > 146 && Math.hypot(x, z + 2.6) < 7.9) return d * .85; const t = Math.max(trunk(X, y, z), 0) + trunk(X, y, z) * 0 + Math.min(0, trunk(X, y, z)), th = lerp(1.0, .35, sstep(.5, .62, h[1])); d = Math.min(d, smax(Math.max(t - th - .35, -t + .1), h[0] - w, .5)); } else d = Math.min(d, h[0] - 4);
+  if (!HOODED && y > 138 && y < 154 && z < -5) { let q = 9; for (let i = 0; i < BACK.length - 1; i++) { const [cx, ay, az] = BACK[i], [dx, by, bz] = BACK[i + 1], uy = by - ay, uz = bz - az, t = clamp(((y - ay) * uy + (z - az) * uz) / (uy * uy + uz * uz), 0, 1); q = Math.min(q, Math.max(Math.hypot(y - ay - uy * t, z - az - uz * t) - .42, Math.abs(x - lerp(cx, dx, t)) - 2.7)); } d = smin(d, q, .5); } // no hood hides how the straps come out of the bag
   d = Math.min(d, cap(x, y, z, 15.0, 111, -8.6, 12.0, 108.6, -16.5, .8, .7)); // the webbing from the strap to the foot of the bag
   return d * .85;
 }
