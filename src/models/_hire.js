@@ -93,7 +93,34 @@ export function tools(k, detail, R = .335) {
     return C;
   };
   const arm = c => sweep(c.map(([x, y, z, a, b]) => [BASE - z, -x, y, a, b]), 0xffffff, { seg: N(10, 6), n: N(8, 4), e: 2.6 });
-  return { far, fine, N, v3, sweep, bar, pipe, rbox, block, pea, stand, sheet, toFork, pol, guard, rod3, spin, hoop, tyre, ax, post, saddle, side, grip, lever, bell, cranks, arm };
+  /** Corners [x, z, radius] of a side view, rounded. */
+  const rounded = (pts, n = N(6, 4, 1)) => pts.flatMap((p, i) => { const r = p[2] || 0; if (!r || far) return [[p[0], p[1]]]; const o = [pts.at(i - 1), pts[(i + 1) % pts.length]].map(w => { const d = Math.hypot(w[0] - p[0], w[1] - p[1]), m = Math.min(r, d * .48) / d; return [p[0] + (w[0] - p[0]) * m, p[1] + (w[1] - p[1]) * m]; }); return Array.from({ length: n + 1 }, (_, j) => { const u = j / n, e = 1 - u; return [0, 1].map(c => e * e * o[0][c] + 2 * e * u * p[c] + u * u * o[1][c]); }); });
+  /** A plate cut to a side view [[x, z, radius], ...], d thick, its middle y to the left. */
+  const panel = (pts, d, hex, y = 0, bevel = far ? 0 : .004, holes = []) => k.put(k.plate(rounded(pts), d, hex, far ? [] : holes.map(h => rounded(h)), bevel), { rot: [0, X, 0], at: [-y, 0, BASE] });
+  /** Lettering on the flank of side s, y from the middle, h high, along the line from a to b: [x, z] where the first and the last letter stand as one reads. */
+  const label = (s, a, b, h, y, reg) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return sheet((u, v) => q([a[0] + dx * u + s * dz / l * (v - .5) * h, s * y, a[1] + dz * u - s * dx / l * (v - .5) * h]), 1, 1, 0xffffff, reg); };
+  const spoke = (a, r0, r1, off, w, d, hex, across = 0) => { const g = far ? box(d, r1 - r0, w, hex) : rbox(d, r1 - r0, w, .004, hex, 0, 0, 0); g.translate(across, (r0 + r1) / 2, off); g.rotateX(a); return g; };
+  /** Wheel cast in one piece with pairs of spokes. hub: [radius, width]. */
+  const cast = ({ hex = 0x1b1c1e, pairs = 6, hub = [.05, .06], turn = 0 } = {}) => {
+    const d = R - .335, M = []; if (far) { for (let i = 0; i < pairs; i++) M.push(spoke(i / pairs * 6.2832 + turn, 0, .27 + d, 0, .034, .012, hex)); return { rubber: [hoop(.300 + d, R, .02, TYRE)], matte: [hoop(.262 + d, .300 + d, .014, hex), k.cyl(hub[0], hub[0], hub[1], hex, 8, 0, 0, 0, 0, 0, X), ...M] }; }
+    M.push(spin([[.0165, .302], [.0185, .294], [.0165, .268], [.010, .258], [-.010, .258], [-.0165, .268], [-.0185, .294], [-.0165, .302]].map(([x, r]) => [x, r + d]).reverse(), N(60, 30), hex));
+    for (let i = 0; i < pairs; i++) for (const e of [-1, 1]) M.push(spoke(i / pairs * 6.2832 + turn + e * .035, .03, .264 + d, e * .019, .015, .017, hex));
+    M.push(motor(hub, hex)); return { rubber: tyre(), matte: M, paint: [light(.234 + d, 2.6, 0xe07c0a)] };
+  };
+  const motor = ([r, w], hex) => { const h = w / 2; return lathe([[.012, -h - .012], [.03, -h - .008], [r * .72, -h], [r * .94, -h + .006], [r, -h + .016], [r, h - .016], [r * .94, h - .006], [r * .72, h], [.03, h + .008], [.012, h + .012]], hex, N(40, 18), 0, 0, 0, 0, 0, -X); };
+  /** The long reflector near the rim, hex its colour. */
+  const light = (r, a, hex) => { const b = new THREE.SphereGeometry(1, N(18, 8), N(10, 5)); b.scale(.012, .015, .042); b.translate(0, r, 0); b.rotateX(a); return paint(b, hex); };
+  /** Wheel with wire spokes. */
+  const wire = ({ rim = 0x1c1d1f, thread = 0x2c2e30, hub = [.045, .06], hex = 0x141516, reflect = 0xc9ccc8 } = {}) => {
+    const d = R - .335; if (far) return { rubber: [hoop(.300 + d, R, .02, TYRE)], matte: [hoop(.280 + d, .300 + d, .013, rim), k.cyl(hub[0], hub[0], hub[1], hex, 8, 0, 0, 0, 0, 0, X)] };
+    const S = [], n = N(36, 24); for (let i = 0; i < n; i++) { const s = i & 1 ? 1 : -1, a = i / n * Math.PI * 2, b = a + ((i >> 1) & 1 ? .34 : -.34); S.push(rod3([s * hub[1] * .42, Math.sin(b) * hub[0] * .92, Math.cos(b) * hub[0] * .92], [s * .003, Math.sin(a) * (.279 + d), Math.cos(a) * (.279 + d)], .0013, thread)); }
+    return { rubber: tyre(), metal: S, matte: [spin([[.0155, .300], [.0155, .285], [.008, .276], [-.008, .276], [-.0155, .285], [-.0155, .300]].map(([x, r]) => [x, r + d]).reverse(), N(46, 24), rim), motor(hub, hex)], paint: [light(.22 + d, 2.5, reflect)] };
+  };
+  /** The stand on two legs, round its hinge under the crank: long = how far it is to the ground. */
+  const legs = (long, hex = 0x17181a) => { const L = []; for (const s of [-1, 1]) { const foot = [s * .115, -long + .012, .012]; L.push(rod([s * .022, 0, 0], foot, .0095, hex, .0085, N(12, 7, 3))); if (!far) L.push(rod(foot, [s * .13, -long + .009, .045], .0095, hex, .0085, N(10, 6, 3))); } if (!far) L.push(k.cyl(.013, .013, .085, hex, 10, 0, 0, 0, 0, 0, X)); return { matte: L }; };
+  /** Chain, its two wheels and the arm on the right; y0 how far out it runs. */
+  const chain = (y0 = .052) => { const at = [[-.044, .028], [.044, -.026]]; if (far) return { metal: at.map(([a, b]) => bar([BB[0], -y0, BB[1] + a], [0, -y0, R + b], .004, 0x55585a, 3)) }; return { metal: [...at.map(([a, b]) => pipe([[BB[0], -y0, BB[1] + a], [.215, -y0, (R + BB[1]) / 2 + (a + b) / 2 - .002], [0, -y0, R + b]], .0042, 0x55585a, N(20, 8), 4)), lathe([[.012, y0 - .006], [.028, y0 - .006], [.029, y0 + .004], [.012, y0 + .004]], 0x6d7072, N(26, 12), 0, R, BASE, 0, 0, -X)], matte: [bar([BB[0], -.050, BB[1]], [BB[0], .050, BB[1]], .040, BLK, N(32, 16))] }; };
+  return { far, fine, N, v3, sweep, bar, pipe, rbox, block, pea, stand, sheet, toFork, pol, guard, rod3, spin, hoop, tyre, ax, post, saddle, side, grip, lever, bell, cranks, arm, rounded, panel, label, spoke, cast, wire, motor, legs, chain };
 }
 
 /** Adds the lists of `more` to those of `into`, slot by slot. */
