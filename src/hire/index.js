@@ -1,10 +1,10 @@
 // The choice of a hire scheme at work in the game: another bike under the rider, other signs on the maps, and a word at a bike that is not for her. The rules themselves are in docs/HIRE.md.
 import { ICONS } from '../play/blips.js';
 import { BRANDS, hire, mine, rideWith } from './brands.js';
-const SUNK = -80, ROOM = 170; // where src/play/walk.js keeps a bike that nobody rides; metres round her in which stands with room show on the maps
+const ROOM = 170; // metres round her in which stands with room show on the maps
 
 export class Schemes {
-  /** o: { bike, game, foot, ui, props, A, gps(), mode(), camera, again() } */
+  /** o: { bike, game, foot, walk, ui, props, A, gps(), again(): back on the street from a dock } */
   constructor(o) {
     Object.assign(this, o); this.was = hire.brand; this.drawn = new Set(); this.near = new Set(); this.t = 0; this.A.scheme = id => this.choose(id); addEventListener('brand', () => this.change()); const word = this.foot.hint.bind(this.foot), key = this.foot.key.bind(this.foot);
     this.foot.hint = () => word() || this.word(); this.foot.key = k => k === 'use' && this.foot.active && !word() && this.word(true) || key(k); const beat = this.game.update.bind(this.game); this.game.update = (dt, ...a) => { this.step(dt); return beat(dt, ...a); };
@@ -15,7 +15,7 @@ export class Schemes {
   }
   change() {
     const G = this.game, F = this.foot, now = hire.brand, was = this.was; if (now === was) return; this.was = now; const back = s => { if (s.rack) this.props.racks.hand(s, was); else { s.b.gone = false; s.p.state.light = 0; for (const f of [this.props.dockPosts, this.props.dockBikes]) if (f) f.dirty = true; } };
-    if (G.docked) { const s = G.docked.slot; this.again(); back(s); } else if (F.active) { if (F.left?.slot) { back(F.left.slot); F.left = null; F.meter = false; this.bike.root.position.y = SUNK; } this.bike.locked = false; } else G.trip = { from: 'the street', t: 0, m: 0 };
+    if (G.docked) { const s = G.docked.slot; this.again(); back(s); } else if (F.active) { if (F.left?.slot) { back(F.left.slot); F.left = null; this.walk.begin(true); /* no bike, no hire, no meter */ } this.bike.locked = false; } else G.trip = { from: 'the street', t: 0, m: 0 };
     this.bike.saddle(now); this.signs(true); this.ui.toast(BRANDS[now].name, now === 'bicing' ? 'Hire and return at the red docks.' : 'Take one and leave it at the bike stands, never at a Bicing dock.', now === 'bicing' ? '' : 'Only bikes of this company open for you.', 5200);
   }
   /** What somebody on foot is told beside a bike that is not hers to take. aloud: she tried. */
