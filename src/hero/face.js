@@ -34,13 +34,17 @@ function carriers(d) {
 }
 /** What lies below the edge of the collar is never seen. */
 const above = (index, P) => { const out = []; for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].some(k => P[index[i + k] * 3 + 1] * SCALE + EYES.y > 1.482)) out.push(index[i], index[i + 1], index[i + 2]); return new THREE.BufferAttribute(new Uint16Array(out), 1); };
+/** Hair asks for its place in the sun's shadow 18 cm nearer to the sun, so that her own head draws no hard edges on it; its dark side comes from the shape alone (AIRY in src/people/head/skin.js). share: GLSL, how much of this point is hair */
+const sunlit = share => `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[0].z -= .0002 * ${share};\n#endif`;
+/** The same for the hair that is painted on the head. */
+function clear(m) { const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herSkin'; m.onBeforeCompile = s => { was(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask;').replace('#include <shadowmap_vertex>', sunlit('smoothstep(.05, .4, texture2D(tMask, uv).g)')); }; }
 /** Short hair in the wind: the ends lift outwards and flutter, the roots stay. Under a helmet what stands above its rim is left out. */
 function loosen(m) {
   const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herCards';
   m.onBeforeCompile = s => {
     was(s); Object.assign(s.uniforms, STIR);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uStir, uFlap, uHelm; uniform vec3 uSway; varying float vCut;')
-      .replace('#include <skinning_vertex>', `{ float free = smoothstep(.105, -.045, position.y), ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += free * (out_ * uStir * (.0045 + .0040 * sin(ph) + .0022 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .006) * uStir + uSway * vec3(.5, .5, max(0., sign(uSway.z)) * .5)); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`);
+      .replace('#include <skinning_vertex>', `{ float free = smoothstep(.105, -.045, position.y), ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += free * (out_ * uStir * (.0045 + .0040 * sin(ph) + .0022 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .006) * uStir + uSway * vec3(.5, .5, max(0., sign(uSway.z)) * .5)); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', sunlit('1.'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut;').replace('#include <map_fragment>', 'if (vCut > .5) discard;\n#include <map_fragment>');
   };
 }
@@ -55,7 +59,7 @@ export class Face {
     this.skel = new THREE.Skeleton(bones, inverse); const share = carriers({ ...h.d, rest }), { skin, mouth, hair, body } = h.parts;
     h.near.setIndex(above(S.near, rest)); h.far.setIndex(above(S.farI, rest)); body.geometry.dispose(); body.material.dispose(); h.pic.body.dispose(); h.pic.bodyRelief?.dispose(); h.pic.body = h.pic.bodyRelief = null; delete h.parts.body;
     for (const g of [h.near, h.far, mouth.geometry, hair.geometry]) for (const k in share) g.setAttribute(k, share[k]);
-    loosen(hair.material);
+    clear(skin.material); loosen(hair.material);
     this.meshes = [skin, mouth, hair]; for (const m of this.meshes) { hero.root.add(m); m.bind(this.skel, new THREE.Matrix4()); }
     inverse[0].decompose(h.skull.position, h.skull.quaternion, h.skull.scale); bones[0].add(h.skull); h.root = hero.root; hair.castShadow = false; // the hair modelled on the head throws the shadow: single cards would throw patches on each other
     skin.onBeforeRender = renderer => { this.renderer = renderer; };
