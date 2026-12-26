@@ -16,7 +16,7 @@ export const ALBUM = () => Object.values(CAT).map(m => m.meta).filter(pictured);
 const medal = (t, par) => t <= par ? 3 : t <= par * 1.3 ? 2 : t <= par * 1.7 ? 1 : 0;
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, km = m => (Math.max(0, m) / 1000).toFixed(1);
 
-const PAR = 4.9; // metres a second for gold: a Bicing ridden well, lights and corners included
+const PAR = 6.4; // metres a second for gold: an electric Bicing ridden well, lights and corners included
 export class Game {
   constructor(o) { Object.assign(this, o); this.trip = { from: 'the street', t: 0, m: 0 }; this.job = null; this.docked = null; this.route = null; this.V = new THREE.Vector3(); this.beam = this.makeBeam(); this.tray = null; }
   async build() {
