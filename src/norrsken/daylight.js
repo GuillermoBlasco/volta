@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HOUSE } from './skin.js';
+import { beach } from './beach.js';
 
 const hours = {
   noon: { day: [1.85, 1.83, 1.8], lamp: 0.9, sun: [2.8, 2.65, 2.46], dir: [0.25, 0.8, -0.55], sky: [0.75, 0.95, 1.25] },
@@ -69,6 +70,8 @@ export class Daylight {
   constructor(house) {
     this.house = house;
     this.sky = horizon();
+    this.beach = beach();
+    house.group.add(this.beach);
     this.depth = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048, THREE.FloatType) });
     HOUSE.tRoom.value = reflections();
     HOUSE.uGlow.value = 1.1;
@@ -128,6 +131,7 @@ export class Daylight {
     const q = hours[hour];
     HOUSE.uEye.value.copy(eye);
     this.sky.position.copy(eye);
+    this.beach.visible = eye.y > 0 && eye.z < 27.5;
     HOUSE.uDay.value.fromArray(q.day).multiplyScalar(day);
     HOUSE.uLamp.value = q.lamp;
     HOUSE.uRoom.value = 0.1 + 0.9 * day;
