@@ -9,11 +9,11 @@ import { box, cyl, lathe, ball, merge, rod } from '../shapes.js';
 import { decal, card, put, FONT } from '../kit.js';
 import { folk, gulls, slip } from './folk.js'; import { letters } from './letters.js';
 import { macba } from './macba.js';
-import { heaven, flare, trail, breath, fairLights } from './heaven.js';
+import { heaven, flare, trail, burst, breath, fairLights } from './heaven.js';
 import { tray, drop } from './pigeon.js';
 import { players } from './player.js';
 import { motes, sunglow, birds, lamp, terraces } from './keyart.js';
-import { string } from './string.js';
+import { string, haul } from './string.js';
 import { fell } from '../green/woods.js';
 const COL = [0xb3202c, 0xf1ead8, 0x1f4b8f, 0xe0a83a, 0x2e7d5b, 0xd8697a], RAD = Math.PI / 180;
 const paintM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), solid = L => { const m = new THREE.Mesh(merge(L), paintM); m.castShadow = m.receiveShadow = true; return m; };
@@ -31,7 +31,7 @@ const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i
 
 export const PROPS = {
   /** The string of presents behind the bike (string.js). */
-  string,
+  string, haul,
   /** People with a part to play: see folk.js. */
   folk(L, list) { return folk(L, list); },
   gulls(L, list) { return gulls(L, list); },
@@ -45,7 +45,11 @@ export const PROPS = {
   /** Something that slips out of a hand (folk.js), and the white front of the MACBA (macba.js). */
   slip, macba,
   /** The night sky of the end of the film, a star with rays, a trail of sparks, breath in the cold, the lamps on the Tibidabo: see heaven.js. */
-  heaven, flare, trail, breath, fairLights,
+  heaven, flare, trail, burst, breath, fairLights,
+  /** The stairs of a metro mouth with the man who climbs them (way_mouth.js). */
+  mouth: async (...a) => (await import('./way_mouth.js')).mouth(...a),
+  /** Only the lead, white on black: a mask for `over` in plates.js. */
+  matte: async (...a) => (await import('./plates.js')).matte(...a),
   /** A ramp of planks from one place to another: from, to: [x, y, z] of its middle line, wide in metres. */
   ramp(L, { from, to, wide = 2.4 }) { const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), l = a.distanceTo(b), n = Math.round(l / .19), p = []; for (let i = 0; i < n; i++) p.push(box(wide + (hash(i, 3) - .5) * .06, .04, .18, [0x6d5238, 0x7a5e41, 0x5f4832, 0x806648][Math.floor(hash(i, 1) * 4)], (hash(i, 2) - .5) * .03, -.02 + (hash(i, 4) - .5) * .004, l / 2 - (i + .5) * .19)); for (const s of [-1, 0, 1]) p.push(box(.09, .16, l, 0x4d3a28, s * wide * .42, -.12, 0)); const m = solid(p); m.position.copy(a).add(b).multiplyScalar(.5); m.lookAt(a); return m; },
   /** The film stock of a shot: con, sat, cool, warm, bloom, key as in `look` of TIMES in sky.js. Also lets the eye settle at once in every frame, so that no shot depends on how fast this machine draws. */

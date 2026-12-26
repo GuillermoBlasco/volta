@@ -12,7 +12,7 @@
     { "id": "arc",       "beats": 3,  "title": "Wheelie, Arc de Triomf",               "cues": { "up": 0 } },
     { "id": "macba",     "beats": 4,  "title": "360 at the MACBA",                     "cues": { "slow": 1, "board": 2 } },
     { "id": "way",       "beats": 4,  "title": "Walk, ride, fly",                      "cues": { "walk": 0, "ride": 1, "fly": 2 } },
-    { "id": "pigeon",    "beats": 6,  "title": "Pigeon",                               "cues": { "eyes": 0, "churro": 2, "drop": 3, "splat": 4, "land": 5 } },
+    { "id": "pigeon",    "beats": 6,  "title": "Pigeon",                               "cues": { "eyes": 0, "churro": 2.3, "drop": 3, "splat": 4, "land": 5 } },
     { "id": "metro",     "beats": 4,  "title": "Metro, the yellow line at Urquinaona", "cues": { "tap": 1, "train": 1.5, "doors": 3 } },
     { "id": "eyes",      "beats": 4,  "title": "She looks up",                        "cues": { "up": 0.5, "blink": 2, "in": 3 } },
     { "id": "window",    "beats": 7,  "title": "The bike on the fogged window",        "cues": { "breath": 0.5, "draw": 2, "drawn": 5, "look": 5.5 } },
@@ -23,16 +23,16 @@
       ] },
     { "id": "stairs",    "beats": 5,  "title": "Up the stairs",                        "cues": { "door": 0, "light": 4 } },
     { "id": "offices",   "beats": 3,  "title": "Three offices",                        "cues": { "one": 0, "two": 1, "three": 2 } },
-    { "id": "interview", "beats": 20, "title": "THE INTERVIEW",                        "cues": { "list": 4.2, "pick": 6, "cookie": -5, "bite": -3, "stamp": -1.5 },
+    { "id": "interview", "beats": 20, "title": "THE INTERVIEW",                        "cues": { "list": 4, "pick": 6.3, "cookie": -5, "bite": -3.5, "stamp": -1.5 },
       "lines": [
         {"id": "i1", "who": "Marta", "at": 0.15, "most": 3.4, "words": "One night. Two billion deliveries. Alone?", "how": "Reads the first two parts from the CV, dry; looks up; \"Alone?\" straight to the guest."},
-        {"id": "i2", "who": "Voice", "at": 3.75, "most": 1.35, "words": "I have help.", "how": "Very deep, warm, unhurried, close to the microphone. A smile one hears. No hint of who it is."},
-        {"id": "i3", "who": "Marta", "at": 5.25, "most": 2.2, "words": "And a gap. Eleven months.", "how": "Politely catching somebody out."},
-        {"id": "i4", "who": "Voice", "at": 7.5, "most": 0.85, "words": "Every year.", "how": "As if it were the most normal thing."},
-        {"id": "i5", "who": "Oriol", "at": 8.4, "most": 0.6, "words": "Weaknesses?", "how": "The standard question, tired and kind, pen in hand."}
+        {"id": "i2", "who": "Voice", "at": 3.9, "most": 1.35, "words": "I have help.", "how": "Very deep, warm, unhurried, close to the microphone. A smile one hears. No hint of who it is."},
+        {"id": "i3", "who": "Marta", "at": 5.4, "most": 2.2, "words": "And a gap. Eleven months.", "how": "Politely catching somebody out."},
+        {"id": "i4", "who": "Voice", "at": 7.55, "most": 0.85, "words": "Every year.", "how": "As if it were the most normal thing."},
+        {"id": "i5", "who": "Oriol", "at": 8.4, "most": 0.95, "words": "Weaknesses?", "how": "The standard question, tired and kind, pen in hand."}
       ] },
     { "id": "carmel",    "beats": 3,  "title": "Bunkers del Carmel",                   "cues": { "lamps": 0 } },
-    { "id": "coat",      "beats": 11, "title": "The coat: SANTA",                      "cues": { "open": 2.8, "coat": 4, "fling": 5, "lid": 6 } },
+    { "id": "coat",      "beats": 11, "title": "The coat: SANTA",                      "cues": { "open": 2.8, "coat": 4, "fling": 5, "snap": 6 } },
     { "id": "flight",    "beats": 13, "title": "The Catalan string over the city",     "cues": { "lift": 1, "tug": 2, "moon": 6, "write": 6.5, "whole": 10.5 } },
     { "id": "turn",      "beats": 8, "title": "Your turn",                            "cues": { "peck": 1, "play": 1.5, "title": 3 } }
   ]
