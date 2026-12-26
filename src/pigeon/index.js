@@ -5,7 +5,7 @@ import { bird, held, stick, press, parts, emit, on, FEET } from './bird.js';
 import { PigeonWorld } from './world.js';
 import { Flight } from './flight.js';
 import { Camera } from './camera.js';
-import { Model } from './model.js';
+import { Model } from './model.js'; import { standsOn } from './light.js';
 import { Switch } from './ui.js';
 import { Wings } from './wings.js';
 import { Down } from './down.js';
@@ -60,7 +60,7 @@ export class Pigeon {
   }
   /** Runs after the bike's own camera: puts the camera where the bird has it, and draws the bird. */
   draw(dt) {
-    const b = bird, m = this.model, cam = this.camera, ride = this.mode() === 'ride'; if (!b.on && this.bike.root.visible) { this.onTray(); this.flight.fold = this.flight.fan = this.flight.flap = this.flight.brake = 0; } if (!b.on) { this.flight.rest += dt; m.watch = null; } m.show(this.mode() !== 'aloft' && (b.on || !!this.fly)); /* on the bike there is none: the switch calls it */ const lift = this.hold(dt); b.pos.y += lift; m.pose(dt, b, this.flight, this.t); b.pos.y -= lift; this.view.head = m.head; if (m.head) m.head.y -= lift;
+    const b = bird, m = this.model, cam = this.camera, ride = this.mode() === 'ride'; if (!b.on && this.bike.root.visible) { this.onTray(); this.flight.fold = this.flight.fan = this.flight.flap = this.flight.brake = 0; } if (!b.on) { this.flight.rest += dt; m.watch = null; } m.show(this.mode() !== 'aloft' && (b.on || !!this.fly)); /* on the bike there is none: the switch calls it */ const lift = this.hold(dt); standsOn(lift); b.pos.y += lift; m.pose(dt, b, this.flight, this.t); b.pos.y -= lift; this.view.head = m.head; if (m.head) m.head.y -= lift;
     if (b.on && (ride || this.mode() === 'photo')) { const f = cam.fov; this.view.put(cam, ride ? dt : 0); if (!ride) { cam.fov = f; cam.updateProjectionMatrix(); } } const inside = b.on && b.view === 1 && !this.fly; m.through(inside); if (inside !== this.vivid) { this.vivid = inside; this.canvas.style.filter = inside ? 'saturate(1.24) contrast(1.03)' : ''; }
     const F = this.fly; if (F) { F.t += dt / F.d; if (F.t >= 1) this.fly = null; else { const k = soft(clamp(F.t, 0, 1)), q = cam.quaternion.clone(), p = Z.copy(cam.position); cam.position.lerpVectors(F.from.p, p, k); cam.position.y += Math.sin(Math.PI * k) * (F.home ? .5 : .7); cam.quaternion.slerpQuaternions(F.from.q, q, k); cam.fov = F.from.f + (cam.fov - F.from.f) * k; cam.updateProjectionMatrix(); } }
     LEAVES.uPart.value = damp(LEAVES.uPart.value, b.on ? 1 : 0, 6, dt);
