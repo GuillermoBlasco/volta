@@ -9,18 +9,19 @@ const corners = o => (o.geometry.index?.count ?? o.geometry.attributes.position?
 class Key { constructor() { this.v = 17; } add(n) { this.v = Math.imul(this.v, 31) + (n | 0) | 0; } at(q) { this.add(q.x * 8); this.add(q.z * 8); } }
 
 export class Casters {
-  constructor({ scene, cells, houses, world, props }) { Object.assign(this, { scene, cells, relief: houses.relief, world, props, out: [], turn: 0 }); this.pools = [new Map(), new Map()]; }
+  constructor({ scene, cells, houses, world, props, traffic }) { Object.assign(this, { scene, cells, relief: houses.relief, world, props, traffic, out: [], off: new Set(), turn: 0 }); this.pools = [new Map(), new Map()]; }
   get forest() { return this.props.green.forest; }
   /** Marks what stands still, so that the picture of what moves leaves it out. */
   mark() {
     const still = o => { if (o) o.userData[STAND] = true; }, F = this.forest; for (const c of this.cells.live.values()) still(c.group); [this.relief.group, this.relief.seed, this.relief.stores.group, this.props.clutter.a, F.woods?.canopy.m, this.scene.userData.horizon?.air].forEach(still);
     for (const k of F.kinds) for (const c of k.all) still(c.m); for (const k of F.stands || []) { still(k.near.m); still(k.mid.m); } for (const f of this.fleets()) for (const c of [f.a, f.b]) c?.meshes.forEach(still);
     for (const q of this.world.marks) { still(q.near); still(q.far); for (const [b] of q.ids) still(b); }
+    for (const T of this.traffic.types) for (const m of T.fleet?.b?.meshes || []) if (m.joint !== T.fleet.b.root) still(m); // the shade of distant wheels lies under that of the car
   }
   /** Placed crowds; people that dance or play on one spot are none of them. */
   *fleets() { for (const f of this.world.fleets) if (f.grid && f.a?.c && !f.o.live && !CAT[f.id]?.meta.place?.moves) yield f; }
-  /** What throws a shadow and may move. */
-  moving() { if (this.turn++ % 20 === 0) this.mark(); const L = this.out; L.length = 0; for (const o of this.scene.children) if (o.visible && !o.userData[STAND]) L.push(o); for (const q of this.world.marks) if (q.near?.visible && q.near.userData.movers) L.push(...q.near.userData.movers); return L; }
+  /** What throws a shadow and may move. x, z, r: where the picture lies; vehicles beyond it are left out. */
+  moving(x, z, r) { if (this.turn++ % 20 === 0) this.mark(); const L = this.out, off = this.off; L.length = 0; off.clear(); for (const T of this.traffic.types) for (const c of [T.fleet?.a, T.fleet?.b]) if (c && !c.items.some(q => Math.hypot(q.x - x, q.z - z) < r)) for (const m of c.meshes) off.add(m); for (const o of this.scene.children) if (o.visible && !o.userData[STAND] && !off.has(o)) L.push(o); for (const q of this.world.marks) if (q.near?.visible && q.near.userData.movers) L.push(...q.near.userData.movers); return L; }
   /** v: the View of a picture, level: 0 near, 1 middle. -> { list: [{ o, n: triangles, ready(), done() }], key } */
   list(v, level) { const L = [], K = new Key(); this.houses(v, level, L, K); this.marks(v, level, L, K); this.street(v, level, L, K); this.clutter(v, level, L, K); this.green(v, level, L, K); return { list: L, key: K.v }; }
   houses(v, level, L, K) {
