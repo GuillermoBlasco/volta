@@ -10,8 +10,8 @@ const M4 = (x, y, z, q) => new THREE.Matrix4().compose(V(x, y, z), q, V(1, 1, 1)
 export function dismount(u) { const { pose, bike } = ACTS.hire(lerp(10.3, 7.8, clamp(u, 0, 1))); return { pose: carry(pose, M4(bike.x, 0, bike.z, E(0, bike.yaw, 0)).invert()), lean: bike.lean, steer: bike.steer }; }
 /** Where she stands at the end of it, beside the bike: metres to its right (negative: left) and behind its middle. */
 export const BESIDE = [-.55, .24];
-/** Bent over, the left hand on the bar and the right one on the saddle. l, r: where those are now in her frame, or null once she lets go */
-export function handling(t, k, l, r) { const P = gait({ t }); P.hip.y -= .13 * k; P.hip.z += .1 * k; P.hips = E(-.35 * k, 0, 0); P.chest = E(-.75 * k, -.25 * k, 0); P.head = E(-.45 * k, -.3 * k, 0); for (const [s, at] of [['L', l], ['R', r]]) if (at) { P['hand' + s].p = V(...at); P['hand' + s].grip = mixGrip(RELAX, FIST, .5); } return P; }
+/** Targets are in her frame. A null target leaves that arm at rest. Grip goes from 0 (released) to 1 (at the target). */
+export function handling(t, k, l, r, grip = 1) { const P = gait({ t }); P.hip.y -= .13 * k; P.hip.z += .1 * k; P.hips = E(-.35 * k, 0, 0); P.chest = E(-.75 * k, -.25 * k, 0); P.head = E(-.45 * k, -.3 * k, 0); for (const [s, at] of [['L', l], ['R', r]]) if (at) { const hand = P['hand' + s]; hand.p.lerp(V(...at), grip); hand.grip = mixGrip(hand.grip, mixGrip(RELAX, FIST, .5), grip); } return P; }
 /** Three raps at a door an arm's length ahead. */
 export function knock(t) { const P = gait({ t }), k = S(.05, .4, t) * (1 - S(1.25, 1.65, t)), rap = [.5, .74, .98].reduce((a, b) => Math.max(a, 1 - Math.abs(t - b) / .1), 0); P.handR.p.lerp(V(.13, 1.43, -.36 - .09 * Math.max(0, rap)), k); P.handR.grip = mixGrip(RELAX, FIST, k); P.handR.pole = V(.7, -.8, .1); P.chest.multiply(E(-.05 * k, .1 * k, 0)); return P; }
 /** On the ground on hands and knees, then up again. u: 0 flat, 1 standing */
