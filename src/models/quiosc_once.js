@@ -2,7 +2,7 @@
 export const meta = {
   id: 'quiosc_once', name: 'Lottery booth', kind: 'street',
   about: 'Many of the people who sell the daily ticket from these booths are blind. They know their customers by the step.',
-  place: { order: 14, at: 'junction', chance: .16, streets: ['main', 'high', 'side'], districts: { gotic: .3, born: .3, raval: .8, barceloneta: .6, ciutadella: 0, montjuic: 0, '*': 1 }, size: [1.5, 1.35], tall: 2.45, out: 1.15, walk: 2, face: 'wall', apart: 260, near: 24, far: 150, maxNear: 3, maxFar: 12, max: 90 },
+  place: { order: 11, at: 'real', spots: ['here', 'kerb'], quarter: true, size: [1.5, 1.35], tall: 2.45, out: 1.15, walk: 1.5, face: 'wall', near: 24, far: 150, maxNear: 3, maxFar: 12 },
 };
 const GREEN = 0x1f6a43, DEEP = 0x17492f, PALE = 0xd8dcd5, STEEL = 0xa2a8a9;
 

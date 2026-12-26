@@ -2,7 +2,7 @@
 export const meta = {
   id: 'bustia', name: 'Letter box', kind: 'street',
   about: 'Spanish letter boxes are yellow, and in Barcelona they double as notice boards for the whole neighbourhood.',
-  place: { order: 30, at: 'junction', chance: .16, streets: ['main', 'high', 'side'], districts: { ciutadella: .3, montjuic: .3, '*': 1 }, size: [.56, .56], tall: 1.45, out: .62, walk: 1.6, face: 'wall', turn: .06, apart: 210, near: 20, far: 130, maxNear: 4, maxFar: 16, max: 180 },
+  place: { order: 15, at: 'real', spots: ['here', 'kerb'], size: [.56, .56], tall: 1.45, out: .62, walk: 1.2, face: 'wall', turn: .06, near: 20, far: 130, maxNear: 4, maxFar: 16 },
 };
 const YELLOW = 0xe8b210, DEEP = 0xc7940c;
 

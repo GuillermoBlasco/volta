@@ -3,7 +3,7 @@ import { bicycle, gather } from './_bicycle.js';
 export const meta = {
   id: 'aparcabicis', name: 'Bike stands', kind: 'street',
   about: 'One car takes the room of eight bicycles, and of one front wheel that is still locked very well.',
-  place: { order: 16, at: 'bay', every: 40, chance: .42, districts: { gotic: 0, raval: .5, montjuic: .3, '*': 1 }, size: [2.8, 1.95], tall: 1.1, face: 'wall', apart: 75, near: 18, far: 110, maxNear: 4, maxFar: 20, max: 420, colors: [0x23272c, 0x7d1b1e, 0x27466b, 0x2f5a46, 0xb9bcbc, 0xc9a13a, 0x4d6c7c, 0xd9d6cc, 0x6b3f5b] },
+  place: { order: 16, at: 'real', spots: ['bay', 'here', 'kerb'], quarter: true, road: q => q[3] === 1, each: q => Math.max(1, Math.min(4, Math.round(q[2] / 6))), size: [2.8, 1.95], tall: 1.1, out: 1.35, walk: 1.2, face: 'wall', near: 18, far: 110, maxNear: 6, maxFar: 28, colors: [0x23272c, 0x7d1b1e, 0x27466b, 0x2f5a46, 0xb9bcbc, 0xc9a13a, 0x4d6c7c, 0xd9d6cc, 0x6b3f5b] },
 };
 export function build(k, detail) {
   const far = !!detail, C = 0xa7adb0, X = [-.9, 0, .9], hoops = X.flatMap(x => far ? [k.rod([x, 0, -.4], [x, .76, -.36], .025, C, .025, 4), k.rod([x, 0, .4], [x, .76, .36], .025, C, .025, 4), k.rod([x, .76, -.36], [x, .76, .36], .025, C, .025, 4)] : [k.tube([[x, .004, -.42], [x, .35, -.4], [x, .66, -.385], [x, .765, -.33], [x, .785, -.22], [x, .785, .22], [x, .765, .33], [x, .66, .385], [x, .35, .4], [x, .004, .42]], .0245, C, 26, 7), ...[-.42, .42].flatMap(z => [k.cyl(.062, .068, .01, 0x81878a, 16, x, .005, z), ...[0, 1, 2].map(i => k.cyl(.007, .007, .01, 0xc0c5c6, 6, x + Math.sin(i * 2.1) * .048, .013, z + Math.cos(i * 2.1) * .048))])]);
