@@ -11,7 +11,7 @@ export default {
     lines: me.lines, bite: BITE, stamp: STAMP, down: DOWN, wide: LIST,
     marta: { meet: 1, turn: [[0, .84], [BITE - .01, .84], [BITE, .70]], swing: .42,
       look: [[0, 'cv'], [ALONE - .34, 'guest'], [help + .16, 'oriol'], [gap - .4, 'cv'], [MONTHS - .16, 'guest'], [ASKS - .05, 'oriol'], [ASKS + .4, 'guest'], [GLOVE + .1, 'glove'], [BITE + .32, 'oriol'], [DOWN - .02, 'cv']],
-      moods: [[0, 'reading'], [ALONE - .16, 'oneBrow', 1, .30], [help + .2, 'noComment', .8, .4], [gap - .4, 'reading', 1, .3], [MONTHS - .1, 'doubt', .75, .3], [year + .22, 'oneBrow', .45, .3], [year + .32, 'heldSmile', 1, .36], [GLOVE, 'crime', 1, .25], [BITE + .56, 'givesUp', 1, .4]],
+      moods: [[0, 'reading'], [ALONE - .16, 'oneBrow', .6, .30], [help + .2, 'noComment', .8, .4], [gap - .4, 'reading', 1, .3], [MONTHS - .1, 'doubt', .75, .3], [year + .22, 'oneBrow', .45, .3], [year + .32, 'heldSmile', 1, .36], [GLOVE, 'crime', 1, .25], [BITE + .56, 'givesUp', 1, .4]],
       moves: [[0, 'upright'], [.95, 'smallNod', .6], [ALONE - .22, 'askance', 1, .5], [gap - .4, 'upright', 1, .5], [MONTHS - .05, 'leanIn', .7, .5], [year + .5, 'leanBack', .6, .6], [GLOVE, 'upright'], [DOWN - .02, 'overTheTable', 1.25, .01]],
       L: [[0, 'paper'], [DOWN, 'desk', .01]], R: [[0, 'paper'], [DOWN, 'stamp', .01]], blink: [1.42, ALONE - .36, help + .14, gap + .04, MONTHS - .18, year + .30, BITE + .30] },
     oriol: { meet: 1, turn: [[0, .80], [BITE - .01, .80], [BITE, .72]], swing: .42, chin: [[0, 1], [ORIOL + 1.18, 1], [ORIOL + 1.21, 0]],
