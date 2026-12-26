@@ -1,5 +1,5 @@
 import { revolve } from './entrance.js';
-export { FRAME, toWorld, toOwn, turned } from './entrance.js';
+export { FRAME, WINDOW, revolve, toWorld, toOwn, turned } from './entrance.js';
 
 /** Width of the house, where its roof line ends on the beach side, and how far each metre inland takes off that end. */
 export const DEEP = 27.4,
@@ -7,15 +7,17 @@ export const DEEP = 27.4,
   SLANT = 0.729;
 export const endAt = z => TIP - z * SLANT;
 
-/** Every level by its number: y of the floor, clear height, what the lift calls it. */
+/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there; key: how bright the eye wants the whole there, if not as elsewhere (skin.js). */
 export const LEVELS = [
-  { id: -1, y: -4.3, high: 3.3, name: 'Inner Flow', text: 'Spa and changing rooms' },
-  { id: 0, y: 0, high: 3.55, name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
-  { id: 1, y: 4.1, high: 3.3, name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
-  { id: 2, y: 7.9, high: 3.3, name: 'Second floor', text: 'Remotely, Alinia AI' },
-  { id: 3, y: 11.7, high: 3.3, name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
-  { id: 4, y: 15.6, high: 3.3, name: 'Norrsken Club', text: 'Skapa, lounge, roof terrace' },
-  { id: 9, y: 0, high: 15.6, name: 'Courts', hidden: true },
+  { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], key: 0.3, name: 'Inner Flow', text: 'Spa and changing rooms' },
+  { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
+  { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
+  { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI, Cooltra' },
+  { id: 3, y: 11.7, high: 3.3, light: [1.7, 3], name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
+  { id: 4, y: 15.6, high: 3.3, light: [1.7, 1.9], name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
+  { id: 5, y: 19.5, high: 2.7, light: [1.5, 2.6], name: 'Rooftop', text: 'Terrace over beach and sea' },
+  { id: 8, y: 0, high: 22.2, light: [2.1, 2.4], name: 'Stairwell', hidden: true },
+  { id: 9, y: 0, high: 19.1, light: [1.45, 1.4], name: 'Courts', hidden: true },
 ];
 export const level = id => LEVELS.find(q => q.id === id);
 
@@ -54,11 +56,17 @@ export const HALLCOLUMNS = [
 
 /** Three lifts side by side; one steps out towards the city. */
 export const LIFTS = [0, 1, 2].map(i => ({ id: i + 1, x: 29.5 + i * 2.58, z: 9.75, w: 2.2, d: 2.05, door: 10.9 }));
-/** The great staircase beside the lift lobby, and the one of the south end. */
-export const STAIRS = { x0: 27.8, z0: 16.25, x1: 32.1, z1: 25.5 };
+/** The great staircase opposite the lifts, and the one of the south end. */
+export const STAIRS = { x0: 27.8, z0: 16.25, x1: 32.1, z1: DEEP };
+/** The inside of the great staircase: up on the west side to a landing by the window, back on the east side; edge: where the landing of a floor ends, mid: where the flights meet the landing between two floors, gap: the open well between them. */
+export const WELL = { x0: 27.9, x1: 32, z0: 16.35, edge: 20.1, mid: 23.5, z1: 27.3, gap: [29.75, 30.15], door: [29.55, 31.95] };
+/** The house on the roof where the stairs and the lifts come out, and the opening its stairs climb through. */
+export const HEAD = { x0: 27.5, z0: 8.4, x1: 36.6, z1: 16.35, east: 34, south: 25.1, hole: { x0: 27.9, z0: 20.6, x1: 32, z1: 25 } };
+/** The set-back front of the club, under the rail of the roof. */
+export const SETBACK = 1.25;
 export const ESCAPE = ring(E3, [1378, 510], [1625, 525], [1625, 633], [1548, 633], [1548, 738], [1378, 738]);
 
-/** The two courts of the hall: open from the ground to a glass roof over the first floor, open air above. The bridge runs between them. */
+/** The two courts of the hall, open from the ground to the ceiling under the terrace, behind tall glass at both ends. The bridges run between them. */
 export const COURTS = [
   { id: 'beach', ring: ring(W3, [320, 180], [790, 180], [790, 570], [418, 570]) },
   { id: 'city', ring: ring(W3, [440, 680], [800, 680], [800, 1083], [528, 1083]) },
@@ -71,7 +79,6 @@ const CORE = [
   ['core', 1099, 718, 1232, 773],
   ['core', 1099, 776, 1232, 872],
   ['core', 1099, 877, 1143, 1083],
-  ['core', 955, 1025, 1097, 1083],
 ];
 const SOUTH = [
   ['core', 1337, 462, 1684, 524],
@@ -197,12 +204,14 @@ const FIRST = {
       ['sofa', 804, 547, Math.PI / 2],
       ['low', 844, 553],
       ['armchair', 843, 511, Math.PI],
-      ['armchair', 804, 696],
-      ['armchair', 845, 696],
+      ['swivel', 804, 696],
+      ['swivel', 845, 696],
     ]),
     ...spots(E1, [
-      ['armchair', 158, 817, Math.PI],
-      ['armchair', 720, 819, Math.PI],
+      ['pod', 158, 822, Math.PI],
+      ['pod', 720, 822, Math.PI],
+      ['swivel', -40, 806, 0.5],
+      ['swivel', -8, 830, 0.1],
       ['sofa', 1198, 725, -Math.PI / 2],
       ['low', 1156, 722],
     ]),
@@ -340,11 +349,13 @@ const THIRD = {
       ['armchair', 844, 517, 2.2],
       ['armchair', 844, 557, 1.1],
       ['low', 876, 533],
-      ['armchair', 830, 698],
-      ['armchair', 875, 698],
+      ['swivel', 830, 698],
+      ['swivel', 875, 698],
+      ['swivel', 1345, 700, 0.4],
+      ['swivel', 1290, 690, -0.3],
       ['round', 1599, 297, 0, { seats: 4 }],
-      ['sofa', 1801, 727, Math.PI / 2],
-      ['sofa', 1868, 727, -Math.PI / 2],
+      ['pod', 1796, 727, Math.PI / 2],
+      ['pod', 1872, 727, -Math.PI / 2],
       ['low', 1833, 727],
       ['long', 1839, 827, 0, { seats: 10 }],
     ]),
@@ -365,10 +376,8 @@ const THIRD = {
       [1763, 344],
       [1902, 344],
     ].map(q => spot(W3, ...q)),
-    rows: 9,
     from: round(W3.z(397)),
     to: round(W3.z(552)),
-    aisle: area(W3, 1813, 397, 1856, 552),
   },
   bar: area(W3, 1438, 180, 1669, 196),
 };
@@ -391,9 +400,13 @@ const SECOND = {
       ['D2.12', 792, 250, 3],
       ['D2.13', 792, 378, 2, { hedge: -1 }],
       ['D2.14', 792, 552, 4, { hedge: -1 }],
+      ['Cooltra', 1004, 856, 3],
     ]),
   ],
-  rooms: THIRD.rooms.filter(r => !/Library|Haven/.test(r.name)).map(r => ({ ...r, name: r.name.replace(/3\./, '2.') })),
+  rooms: [
+    ...THIRD.rooms.filter(r => !/Library|Haven|3.[89]$/.test(r.name)).map(r => ({ ...r, name: r.name.replace(/3\./, '2.') })),
+    ...rooms(E3, [['Cooltra', 'office', [949, 714, 1059, 944], ['n', 0.2], { glass: 'nw', hinge: -1 }]]),
+  ],
   booths: THIRD.booths.filter(b => !/B3.(16|22|13|14)/.test(b.name)).map(b => ({ ...b, name: b.name.replace('3.', '2.') })),
   boxes: THIRD.boxes,
   spots: THIRD.spots.filter(s => s.kind !== 'long'),
@@ -405,6 +418,32 @@ for (const F of Object.values(FLOORS)) {
   F.cores = [...boxes(W3, F.id === 1 ? CORE.filter(c => c[1] !== 1250) : CORE), ...boxes(E3, SOUTH)];
   F.wash = WASH;
 }
+/** The steps of the Town Hall: eleven rows of seats that climb over the kitchenette to the level of the club, and the oval opening in the floor of the club they climb through. */
+const seats = THIRD.hall,
+  half = (seats.x1 - seats.x0) / 2 - 0.15;
+export const TIERS = {
+  rows: 11,
+  from: seats.from,
+  back: 13.6,
+  x: round((seats.x0 + seats.x1) / 2),
+  half: round(half),
+  bend: seats.z1,
+  sea: round(half - 0.5),
+  city: round(half + 0.03),
+  gate: 0.55,
+  aisle: 0.65,
+};
+/** Half the width of that opening at a depth z. */
+export const tierHalf = z => {
+  const t = (z - TIERS.bend) / (z < TIERS.bend ? TIERS.sea : TIERS.city);
+  return TIERS.half * Math.sqrt(Math.max(0, 1 - t * t));
+};
+/** The opening as a ring, from the middle of the city side round by the west. */
+export const OPENING = Array.from({ length: 72 }, (_, i) => {
+  const a = Math.PI / 2 + (i / 72) * Math.PI * 2,
+    s = Math.sin(a);
+  return [TIERS.x + Math.cos(a) * TIERS.half, TIERS.bend + s * (s < 0 ? TIERS.sea : TIERS.city)];
+});
 /** The rectangle a group of desks covers, chairs not counted. */
 export function reach(d) {
   const long = (d.rows * DESK.wide) / 2,
@@ -412,12 +451,13 @@ export function reach(d) {
   return d.turn ? { x0: d.x - long, x1: d.x + long, z0: d.z - half, z1: d.z + half } : { x0: d.x - half, x1: d.x + half, z0: d.z - long, z1: d.z + long };
 }
 
-/** Who works where: the company, its floor, its own desks or office, and where one stands to talk to them. */
+/** Who works where: the company, its floor, its own desks or office, where one stands to talk to them, and where a host of theirs stands. */
 export const FIRMS = [
-  { id: 'enginy', name: 'Enginy', level: 1, room: 'P1.08', at: spot(E1, 1300, 392), yaw: Math.PI },
-  { id: 'remotely', name: 'Remotely', level: 2, at: spot(E3, 1040, 312), yaw: 0 },
-  { id: 'alinia-ai', name: 'Alinia AI', level: 2, at: spot(E3, 1311, 312), yaw: 0 },
-  { id: 'delfos-energy', name: 'Delfos Energy', level: 3, room: 'P3.04', at: spot(E3, 1100, 306), yaw: Math.PI },
+  { id: 'enginy', name: 'Enginy', level: 1, room: 'P1.08', at: spot(E1, 1300, 392), yaw: Math.PI, host: { x: 84.6, z: 4.99 } },
+  { id: 'remotely', name: 'Remotely', level: 2, at: spot(E3, 1040, 312), yaw: 0, host: { x: 72.02, z: 2.55 } },
+  { id: 'alinia-ai', name: 'Alinia AI', level: 2, at: spot(E3, 1311, 312), yaw: 0, host: { x: 80.15, z: 2.5 } },
+  { id: 'cooltra', name: 'Cooltra', level: 2, room: 'Cooltra', where: 'Office on the right, beside the washrooms', at: { x: 69.95, z: 15.35 }, yaw: Math.PI, host: { x: 69.95, z: 16.85 } },
+  { id: 'delfos-energy', name: 'Delfos Energy', level: 3, room: 'P3.04', at: spot(E3, 1100, 306), yaw: Math.PI, host: { x: 73.84, z: 4.94 } },
 ];
 
 /** The ground floor. The way in is the revolving door on the city side; FIKA has a door of its own to the beach. */
@@ -435,6 +475,6 @@ export const GROUND = {
     cycle: { x0: 71.5, z0: 0.4, x1: 83, z1: 9 },
     zendo: { x: 58.6, z: 21.6, r: 4.1 },
     gym: { x0: 38.6, z0: 0.4, x1: 54.6, z1: 12 },
-    stairs: { x0: 47.4, z0: 19.2, x1: 50, z1: 26 },
+    stairs: { x0: 46.9, z0: 17.8, x1: 49.5, z1: 24.6 },
   },
 };
