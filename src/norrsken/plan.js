@@ -14,7 +14,9 @@ export const LEVELS = [
   { id: 1, y: 4.1, high: 3.3, name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
   { id: 2, y: 7.9, high: 3.3, name: 'Second floor', text: 'Remotely, Alinia AI' },
   { id: 3, y: 11.7, high: 3.3, name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
-  { id: 4, y: 15.6, high: 3.3, name: 'Norrsken Club', text: 'Skapa, lounge, roof terrace' },
+  { id: 4, y: 15.6, high: 3.3, name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
+  { id: 5, y: 19.5, high: 2.7, name: 'Rooftop', text: 'Terrace over beach and sea' },
+  { id: 8, y: 0, high: 22.2, name: 'Stairwell', hidden: true },
   { id: 9, y: 0, high: 15.6, name: 'Courts', hidden: true },
 ];
 export const level = id => LEVELS.find(q => q.id === id);
@@ -54,8 +56,14 @@ export const HALLCOLUMNS = [
 
 /** Three lifts side by side; one steps out towards the city. */
 export const LIFTS = [0, 1, 2].map(i => ({ id: i + 1, x: 29.5 + i * 2.58, z: 9.75, w: 2.2, d: 2.05, door: 10.9 }));
-/** The great staircase beside the lift lobby, and the one of the south end. */
-export const STAIRS = { x0: 27.8, z0: 16.25, x1: 32.1, z1: 25.5 };
+/** The great staircase opposite the lifts, and the one of the south end. */
+export const STAIRS = { x0: 27.8, z0: 16.25, x1: 32.1, z1: DEEP };
+/** The inside of the great staircase: up on the west side to a landing by the window, back on the east side; edge: where the landing of a floor ends, mid: where the flights meet the landing between two floors, gap: the open well between them. */
+export const WELL = { x0: 27.9, x1: 32, z0: 16.35, edge: 20.1, mid: 23.5, z1: 27.3, gap: [29.75, 30.15], door: [29.55, 31.95] };
+/** The house on the roof where the stairs and the lifts come out, and the opening its stairs climb through. */
+export const HEAD = { x0: 27.5, z0: 8.4, x1: 36.6, z1: 16.35, east: 34, south: 25.1, hole: { x0: 27.9, z0: 20.6, x1: 32, z1: 25 } };
+/** The set-back front of the club, under the rail of the roof. */
+export const SETBACK = 1.25;
 export const ESCAPE = ring(E3, [1378, 510], [1625, 525], [1625, 633], [1548, 633], [1548, 738], [1378, 738]);
 
 /** The two courts of the hall: open from the ground to a glass roof over the first floor, open air above. The bridge runs between them. */
@@ -71,7 +79,6 @@ const CORE = [
   ['core', 1099, 718, 1232, 773],
   ['core', 1099, 776, 1232, 872],
   ['core', 1099, 877, 1143, 1083],
-  ['core', 955, 1025, 1097, 1083],
 ];
 const SOUTH = [
   ['core', 1337, 462, 1684, 524],
@@ -365,10 +372,8 @@ const THIRD = {
       [1763, 344],
       [1902, 344],
     ].map(q => spot(W3, ...q)),
-    rows: 9,
     from: round(W3.z(397)),
     to: round(W3.z(552)),
-    aisle: area(W3, 1813, 397, 1856, 552),
   },
   bar: area(W3, 1438, 180, 1669, 196),
 };
@@ -405,6 +410,32 @@ for (const F of Object.values(FLOORS)) {
   F.cores = [...boxes(W3, F.id === 1 ? CORE.filter(c => c[1] !== 1250) : CORE), ...boxes(E3, SOUTH)];
   F.wash = WASH;
 }
+/** The steps of the Town Hall: eleven rows of seats that climb over the kitchenette to the level of the club, and the oval opening in the floor of the club they climb through. */
+const seats = THIRD.hall,
+  half = (seats.x1 - seats.x0) / 2 - 0.15;
+export const TIERS = {
+  rows: 11,
+  from: seats.from,
+  back: 13.6,
+  x: round((seats.x0 + seats.x1) / 2),
+  half: round(half),
+  bend: seats.z1,
+  sea: round(half - 0.5),
+  city: round(half + 0.03),
+  gate: 0.55,
+  aisle: 0.65,
+};
+/** Half the width of that opening at a depth z. */
+export const tierHalf = z => {
+  const t = (z - TIERS.bend) / (z < TIERS.bend ? TIERS.sea : TIERS.city);
+  return TIERS.half * Math.sqrt(Math.max(0, 1 - t * t));
+};
+/** The opening as a ring, from the middle of the city side round by the west. */
+export const OPENING = Array.from({ length: 72 }, (_, i) => {
+  const a = Math.PI / 2 + (i / 72) * Math.PI * 2,
+    s = Math.sin(a);
+  return [TIERS.x + Math.cos(a) * TIERS.half, TIERS.bend + s * (s < 0 ? TIERS.sea : TIERS.city)];
+});
 /** The rectangle a group of desks covers, chairs not counted. */
 export function reach(d) {
   const long = (d.rows * DESK.wide) / 2,

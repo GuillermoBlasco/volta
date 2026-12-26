@@ -1,7 +1,7 @@
 import { Level } from './level.mjs';
 import { circle, hash, oblong } from './kit.mjs';
-import { FONT, kitchen, lobby, rail, word } from './storeys.mjs';
-import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, LIFTS, TIP, endAt, level } from '../../src/norrsken/plan.js';
+import { FONT, SHAFT, kitchen, lobby, rail, word } from './storeys.mjs';
+import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, LIFTS, STAIRS, TIP, endAt, level } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
   UP = level(1).y,
@@ -342,11 +342,12 @@ export function hall() {
       [21.6, 27.1],
       [15.3, 27.1],
     ];
-  S.slab(floor, 0, 'hallfloor');
+  S.slab(floor, 0, 'hallfloor', { holes: [SHAFT] });
+  L.hole(SHAFT);
   S.slab(RUG, 0.012, 'rug');
   S.slab(MAT, 0.012, 'mat');
   S.slab(oblong(24, 11, X, 16.2), 0.008, 'carpet', { color: '#4a433c' });
-  S.slab(floor, L.top, 'white', { up: false, holes: [BEACH.map(([x, z]) => [x, Math.max(z, 0.02)]), CITY.map(([x, z]) => [x, Math.min(z, DEEP - 0.02)])] });
+  S.slab(floor, L.top, 'white', { up: false, holes: [BEACH.map(([x, z]) => [x, Math.max(z, 0.02)]), CITY.map(([x, z]) => [x, Math.min(z, DEEP - 0.02)]), SHAFT] });
   L.tread(west, 0, X, DEEP, 0, 'wood', 7.5);
 
   L.facade([west, 0], BEACH[0], { shut: () => false });
@@ -358,7 +359,8 @@ export function hall() {
     L.leaf([G.terrace.x + s * (G.terrace.w / 2 - 0.06), 0.1], PI / 2, 0.95, 0, 2.3);
   }
   L.wall([west, DEEP], [west, 0], { finish: 'slats', color: '#b98a5c' });
-  L.facade([X, DEEP], [CITY[2][0], DEEP], { shut: () => true });
+  L.facade([X, DEEP], [STAIRS.x1, DEEP], { shut: () => true });
+  L.facade([STAIRS.x0, DEEP], [CITY[2][0], DEEP], { shut: () => true });
   L.facade([CITY[3][0], DEEP], [west, DEEP], { shut: () => false });
   tall(L, [BEACH[0][0], 0], [BEACH[1][0], 0], GLASSROOF, null);
   const c0 = CITY[2][0],
@@ -398,8 +400,11 @@ export function hall() {
     for (const k of [-0.24, 0.24]) L.put('rustchair', W.x - 1.42, z + k * 1.15, PI / 2 + k * 0.3);
     L.seats.push({ x: W.x - 0.34, z, y: 0.54, yaw: -PI / 2, name: 'bench' });
   }
-  L.core({ x0: W.x + 0.12, z0: 16.2, x1: X - 0.12, z1: DEEP - 0.12 }, 'darkslats');
-  L.fence([W.x, 16.2], [X, 16.2]);
+  for (const [a, b] of [
+    [W.x + 0.12, STAIRS.x0],
+    [STAIRS.x1, X - 0.12],
+  ])
+    L.core({ x0: a, z0: 16.2, x1: b, z1: DEEP - 0.12 }, 'darkslats');
   L.fence([W.x, 16.2], [W.x, DEEP]);
 
   lobby(L, '0');

@@ -236,7 +236,7 @@ export function studio(L) {
   }
   S.wall([stairs.x0, stairs.z1], [stairs.x0, stairs.z0], y1, 0, 'cement');
   S.wall([stairs.x1, stairs.z0], [stairs.x1, stairs.z1], y1, 0, 'cement');
-  L.steps([(stairs.x0 + stairs.x1) / 2, stairs.z0], [(stairs.x0 + stairs.x1) / 2, stairs.z1], stairs.x1 - stairs.x0, 0, y1, 'stone');
+  L.steps([(stairs.x0 + stairs.x1) / 2, stairs.z0], [(stairs.x0 + stairs.x1) / 2, stairs.z1], stairs.x1 - stairs.x0, 0, y1, 'stone', { steps: n });
   L.fence([stairs.x0, stairs.z0], [stairs.x0, stairs.z1], y1, 1.1);
   L.fence([stairs.x1, stairs.z0], [stairs.x1, stairs.z1], y1, 1.1);
   L.fence([stairs.x0, stairs.z1], [stairs.x1, stairs.z1], -1.9, 1.1);

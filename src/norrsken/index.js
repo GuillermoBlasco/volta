@@ -1,4 +1,4 @@
-import { Box3, Vector3, Matrix4, Frustum } from 'three';
+import { Vector3, Matrix4, Frustum } from 'three';
 import { H } from '../land.js';
 import { U } from '../data.js';
 import { LOOK } from '../light/finish.js';
@@ -11,13 +11,11 @@ import { level } from './plan.js';
 import { visit } from './visit.js';
 import { membersOf } from './members.js';
 import { floorMap } from './map.js';
+import { inSight } from './sight.js';
 
 const effect = { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06, open: 1 };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const entrance = toWorld(revolve.x, revolve.z + 2.45);
-const courts = new Box3(new Vector3(1, 0, 0), new Vector3(24, 16, 28));
-const orbit = new Box3(new Vector3(48, 7.3, 4), new Vector3(61, 8.1, 15));
-const townHall = new Box3(new Vector3(49, 14.9, 6), new Vector3(60, 16, 12));
 
 export class Norrsken {
   constructor(below) {
@@ -50,7 +48,7 @@ export class Norrsken {
   }
   get plan2d() {
     const level = this.house.levels.get(this.id);
-    return (level.map ??= floorMap(level.info));
+    return (level.map ??= floorMap(level.info, this.house.levels.get(8).info));
   }
   get place() {
     const l = level(this.id);
@@ -234,21 +232,10 @@ export class Norrsken {
       [x, z] = this.own();
     camera.updateMatrixWorld();
     this.view.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.house.group.matrixWorld));
-    const stairs = x > 45 && x < 53 && z > 16 && id <= 0;
-    const atrium = id >= 0 && id <= 2 && this.view.intersectsBox(courts);
-    const flight = (id === 1 || id === 2) && (this.view.intersectsBox(orbit) || (x > 48 && x < 61 && z > 4 && z < 15));
-    for (const [floor, l] of this.house.levels) {
-      l.group.visible =
-        floor === id ||
-        (floor === 9 && atrium) ||
-        (stairs && floor <= 0) ||
-        (floor === 1 && ((id === 0 && atrium) || flight)) ||
-        (floor === 2 && flight) ||
-        (floor === 0 && id === 1 && atrium) ||
-        (floor === 4 && id === 3 && this.view.intersectsBox(townHall));
-    }
-    this.members?.draw(id, camera, dt);
-    const eye = this.house.group.worldToLocal(this.eye.copy(camera.position));
+    const eye = this.house.group.worldToLocal(this.eye.copy(camera.position)),
+      seen = inSight(id, eye, this.view);
+    for (const [floor, l] of this.house.levels) l.group.visible = seen.has(floor);
+    this.members?.draw(seen, id, camera, dt);
     const day = U.uDay.value,
       night = U.uNight.value,
       wet = U.uWet.value;

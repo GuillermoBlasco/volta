@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FRAME, revolve, toWorld } from './entrance.js';
-import { LIFTS } from './plan.js';
+import { LIFTS, level } from './plan.js';
 
 const metal = new THREE.MeshStandardMaterial({ color: 0xb9b7ad, roughness: 0.34, metalness: 0.55 });
 const dark = new THREE.MeshStandardMaterial({ color: 0x203032, roughness: 0.42, metalness: 0.25 });
@@ -94,20 +94,8 @@ export function movingDoors(house, floors) {
     return { g, leaf, rail, reader };
   });
   const lifts = [];
-  for (const id of [0, 4]) {
-    const group = house.levels.get(id).group,
-      y = house.levels.get(id).info.y;
-    for (const side of [-1, 1]) {
-      box(group, dark, 30.6 + side * 0.43, y + 1.08, 16.12, 0.845, 2.16, 0.08);
-      box(group, metal, 30.6 + side * 0.12, y + 1.08, 16.05, 0.035, 0.42, 0.04);
-    }
-    const sign = nameplate('Stairs', 0.93, 0.26);
-    sign.rotation.y = Math.PI;
-    sign.position.set(30.6, y + 2.4, 16.06);
-    group.add(sign);
-  }
   for (const [id, l] of house.levels) {
-    if (id === 9) continue;
+    if (level(id).hidden) continue;
     for (const lift of LIFTS)
       for (const side of [-1, 1]) {
         const door = box(l.group, metal, lift.x + side * 0.293, l.info.y + 1.1, lift.door - 0.065, 0.574, 2.2, 0.052);

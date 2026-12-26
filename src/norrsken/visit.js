@@ -61,33 +61,28 @@ export function visit(I) {
   const tap = async g => {
     if ((await I.b.card.tap(g.reader, { op: 'norrsken' })) && I.on && I.visit === current) open(g);
   };
-  function liftMenu(lift, stairs = false) {
-    const destinations = LEVELS.filter(l => !l.hidden && l.id !== I.id && (!stairs || (l.id >= 0 && Math.abs(l.id - I.id) === 1)));
+  function liftMenu(lift) {
+    const destinations = LEVELS.filter(l => !l.hidden && l.id !== I.id);
     F.ask.show({
-      title: stairs ? 'Stairs' : 'Lift · Norrsken House',
-      options: [...destinations.map(l => ({ text: `${l.id} · ${l.name}`, note: l.text, go: () => travel(l, lift, stairs) })), cancel],
+      title: 'Lift · Norrsken House',
+      options: [...destinations.map(l => ({ text: `${l.id} · ${l.name}`, note: l.text, go: () => travel(l, lift) })), cancel],
     });
   }
-  async function travel(l, lift, stairs) {
+  async function travel(l, lift) {
     if (I.busy || !I.on) return;
     const from = I.id;
     I.busy = true;
     F.glide();
     try {
-      if (!stairs) {
-        journey = { from, lift, amount: 0 };
-        await new Promise(resolve => setTimeout(resolve, 420));
-      }
+      journey = { from, lift, amount: 0 };
+      await new Promise(resolve => setTimeout(resolve, 420));
       await I.fade(() => {
         if (I.visit !== current || !I.on) return;
-        if (stairs) I.stand(l.id, 30.6, 14.8, 0);
-        else {
-          doors.open(from, lift, 0);
-          I.stand(l.id, lift.x, lift.door + 1.27, Math.PI);
-          journey = { from: l.id, lift, amount: 1, arriving: true };
-          doors.open(l.id, lift, 1);
-          G.sound.ping(880, 0.28, 0.065);
-        }
+        doors.open(from, lift, 0);
+        I.stand(l.id, lift.x, lift.door + 1.27, Math.PI);
+        journey = { from: l.id, lift, amount: 1, arriving: true };
+        doors.open(l.id, lift, 1);
+        G.sound.ping(880, 0.28, 0.065);
         ui.toast(`${l.id} · ${l.name}`, l.text, l.id === 2 ? 'Turn left out of the lift. The desks are on the sea side.' : '', 4300);
       });
     } finally {
@@ -102,7 +97,7 @@ export function visit(I) {
     F.pos.set(x, 0, z);
     F.sat = s;
     G.walk.head = turned(s.yaw);
-    F.play('sit', { high: s.y - level(I.id).y, face: turned(s.yaw) });
+    F.play('sit', { high: s.high ?? s.y - level(I.id).y, face: turned(s.yaw) });
     ui.hint((F.h = '<kbd class="tap">E</kbd> Stand up'));
   }
 
@@ -131,7 +126,6 @@ export function visit(I) {
     }
     const lift = LIFTS.find(l => z > l.door && near(x, z, l.x, l.door, 2.25));
     if (lift) return ['Choose a floor', () => liftMenu(lift)];
-    if (id >= 0 && z < 16.25 && near(x, z, 30.6, 16.25, 1.65)) return ['Take the stairs', () => liftMenu(null, true)];
     for (const f of FIRMS)
       if (id === f.level && near(x, z, f.at.x, f.at.z, 2.5)) {
         const company = G.gps?.companies.get(f.id);

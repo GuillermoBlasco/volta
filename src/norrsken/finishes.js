@@ -75,6 +75,12 @@ export const FINISH = {
   paving: { kind: 'paving', color: '#b3a89a', rough: 0.85, size: [0.4, 0.4] },
   lawn: { kind: 'green', color: '#58713a', rough: 1 },
   ceramic: { kind: 'plain', color: '#e9e2d3', rough: 0.35 },
+  slate: { kind: 'mosaic', color: '#565a5a', rough: 0.5, wet: 0.12, size: [0.9, 0.3] },
+  slabs: { kind: 'paving', color: '#cfc5b4', rough: 0.85, size: [1.6, 1.2] },
+  gravel: { kind: 'chips', color: '#5e5b55', rough: 0.95, size: [0.045, 0.045] },
+  ribbed: { kind: 'slats', color: '#e6e3da', rough: 0.5, size: [0.076, 0.08] },
+  cane: { kind: 'sisal', color: '#b9935c', rough: 0.95, size: [0.016, 0.5] },
+  oldwood: { kind: 'planks', color: '#80776a', rough: 0.85, size: [0.14, 3] },
 };
 export const NAMES = Object.keys(FINISH);
 /** The number a finish goes by in the files and in the shader. */

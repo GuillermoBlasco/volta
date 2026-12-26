@@ -63,6 +63,26 @@ const TAKES = {
   parasol: [0.1, 2.4],
   mosaictable: [0.36, 0.36, 0.75],
   deskone: [0.55, 0.35, 0.74],
+  barstool: [0.2, 1],
+  canechair: [0.23, 0.86],
+  blackchair: [0.27, 0.8],
+  tanchair: [0.25, 0.8],
+  plychair: [0.27, 0.72],
+  tuftsofa: [1.3, 0.55, 0.7],
+  canetable: [1.15, 0.42, 0.74],
+  longtable: [3, 0.55, 0.75],
+  dinner: [0.8, 0.4, 0.75],
+  blocktable: [0.6, 0.32, 0.36],
+  whitetable: [0.55, 0.75],
+  whitestool: [0.2, 0.45],
+  teaktable: [0.95, 0.45, 0.74],
+  roundred: [0.48, 0.75],
+  orangechair: [0.26, 0.8],
+  greenchair: [0.26, 0.8],
+  sling: [0.32, 0.6],
+  slingred: [0.32, 0.6],
+  jar: [0.38, 1.1],
+  clayplant: [0.3, 0.6],
 };
 /** Where one sits in them: height of the seat, and how far before the middle. */
 const SEATS = {
@@ -84,6 +104,16 @@ const SEATS = {
   wicker: 0.46,
   spinbike: 0.98,
   lounger: 0.42,
+  barstool: 0.76,
+  canechair: 0.48,
+  blackchair: 0.48,
+  tanchair: 0.46,
+  plychair: 0.4,
+  whitestool: 0.45,
+  orangechair: 0.45,
+  greenchair: 0.45,
+  sling: 0.26,
+  slingred: 0.26,
 };
 const BENCHES = {
   sofa: [
@@ -97,6 +127,11 @@ const BENCHES = {
   leathersofa: [
     [-0.5, 0.43],
     [0.5, 0.43],
+  ],
+  tuftsofa: [
+    [-0.8, 0.42],
+    [0, 0.42],
+    [0.8, 0.42],
   ],
   roofsofa: [
     [-0.5, 0.4],
@@ -160,9 +195,14 @@ export class Level {
     this.floors.push({ kind: 'flat', x0, z0, x1, z1, y, sound, top });
     return this;
   }
-  /** Steps from a to b, the middles of their two ends. */
-  steps(a, b, w, y0, y1, sound = 'wood') {
-    this.floors.push({ kind: 'stair', a, b, w, y0, y1, sound });
+  /** Steps from a to b, the middles of their two ends. o.steps: how many; o.id: the storey they belong to if it is not this one. */
+  steps(a, b, w, y0, y1, sound = 'wood', o = {}) {
+    this.floors.push({ kind: 'stair', a, b, w, y0, y1, sound, ...o });
+    return this;
+  }
+  /** An opening in the floor of this level: its level floors do not carry anybody there. */
+  hole(ring) {
+    this.floors.push({ kind: 'hole', ring });
     return this;
   }
   fence(a, b, y0 = this.y, y1 = this.top, o = {}) {
