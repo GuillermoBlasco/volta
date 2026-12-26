@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { HOUSE, skins } from './skin.js';
+import { office, stations } from './stations.js';
+import { screens } from './screens.js';
+import { contacts } from './contacts.js';
 const DIR = './data/norrsken/',
   SLICE = 26;
 
@@ -101,8 +104,10 @@ export async function load(breath = async () => {}) {
   group.name = 'norrsken';
   HOUSE.tSigns.value = await picture('signs.webp', { mips: true });
   await breath();
+  HOUSE.tWork.value ??= screens();
+  for (const [name, model] of Object.entries(stations(head))) lib[name] = bound(model, head);
   for (const [k, q] of Object.entries(head.library)) {
-    lib[k] = bound(shape(V, I, q), head);
+    lib[k] ??= bound(shape(V, I, q), head);
     await breath();
   }
   const M = new THREE.Matrix4(),
@@ -124,7 +129,9 @@ export async function load(breath = async () => {}) {
       G.add(m);
     }
     await breath();
-    for (const [name, list] of Object.entries(L.things)) {
+    const things = office(L, whole);
+    if (things.desk) G.add(contacts(things));
+    for (const [name, list] of Object.entries(things)) {
       const slices = new Map();
       for (const q of list) {
         const k = Math.floor(q[0] / SLICE);
