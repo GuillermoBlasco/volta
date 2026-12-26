@@ -118,7 +118,7 @@ mat.onBeforeCompile = s => {
     vKind = aG.x; vT = vec4(aT.rgb * aT.rgb * 2., aT.a); vWood = 0.;
     #ifdef USE_INSTANCING
       vWood = aI.z > .2 && aI.z < .4 || aI.z > 1.5 ? 1. : 0.; // .3: a shrub on wild ground
-      if (aG.x < .5 && aI.z > .5) vT.rgb *= treeTint(aI.x) * (aI.z > 1.5 ? ${DRY} * ${MOONLIT} : vec3(1.)); else if (aG.x < .5) vT.rgb *= mix(vec3(.86, .93, .95), vec3(1.16, 1.06, .92), aI.x) * (.93 + .14 * fract(aI.x * 7.3)) * mix(vec3(1.), ${MOONLIT}, .6 * vWood);
+      if (aG.x < .5 && aI.z > .5) vT.rgb *= treeTint(aI.x) * (aI.z > 1.5 ? ${DRY} * ${MOONLIT} : vec3(1.)); else if (aG.x < .5) vT.rgb *= mix(vec3(.86, .93, .95), vec3(1.16, 1.06, .92), aI.x) * (.93 + .14 * fract(aI.x * 7.3)) * mix(vec3(1.), ${MOONLIT}, .34 * vWood);
     #endif`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform sampler2D tTilt; uniform highp sampler2DArray tBark; uniform float uNight, uWet; varying vec4 vT; varying vec2 vB; varying vec3 vL; varying float vFade; flat varying float vKind; flat varying float vWood; ${NOISE}`)
     .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + LIGHT)

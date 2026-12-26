@@ -26,7 +26,9 @@ Metres, foot at 0, 0, 0, y up. With several shapes: `green = { variants: 3, make
 | `gap` | holes, 0 to 1. .3 lets the sky through. Below .15 it turns into a blob |
 | `limbs` | this many main limbs leave the trunk steeply between `stem` a and b and carry the boughs. Use 4 to 6 for any broad tree (plane, chestnut, cherry, willow); without it every bough leaves the trunk sideways. Leave it out with `pole` |
 | `droop`, `up`, `lean`, `knob`, `flare` | hanging sprays, steep limbs, crooked trunk, burrs, wide foot |
-| `tiles` | leaf pictures: planeA planeB planeC lime chestnut cherry birch holly box willow ivy laurel |
+| `tiles` | leaf pictures: planeA planeB planeC lime chestnut cherry birch holly box willow ivy laurel holm mastic aleppo |
+| `few` | the picture for those cards that are still there far away, each twice as large: the same branch painted at half the scale (`aleppoB`, `holmB`). Without it needles and small leaves grow into dinner plates beyond 12 m |
+| `wood` | colour of the bark, multiplied |
 | `bark`, `barkTile` | plane ridged cherry birch scaly smooth; metres of bark in one picture |
 | `tint` | multiplies the leaf picture; keep between .7 and 1.2 |
 | `low`, `clear` | how far down the crown boughs go (1 = half way, 1.8 = nearly all round); no leaves below this height |
@@ -88,12 +90,17 @@ Collserola, Montjuïc and the parks on the hills are not planted by `place.js`. 
 |---|---|
 | to 12 m | the whole tree; bushes (`scrub`) to 29 m |
 | to 38 m (`WOOD` in `mat.js`) | the same tree with a quarter of its cards, each larger |
-| to 230 m, from the air 575 m round the spot looked at | its picture, placed by the vertex shader out of the texture (`woodTree()`): no work for the processor |
+| to 420 m, from the air 575 m round the spot looked at | its picture, placed by the vertex shader out of the texture (`woodTree()`): no work for the processor |
 | everywhere beyond, to the rim of the file | the canopy: one skin over the crowns, in squares of 64 m to 1 km. Under the pictures it lies lower and is the dark between the trunks for a rider; whoever is more than 4 to 14 m up sees the ground there instead |
 
 - `crown()` in the shader, `crownOf()` and `CROWN` in `woods.js`, and `CROWN` in `tools/woods.py` say how wide a crown is. Change all or none.
 - `groundAt(x, z)` is 0 where the woods are not ours. Elsewhere the city's own trees are left out, except those in a pit in the pavement.
 - `lawn.js` paints litter, scrub, lawn and bare earth by `groundOf()`, over the map's grass and gravel.
+- `wild.js` covers wild ground within 46 m of the rider: straw in tufts, low shrubs (`garrigue`), stones, and one agave or prickly pear on every fourteenth square of 6 m. `trackAt` (where people walk) and `thickAt` (how thick the grass is) exist twice, for the processor and as `WILD_GROUND` for the shader, so grass stands where straw is painted and none on a trodden line. Change both or neither. Agaves and pears within 14 m of a road are solid (`thorn`).
+- Shape by height: a tree under `YOUNG` (6.2 m) takes the third shape of its kind (`shapeOf`, and the same rule in `forest.js`). Before, a pine of 4 m was a tall one pressed flat, like an acacia.
+- `bush()` in `grow.js` makes shrubs that stand on the ground, with dark leaves inside. No solid heart: it shows as a smooth black egg.
+- Colours are held against photographs of the Turó de la Rovira and Collserola: red and green about equal, blue at 60 to 80 % of them. `DRY` is for all trees of the woods; the skin has its own factor in `woods.js`. After changing one, look at `aiguesair` below: the line where pictures end must not show.
+- By night `MOONLIT` gives leaves of the woods more and bluer moonlight, and `gWild` lets a quarter of it into the shade: without it whole trees are black paper.
 - `WILD` before `LIGHT` leaves out the town's light maps, which wrap round and mean nothing beyond the window.
 
 Make it again (needs 25 GB of scan; `tools/woods_scan.py` says where from), then check it:
