@@ -24,12 +24,26 @@ export function graft(p, q, much = 1) {
 }
 /** Face, ears and neck of Female_Adult_13 as they lie in her picture, seen from the parting round her left ear, the neck and her right ear, in 2048ths. */
 const ROSIE_SKIN = [[1135, 302], [1275, 315], [1295, 380], [1340, 470], [1390, 580], [1415, 650], [1435, 740], [1470, 740], [1495, 660], [1540, 635], [1600, 640], [1655, 670], [1660, 720], [1630, 790], [1580, 890], [1620, 936], [2048, 936], [2048, 1300], [0, 1300], [0, 936], [370, 936], [400, 890], [390, 790], [430, 670], [460, 660], [550, 695], [590, 695], [630, 630], [645, 590], [670, 535], [700, 480], [715, 410], [740, 330], [770, 300], [820, 280], [905, 240], [1020, 215], [1060, 218]];
+function sweptCrop(S) {
+  const eye = S.bones.find(b => b.name.endsWith(' LEye')).m, P = S.P.slice();
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1] - eye[11], z = P[i + 2] - eye[7];
+    if (y < -.15) continue;
+    const ear = soft(.035, 0, y), side = soft(.035 + .065 * ear, .105 + .025 * ear, z) * soft(-.15, -.08, y) * soft(.11, .04, y), top = soft(.065, .13, y) * soft(.17, .05, z);
+    P[i] = x * (1 - .22 * side) + .008 * top;
+    P[i + 1] += .017 * top + .027 * side * soft(.12, .17, z) * soft(-.025, -.10, y);
+    P[i + 2] -= .015 * top + .022 * side * soft(.12, .20, z);
+  }
+  return P;
+}
 const plain = colour => repaint(BLUE, () => hex(colour));
 export const OUTFITS = {
   roger: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0xb04a2e, dark: 0x2a1815, line: 0xd8b48a })) },
   rosie: { body: 'Female_Adult_04', paint: p => repaint(LEGS, () => hex(0x2c3b58), .9)(repaint(JACKET, () => hex(0xc9820f), .55)(p)), ownEars: true, shape, skin: evenSkin(), cards: frayRoots, bareSkin: ROSIE_SKIN },
   f03: { body: 'Female_Adult_17' }, fp1: { body: 'Female_Adult_15' }, sf1: { body: 'Female_Adult_07' }, sf2: { body: 'Female_Adult_08' }, mf3: { body: 'Medical_Female_02' },
   mm2: { body: 'Medical_Male_01' }, sm1: { body: 'Male_Adult_08', paint: plain(0x5f6f58) }, sm2: { body: 'Male_Adult_16', paint: plain(0x3f4a52) }, sm3: { body: 'Male_Adult_04' }, pm6: { body: 'Male_Adult_13' }, sm4: { body: 'Male_Adult_08', paint: plain(0xd9d4ca) }, m16: { paint: plain(0x8c3f36) }, f15: { paint: plain(0x5a6a72) },
+  sm4r: { body: 'Male_Adult_08', paint: plain(0x505040), beard: ['Police_Male_07', 1] },
+  m06r: { body: 'Male_Adult_16', paint: plain(0x1c1c22), shape: sweptCrop },
   mm2b: { body: 'Male_Adult_16', paint: plain(0x33383c), beard: ['Police_Male_07', 1] }, sm4b: { body: 'Male_Adult_02', beard: ['Police_Male_07', .85] }, m02b: { body: 'Male_Adult_08', paint: plain(0x6f7f8c), beard: ['Police_Male_07', .45] }, m06b: { beard: ['Male_Adult_04', .4] },
   pm6b: { body: 'Male_Adult_08', paint: plain(0xe2e0da), beard: ['Male_Adult_04', .45] }, sm1b: { body: 'Male_Adult_07', beard: ['Police_Male_07', .8] }, bm3b: { body: 'Male_Adult_09', beard: ['Police_Male_07', 1] }, bm4b: { beard: ['Male_Adult_05', .5] }, bm1w: { body: 'Male_Adult_08', paint: plain(0xf0eee8) }, bm5b: { beard: ['Male_Adult_04', .8] },
   sm2p: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0x5a3f78, dark: 0x2a2038, line: 0xe0b84a, size: .04 })) }, mm2g: { body: 'Male_Adult_08', paint: plain(0x9fb0bc) }, mm1g: { body: 'Male_Adult_02' }, m01k: { body: 'Male_Adult_10' }, m05p: { body: 'Male_Adult_08', paint: plain(0x54606a) }, m03g: { body: 'Business_Male_03' },
