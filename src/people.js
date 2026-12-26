@@ -1,4 +1,5 @@
 // Londoners on foot: who is about, where they are going, what they stop for. Bodies are drawn by people/crowd.js, posed by people/pose.js, and listed in people/cast.js.
+import { approaching } from './together/give-way.js';
 import { BUILT } from './transit/doors.js'; import { U, hash, clamp, damp, angleTo, project } from './data.js'; import { SIDE } from './city.js';
 import { KERB } from './ground.js'; import { L as LIGHT } from './light/chunks.js';
 import { Grid, greenGroup } from './streets.js';
@@ -57,7 +58,7 @@ export class People {
   blocked(e, s, sd, dir) { const L = this.blocks.get(e * 2 + (sd > 0 ? 1 : 0)); if (L) for (const b of L) { const a = (b - s) * dir; if (a > -1.2 && a < 3) return true; } return false; }
   aside(p) { const w = this.blocked(p.e, p.s, -p.sd, p.dir) ? 0 : this.room(p.e, p.s, -p.sd); p.jam = 0; if (w) { p.sd = -p.sd; p.off = this.lane(w, p.dir * p.sd); p.room = w; p.hop = 1; p.no = 9; } else { p.dir = -p.dir; p.s += p.dir * 3; } }
   /** Is anything about to drive over this spot? */
-  danger(x, z, r = 15) { for (const v of this.cars || []) { const dx = x - v.x, dz = z - v.z; if (v.v > .5 && dx * dx + dz * dz < r * r && dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw) > -2) return true; } const B = this.B0; if (B && this.bv > 1) { const dx = x - B.x, dz = z - B.z, f = dx * this.bf[0] + dz * this.bf[1]; if (f > -1 && f < 4 + this.bv * 1.6 && Math.abs(dx * -this.bf[1] + dz * this.bf[0]) < 3) return true; } return false; }
+  danger(x, z, r = 15) { if (this.riders?.length && approaching(this.riders, x, z, true)) return true; for (const v of this.cars || []) { const dx = x - v.x, dz = z - v.z; if (v.v > .5 && dx * dx + dz * dz < r * r && dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw) > -2) return true; } const B = this.B0; if (B && this.bv > 1) { const dx = x - B.x, dz = z - B.z, f = dx * this.bf[0] + dz * this.bf[1]; if (f > -1 && f < 4 + this.bv * 1.6 && Math.abs(dx * -this.bf[1] + dz * this.bf[0]) < 3) return true; } return false; }
   /** Moves one person on. Speed is what the feet do, so nobody slides. */
   walk(p, dt, d) { if (p.ctl) return p.ctl(p, dt); // led by src/play
     const S = this.s; let tx = p.x, tz = p.z, want = p.sp, face = null;
@@ -90,14 +91,30 @@ export class People {
     const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3); this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < want; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
     const cells = this.cells = new Map(); for (const p of L) { const k = Math.floor(p.x / 2) * 7919 + Math.floor(p.z / 2); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(p); }
     for (const p of L) if (p.at) p.at.wait = 0; for (const p of L) if (p.mode === 'cross' && !p.over) p.at.wait += 1 + (p.team ? p.team.filter(q => q !== p && !q.gone && q.lead === p).length : 0);
+    if (this.riders) for (const r of this.riders) {
+      const row = cells.get(Math.floor(r.x / 2) * 7919 + Math.floor(r.z / 2));
+      if (row) row.push(r);
+      else cells.set(Math.floor(r.x / 2) * 7919 + Math.floor(r.z / 2), [r]);
+    }
     this.touch = null; this.walkingOver = []; const bf = this.bf, bv = this.bv || 0, cam = C.eye || (C.eye = { x: B.x, y: 1.6, z: B.z, ok: 0 }); this.ring++;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i], rx = p.x - B.x, rz = p.z - B.z, d = Math.hypot(rx, rz); if (d > GONE || p.gone) { p.gone = 1; L.splice(i, 1); this.free.push(p.row); continue; }
-      const f = bf ? rx * bf[0] + rz * bf[1] : 0, side = bf ? rx * -bf[1] + rz * bf[0] : 0, heard = this.t > p.heed && this.t < p.stop, soon = bf && (bv > .4 || heard) && f > -.3 && f < (heard ? 7 + bv * 1.7 : 2.5 + bv * 1.3) && Math.abs(side) < (heard ? 1.7 : 1.3) && p.mode !== 'sit';
-      if (soon && !p.way) { p.way = side < 0 ? -1 : 1; if (Math.abs(side) < .6 && S.surface(p.x, p.z) > 0) { const w = k => S.surface(p.x - bf[1] * k * 1.5, p.z + bf[0] * k * 1.5) > 0 && !S.resolve({ x: p.x - bf[1] * k * 1.1, z: p.z + bf[0] * k * 1.1 }, .25); if (!w(p.way) && w(-p.way)) p.way = -p.way; } } /* not into the road or a wall, if the other side is free */ else if (!soon && !p.dg) p.way = 0;
+      let f = bf ? rx * bf[0] + rz * bf[1] : 0, side = bf ? rx * -bf[1] + rz * bf[0] : 0, heard = this.t > p.heed && this.t < p.stop, soon = bf && (bv > .4 || heard) && f > -.3 && f < (heard ? 7 + bv * 1.7 : 2.5 + bv * 1.3) && Math.abs(side) < (heard ? 1.7 : 1.3) && p.mode !== 'sit';
+      let forward = bf;
+      if (!soon && this.riders?.length && p.mode !== 'sit') {
+        const q = approaching(this.riders, p.x, p.z);
+        if (q) {
+          forward = [q.forwardX, q.forwardZ];
+          side = (p.z - q.z) * q.forwardX - (p.x - q.x) * q.forwardZ;
+          soon = true;
+        }
+      }
+      if (soon) p.avoid = forward;
+      else if (p.dg) forward = p.avoid;
+      if (soon && !p.way) { p.way = side < 0 ? -1 : 1; if (Math.abs(side) < .6 && S.surface(p.x, p.z) > 0) { const w = k => S.surface(p.x - forward[1] * k * 1.5, p.z + forward[0] * k * 1.5) > 0 && !S.resolve({ x: p.x - forward[1] * k * 1.1, z: p.z + forward[0] * k * 1.1 }, .25); if (!w(p.way) && w(-p.way)) p.way = -p.way; } } /* not into the road or a wall, if the other side is free */ else if (!soon && !p.dg) p.way = 0;
       p.dg = damp(p.dg, soon ? p.way : 0, soon ? 7 : 3.5, dt); if (Math.abs(p.dg) < .04 && !soon) p.dg = 0;
       // those far off move every third frame
-      p.debt = (p.debt || 0) + dt; p.each = d < 30; if (d < 30 || (p.tick + this.ring) % 3 === 0) { this.walk(p, Math.min(.1, p.debt), d); p.step = p.debt; p.debt = 0; } if (p.gone) continue; if (p.dg && bf) { const q = { x: p.x - bf[1] * p.dg * 2.3 * dt, z: p.z + bf[0] * p.dg * 2.3 * dt }; S.resolve(q, .3); p.x = q.x; p.z = q.z; } if (d < .62) this.touch = p;
+      p.debt = (p.debt || 0) + dt; p.each = d < 30; if (d < 30 || (p.tick + this.ring) % 3 === 0) { this.walk(p, Math.min(.1, p.debt), d); p.step = p.debt; p.debt = 0; } if (p.gone) continue; if (p.dg && forward) { const q = { x: p.x - forward[1] * p.dg * 2.3 * dt, z: p.z + forward[0] * p.dg * 2.3 * dt }; S.resolve(q, .3); p.x = q.x; p.z = q.z; } if (d < .62) this.touch = p;
       if (d >= 45 || p.mode === 'sit') p.road = false; else if ((p.tick + this.ring) % 4 === 0) p.road = S.surface(p.x, p.z) === 0; const road = p.road; p.y = p.deck ?? (d < 45 ? damp(p.y, road ? .004 : KERB, 14, dt) : KERB); /* deck: the floor of a bus */ if ((p.mode === 'cross' ? p.over : p.lead?.mode === 'cross' && p.lead.over) && S.surface(p.x, p.z) === 0) this.walkingOver.push(p);
     }
   }

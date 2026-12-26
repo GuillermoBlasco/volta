@@ -25,6 +25,15 @@ export class Together {
     if (foot?.active) return { ...base, x, y: foot.y, z, yaw: foot.yaw, v: foot.v, crank: foot.far * Math.PI * 2, way: 'foot', flags: (foot.air ? FLAGS.air : 0) | (foot.act?.name === 'sit' ? FLAGS.sit : 0) | (foot.v > 4 ? FLAGS.run : 0) };
     return { ...base, x, y: bike.y, z, yaw: bike.yaw, v: bike.v, lean: bike.lean, steer: bike.steer, pitch: bike.root.rotation.x, crank: bike.crank, way: 'bike', flags: (bike.air > 0 ? FLAGS.air : 0) | (bike.effort > .3 ? FLAGS.pedal : 0) | (bike.root.rotation.x > .15 ? FLAGS.wheel : 0) | (bike.walk ? FLAGS.push : 0) };
   }
+  step(dt) {
+    if (!this.rooms.people.size && !this.list?.length) return;
+    const all = this.see(this.list ??= []);
+    if (this.riders) this.riders.step(all, dt, this.away || this.G.below?.on);
+    else if (all.length && !this.loading && !(this.retry > performance.now())) {
+      this.loading = import('./riders.js').then(m => m.Riders.load(this.G)).then(r => this.riders = r)
+        .catch(() => this.retry = performance.now() + 15000).finally(() => this.loading = null);
+    }
+  }
   /** Everybody else to be seen now: see() of rooms.js. */
   see(out) { return this.rooms.see(out); }
 }
