@@ -1,4 +1,5 @@
 // Everything that stands on the pavement: phone boxes, lamps, stalls, pubs, trees, and the hire docks.
+import { doors, doorsReady, inCell, stand, BUILT } from './transit/doors.js';
 import * as THREE from 'three';
 import { U, hash, project } from './data.js';
 import { Greenery } from './green/index.js';
@@ -103,6 +104,7 @@ export class Props {
   static unpack(o, cx, cz) { const L = { docks: o.docks.map(([yaw, sign, s]) => ({ yaw, sign: sign || null, slots: Array.from({ length: s.length / 2 }, (_, i) => [s[i * 2], s[i * 2 + 1]]) })) }; for (const k in o) if (!['docks', 'rows', 'things'].includes(k)) L[k] = loosen(o[k], cx, cz); L.rows = o.rows || []; L.things = {}; for (const k in o.things) L.things[k] = loosen(o.things[k], cx, cz); return L; }
   /** Makes every crowd once, empty: used says which models the city has at all. The cells then put their things in. */
   async build(say, used, renderer) {
+    await doorsReady;
     const { w, s: S } = this, make = async (id, o, r) => { const f = await w.add(id, [], o); say?.(); if (f) { weather(f); this.crowds.set(id, { f, r }); } };
     for (const [id, [o, r]] of Object.entries(STREET)) if (used[id]) for (const m of modelsOf(id)) await make(m, o, r);
     await make('bicing_dock', { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }); this.dockPosts = this.crowds.get('bicing_dock')?.f; await make('bicing_bike', { near: 13, far: 190, maxNear: 26, maxFar: 420 }); this.dockBikes = this.crowds.get('bicing_bike')?.f; await make('bicing_totem', { near: 40, far: 300 }, .3);
@@ -112,11 +114,16 @@ export class Props {
   }
   /** What a cell gets while its street is not worked out yet: what the map knows, and nothing else. */
   plain(c) { const K = c.K; return { street_lamp: K.lamp, park_bench: K.bench, bollard: K.bollard, litter_bin: K.bin, traffic_light: K.signal, docks: K.dock.map(d => this.stand(d)), rows: [], things: {} }; }
+  /** The ways down to the trains stand where the network says (src/transit/doors.js); what stood in their place makes room, and their sides are walls. */
+  wells(c, L) {
+    const D = inCell(c.cx, c.cz); L.tube_entrance = D.filter(d => d.kind !== 2).map(d => ({ ...stand(d), y: KERB, state: {}, id: d.id })); for (const k of ['park_bench', 'bollard', 'litter_bin', 'camel_bench', 'cafe_set', 'street_lamp']) if (L[k]?.length) L[k] = L[k].filter(o => !D.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 5 && Math.abs((o.x - d.x) * Math.cos(d.yaw) + (o.z - d.z) * Math.sin(d.yaw)) < (BUILT[d.id]?.[0] ?? 1.06) + .64 && Math.abs((o.x - d.x) * Math.sin(d.yaw) - (o.z - d.z) * Math.cos(d.yaw)) < (BUILT[d.id]?.[1] ?? 2.5) + 1.1));
+    for (const d of D) { if (d.kind === 2) continue; const s = Math.sin(d.yaw), q = Math.cos(d.yaw), at = (u, v) => [d.x + q * u + s * v, d.z + s * u - q * v], [h, l] = BUILT[d.id] || [1.06, 2.5], A = at(-h, .1 - l), B = at(-h, l), C = at(h, l), E = at(h, .1 - l); this.s.wall(...A, ...B, true); this.s.wall(...B, ...C, true); this.s.wall(...C, ...E, true); }
+  }
   *add(c) {
     const P = c.pack.get('pts'), id = c.pack.get('pid'), K = c.K = Object.fromEntries(this.kinds.map(k => [k, []])), S = this.s, at = (x, z, yaw, o = {}) => ({ x, y: KERB, z, yaw, state: {}, ...o }); c.crowds = []; for (let i = 0; i < id.length; i++) { const k = this.kinds[P[i * 6]]; K[k].push(k === 'dock' ? this.dockBy.get(id[i]) : this.point(P, i, id[i])); if (i % 400 === 399) yield; }
-    for (const o of K.signal) o.yaw = o.raw - Q; const L = c.L = c.street ? Props.unpack(c.street.layout, c.cx, c.cz) : this.plain(c); yield; for (const [g, list] of [[this.sigGrid, K.signal], [this.lampGrid, K.lamp], [this.trees, K.tree], [this.vents, L.things.steam_vent || []]]) for (const o of list) g.add(o, o.x, o.z, o.x, o.z); yield;
+    for (const o of K.signal) o.yaw = o.raw - Q; const L = c.L = c.street ? Props.unpack(c.street.layout, c.cx, c.cz) : this.plain(c); if (doors().length) this.wells(c, L); yield; for (const [g, list] of [[this.sigGrid, K.signal], [this.lampGrid, K.lamp], [this.trees, K.tree], [this.vents, L.things.steam_vent || []]]) for (const o of list) g.add(o, o.x, o.z, o.x, o.z); yield;
     for (const k of EARS) for (const o of L[k] || L.things[k] || []) (k in L ? this.L[k] ??= [] : this.L.things[k] ??= []).push(o);
-    const give = (m, list) => { const q = this.crowds.get(m); if (!q || !list.length) return; if (q.r) for (const o of list) S.post(o.x, o.z, q.r); q.f.join(list); c.crowds.push([q.f, list]); }; c.give = give;
+    const give = (m, list) => { if (m === 'metro_entrada') list = list.filter(o => !BUILT[o.id]); const q = this.crowds.get(m); if (!q || !list.length) return; if (q.r) for (const o of list) S.post(o.x, o.z, q.r); q.f.join(list); c.crowds.push([q.f, list]); }; c.give = give;
     for (const k in STREET) if (L[k]?.length) { lean(k, L[k]); for (const [m, list] of drawn(k, L[k])) { give(m, list); yield; } }
     const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k]; if (!q) return; const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); });
     give('bicing_dock', posts); give('bicing_bike', bikes); give('bicing_totem', kio); yield;
@@ -135,7 +142,7 @@ export class Props {
     const P = CAT[id]?.meta.place || KINDS[id]?.place, S = this.s; if (!P || !list.length) return null; const [w, d] = P.size || [.6, .6], big = Math.max(w, d), low = Math.min(w, d), r = P.solid === true || P.solid === undefined ? low / 2 : P.solid; let k = 0; for (const c of id) k = k * 31 + c.charCodeAt(0) & 65535; const deep = !P.flat && !P.up && P.at !== 'front' && low > .9;
     for (const [i, q] of list.entries()) { q.id = i; if (P.fit) { q.top = q.y; q.scale = [1, q.y / P.fit, 1]; q.y = KERB; } // the layout keeps how tall it must be
       if (P.colors) q.color = P.colors[Math.floor(hash(i, k) * P.colors.length)]; if (P.scale) q.scale = P.scale[0] + (P.scale[1] - P.scale[0]) * hash(i, k + 1); q.phase = hash(i, k + 2) * 9; if (!KINDS[id] && !P.flat && !P.up && !P.fit && P.at !== 'bay') { q.lx = (hash(i, k + 3) - .5) * .022; q.lz = (hash(i, k + 4) - .5) * .022; } if (!r || P.flat || P.up || P.at === 'bay') continue; /* a bay is solid already */ if (P.posts) { for (const a of P.posts) S.post(q.x + Math.cos(q.yaw) * a, q.z + Math.sin(q.yaw) * a, r); continue; }
-      const wide = (w >= d) === (P.face !== 'along'), c = Math.cos(q.yaw), s = Math.sin(q.yaw), n = Math.max(1, Math.round((big - r * 2) / r) + 1); for (let j = 0; j < n; j++) { const a = n === 1 ? 0 : (j / (n - 1) - .5) * (big - r * 2); S.post(q.x + (wide ? c : -s) * a, q.z + (wide ? s : c) * a, r); } if (deep) { const hw = (wide ? w : w) / 2, hd = d / 2, f = P.face === 'along' ? [hd, hw] : [hw, hd], C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [q.x + c * a * f[0] - s * b * f[1], q.z + s * a * f[0] + c * b * f[1]]); for (let j = 0; j < 4; j++) S.wall(...C[j], ...C[(j + 1) % 4]); } } // big things are walls too, so that walkers go round them
+      const wide = (w >= d) === (P.face !== 'along'), c = Math.cos(q.yaw), s = Math.sin(q.yaw), n = Math.max(1, Math.round((big - r * 2) / r) + 1); for (let j = 0; j < n; j++) { const a = n === 1 ? 0 : (j / (n - 1) - .5) * (big - r * 2); S.post(q.x + (wide ? c : -s) * a, q.z + (wide ? s : c) * a, r); } if (deep) { const hw = (wide ? w : w) / 2, hd = d / 2, f = P.face === 'along' ? [hd, hw] : [hw, hd], C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [q.x + c * a * f[0] - s * b * f[1], q.z + s * a * f[0] + c * b * f[1]]); for (let j = 0; j < 4; j++) S.wall(...C[j], ...C[(j + 1) % 4], true); } } // big things are walls too, so that walkers go round them
     if (KINDS[id]) this.clutter.add(id, list, c); else c.give(id, list);
   }
   *edges(re) { const S = this.s; for (let e = 0; e < S.n; e++) if (S.name[e] && re.test(S.names[S.name[e] - 1])) yield e; }

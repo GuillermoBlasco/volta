@@ -5,6 +5,7 @@
 export const ICONS = {
   goal: { c: '#ffd000', ink: '#141414', top: 90, name: 'Goal', d: 'M-5 9V-9M-5-8H7L3.5-3.5 7 1H-5' },
   company: { c: '#6a3df0', top: 50, name: 'Companies', d: 'M-7 8V-7H2V8M2-2H7V8M-9 8H9M-4-3.5H-1M-4 .5H-1M-4 4.5H-1' },
+  hiring: { c: '#0f8a50', top: 55, name: 'Companies hiring', d: 'M-7 8V-7H2V8M2-2H7V8M-9 8H9M-4-3.5H-1M-4 .5H-1M-4 4.5H-1' },
   dock: { c: '#d4001a', top: 20, name: 'Bicing stations', d: 'M-5 3.5m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0M5 3.5m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0M-5 3.5-2-3.5H3.5L5 3.5M-2-3.5 0 3.5 3.5-3.5M2.5-6.5H5' },
   police: { c: '#1b3f94', top: 60, name: 'Police', d: 'M0-9 7.5-6V0C7.5 5 4 7.5 0 9.5-4 7.5-7.5 5-7.5 0V-6ZM-3.5 0-1 3 4-3' },
   thief: { c: '#ff1f2e', top: 95, name: 'Thief', d: 'M-8-3H8L6 2H1.5L0 0-1.5 2H-6ZM-5-6C-3-9 3-9 5-6M-4 6C-2 8 2 8 4 6', pulse: true },
@@ -14,6 +15,9 @@ export const ICONS = {
   caganer: { c: '#a8232d', top: 40, name: 'Caganers found', d: 'M-4-5C-4-10 4-10 4-5M-5-5H5M-3.5-5V-2C-3.5 1 3.5 1 3.5-2V-5M-6 8C-6 3-3 2 0 2S6 3 6 8Z' },
   sight: { c: '#10307a', top: 12, name: 'Sights', d: 'M0-8 2.4-2.8 8-2.2 3.8 1.6 5 7.2 0 4.3-5 7.2-3.8 1.6-8-2.2-2.4-2.8Z' },
   house: { c: '#0f7a55', top: 11, name: 'Modernista houses', d: 'M-7 8V-2C-7-8 7-8 7-2V8ZM-2.5 8V2C-2.5-1 2.5-1 2.5 2V8' },
+  metro: { c: '#d2232a', top: 22, name: 'Metro entrances', d: 'M-7 6.5V-6L0 2L7-6V6.5' },
+  fgc: { c: '#5f9e1f', top: 21, name: 'FGC entrances', d: 'M-5-7H5L7-2V5H-7V-2ZM-6.5-1H6.5M-4 8.5-6 10.5M4 8.5 6 10.5M-4 2H-3.5M3.5 2H4' },
+  bus: { c: '#1f5f99', top: 9, name: 'Bus stops', d: 'M-7-7H7V5H-7ZM-7-1H7M-4 5V8M4 5V8M-4.5 2.2H-4M4 2.2H4.5' },
   shop: { c: '#8a6d3b', top: 10, name: 'Shops', d: 'M-7-3-5-8H5L7-3C7 0 3.5 0 3.5-3 3.5 0 0 0 0-3 0 0-3.5 0-3.5-3-3.5 0-7 0-7-3M-6 0V8H6V0' },
   errand: { c: '#e0a800', ink: '#141414', top: 70, name: 'Errands', d: 'M-7-3H7V8H-7ZM-7-3-4-8H4L7-3M0-8V-3' },
   place: { c: '#3a4250', top: 5, name: 'Places', d: 'M0 9C-4 3-6 0-6-3A6 6 0 0 1 6-3C6 0 4 3 0 9M0-3m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0' },
@@ -50,7 +54,7 @@ export class Blips {
     const I = ICONS[b.icon], q = rim ? Math.round(r * .82) : r; if (I.pulse) { const k = t * 1.6 % 1; g.globalAlpha = .55 * (1 - k); g.strokeStyle = I.c; g.lineWidth = r * .3; g.beginPath(); g.arc(x, y, r * (1 + k * 1.2), 0, 7); g.stroke(); g.globalAlpha = 1; }
     if (rim) { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -q * 1.5); g.lineTo(q * .5, -q * .8); g.lineTo(-q * .5, -q * .8); g.closePath(); g.fill(); g.restore(); }
     const s = this.sprite(b, q, night); g.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2));
-    if (b.count !== undefined && !rim) { const n = String(typeof b.count === 'function' ? b.count() : b.count), w = q * (.7 + n.length * .52); g.fillStyle = '#141414'; g.beginPath(); g.roundRect(x + q * .25, y + q * .2, w, q * 1.05, q * .4); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(q * .92)}px Cabin, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + q * .25 + w / 2, y + q * .77); }
+    if (b.count !== undefined && !rim) { const n = String(typeof b.count === 'function' ? b.count() : b.count), w = q * (.7 + n.length * .52); g.fillStyle = b.icon === 'hiring' ? I.c : '#141414'; g.beginPath(); g.roundRect(x + q * .25, y + q * .2, w, q * 1.05, q * .4); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(q * .92)}px Cabin, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + q * .25 + w / 2, y + q * .77); }
   }
 }
 
