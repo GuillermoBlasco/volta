@@ -40,6 +40,12 @@ No plain box stands where a landmark does: `main.js` hands over `footprints()` o
 
 The tiles (`H.tiles`) are still what is drawn from the air.
 
+**Sea.** The worker joins 50 m squares into long rectangles. `ground.sea` stays at sea level (`aloof`): lifting even one inland corner with the terrain floods the beach. The rectangles write depth first. The distant sea blends over them without a depth test, before the land and the cells draw. The blend must finish by the east and south edges of the rectangles, even if the camera is outside the ride area.
+
+Both offshore materials use `OPEN_SEA`: the sky lights them, not the repeating 5 × 5 cell light map. Water in cells still receives local shadows. Outside the last shadow map, `WATER_SURFACE` skips the wall-height estimate because zero means no wall, not shade below street level.
+
+To check in High at noon, call `LDN.go(41.3805, 2.192, 130)` then `LDN.shot(41.3805, 2.192, 60, 130, -.12, 62)`. The sand and the left breakwater must be whole. Check for streets on the sea with `LDN.go(41.39, 2.175, 150)` then `LDN.shot(41.39, 2.175, 420, 150, -.42, 62)`.
+
 **How it stays cheap.** One worker builds; the game only uploads, 4 ms a frame, and shows each piece once with nothing in it so that it is on the graphics card before it is needed. Roofs are instanced boxes in tiles, biggest first, so far tiles draw only the start of their list. Ground colour comes from two maps: 3 m a dot near by (`road`, the distance to the edge of the road, kept exact; `fine`, what grows and flows where, packed), 9 m beyond. One 4096 shadow picture serves the whole ring and is taken again only when the sun moves.
 
 **Shared parts it touches.** Three's shader pieces for fog and lights get cloud shadows, blue haze and night spill (all off at street level). Changing that text makes every shader in the game compile afresh: about a minute, once. Above 60 m `reach()` widens the game's directional sun shadow; it leaves any other kind of sun alone. `balance()` moves some light from sky to sun by day, `dusk()` tints the haze at night; both start from whatever the sky last set.
