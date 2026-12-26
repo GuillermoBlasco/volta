@@ -40,8 +40,8 @@ export function* openBays(c, S) {
 }
 
 export class Parking {
-  /** rows: of the whole city. */
-  constructor(streets, scene, T, rows) { this.s = streets; this.scene = scene; this.T = T; this.boxes = new Grid(16); this.by = new Map(); this.empty(); for (const [e, sd, a, b, kind] of rows) { const k = e * 2 + (sd > 0); if (!this.by.has(k)) this.by.set(k, []); this.by.get(k).push([a, b, kind]); } }
+  /** rows: of the whole city; those that street bins or bicycle racks fill from end to end are kept as kind `h`. zones: which sides have which paint, made by tools/zones.mjs. */
+  constructor(streets, scene, T, rows, zones) { this.zones = new Map(); if (zones?.n === streets.n) for (const c of ['blue', 'green', 'dum']) for (const k of zones[c]) this.zones.set(k, c); this.s = streets; this.scene = scene; this.T = T; this.boxes = new Grid(16); this.by = new Map(); this.empty(); for (const [e, sd, a, b, kind, from] of rows) { const k = e * 2 + (sd > 0); if (!this.by.has(k)) this.by.set(k, []); this.by.get(k).push([a, b, from !== undefined && from - a < .2 ? 'h' : kind]); } }
   empty() { this.cars = CARS.map(() => []); this.bikes = BIKES.map(() => []); this.marks = []; this.shades = []; this.lamps = []; this.solid = []; }
   *add(c, rows) { this.empty(); let n = 0; for (const r of rows) { this.lay([r]); if (++n % 8 === 0) yield; } c.boxes = this.solid; c.parked = [...this.cars, ...this.bikes, this.marks, this.shades, this.lamps].map((L, i) => [this.fleets[i], L]); this.empty(); for (const [f, L] of c.parked) if (f && L.length) { f.join(L); yield; } }
   *remove(c) { for (const [f, L] of c.parked || []) if (f && L.length) { f.leave(L); yield; } for (const [q, ...at] of c.boxes || []) this.boxes.take(q, ...at); c.parked = c.boxes = null; }

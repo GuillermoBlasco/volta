@@ -6,9 +6,9 @@ import { compile, FINISH } from '../kit.js';
 import { Grid } from '../streets.js';
 import { VIEW } from '../still.js';
 import { aged, wear } from './age.js';
-import * as bikes from './bikes.js'; import * as waste from './waste.js'; import * as shop from './shop.js'; import * as works from './works.js'; import * as wall from './wall.js';
+import * as bikes from './bikes.js'; import * as waste from './waste.js'; import * as shop from './shop.js'; import * as works from './works.js'; import * as wall from './wall.js'; import * as bins from './bins.js';
 /** id -> { id, n: versions, place: as meta.place, build(k, far, version) }. Not in the album: nobody hangs a picture of a bin bag. */
-export const KINDS = Object.fromEntries([bikes, waste, shop, works, wall].flatMap(m => Object.values(m)).filter(q => q?.id && q.place).map(q => [q.id, q]));
+export const KINDS = Object.fromEntries([bikes, waste, shop, works, wall, bins].flatMap(m => Object.values(m)).filter(q => q?.id && q.place).map(q => [q.id, q]));
 const NEAR = 150, FAR = 480, INK = 190, SIZE = 2048;
 const TINT = [.5, 0, 0, FINISH.paint[3]];
 
