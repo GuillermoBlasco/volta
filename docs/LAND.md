@@ -6,6 +6,10 @@ The game itself is flat: every x, y, z keeps y = 0 for the road and .12 for the 
 
 `python tools/land.py tiles/ streets.json` makes it (numpy, scipy, pillow; 15 s): the ICGC's 5 m terrain (CC BY 4.0), then a least-squares fit that gives every street the profile of the real one, level from kerb to kerb. The slope along a street comes before the level across it. Quays and beaches stand at 0. Run it again when the street graph changes. `python tools/land_check.py tiles/ streets.json` holds every street against the raw heights and ends with 1 while a goal is missed.
 
+`node tools/land-level.mjs` once after it: landmarks are level, so a level place is cut into the land under each, running out over 15 m, never more than 8 m deep; streets keep their profile. What is left under a wall gets a stone footing (`src/footing.js`).
+
+A stage of its own (an interview) calls `asleep(true)`: flat ground for everything until `asleep(false)`.
+
 **In the shaders** (`src/land.js`, through three.js' ShaderChunk: every built-in material has it). A material says which height its corners take:
 
 | | height | for |
@@ -23,6 +27,10 @@ The game itself is flat: every x, y, z keeps y = 0 for the road and .12 for the 
 - Never look at the land for every pixel of an expensive shader: on the walls it cost 2 ms a frame.
 
 **On the processor.** `H(x, z)`; `lift(camera)` and `lower()` round everything that is drawn (Finish.render does it) or that casts a ray; `strike(origin, direction)` for a click on the ground; `under(camera)` for labels. Lamps need `+ H`. Culling knows the land. `whole(group)` for one thing in several pieces. Vehicles (`kind: 'vehicle'`) stand on the slope with their axles, `stance()`.
+
+**The pigeon** flies in the flat town as well. `src/pigeon/world.js` gives it houses, fronts and landmarks as they look from there (true height less the ground under each point); `hold()` in `src/pigeon/index.js` lets the land come up to bird and camera smoothly, through `camera.userData.hold`, which `under()` obeys. The bird itself is `based()`: one height for all its feathers.
+
+**Stores** (`src/facade/stores.js`) are bent when they are built: the front follows the pavement as the wall beside it does, the floor inside is level.
 
 **Houses** stand level on the height of the street at the front door. Below 3.4 m their walls and mouldings are drawn out or pressed together so that doors and shops meet the pavement all along (`settle()` in `src/facade/shader.js`), and the wall goes down into the ground on the low side.
 

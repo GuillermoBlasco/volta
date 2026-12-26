@@ -22,6 +22,9 @@ export function set(g) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 2; a[k] = Math.round((h[j * nx + i] + 20) * 64); a[k + 1] = byte((at(i + 1, j) - at(i - 1, j)) / (2 * STEP)) << 8 | byte((at(i, j + 1) - at(i, j - 1)) / (2 * STEP)); }
   landUniforms.lLand.value.dispose(); landUniforms.lLand.value = picture(nx, nz, a); landUniforms.lLandG.value.set(g.x0, g.z0, 1 / STEP, 0);
 }
+/** A stage of its own (an interview, a studio) has no hills: while the city sleeps, the land is flat at nought for everything. asleep(false) brings it back as it was. */
+let kept = null; const bare = picture(3, 3, new Uint16Array(18).map((_, i) => i & 1 ? 0x8080 : 1280));
+export function asleep(on) { const U = landUniforms; if (on && !kept) { kept = [G, U.lLand.value, U.lLandG.value.clone()]; G = none(); U.lLand.value = bare; U.lLandG.value.set(-16, -16, 1 / 16, 0); } else if (!on && kept) { [G, U.lLand.value] = kept; U.lLandG.value.copy(kept[2]); kept = null; } }
 /** Height of the ground in metres at world x, z. */
 export const H = (x, z) => heightOf(G, x, z);
 /** How steeply the ground rises along a unit direction, measured over `reach` metres to either side: .1 is ten in a hundred. */
@@ -138,7 +141,7 @@ export const sink = e => { e[13] -= H(e[12], e[14]); return e; };
 const soft = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The height the eye is lifted by. The game keeps its camera over the flat town; only while something is drawn does it go up. From the saddle it is the height of the bike, on foot that of the ground below, from the air that of the country round about. */
 export function under(cam) {
-  if (FLAT) return 0; const { x, y, z } = cam.position, r = cam.userData.rider; let h = H(x, z); const up = soft(y, 25, 140); if (up > 0) { let s = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) s += H(x + i * 150, z + j * 150); h += (s / 25 - h) * up; }
+  if (FLAT) return 0; if (cam.userData.hold !== undefined) return cam.userData.hold; /* the pigeon says itself how high the land under it is */ const { x, y, z } = cam.position, r = cam.userData.rider; let h = H(x, z); const up = soft(y, 25, 140); if (up > 0) { let s = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) s += H(x + i * 150, z + j * 150); h += (s / 25 - h) * up; }
   if (r) h += (r.h - h) * (1 - soft(Math.hypot(x - r.x, y - 1.6, z - r.z), 7, 30)); return h;
 }
 /** Lifts the camera; returns what to give to lower() afterwards. */
