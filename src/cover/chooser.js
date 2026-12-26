@@ -1,4 +1,4 @@
-import { PEOPLE, COATS, HELMETS, BIKES } from '../together/people.js';
+import { PEOPLE, COATS, HELMETS } from '../together/people.js';
 import { LONGEST, allowed, madeUp } from '../together/names.js';
 import { me, change, shuffle } from '../together/me.js';
 
@@ -18,11 +18,11 @@ export function nameField() {
   const f = make('input', 'nick'); f.type = 'text'; f.maxLength = LONGEST; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('autocapitalize', 'words'); f.setAttribute('enterkeyhint', 'done'); f.setAttribute('aria-label', 'Your name'); f.name = 'nickname'; const fill = () => { if (document.activeElement !== f) f.value = me.name; }, wide = () => { f.style.width = `${Math.max(4, [...f.value].length) + 1.5}ch`; };
   f.oninput = wide; f.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') f.blur(); if (e.key === 'Escape') { f.value = me.name; f.blur(); } }; f.onfocus = () => f.select(); f.onblur = () => { const n = allowed(f.value), good = !!n; if (n !== me.name) change(good ? { name: n, own: true } : { name: madeUp(), own: false }); f.value = me.name; wide(); }; fill(); wide(); return { box: f, mark: () => { fill(); wide(); } };
 }
-/** Everything there is to choose, in one block: faces, jacket, helmet and bike. paints: more bikes than everybody has, [{ id, name, body }]. */
-export function choices(paints = []) {
-  const box = make('div', 'choices'), bikes = [...BIKES, ...paints], rows = [round('faces', PEOPLE.map(p => [p.id, p.is, portrait(p.id)]), () => me.person, person => change({ person }))];
+/** Everything there is to choose, in one block: faces, jacket and helmet. */
+export function choices() {
+  const box = make('div', 'choices'), rows = [round('faces', PEOPLE.map(p => [p.id, p.is, portrait(p.id)]), () => me.person, person => change({ person }))];
   const row = (name, list, now, pick) => { const r = round(name, list, now, pick), line = make('div', 'hue', `<span>${name}</span>`); line.append(r.box); rows.push(r); return line; };
-  box.append(rows[0].box, row('Jacket', COATS.map(([n, c], i) => [i, n, `--c:${hex(c)}`]), () => me.coat, coat => change({ coat })), row('Helmet', HELMETS.map(([n, c], i) => [i, n, c === null ? '' : `--c:${hex(c)}`, c === null ? 'none' : '']), () => me.helmet, helmet => change({ helmet })), row('Bike', bikes.map(b => [b.id, b.name, `--c:${hex(b.body ?? 0xd8251f)}`]), () => me.bike, bike => change({ bike })));
+  box.append(rows[0].box, row('Jacket', COATS.map(([n, c], i) => [i, n, `--c:${hex(c)}`]), () => me.coat, coat => change({ coat })), row('Helmet', HELMETS.map(([n, c], i) => [i, n, c === null ? '' : `--c:${hex(c)}`, c === null ? 'none' : '']), () => me.helmet, helmet => change({ helmet })));
   return { box, mark: () => rows.forEach(r => r.mark()) };
 }
 export const randomButton = () => { const b = make('button', 'pill', `${DICE}<span>Random</span>`); b.type = 'button'; b.onclick = shuffle; return b; };

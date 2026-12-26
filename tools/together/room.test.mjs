@@ -10,7 +10,7 @@ test('two riders hear of each other, and where the other is', async () => {
 });
 test('a name may be no insult, no page of text and no code', async () => {
   const a = await sit({ x: 1000 }), say = async name => { const r = await sit({ x: 1000, hello: { v: VERSION, key: 'k'.repeat(20) + Math.random(), name, person: 'bm4b', coat: 99, helmet: 'x', bike: '<b>' } }); await until(() => a.others.has(r.slot)); const seen = a.others.get(r.slot); await r.leave(); return seen; };
-  assert.match((await say(['p', 'u', 't', 'a'].join(''))).name, /^\p{L}+ \d+$/u); assert.equal((await say('Núria')).name, 'Núria'); assert.equal([...(await say('x'.repeat(60))).name].length, 16); const odd = await say('<img src=x>'); assert.ok(!/[<>=]/.test(odd.name)); assert.deepEqual([odd.person, odd.coat, odd.helmet, odd.bike], ['rosie', 0, 0, 'blue']); await a.leave();
+  assert.match((await say(['p', 'u', 't', 'a'].join(''))).name, /^\p{L}+ \d+$/u); assert.equal((await say('Núria')).name, 'Núria'); assert.equal([...(await say('x'.repeat(60))).name].length, 16); const odd = await say('<img src=x>'); assert.ok(!/[<>=]/.test(odd.name)); assert.deepEqual([odd.person, odd.coat, odd.helmet, 'bike' in odd], ['rosie', 0, 0, false]); await a.leave();
 });
 test('nonsense ends the line', async () => {
   for (const hello of ['', 'hello', '{}', JSON.stringify({ v: 99, key: 'k'.repeat(20) }), 'x'.repeat(5000)]) assert.equal(await new Robot({ host: S.host, x: 2000, hello }).closed, 1008, hello.slice(0, 20));

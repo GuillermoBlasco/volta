@@ -2,15 +2,15 @@
 import { project } from '../data.js'; import { on, emit } from './bus.js'; import { km } from './hud.js';
 const at = (lat, lon, r) => { const [x, z] = project(lat, lon); return P => Math.hypot(P.x - x, P.z - z) < r; }, inn = re => (P, G) => re.test(G.street);
 const CATALUNYA = at(41.3870, 2.1700, 70), SAGRADA = at(41.4036, 2.1744, 260), BISBE = at(41.38328, 2.17644, 90), GRACIA = at(41.40066, 2.15677, 60), TIBIDABO = at(41.4225, 2.1187, 450), PASSEIG = inn(/^Passeig de Gràcia$/), ARAGO = inn(/^Carrer d'Aragó|^Carrer d’Aragó/), RAMBLA = inn(/^La Rambla|^Rambla d/), CARMEL = at(41.4190, 2.1590, 420), SANTS = inn(/^Carrer de Sants$|^Carrer de la Creu Coberta$/), ANDREU = inn(/^Carrer Gran de Sant Andreu$/), EIX = (P, G) => /Eixample/i.test(G.hood);
-/** when: may it come up here? k, n: what is counted and how much; max: the longest counts, not the sum; stop: events that end it; secs: time to do it in */
+/** when: may it come up here? k, n: what is counted and how much; max: the longest counts, not the sum; stop: events that end it; secs: time to do it in; gift: a hat of hats.js */
 export const DARES = [
-  { id: 'pigeons', name: 'Colomaire', text: 'Scatter 50 pigeons in Plaça de Catalunya', when: CATALUNYA, k: 'pigeons', n: 50, pts: 500, gift: 'livery:pigeon' },
-  { id: 'thief', name: 'Stop the thief!', text: 'Knock the thief off their feet. Gently', event: 'theft', k: 'thiefdown', n: 1, stop: ['thiefgone'], pts: 1000, gift: 'hat:barretina', secs: 60 },
+  { id: 'pigeons', name: 'Colomaire', text: 'Scatter 50 pigeons in Plaça de Catalunya', when: CATALUNYA, k: 'pigeons', n: 50, pts: 500 },
+  { id: 'thief', name: 'Stop the thief!', text: 'Knock the thief off their feet. Gently', event: 'theft', k: 'thiefdown', n: 1, stop: ['thiefgone'], pts: 1000, gift: 'barretina', secs: 60 },
   { id: 'bus', name: 'Faster than the bus', text: 'Ten blocks. Beat the bus beside you', when: (P, G) => EIX(P, G) && !!G.bus(), k: 'race', n: 1130, pts: 900, race: true },
-  { id: 'paella', name: 'Do not stir it', text: 'Deliver the paella without spilling: no hops, no hard brakes', when: (P, G) => G.job() === 'paella', k: 'delivered', n: 1, spill: true, pts: 1200, gift: 'livery:saffron' },
+  { id: 'paella', name: 'Do not stir it', text: 'Deliver the paella without spilling: no hops, no hard brakes', when: (P, G) => G.job() === 'paella', k: 'delivered', n: 1, spill: true, pts: 1200 },
   { id: 'wave', name: 'The green wave', text: 'Five green lights along Carrer d’Aragó, no red', when: ARAGO, k: 'green', n: 5, stop: ['redlight'], pts: 800, still: 8 },
-  { id: 'block', name: 'One block, one wheel', text: 'A wheelie as long as a block of the Eixample: 113 m', when: EIX, k: 'wheelie', n: 113, max: true, pts: 1500, gift: 'livery:modernista', unit: 'm' },
-  { id: 'feet', name: 'From Tibidabo to the sea', text: 'All the way down without a foot on the ground', when: TIBIDABO, k: 'sea', n: 1, foot: true, pts: 5000, gift: 'hat:helmet' },
+  { id: 'block', name: 'One block, one wheel', text: 'A wheelie as long as a block of the Eixample: 113 m', when: EIX, k: 'wheelie', n: 113, max: true, pts: 1500, unit: 'm' },
+  { id: 'feet', name: 'From Tibidabo to the sea', text: 'All the way down without a foot on the ground', when: TIBIDABO, k: 'sea', n: 1, foot: true, pts: 5000, gift: 'helmet' },
   { id: 'gracia', name: 'Gràcia to the sea', text: 'Down to the beach without a foot on the ground', when: GRACIA, k: 'sea', n: 1, foot: true, pts: 2000 },
   { id: 'brakes', name: 'Who needs brakes', text: '800 m of Passeig de Gràcia without braking', when: PASSEIG, k: 'nobrake', n: 800, brake: true, pts: 600, unit: 'm' },
   { id: 'terrace', name: 'Three coffees, none spilt', text: 'Ride through three terraces without a knock', after: 'terrace', k: 'terrace', n: 3, pts: 700 },
@@ -18,7 +18,7 @@ export const DARES = [
   { id: 'kerb', name: 'Polishing the granite', text: 'Grind 40 m of kerb on Passeig de Gràcia', when: PASSEIG, k: 'grind', n: 40, pts: 800, unit: 'm' },
   { id: 'bisbe', name: 'Under the bishop', text: 'Pont del Bisbe on the back wheel', when: BISBE, k: 'gap:bisbe', n: 1, pts: 900 },
   { id: 'near', name: 'De poc, de poc!', text: 'Five near misses in 90 seconds', after: 'nearmiss', k: 'nearmiss', n: 5, secs: 90, pts: 800 },
-  { id: 'long', name: 'Llarga i maca', text: 'One combo of 8 tricks', when: RAMBLA, k: 'tricks', n: 8, max: true, pts: 1200, gift: 'livery:sardana' },
+  { id: 'long', name: 'Llarga i maca', text: 'One combo of 8 tricks', when: RAMBLA, k: 'tricks', n: 8, max: true, pts: 1200 },
   { id: 'carmel', name: 'All downhill from here', text: '500 m of Carmel without braking', when: CARMEL, k: 'nobrake', n: 500, brake: true, pts: 900, unit: 'm' },
   { id: 'sants', name: 'The longest shop window', text: 'Four near misses in 90 seconds on Carrer de Sants', when: SANTS, k: 'nearmiss', n: 4, secs: 90, pts: 700 },
   { id: 'andreu', name: 'Main street, one wheel', text: 'A wheelie of 60 m in Sant Andreu', when: ANDREU, k: 'wheelie', n: 60, max: true, pts: 900, unit: 'm' },

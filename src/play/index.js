@@ -1,8 +1,6 @@
 // The game on top of the ride: tricks, points, runs, challenges, the law, the meter and the first lesson. src/main.js makes one Play and calls step() and frame().
 import { Tricks } from './tricks.js'; import { Course } from './course.js'; import { Score } from './score.js'; import { Fx } from './fx.js'; import { Keys } from './keys.js'; import { Hud } from './hud.js'; import { Cards } from './cards.js'; import { Day, DAY } from './day.js'; import { poser, rude, Own } from './poses.js'; import { Salute } from './salute.js';
-import { REST } from './fare.js'; import { on, emit } from './bus.js'; import { Deeds } from './deeds.js'; import { Heat } from './heat.js'; import { Gaps } from './gaps.js'; import { Runs, RUNS } from './runs.js'; import { Dares, DARES } from './dares.js'; import { Lesson } from './lesson.js'; import { HATS, wear } from './hats.js'; import { GAPS } from './spots.js'; import { num } from './hud.js'; import { LIVERIES } from '../jobs.js'; import { SHORE } from '../life.js';
-// colours won with dares; the ids are kept in people's saved games
-for (const [id, name, body, trim, dare] of [['pigeon', 'Pigeon grey', 0x6f7d8c, 0x3f7f6a, 'pigeons'], ['saffron', 'Saffron', 0xe0a11b, 0x9c2b1e, 'paella'], ['modernista', 'Modernista', 0x1f6f78, 0xd9c08a, 'block'], ['sardana', 'Sardana', 0xf1ead8, 0xb3121d, 'long']]) if (!LIVERIES.some(l => l.id === id)) LIVERIES.push({ id, name, body, trim, why: 'Dare: ' + DARES.find(d => d.id === dare).name, got: s => !!s.play?.done?.includes(dare) });
+import { REST } from './fare.js'; import { on, emit } from './bus.js'; import { Deeds } from './deeds.js'; import { Heat } from './heat.js'; import { Gaps } from './gaps.js'; import { Runs, RUNS } from './runs.js'; import { Dares, DARES } from './dares.js'; import { Lesson } from './lesson.js'; import { HATS, wear } from './hats.js'; import { GAPS } from './spots.js'; import { num } from './hud.js'; import { SHORE } from '../life.js';
 const SPIN = { 180: 'spin1', 360: 'spin2', 540: 'spin3', 720: 'spin4' };
 export class Play {
   /** o: scene ui bike streets props traffic life game sound sky camera I K touch, and mode() act(name) pause() from src/main.js */
@@ -25,7 +23,8 @@ export class Play {
   get rest() { const D = this.game.docked; return D ? Math.max(0, REST * 60 / DAY.speed - D.t) : 0; }
   /** Something happened that a run or a dare may be counting. */
   count(k, n, max) { this.runs?.count(k, n, max); this.dares?.count(k, n, max); }
-  gift(g) { const [kind, id] = g.split(':'); if (kind === 'livery') { const L = LIVERIES.find(l => l.id === id); if (!this.ui.saved.liveries.includes(id)) this.ui.saved.liveries.push(id); this.ui.toast('New bike: ' + L.name, 'Choose it under Menu, Bike.', '', 5000); } else { (this.saved.hats ||= []).push(id); this.saved.hat = id; wear(this.bike.hero, id); this.ui.toast('New hat: ' + HATS.find(h => h[0] === id)[1], 'You are wearing it. Menu, Tricks takes it off again.', '', 5000); } }
+  /** A hat won with a dare. */
+  gift(id) { (this.saved.hats ||= []).push(id); this.saved.hat = id; wear(this.bike.hero, id); this.ui.toast('New hat: ' + HATS.find(h => h[0] === id)[1], 'You are wearing it. Menu, Tricks takes it off again.', '', 5000); }
   /** Enter: ends the lesson, starts the run one stands on, or the same run again. */
   enter() { if (this.lesson.on) return this.mode() === 'pigeon' ? null : this.lesson.end(true); if (this.left > 0) { const id = this.runs.done.id; this.shut(); return this.runs.start(id); } const r = this.runs.now ? null : this.runs.at(); if (r) this.runs.start(r.id); }
   shut() { this.left = 0; this.hud.result(null); }

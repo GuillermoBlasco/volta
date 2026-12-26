@@ -1,4 +1,3 @@
-import { BIKES } from './together/people.js';
 // Errands for a hire bike. item: a model from the workshop, carried in the front basket.
 export const JOBS = [
   { id: 'ensaimades', item: 'ensaimada', scale: .9, name: 'Ensaimades before ten', a: ['Mercat de Sant Antoni', 41.37907, 2.16263], b: ['Plaça de Catalunya', 41.3873, 2.16879], go: 'Icing sugar, no lid, and a sea breeze. What could go wrong?', end: 'Eight went in the box and seven came out. The office did not ask.' },
@@ -13,15 +12,4 @@ export const JOBS = [
   { id: 'plans', item: 'plan_tube', scale: .85, name: 'The last drawing', a: ['Passeig de Gràcia', 41.39153, 2.16569], b: ['Sagrada Família', 41.40388, 2.17595], go: 'They have been building since 1882 and now, suddenly, it is urgent.', end: 'Unrolled, admired, and filed under “soon”. The client is not in a hurry.' },
   { id: 'coca', item: 'coca_sant_joan', scale: .75, name: 'Midsummer cake', a: ['Hospital Clínic', 41.38909, 2.15163], b: ['Barceloneta beach', 41.37895, 2.19128], go: 'It is the night of Sant Joan. The fire is lit, the sea is warm, and the cake is up in the Eixample.', end: 'Eaten in four minutes, pine nuts and all. Nobody sleeps tonight. Mind the bangers.' },
   { id: 'caganer', item: 'caganer', scale: .9, name: 'Somebody is missing from the crib', a: ['Plaça de la Sagrada Família', 41.40456, 2.1746], b: ['Fira de Santa Llúcia', 41.38523, 2.17556], go: 'The nativity scene is complete but for the shepherd who squats behind a bush. Without him there is no luck.', end: 'Put back behind the bush, trousers down. The year may begin.' },
-];
-/** Paints for the bike. body, trim: colours that replace its own white and red. Those of BIKES are there from the first day, the others are won; got: when. The ids are kept in people's saved games. */
-export const LIVERIES = [
-  ...BIKES.map(b => ({ ...b, why: '', free: true })),
-  { id: 'red', name: 'Vermouth', body: 0x8a1f24, trim: 0xe8dfc8, why: 'Use 5 stations', got: s => s.docks.length >= 5 },
-  { id: 'cab', name: 'Black and yellow', body: 0x111315, trim: 0xf2b200, why: 'Photograph 10 things', got: s => Object.keys(s.album).length >= 10 },
-  { id: 'green', name: 'Persiana green', body: 0x3f5a47, trim: 0xdccdaa, why: 'Finish 3 errands', got: s => Object.keys(s.medals).length >= 3 },
-  { id: 'plane', name: 'Plane tree', body: 0xb9ad86, trim: 0x5e7340, why: 'Find 20 sights', got: s => s.found.length >= 20 },
-  { id: 'pink', name: 'Bougainvillea', body: 0xc2317a, trim: 0xf6e6ee, why: 'Win 6 gold medals', got: s => Object.values(s.medals).filter(m => m === 3).length >= 6 },
-  { id: 'tube', name: 'Trencadís', body: 0x2f7f86, trim: 0xe9b43c, why: 'Use 40 stations', got: s => s.docks.length >= 40 },
-  { id: 'gold', name: 'Golden bell', body: 0xc79a2c, trim: 0x23262b, why: 'Find all 30 golden bells', got: s => s.bells.length >= 30 },
 ];
