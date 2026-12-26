@@ -141,7 +141,8 @@ export class Distant {
         if (vColor.a > .5) diffuseColor.rgb = texel.rgb * mix(vec3(1.), vColor.rgb / .214, clamp((1. - texel.a) * 2.008, 0., 1.));
         else { if (texel.a < .24) discard; diffuseColor.rgb = texel.rgb * vColor.rgb; }`);
       s.vertexShader = 'uniform vec2 uCover[' + MAX + ']; varying vec2 vCover;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCover = uCover[int(skinIndex.x) / ' + row + '];');
-      s.fragmentShader = 'varying vec2 vCover;\n' + s.fragmentShader.replace('void main() {', 'void main() { float pattern = ' + fade + '; if (pattern < vCover.x || pattern >= vCover.y) discard;');
+      s.uniforms.uTick = L.lTick;
+      s.fragmentShader = 'uniform float uTick; varying vec2 vCover;\n' + s.fragmentShader.replace('void main() {', 'void main() { float pattern = ' + fade + '; if (pattern < vCover.x || pattern >= vCover.y) discard;');
     };
     const mesh = this.mesh = new THREE.SkinnedMesh(g, m);
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
