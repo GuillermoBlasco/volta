@@ -1,5 +1,6 @@
 import { circle, hash, oblong } from './kit.mjs';
 import { word } from './storeys.mjs';
+import { GROUND } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   DUCT = { color: '#dcd3c2' };
 
@@ -32,6 +33,37 @@ function rails(L, x0, x1, z, step, power) {
   }
 }
 
+/** Which sheets of the front by the beach are wall in the gym, counted from the reception, and how wide a sheet is. */
+export const CLOSED = [1, 4, 6, 9];
+const SHEET = 45.6 / 27;
+/** A small round lamp on a wall; out: the way the wall faces, [x, z]. */
+function wallLamp(L, [x, y, z], [a, b]) {
+  L.solid.rod([x, y, z], [x + a * 0.05, y, z + b * 0.05], 0.05, 'black', { sides: 14, color: '#8d8478' });
+  L.solid.rod([x + a * 0.05, y, z + b * 0.05], [x + a * 0.075, y, z + b * 0.075], 0.095, 'glow', { sides: 22, caps: true, color: '#ffdfae' });
+  L.lamps.push({ kind: 'ball', x: x + a * 0.22, y, z: z + b * 0.22, r: 0.08, power: 0.9, reach: 5, color: [1, 0.82, 0.56] });
+}
+/** Wall between the windows, with a lamp on each stretch. */
+function piers(L) {
+  const { x0 } = GROUND.studio,
+    end = GROUND.studio.gym.x1;
+  for (const i of CLOSED) {
+    const a = x0 + i * SHEET + 0.02,
+      b = Math.min(end, x0 + (i + 1) * SHEET - 0.02);
+    if (b - a < 0.4) continue;
+    L.solid.box(a, L.y + 0.9, 0.02, b, L.top, 0.16, 'paint', { color: '#e6dfd1', skip: 'yYz' });
+    wallLamp(L, [(a + b) / 2, L.y + 1.9, 0.16], [0, 1]);
+  }
+}
+/** The wall at the far end: pale panels with round holes, a lamp at both sides, shelves with balls before them. */
+function farWall(L, x) {
+  for (let i = 0; i < 8; i++) for (const h of [0.12, 1.34]) L.put('holepanel', x + 0.012, 1.3 + (i + 0.5) * 1.22, PI / 2, { h });
+  L.solid.box(x, L.y + 2.57, 1.3, x + 0.09, L.y + 2.63, 1.3 + 8 * 1.22, 'wood', { color: '#b98450' });
+  L.solid.box(x + 0.06, L.y + 2.555, 1.3, x + 0.085, L.y + 2.57, 1.3 + 8 * 1.22, 'glow', { color: '#ffd9a0', lit: false });
+  for (let i = 0; i < 10; i++) L.lamps.push({ kind: 'spot', x: x + 0.2, y: L.y + 2.54, z: 1.8 + i, r: 0.05, power: 0.7, color: [1, 0.82, 0.56] });
+  for (const z of [6.1, 7.75]) L.put('medballs', x + 0.32, z, -PI / 2);
+  for (let i = 0; i < 4; i++) L.solid.rod([x + 0.12 + (i % 2) * 0.17, L.y + 0.08 + (i >> 1) * 0.145, 8.75], [x + 0.12 + (i % 2) * 0.17, L.y + 0.08 + (i >> 1) * 0.145, 9.35], 0.072, 'rubber', { sides: 14, caps: true, color: ['#5d6d66', '#7a5a49', '#3f4d58', '#4a5548'][i] });
+}
+
 /** The gym by the beach windows. Y: its rectangle. */
 export function gym(L, Y) {
   const S = L.solid,
@@ -41,7 +73,7 @@ export function gym(L, Y) {
     slat = { color: '#a9784a' };
   S.slab(oblong(Y.x0, 0.02, Y.x1, Y.z1), y, 'gymfloor');
   for (let x = Y.x0 + 2; x < Y.x1; x += 2) S.box(x - 0.004, y + 0.0005, 0.1, x + 0.004, y + 0.0015, back, 'black', { color: '#9b8362', skip: 'yxXzZ', lit: false });
-  S.slab(oblong(Y.x0, 0.02, Y.x1, Y.z1), L.top - 0.004, 'spray', { up: false, color: '#f4efe5' });
+  S.slab(oblong(Y.x0, 0.02, Y.x1, Y.z1), L.top - 0.004, 'softspray', { up: false });
   L.wall([Y.x0, back], [Y.x1, back], { finish: 'slats', ...slat, back: 'slats', backcolor: slat.color, holes: [{ from: gate[0] - Y.x0, to: gate[1] - Y.x0, y1: y + 2.45, trim: 'wood', trimcolor: '#b98450' }] });
   for (const [a, b, first] of [
     [Y.x0 + 0.1, gate[0] - 0.2, 1],
@@ -57,17 +89,38 @@ export function gym(L, Y) {
   mirror(L, Y.x1 - 0.075, 5.2, 8.6);
   S.box(Y.x0, y, 0.06, Y.x1, y + 0.9, 0.12, 'slats', { color: '#6f4c30', skip: 'yz' });
 
+  piers(L);
+  farWall(L, Y.x0 + 0.06);
+
   for (const x of [48.45, 52.05]) {
     L.put('halfrack', x, 10.35, 0);
     L.put('platform', x, 8.82, 0);
+    L.tread(x - 1.3, 7.57, x + 1.3, 10.07, y + 0.05, 'wood', 3);
   }
   L.put('adjbench', 52.05, 8.7, 0, { h: 0.05 });
-  L.put('smith', 39.98, 10.5, 0);
-  L.put('adjbench', 39.98, 10.1, 0);
-  L.put('cabletower', 39.35, 7, PI / 2);
-  L.put('cablerow', 42.6, 10.2, 0);
-  L.put('legpress', 53.2, 3.2, 0);
-  L.put('cablerow', 51.4, 3, PI);
+  for (const [x, z] of [
+    [39.98, 10.5],
+    [50.7, 2.6],
+  ]) {
+    L.put('smith', x, z, 0);
+    L.put('adjbench', x, z - 0.4, 0);
+  }
+  for (const z of [5.3, 8.3]) L.put('cabletower', 41.9, z, 0);
+  for (const [x, z] of [
+    [42.6, 10.2],
+    [44.1, 4.6],
+  ])
+    L.put('cablerow', x, z, 0);
+  for (const [x, z] of [
+    [53.2, 3.2],
+    [48, 4.7],
+  ])
+    L.put('legpress', x, z, 0);
+  for (const [x, z] of [
+    [45.95, 4.55],
+    [39.95, 4.5],
+  ])
+    L.put('platepress', x, z, 0);
   for (const x of [46.5, 47.7, 48.9]) L.put('curvetread', x, 1.55, 0);
   for (const x of [44.3, 45.4]) L.put('airbike', x, 1.5, 0);
   for (const x of [39.95, 42.35]) L.put('handweights', x, 0.62, PI);
@@ -75,21 +128,22 @@ export function gym(L, Y) {
     [39.6, 2.6, 0.06],
     [41.2, 2.7, -0.05],
     [42.9, 2.6, 0.04],
-    [41.7, 5.4, PI / 2 + 0.05],
-    [49.6, 5.7, 0.5],
+    [49.75, 5.7, 0.05],
+    [51.05, 5.75, -0.04],
+    [52.35, 5.7, 0.03],
     [46.9, 9.9, 0.08],
     [50.25, 9.1, -0.04],
   ])
     L.put('adjbench', x, z, a);
-  L.put('platetree', 50.25, 10.9, 0.3);
-  L.put('platetree', 41.35, 7.9, 1.2);
+  for (const [x, z, a] of [
+    [50.25, 10.9, 0.3],
+    [41.65, 10.95, 1.2],
+    [43.25, 6.75, 0.5],
+  ])
+    L.put('platetree', x, z, a);
   L.put('medballs', 54.2, 10.4, PI / 2);
   for (let i = 0; i < 6; i++) L.put('kettlebell', 54.2, 4.3 + i * 0.26, 0, { scale: 0.85 + 0.09 * i });
-  for (const [x, z] of [
-    [46.2, 4.6],
-    [47.8, 4.4],
-  ])
-    L.put('mat', x, z, PI / 2);
+  L.put('mat', 48.9, 7.2, PI / 2);
   L.put('gymball', 53.9, 7.2, 0, { scale: 1.7, h: 0 });
   small(L);
   L.marks.treadmill = [47.7, 1.55];
@@ -108,7 +162,7 @@ export function gym(L, Y) {
     [9.6, 1.9],
   ])
     rails(L, Y.x0 + 0.6, Y.x1 - 0.5, z, k, 2.3);
-  for (const z of [2.6, 9.9]) S.at(Y.x1 - 0.06, y + 1.75, z, -PI / 2, q => q.disc(0, 0, 0.03, 0.09, 0.05, 'glow', { color: '#ffdfae', sides: 20 }));
+  for (const z of [2.6, 9.9]) wallLamp(L, [Y.x1 - 0.06, y + 1.85, z], [-1, 0]);
 }
 /** What people leave behind: a towel over a bench, bottles, a bowl of chalk, a jacket on a hook. */
 function small(L) {
@@ -125,16 +179,16 @@ function small(L) {
   for (const [x, z, h, c] of [
     [48.05, 7.75, 0.05, '#23292d'],
     [47.35, 2.6, 0, '#b8482f'],
-    [41.9, 5.9, 0, '#3b6f86'],
-    [52.4, 2.2, 0, '#e2ded4'],
+    [43.55, 9.3, 0, '#3b6f86'],
+    [51.7, 5.3, 0, '#e2ded4'],
     [44.9, 2.3, 0, '#58714a'],
   ])
     S.at(x, y + h, z, 0, q => q.lathe([[0.034, 0], [0.036, 0.16], [0.02, 0.19], [0.02, 0.22], [1e-6, 0.225]], 'gloss', { color: c, sides: 14 }));
-  S.at(46.75, y, 8, 0, q => {
+  S.at(50.25, y, 7.85, 0, q => {
     q.lathe([[0.16, 0], [0.12, 0.05], [0.05, 0.1], [0.05, 0.62], [0.2, 0.72], [0.2, 0.75], [0.17, 0.75], [1e-6, 0.71]], 'black', { sides: 22 });
     q.disc(0, 0.735, 0, 0.165, 0.01, 'paint', { color: '#f3f1ec', sides: 20 });
   });
-  L.pillar(46.75, 8, 0.2, y, y + 0.75);
+  L.pillar(50.25, 7.85, 0.2, y, y + 0.75);
   for (const [px, pz, c] of [
     [54.42, 3.2, '#39485c'],
     [54.42, 3.65, '#7a3b34'],
@@ -164,12 +218,12 @@ function mirror(L, x, z0, z1) {
       const c = [(z0 + z1) / 2, (y0 + y1) / 2];
       R.forEach((p, i) => {
         const q = R[(i + 1) % R.length];
-        S.quad([x - dx, c[1], c[0]], [x - dx, p[1], p[0]], [x - dx, q[1], q[0]], [x - dx, c[1], c[0] - 0.001], finish, { lit: false, ...o });
+        S.quad([x - dx, p[1], p[0]], [x - dx, q[1], q[0]], [x - dx, c[1], c[0]], [x - dx, c[1], c[0]], finish, { lit: false, ...o });
       });
     };
   face(ring(0.06), 0.02, 'glow', { color: '#fff0d8' });
   face(ring(0.03), 0.05, 'white', { color: '#eeece6' });
-  face(ring(0), 0.056, 'mirror', {});
+  L.marks.mirrors = [{ name: 'gym', picture: 'gym', x: Math.round((x - 0.056) * 1000) / 1000, side: -1, z: [z0, z1], y: [y0, y1], round: r }];
   for (let i = 0; i < 4; i++) for (const z of [z0 - 0.1, z1 + 0.1]) L.lamps.push({ kind: 'ball', x: x - 0.12, y: y0 + 0.3 + i * 0.5, z, r: 0.05, power: 0.5, reach: 5, color: [1, 0.86, 0.64] });
 }
 
@@ -192,12 +246,11 @@ export function cycle(L, C) {
   L.pillar(x, z, 1.55, y, y + 0.24);
   L.put('cyclebike', x, z, -PI / 2, { h: 0.24 });
   for (let i = 0; i < 10; i++) L.lamps.push({ kind: 'ball', x: x + Math.cos((i / 10) * PI * 2) * 1.75, y: y + 0.1, z: z + Math.sin((i / 10) * PI * 2) * 1.75, r: 0.05, power: 0.55, reach: 4, color: [0.1, 0.24, 1] });
-  for (let r = 0; r < 5; r++)
-    for (let i = 0; i < 6; i++) {
-      const a = (i - 2.5) * (0.42 - r * 0.045),
-        d = 3 + r * 1.42,
-        [px, pz] = [x - Math.cos(a) * d, z + Math.sin(a) * d];
-      if (pz > 0.75 && pz < C.z1 - 0.7 && px > C.x0 + 0.7) L.put('cyclebike', px, pz, PI / 2 - a);
+  for (let r = 0; r < 4; r++)
+    for (let i = 0; i < 8; i++) {
+      const side = Math.sign(i - 3.5) * (0.5 + 0.9 * (Math.abs(i - 3.5) - 0.5) + 0.25),
+        far = 3.3 + r * 1.9;
+      L.put('cyclebike', x - far + side * side * 0.035, z + side, PI / 2 - Math.atan2(side, far + 2));
     }
   for (const pz of [2.1, C.z1 - 1.9]) {
     S.box(C.x1 - 0.2, y + 1.45, pz - 0.75, C.x1 - 0.1, y + 2.35, pz + 0.75, 'black', { color: '#0f1011' });

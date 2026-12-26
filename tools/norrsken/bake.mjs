@@ -22,7 +22,7 @@ const DOTS = SMALL ? 5 : 8,
   MOST = 6;
 /** Small or thin things that would cost much and shade little. */
 const LIGHTWEIGHT =
-  /^(laptop|monitor|mug|linelamp|spot|cups|croissant|bun|till|grinder|vine|ledgefern|bulb|globe|dome|sagedome|amber|cone|kettlebell|towels|hanger|tablelamp|tree|bushes|floorbox|branch|cylinder|cube|lantern|grass|bougain|bed|pothos)$/;
+  /^(laptop|monitor|mug|linelamp|spot|cups|croissant|bun|till|grinder|vine|ledgefern|bulb|globe|dome|sagedome|amber|cone|kettlebell|towels|hanger|tablelamp|tree|bushes|floorbox|branch|cylinder|cube|lantern|grass|bougain|bed|pothos|holepanel)$/;
 
 const L = library(),
   levels = house();

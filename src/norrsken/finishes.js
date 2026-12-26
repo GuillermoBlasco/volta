@@ -84,7 +84,7 @@ export const FINISH = {
   spatile: { kind: 'paving', color: '#7d7264', rough: 0.42, wet: 0.16, size: [1.2, 0.6] },
   lattice: { kind: 'lattice', color: '#b9764c', rough: 0.8, size: [0.19, 0.2] },
   rock: { kind: 'rock', color: '#a39a90', rough: 0.95 },
-  mirror: { kind: 'plain', color: '#8c9798', rough: 0.1, metal: 0.3 },
+  softspray: { kind: 'spray', color: '#f4efe5', rough: 1, size: [0.3, 0] },
   gymfloor: { kind: 'rubber', color: '#b8a386', rough: 0.92 },
   gymrubber: { kind: 'rubber', color: '#2b2d2f', rough: 0.9 },
   slate: { kind: 'paving', color: '#6a6e6e', rough: 0.5, wet: 0.12, size: [0.9, 0.45] },

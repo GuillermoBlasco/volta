@@ -1,4 +1,4 @@
-import { gym, cycle } from './gym.mjs';
+import { CLOSED, cycle, gym } from './gym.mjs';
 import { circle, oblong } from './kit.mjs';
 import { FONT, word } from './storeys.mjs';
 import { COLUMNS, DEEP, GROUND, TIP, endAt, WINDOW, level } from '../../src/norrsken/plan.js';
@@ -29,28 +29,29 @@ function reception(L) {
   const S = L.solid,
     D = G.desk,
     [x, z] = [D.x, D.z],
-    ring = [[x + 0.42, z - 1.9], [x + 0.42, z + 1.9], ...circle(x + 0.12, z + 1.6, 0.52, 8, PI / 2, PI), ...circle(x + 0.12, z - 1.6, 0.52, 8, PI, PI * 1.5)],
-    grown = k => ring.map(([a, b]) => [a < x ? a - k : a, b > z + 1.6 ? b + k : b < z - 1.6 ? b - k : b]);
+    [from, to] = [12.25, z + 1.9],
+    ring = [[x + 0.42, from], [x + 0.42, to], ...circle(x + 0.12, to - 0.52, 0.52, 8, PI / 2, PI), ...circle(x + 0.12, from + 0.52, 0.52, 8, PI, PI * 1.5)],
+    grown = k => ring.map(([a, b]) => [a < x ? a - k : a, b > to - 0.5 ? b + k : b < from + 0.5 ? b - k : b]);
   S.band([...ring, ring[0]].reverse(), 0.06, 1.04, 'white', { color: '#f4f1ea' });
   S.slab(grown(0.03), 1.08, 'marble', { color: '#f4f1ea' });
   S.slab(grown(0.03), 1.04, 'marble', { color: '#f4f1ea', up: false });
   S.band([...grown(0.03), grown(0.03)[0]].reverse(), 1.04, 1.08, 'marble', { color: '#f4f1ea', lit: false });
-  S.box(x - 0.42, 0.08, z - 1.35, x - 0.395, 1.0, z + 0.55, 'slats', { color: '#a87547' });
-  S.box(x - 0.4, 0.015, z - 1.6, x - 0.34, 0.05, z + 1.6, 'glow', { color: '#ffdca8', lit: false });
+  S.box(x - 0.42, 0.08, from + 0.55, x - 0.395, 1.0, z + 0.75, 'slats', { color: '#a87547' });
+  S.box(x - 0.4, 0.015, from + 0.3, x - 0.34, 0.05, to - 0.3, 'glow', { color: '#ffdca8', lit: false });
   L.fences(ring, 0, 1.1);
   L.put('monitor', x + 0.12, z - 0.6, -PI / 2, { h: 1.08 });
   L.put('philo', x, z + 1.35, 1, { h: 1.08, scale: 0.55, free: true });
   L.put('towels', x + 0.05, z + 0.55, 0, { h: 1.08 });
   L.marks.studio = [x + 0.95, z];
-  for (let i = 0; i < 8; i++) {
-    const a = z - 1.55 + i * 0.4;
+  for (let i = 0; i < 7; i++) {
+    const a = from + 0.35 + i * 0.4;
     S.rod([x, 2.36, a], [x, 2.36, a + 0.36], 0.035, 'glow', { color: '#fff0d6', sides: 10 });
     S.rod([x, 2.36, a + 0.36], [x, 2.36, a + 0.4], 0.038, 'black', { sides: 10 });
   }
-  for (const a of [z - 1.2, z + 1.2]) S.rod([x, 2.39, a], [x, L.top, a], 0.008, 'black', { sides: 4 });
+  for (const a of [from + 0.7, from + 2.8]) S.rod([x, 2.39, a], [x, L.top, a], 0.008, 'black', { sides: 4 });
   L.lamps.push({ kind: 'area', x, y: 2.3, z, w: 0.08, d: 3, power: 3, color: [1, 0.92, 0.78] });
-  S.box(x + 2.1, 0, z - 1.9, x + 2.2, L.top, z + 1.9, 'white', { color: '#ece9e1' });
-  L.fence([x + 2.15, z - 1.9], [x + 2.15, z + 1.9]);
+  S.box(x + 2.1, 0, 12.02, x + 2.2, L.top, z + 1.9, 'white', { color: '#ece9e1' });
+  L.fence([x + 2.15, 12.02], [x + 2.15, z + 1.9]);
   S.box(x + 2.06, 1.45, z - 1.35, x + 2.1, 2.55, z + 1.35, 'glow', { color: '#dfe9e7', lit: false });
   L.sign(
     `<text x='50%' y='52' text-anchor='middle' font-size='46' fill='#39423f' ${FONT}><tspan font-weight='300'>inner </tspan><tspan font-weight='600'>Flow</tspan></text><rect x='34' y='60' width='182' height='1.4' fill='#39423f'/><text x='82%' y='88' text-anchor='end' font-size='22' fill='#39423f' ${FONT}>Studio</text>`,
@@ -181,7 +182,7 @@ export function studio(L) {
     [stairs.x0, stairs.z1, stairs.x1, DEEP],
   ])
     L.tread(a, b, c, d, 0, 'wood', 3.5);
-  L.facade([X, 0], [FAR, 0], { shut: i => i % 7 === 6, sill: 0.9 });
+  L.facade([X, 0], [FAR, 0], { shut: i => i % 7 === 6 || CLOSED.includes(i), sill: 0.9 });
   L.facade([FAR, DEEP], [X, DEEP], { shut: i => i % 3 !== 1 });
   L.wall([FAR, 0], [FAR, DEEP], { finish: 'paint' });
   for (const c of COLUMNS)
