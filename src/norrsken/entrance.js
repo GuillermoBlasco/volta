@@ -10,6 +10,21 @@ export const toOwn = (x, z) => {
 };
 export const turned = angle => angle + yaw;
 export const revolve = { x: 17.6, z: 27.4, r: 1.45 };
+/** The glass of the front towards the city: its outline [x, y] in the frame of the house, how far before the wall it stands, and the box round it. */
+export const WINDOW = {
+  ring: [
+    [15.3, 0.05],
+    [19.85, 0.05],
+    [19.85, 2.4],
+    [23.1, 2.4],
+    [23.1, 9],
+    [16.3, 9],
+    [16.3, 3.55],
+    [15.3, 3.55],
+  ],
+  out: 0.3,
+  span: [15.3, 0.05, 23.1, 9],
+};
 const bells = ['remotely', 'alinia-ai', 'enginy', 'delfos-energy', 'cooltra'];
 
 export function atEntrance(p) {
