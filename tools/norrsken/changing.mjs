@@ -125,8 +125,8 @@ function lockers(L, r, first) {
   const [a, b, c, d] = [m, m + wide, y + split, y + top],
     inside = { color: '#c9a77c', lit: false };
   S.quad([r.x1 - 0.03, c, a], [r.x1 - 0.03, c, b], [r.x1 - 0.03, d, b], [r.x1 - 0.03, d, a], 'wood', inside);
-  S.wall([x, b], [r.x1, b], c, d, 'wood', inside);
-  S.wall([r.x1, a], [x, a], c, d, 'wood', inside);
+  S.wall([r.x1, b], [x, b], c, d, 'wood', inside);
+  S.wall([x, a], [r.x1, a], c, d, 'wood', inside);
   S.quad([x, c, b], [r.x1, c, b], [r.x1, c, a], [x, c, a], 'wood', inside);
   S.quad([x, d, a], [r.x1, d, a], [r.x1, d, b], [x, d, b], 'wood', inside);
   S.box(x + 0.02, d - 0.27, a, r.x1 - 0.03, d - 0.255, b, 'wood', inside);
