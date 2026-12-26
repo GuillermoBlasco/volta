@@ -26,6 +26,12 @@ Each browser draws its own city, traffic, pedestrians, light and weather. Player
 - **Heights** are those of the flat town, as everywhere in the game: the receiver's own ground lifts them.
 - **Alone.** The game asks for a room only if the page says there are some (`<meta name="rooms">`, put in by `deploy/stamp.mjs`). If nobody answers it asks again ever more seldom, 11 times in ten minutes. Nothing is ever shown about it.
 
+## Arriving together
+
+The first player keeps the ordinary start. At the opening and on a map landing, `src/together/starts.js` checks the current room before announcing the new position. A new arrival prompts stationary players to send their positions again. The flight and the controls keep running. Moving cancels the search. If earlier arrivals have yet to send after 1.6 seconds, each gets a place in the search order.
+
+Bikes look for a gap within 60 m on the nearest street and up to two neighbouring streets. They face the direction of traffic and keep right. The search checks both wheels against parked cars, walls, posts and moving vehicles and leaves at least 3.15 m to other riders. On foot, a crowded map destination or interview exit uses nearby pavement with a clear path back. If no suitable spot exists, the normal destination stays in place. The camera eases into a changed destination during descent.
+
 ## The other riders
 
 A host without rooms makes no new asset requests. On a host with rooms the first other rider triggers the renderer import and the shared low-detail meshes and colour sheet. The four nearest people within 16 m get their own detailed face, outfit and moving bike. A rider keeps that place until 19 m unless somebody gets at least 75 cm closer. A quarter-second dissolve covers the change while the poses match. Each rider has independent colour, helmet and wind uniforms.
