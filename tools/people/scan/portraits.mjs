@@ -43,9 +43,9 @@ function gosvig(x, y, z, width) {
 
 function alvarez(x, y, z, width) {
   const front = soft(60, 3, z), side = soft(49, 78, width), crown = soft(65, 118, y) * soft(165, 47, z);
-  const fringe = soft(33, 68, y) * soft(119, 68, y) * soft(44, -7, z);
-  const forelock = bell(y - 84, 17) * soft(44, -3, z);
-  const part = bell(x + 52, 33) * bell(y - 105, 26) * soft(77, 7, z);
+  const lift = soft(62, 96, y) * soft(135, 95, y) * soft(53, -8, z);
+  const sweep = bell(y - 93, 24) * soft(98, 18, z);
+  const crest = bell(y - 81, 13) * soft(32, -11, z);
   const temple = side * bell(y - 22, 59) * soft(100, 26, z);
   const brow = bell(width - 33, 23) * bell(y - 18, 9) * front;
   const bridge = bell(width, 14) * bell(y + 17, 26) * front, tip = bell(width, 20) * bell(y + 42, 16) * front;
@@ -53,9 +53,9 @@ function alvarez(x, y, z, width) {
   const jaw = soft(-25, -82, y) * soft(-149, -117, y) * front;
   const chin = bell(y + 112, 19) * front, lip = bell(y + 73, 16) * front;
   return [
-    x * (.058 * temple + .14 * crown + .088 * jaw - .042 * chin - .042 * tip - .056 * lip) - 6 * crown + 3 * part,
-    8 * crown - 9 * part - (9 - .07 * x) * fringe + .8 * brow - 2 * tip - 1.8 * jaw + 1.4 * lip,
-    -8 * crown - 5 * fringe - 12 * forelock - 1.9 * brow + 1.8 * bridge + .2 * tip - 1.6 * cheek - 3 * jaw + 4 * chin
+    x * (.04 * temple + .105 * crown + .13 * sweep + .105 * jaw + .026 * chin - .07 * tip - .11 * lip) + 5 * lift,
+    12 * crown + 3 * lift + (.06 * width + .083 * x) * sweep + 1.4 * brow - .4 * tip + 2.4 * chin + 1.4 * cheek,
+    -8 * crown - 5 * lift - 8 * crest - .7 * brow + 2.6 * bridge + 3.2 * tip - 2 * cheek - 3 * jaw + 2 * chin
   ];
 }
 
@@ -126,23 +126,20 @@ function fairSkin(picture) {
 
 function darkSkin(picture) {
   const { data, w, h, n } = picture;
-  for (let y = Math.floor(.21 * h); y >= 0; y--) for (let x = Math.floor(.34 * w); x < .66 * w; x++) {
-    const u = x / w, v = y / h, part = .027 * bell(u - .553, .06) + .011 * bell(u - .45, .05);
-    const source = y - Math.round(h * part * soft(.05, .125, v) * soft(.21, .165, v));
-    const start = (source * w + x) * n;
-    data.copyWithin((y * w + x) * n, start, start + n);
-  }
   for (let y = 0; y < .69 * h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * n, v = y / h, width = Math.abs(x / w - .5);
     const temple = soft(.114, .183, width) * soft(.41, .32, v) * soft(.245, .204, width) * soft(170, 75, data[i]);
     const brow = soft(.068, .04, Math.abs(width - .071)) * bell(v - .245, .012);
     const beard = soft(.348, .388, v) * soft(.55, .46, v) * soft(.246, .18, width) * soft(205, 97, data[i]);
     const moustache = soft(.081, .049, width) * bell(v - .385 - width * .127, .011);
-    const silver = (data[i] * .39 + 5) * temple + soft(.22, .15, v) * soft(163, 88, data[i]) * 6;
-    const shade = .9 - .29 * brow - .24 * moustache + .018 * beard;
-    data[i] = byte(data[i] * (shade - .056 * beard) + silver);
-    data[i + 1] = byte(data[i + 1] * shade + silver + 1);
-    data[i + 2] = byte(data[i + 2] * shade + silver * 1.18 + 2);
+    const fade = soft(.293, .389, v) * soft(.411, .38, v) * soft(.164, .184, width) * soft(.228, .212, width) * soft(137, 64, data[i]);
+    const silver = (data[i] * .26 + 5) * temple + soft(.22, .15, v) * soft(163, 88, data[i]) * 5;
+    const eye = bell(width - .073, .058) * bell(v - .288, .028);
+    const scalp = soft(.225, .177, v) * soft(182, 134, data[i]);
+    const shade = .9 - .29 * brow - .24 * moustache - .036 * beard + .17 * eye - .22 * scalp;
+    data[i] = byte(data[i] * (shade - .056 * beard) + silver + 45 * fade);
+    data[i + 1] = byte(data[i + 1] * shade + silver + 1 + 29 * fade);
+    data[i + 2] = byte(data[i + 2] * shade + silver * 1.18 + 2 + 22 * fade);
   }
   return picture;
 }
@@ -157,13 +154,26 @@ const curls = [
   [17, [51, 56, 2], [44, 75, -13], [37, 115, -11], [9, 108, 16]],
   [13, [-6, 87, -17], [-34, 69, -34], [-32, 112, -29], [-2, 110, -3]]
 ];
-const part = [
-  [27, [53, 53, 1], [29, 86, -43], [-30, 78, -36], [-56, 46, -3]],
-  [24, [42, 63, -8], [31, 77, -36], [-16, 36, -44], [-55, 62, -6]],
-  [31, [45, 89, -4], [0, 130, -34], [-39, 66, -37], [-68, 67, 14]],
-  [28, [33, 103, 1], [-5, 127, -26], [-39, 110, -30], [-70, 61, 8]],
-  [23, [30, 105, 11], [-12, 136, -17], [-62, 89, -17], [-63, 57, 8]]
+const quiff = [
+  [22, [-51, 65, 14], [-56, 86, -6], [-36, 103, -17], [-16, 121, -5]],
+  [25, [-37, 62, 1], [-36, 88, -18], [-12, 118, -31], [32, 127, 5]],
+  [24, [-24, 66, -8], [-21, 94, -29], [8, 127, -29], [49, 115, 8]],
+  [24, [-11, 67, -12], [-9, 95, -32], [27, 128, -25], [57, 107, 16]],
+  [22, [1, 69, -14], [6, 99, -31], [40, 122, -21], [62, 99, 12]],
+  [26, [13, 69, -10], [25, 96, -32], [52, 119, -15], [69, 90, 22]],
+  [23, [26, 65, -6], [34, 96, -23], [59, 106, -9], [70, 87, 24]],
+  [21, [44, 62, 7], [47, 86, -12], [68, 96, 3], [71, 79, 26]],
+  [22, [-39, 81, -6], [-26, 110, -31], [-5, 128, -24], [39, 117, 16]],
+  [25, [-17, 81, -15], [-5, 115, -36], [22, 131, -18], [52, 110, 24]],
+  [24, [2, 83, -19], [21, 115, -37], [44, 129, -5], [63, 101, 27]],
+  [6, [-39, 107, -3], [-27, 125, -15], [-10, 132, 6], [8, 126, 28]],
+  [5, [-22, 118, -6], [-8, 133, -9], [14, 129, 7], [38, 118, 27]],
+  [7, [-4, 119, -14], [10, 134, -7], [37, 128, 8], [48, 116, 22]],
+  [6, [15, 119, -11], [33, 132, -8], [55, 119, 5], [64, 103, 23]],
+  [6, [-53, 95, 4], [-48, 117, -5], [-27, 130, 15], [-6, 125, 31]],
+  [5, [54, 91, -3], [68, 105, 5], [76, 98, 27], [78, 70, 53]],
+  [5, [-51, 82, 2], [-64, 98, 10], [-77, 89, 39], [-77, 63, 51]]
 ];
 
 export const m06r = { shape: person => sculpt(person, gosvig), skin: fairSkin, cards: lightCurls, locks: curls, beard: ['Police_Male_07', .24], bareSkin: hairline };
-export const sm4r = { shape: person => sculpt(person, alvarez), skin: darkSkin, cards: pic => strands(pic, [75, 66, 60]), locks: part, beard: ['Police_Male_07', .99] };
+export const sm4r = { shape: person => sculpt(person, alvarez), skin: darkSkin, cards: pic => strands(pic, [72, 67, 63]), locks: quiff, beard: ['Police_Male_07', .99] };
