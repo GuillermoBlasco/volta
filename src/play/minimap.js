@@ -2,6 +2,8 @@
 import { rimOf } from './blips.js';
 import { at } from './ways.js';
 const W = 250, H = 164, TILT = .62, EYE = 420, R = 330, FOOT = H * .72, FW = 330, FH = 250, FV = 190; // CSS pixels: the card, its tilt (radians), the distance of the eye, half the turning sheet, where the rider stands; the turned but not yet tilted part of it: width, height, rows ahead of the rider
+/** Where a logo may move to, in its own widths, when its place is taken: the nearest first. */
+const ROUND = [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, 0], [-2, 0], [2, -1], [-2, -1], [0, -2], [1, -2], [-1, -2]];
 
 export function riderDot(g, x, y, d, alpha) {
   g.save(); g.setTransform(d, 0, 0, d, x, y); g.globalAlpha = alpha;
@@ -30,7 +32,8 @@ export class MiniMap {
     // the signs
     const g = this.s, X = W / 2 * d, Y = FOOT * d; g.setTransform(1, 0, 0, 1, 0, 0); this.tilt(g, yaw, p); this.write(g, X, Y, night);
     const L = []; if (!room) for (const b of G.blips.all.values()) { if (!G.shown(b)) continue; const q = G.blips.at(b); if (!q) continue; if (!b.edge && Math.hypot(q.x - p.x, q.z - p.z) * this.k > R) continue; L.push(b); } L.sort((a, b) => G.top(a) - G.top(b)); const r = Math.round(9.5 * d);
-    for (const b of L) { let [x, y, w] = this.place(b.x, b.z); const behind = !(w > 0) || w > 3; if (behind) { const l = Math.hypot(b.x - p.x, b.z - p.z) || 1, a = b.x - p.x, c = b.z - p.z; x = (a * this.c + c * this.n) / l * 999; y = (-a * this.n + c * this.c) / l * 999; } const cy = (H / 2 - FOOT), e = rimOf(x, y - cy, W / 2 - 14, H / 2 - 14); if (e && !b.edge) continue; const [sx, sy] = e ? [e[0], e[1] + cy] : [x, y]; G.blips.draw(g, b, X + sx * d, Y + sy * d, r, { rim: !!e, turn: Math.atan2(sx, -(sy - cy)), night, t: this.t }); }
+    const firms = [], logo = Math.round(13 * d); // companies carry their logo, larger than other signs; those at one address stand side by side
+    for (const b of L) { let [x, y, w] = this.place(b.x, b.z); const behind = !(w > 0) || w > 3; if (behind) { const l = Math.hypot(b.x - p.x, b.z - p.z) || 1, a = b.x - p.x, c = b.z - p.z; x = (a * this.c + c * this.n) / l * 999; y = (-a * this.n + c * this.c) / l * 999; } const cy = (H / 2 - FOOT), e = rimOf(x, y - cy, W / 2 - 14, H / 2 - 14); if (e && !b.edge) continue; const [sx, sy] = e ? [e[0], e[1] + cy] : [x, y]; if (b.mark && !e) { const up = Y + sy * d; G.blips.stand(g, b, X + sx * d, up, 34 * d * Math.max(.55, Math.min(1, up / (54 * d))), night); /* smaller near the far edge, so that no tower loses its top */ continue; } const firm = b.kind === 'company'; let px = X + sx * d, py = Y + sy * d; if (firm) { const free = (x, y) => x > logo && x < W * d - logo && y > logo && !firms.some(q => Math.hypot(q[0] - x, q[1] - y) < logo * 1.9), spot = ROUND.map(([i, j]) => [px + i * logo * 2, py + j * logo * 2]).find(q => free(...q)); if (spot) [px, py] = spot; firms.push([px, py]); } G.blips.draw(g, b, px, py, firm ? logo : r, { rim: !!e, turn: Math.atan2(sx, -(sy - cy)), night, t: this.t }); }
     if (!room && G.riders) for (const q of G.riders) {
       const [x, y, w] = this.place(q.x, q.z);
       if (w > 0 && w < 3) riderDot(g, X + x * d, Y + y * d, d, q.alpha);

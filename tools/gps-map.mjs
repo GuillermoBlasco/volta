@@ -34,12 +34,16 @@ function rims(x, z, I, a, n) {
 }
 
 const G = pack(path.join(dir, 'ground.json')), B = pack(path.join(dir, 'buildings.json')), S = pack(path.join(dir, 'streets.json')), TL = G.head.tile;
-{ // houses: the outer ring first, its courtyards after it (c = 1)
-  const L = B.lines('ring'), rings = B.get('rings'), P = [], c = []; for (let i = 0; i + 1 < rings.length; i++) for (let r = rings[i]; r < rings[i + 1]; r++) { const p = thin(L.of(r), .55, true); if (p.length < 6 || Math.abs(area(p)) < (r === rings[i] ? 14 : 30)) { if (r === rings[i]) break; continue; } P.push(p); c.push(r === rings[i] ? 0 : 1); } lines('house', P, c);
+{ // houses: the outer ring first, its courtyards after it. c: 1 a courtyard; for a house 2 times its roof, 0 terracotta, 1 sand, 2 grey, by its age and size. h: metres above the street
+  const L = B.lines('ring'), rings = B.get('rings'), H = B.get('h'), year = B.get('year'), tint = B.get('rcol'), P = [], c = [], h = []; for (let i = 0; i + 1 < rings.length; i++) for (let r = rings[i]; r < rings[i + 1]; r++) { const p = thin(L.of(r), .55, true); if (p.length < 6 || Math.abs(area(p)) < (r === rings[i] ? 14 : 30)) { if (r === rings[i]) break; continue; } P.push(p); h.push(Math.max(1, Math.min(255, Math.round(H[i])))); c.push(r > rings[i] ? 1 : 2 * (tint[i] === 0xb0694a ? 0 : year[i] >= 1980 || Math.abs(area(p)) > 1400 ? 2 : year[i] >= 1945 ? 1 : 0)); } lines('house', P, c); put('house.h', Uint8Array.from(h));
 }
 { // planted ground, gravel and sand, tile by tile
   const V = G.get('v'), I = G.get('i'), P = [], c = [], O = {}, per = V.reduce((a, v) => Math.max(a, v), 0) > 2000 + 50 * TL * 1.5 ? 100 : 50; /* steps to a metre: the whole city came with finer ones */ for (const t of G.head.tiles) for (const [k, at] of [[1, 10], [2, 14], [3, 22]]) { const vo = t[at], n = t[at + 3]; if (!n) continue; for (const r of rims(i => (V[(vo + i) * 2] - 2000) / per + t[0] * TL, i => (V[(vo + i) * 2 + 1] - 2000) / per + t[1] * TL, I, t[at + 2], n)) { const p = thin(r, .6, true); if (p.length < 6 || Math.abs(area(p)) < 25) continue; P.push(p); c.push(k); O[k] = (O[k] || 0) + area(p); } }
   console.log('hectares green, gravel, sand', Object.values(O).map(v => Math.round(Math.abs(v) / 1e4)).join(' ')); lines('land', P, c);
+}
+{ // trees of the streets and parks, a line of points for each square of 128 m; where they stand as close as in a wood the green says enough
+  const pts = S.get('pts'), tree = S.head.kinds.indexOf('tree'), squares = new Map(); for (let i = 0; i < pts.length; i += 6) { if (pts[i] !== tree) continue; const x = Math.round(pts[i + 1]), z = Math.round(pts[i + 2]), k = `${x >> 7} ${z >> 7}`; if (!squares.has(k)) squares.set(k, []); squares.get(k).push([x, z]); }
+  const P = []; for (const Q of squares.values()) { if (Q.length > 170) continue; P.push(Q.sort((a, b) => (a[0] >> 4) - (b[0] >> 4) || a[1] - b[1]).flat()); } lines('tree', P);
 }
 { const P = []; for (const k of ['river', 'pond']) { const v = G.get(k + '.v'), I = G.get(k + '.i'); for (const r of rims(i => v[i * 2], i => v[i * 2 + 1], I, 0, I.length)) P.push(thin(r, .6, true)); } lines('water', P); }
 { const L = S.lines('bike'), Q = S.get('bikeinfo'), P = [], c = []; for (let i = 0; i < L.n; i++) { P.push(thin(L.of(i), .4)); c.push(Q[i * 5 + 2]); } lines('bike', P, c); } // c: 1 one way, 2 both ways
