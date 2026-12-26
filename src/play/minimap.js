@@ -3,6 +3,12 @@ import { rimOf } from './blips.js';
 import { at } from './ways.js';
 const W = 250, H = 164, TILT = .62, EYE = 420, R = 330, FOOT = H * .72, FW = 330, FH = 250, FV = 190; // CSS pixels: the card, its tilt (radians), the distance of the eye, half the turning sheet, where the rider stands; the turned but not yet tilted part of it: width, height, rows ahead of the rider
 
+export function riderDot(g, x, y, d, alpha) {
+  g.save(); g.setTransform(d, 0, 0, d, x, y); g.globalAlpha = alpha;
+  g.fillStyle = '#007b75'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(0, 0, 4, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+}
+
 export class MiniMap {
   constructor(gps) {
     this.gps = gps; const e = this.el = document.createElement('button'); e.className = 'gps-mini'; e.title = 'City map (M)'; e.setAttribute('aria-label', 'Open the city map'); e.innerHTML = '<canvas class="gps-signs"></canvas>';
@@ -25,6 +31,10 @@ export class MiniMap {
     const g = this.s, X = W / 2 * d, Y = FOOT * d; g.setTransform(1, 0, 0, 1, 0, 0); this.tilt(g, yaw, p); this.write(g, X, Y, night);
     const L = []; if (!room) for (const b of G.blips.all.values()) { if (!G.shown(b)) continue; const q = G.blips.at(b); if (!q) continue; if (!b.edge && Math.hypot(q.x - p.x, q.z - p.z) * this.k > R) continue; L.push(b); } L.sort((a, b) => G.top(a) - G.top(b)); const r = Math.round(9.5 * d);
     for (const b of L) { let [x, y, w] = this.place(b.x, b.z); const behind = !(w > 0) || w > 3; if (behind) { const l = Math.hypot(b.x - p.x, b.z - p.z) || 1, a = b.x - p.x, c = b.z - p.z; x = (a * this.c + c * this.n) / l * 999; y = (-a * this.n + c * this.c) / l * 999; } const cy = (H / 2 - FOOT), e = rimOf(x, y - cy, W / 2 - 14, H / 2 - 14); if (e && !b.edge) continue; const [sx, sy] = e ? [e[0], e[1] + cy] : [x, y]; G.blips.draw(g, b, X + sx * d, Y + sy * d, r, { rim: !!e, turn: Math.atan2(sx, -(sy - cy)), night, t: this.t }); }
+    if (!room && G.riders) for (const q of G.riders) {
+      const [x, y, w] = this.place(q.x, q.z);
+      if (w > 0 && w < 3) riderDot(g, X + x * d, Y + y * d, d, q.alpha);
+    }
     // the rider, and north on the rim
     g.setTransform(d, 0, 0, d, X, Y); g.fillStyle = G.foot ? '#1a6fd6' : '#c8102e'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3.4); g.lineTo(-7, 7); g.closePath(); g.stroke(); g.fill();
     const e = rimOf(-this.n * 999, -this.c * 999, W / 2 - 11, H / 2 - 11); g.setTransform(d, 0, 0, d, X + e[0] * d, Y + (e[1] + H / 2 - FOOT) * d); g.fillStyle = '#14161acc'; g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px Cabin, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, .6);

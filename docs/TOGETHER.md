@@ -1,6 +1,6 @@
 # Several people in one Barcelona
 
-Every browser keeps its own city: houses, traffic, people on the pavement, light and weather. Only the riders travel over the net: where they are, how they move, and a few things that happen once. Drawing the others is not built yet; everything up to there is.
+Each browser draws its own city, traffic, pedestrians, light and weather. Players share their names, outfits, movements and gestures. The game draws other riders in the street and on both maps.
 
 | file | what |
 |---|---|
@@ -12,6 +12,8 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 | `src/together/rooms.js` | the lines to the rooms, which patches to be in, trying again |
 | `src/together/track.js` | the way of one other rider, smooth again |
 | `src/together/index.js` | tells ten times a second where one is; `LDN.together.see()` gives everybody else |
+| `src/together/riders.js`, `distant.js`, `motion.js`, `names3d.js` | detailed and distant riders, poses and names |
+| `src/together/give-way.js` | how local cars and pedestrians react to other riders |
 | `src/cover/chooser.js`, `person.js`, `who.js` | choosing on the cover and in the menu; the person in the picture |
 | `deploy/room.js`, `worker.js`, `stamp.mjs` | the server: a Durable Object for each room |
 
@@ -23,6 +25,22 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 - **Behind.** Others are shown about .15 s behind the news, up to .7 s on a bad net. Without news they ride on in the direction they had for 1.6 s, then fade; who stands still fades after 7 s.
 - **Heights** are those of the flat town, as everywhere in the game: the receiver's own ground lifts them.
 - **Alone.** The game asks for a room only if the page says there are some (`<meta name="rooms">`, put in by `deploy/stamp.mjs`). If nobody answers it asks again ever more seldom, 11 times in ten minutes. Nothing is ever shown about it.
+
+## Arriving together
+
+The first player keeps the ordinary start. At the opening and on a map landing, `src/together/starts.js` checks the current room before announcing the new position. A new arrival prompts stationary players to send their positions again. The flight and the controls keep running. Moving cancels the search. If earlier arrivals have yet to send after 1.6 seconds, each gets a place in the search order.
+
+Bikes look for a gap within 60 m on the nearest street and up to two neighbouring streets. They face the direction of traffic and keep right. The search checks both wheels against parked cars, walls, posts and moving vehicles and leaves at least 3.15 m to other riders. On foot, a crowded map destination or interview exit uses nearby pavement with a clear path back. If no suitable spot exists, the normal destination stays in place. The camera eases into a changed destination during descent.
+
+## The other riders
+
+A host without rooms makes no new asset requests. On a host with rooms the first other rider triggers the renderer import and the shared low-detail meshes and colour sheet. The four nearest people within 16 m get their own detailed face, outfit and moving bike. A rider keeps that place until 19 m unless somebody gets at least 75 cm closer. A quarter-second dissolve covers the change while the poses match. Each rider has independent colour, helmet and wind uniforms.
+
+The closest 30 people within 160 m share a skinned mesh in `src/together/distant.js`. Its joint matrices also move the wheels, handlebars and pedals. The main view draws just the low-detail riders and those changing detail. The moving shadow pass draws the whole group with this one mesh. Nothing in the group is marked fixed. Shared pedal cycles cover straight riding. Other poses use the same solvers and recorded gait as the player. The existing packet gives a jump flag and stride phase, so the receiver estimates the time in the air. A trick signal has no subtype and shows a raised hand.
+
+Names face the camera up to 40 m, fade at the edge and yield to nearer names where they overlap. Teal dots on both maps show the other people in the street and in flight. Going indoors or below ground takes a rider out of view. Cars predict crossings and leave a gap. Walkers step aside. When another browser has a clear lane where this one has a stopped car, only the local picture bends around it. Traffic is still local and riders never push one another.
+
+Rebuild `public/data/companions.json` and `public/data/companions.webp` with `node tools/together/distant.mjs` after changing the public head list or the distant clothing meshes. The baker uses the existing public heads and wear files.
 
 ## The server trusts nobody
 
@@ -36,10 +54,11 @@ Pages of other hosts are refused. A line may send 15 messages a second, 30 at on
 
 ```
 node --test tools/together/*.test.mjs                          # names, smoothing, the room server, the game's side against it
+node tools/together/street.mjs dist-public                     # one browser and 29 simulated riders, pictures and frame costs
 node tools/together/robots.mjs 300 --patches 10                # riders without a page; --host for a server that runs already
 node tools/together/local.mjs dist-public 8787 [address]       # a built copy with rooms, on this computer
 ```
-They start Cloudflare's own server on this computer (`npx wrangler dev --local`). Nothing goes out.
+These checks run the room server locally with `npx wrangler dev --local`. The street check stamps the supplied build for rooms, writes two pictures to `work/together/street/` and checks that leaving the room removes all riders. It measures the same scene without, with, with and without the other riders for 24 frames each. Each sample includes calls, triangles, CPU submission time and elapsed time through the GPU readback. The pose update is timed separately. Use an otherwise idle GPU for timing comparisons.
 
 ## The people
 

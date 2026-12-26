@@ -1,7 +1,7 @@
 // Her head: the person `rosie` of src/people/head (docs/HEADS.md) on the bones of the hero. The neck of that person is fitted into the ribbed collar once; everything else about face and hair is hers.
 import * as THREE from 'three';
 import { head } from '../people/head/mesh.js'; import { glasses } from '../people/head/glasses.js';
-import { personOf } from '../together/people.js'; import { INDEX } from './rig.js'; import { STIR } from './skin.js';
+import { personOf } from '../together/people.js'; import { INDEX } from './rig.js';
 
 /** Where the middle between her eyes stands in the pose she is modelled in, and how much larger than life the library's head is taken so that it suits her body. */
 export const EYES = new THREE.Vector3(0, 1.664, -.085), SCALE = 1.035;
@@ -43,7 +43,7 @@ function looseness(index, P) {
 /** Fair hair asks for its place in the sun's shadow 18 cm nearer to the sun, so that her own head draws no hard edges on it; its dark side comes from the shape alone (AIRY in src/people/head/skin.js). share: GLSL, how much of this point is hair */
 const sunlit = share => `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[0].z -= .0002 * ${share};\n#endif`;
 /** The same for the hair that is painted on the head. */
-function clear(m, airy) { const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herSkin'; m.onBeforeCompile = s => { was(s); s.uniforms.uHelm = STIR.uHelm; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask; ' + PRESSED).replace('#include <skinning_vertex>', 'transformed = pressed(transformed);\n#include <skinning_vertex>').replace('#include <shadowmap_vertex>', airy ? sunlit('smoothstep(.05, .4, texture2D(tMask, uv).g)') : '#include <shadowmap_vertex>'); }; }
+function clear(m, airy, stir) { const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herSkin'; m.onBeforeCompile = s => { was(s); s.uniforms.uHelm = stir.uHelm; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMask; ' + PRESSED).replace('#include <skinning_vertex>', 'transformed = pressed(transformed);\n#include <skinning_vertex>').replace('#include <shadowmap_vertex>', airy ? sunlit('smoothstep(.05, .4, texture2D(tMask, uv).g)') : '#include <shadowmap_vertex>'); }; }
 /** The shade painted into the library's necks is that of the clothes they came in: hers leave the nape free. */
 function bright(h, P) { const a = h.near.attributes.shade; for (let i = 0; i < h.S.c.skin; i++) { const k = soft(1.62, 1.56, P[i * 3 + 1] * SCALE + EYES.y); if (k) a.array[i * 2] += (Math.max(a.array[i * 2], 225) - a.array[i * 2]) * k; } }
 /** While the lips are shut, teeth and gums draw back: on some faces they came through the skin below the lip. */
@@ -51,10 +51,10 @@ function behind(m) { const was = m.onBeforeCompile; m.customProgramCacheKey = ()
 /** Hair under a helmet lies close to the head, and comes out wide again below the rim, however much of it there is. Points told from the middle between the eyes. */
 const PRESSED = 'uniform float uHelm; vec3 pressed(vec3 p) { if (uHelm < .5) return p; const vec3 c = vec3(0., .033, .094); vec3 d = p - c; float low = .018 - p.z * .16 - p.y; if (low < 0.) return c + d / max(1., length(d / vec3(.103, .107, .126))); d.xz /= max(1., length(d.xz / vec2(.098, .119)) / (1. + low * 11.)); return c + d; }';
 /** Short hair in the wind: the ends lift outwards and flutter, the roots stay. Left out are what stands above the rim of a helmet, and, of `lobes` people, the ends behind the lobes of the ears, which hung there like rings. */
-function loosen(m, airy, lobes) {
+function loosen(m, airy, lobes, stir) {
   const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herCards';
   m.onBeforeCompile = s => {
-    was(s); Object.assign(s.uniforms, STIR, { uLobes: { value: lobes ? 1 : 0 } });
+    was(s); Object.assign(s.uniforms, stir, { uLobes: { value: lobes ? 1 : 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform float uStir, uFlap, uLobes; uniform vec3 uSway; varying float vCut; ' + PRESSED)
       .replace('#include <skinning_vertex>', `{ float ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += loose * (out_ * uStir * (.0020 + .0018 * sin(ph) + .0010 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .0025) * uStir + uSway * .04); vCut = max(uHelm * step(.018 - position.z * .16, position.y), uLobes * step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); transformed = pressed(transformed); }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', airy ? sunlit('1.') : '#include <shadowmap_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut;').replace('#include <map_fragment>', 'if (vCut > .5) discard;\n#include <map_fragment>');
@@ -72,7 +72,7 @@ export class Face {
     this.skel = new THREE.Skeleton(bones, inverse); const share = carriers({ ...h.d, rest }), { skin, mouth, hair, body } = h.parts;
     h.near.setIndex(above(S.near, rest)); h.far.setIndex(above(S.farI, rest)); body.geometry.dispose(); body.material.dispose(); h.pic.body.dispose(); h.pic.bodyRelief?.dispose(); h.pic.body = h.pic.bodyRelief = null; delete h.parts.body;
     for (const g of [h.near, h.far, mouth.geometry, ...(hair ? [hair.geometry] : [])]) for (const k in share) g.setAttribute(k, share[k]);
-    const { airy } = h.look_; clear(skin.material, airy); behind(mouth.material); bright(h, rest); if (hair) { hair.geometry.setAttribute('loose', looseness(hair.geometry.index.array, rest)); loosen(hair.material, airy, this.id === 'rosie'); hair.castShadow = false; }
+    const { airy } = h.look_; clear(skin.material, airy, hero.fabric.stir); behind(mouth.material); bright(h, rest); if (hair) { hair.geometry.setAttribute('loose', looseness(hair.geometry.index.array, rest)); loosen(hair.material, airy, this.id === 'rosie', hero.fabric.stir); hair.castShadow = false; }
     this.meshes = [skin, mouth, hair].filter(Boolean); for (const m of this.meshes) { hero.root.add(m); m.bind(this.skel, new THREE.Matrix4()); }
     inverse[0].decompose(h.skull.position, h.skull.quaternion, h.skull.scale); bones[0].add(h.skull); h.root = hero.root; if (h.look_.glasses) h.skull.add(glasses(h, h.look_.glasses));
     skin.onBeforeRender = renderer => { this.renderer = renderer; };
