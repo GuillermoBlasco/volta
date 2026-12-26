@@ -72,6 +72,7 @@ export class Together {
 }
 export function start(G) {
   G.together = new Together(G);
+  G.drive?.meet(G);
   G.together.arrive();
   return G.together;
 }

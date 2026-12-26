@@ -14,6 +14,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `look.js` | The drawn car: kerbs, slopes, body roll, wheels, headlamps |
 | `view.js` | From behind (as fast as 180 km/h it hangs back and opens up), and from the driver's seat |
 | `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
+| `others.js` | The cars of the other players |
 | `hud.js`, `motor.js` | The speed limit beside the speed, buttons for fingers; sounds |
 
 **The model** is `car_own`: the body of `car_electric`, drawn finer, with a glass roof, front wheels that turn and an inside (`tools/cars/cockpit.mjs`). `node tools/cars/bake.mjs car_own`. No badge and no name on it: see CONTRIBUTING. It is fetched when somebody first drives, not at the start.
@@ -26,10 +27,11 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 
 **The way.** `ways.js` knows the mode `car`: one-way streets count, ring roads are liked, streets for walkers are left out.
 
-**Other players** hear of a car (`way: 'car'` in `src/together/wire.js`) but do not draw it yet.
+**Other players** see the car (`others.js`): where it is and points, its front wheels, brake lamps and a flash of the headlamps, the name above it and a point on both maps. `car_own` is fetched when the first of them drives near; until it is there, the electric car of the traffic stands in (`traffic.guests`). One drives through other players and their cars, because the net tells too late where they are to bump into them; they fade while that happens. The traffic brakes for them (`traffic.riders`).
 
 ## Checks
 
     node --test tools/drive/body.test.mjs                   # how it drives and what it touches, without the game
     node tools/drive/tour.mjs <url> [minutes] [wild|calm]   # drives by itself from goal to goal; ends with 1 if anybody was under the car or anything was driven through
+    node tools/drive/others.mjs <folder> [9]                # two browsers in one street, one drives; then robots in cars all round
     node tools/drive/speed.mjs <url> diagonal 180 time      # does the city keep up at a given speed

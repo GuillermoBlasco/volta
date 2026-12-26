@@ -43,6 +43,12 @@ export class Drive {
     }, true);
   }
 
+  /** Several people in one city (src/together): draws the cars of the others, from the moment the first one comes near. */
+  meet(G) {
+    let cars = null, coming = null;
+    G.together.register('car', (L, dt, street) => { if (cars) cars.draw(L, dt, street); else if (L.length) coming ??= import('./others.js').then(m => cars = new m.OtherCars(G)).catch(() => setTimeout(() => coming = null, 15000)); });
+  }
+
   // ---------- in and out
   /** What E does beside a charging point or beside one's own car. */
   offer(now) {
