@@ -17,11 +17,15 @@ const CSS = `
 .walkask.bell .opts button:not(.quit):is(.on,:focus-visible,:hover) { background: #fffef9 }
 .walkask.bell .opts u { width: 26px; height: 26px; border: 3px solid #493419; background: radial-gradient(circle at 42% 34%,#ffedaa 4%,#d1a353 42%,#9a682e 49%,#31251b 52%,#31251b 60%,#53ebaf 63%); box-shadow: 0 1px 1px #fff,0 -1px 1px #201005; box-sizing: border-box }
 .walkask.bell .opts button:active { transform: translateY(2px) } .walkask.bell .opts button:active u { background: #7fffd0 }
-.walkask.chat { bottom: 84px; border-color: #e8b465; border-radius: 6px; background: #142823f5; max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; overflow-wrap: anywhere }
+.walkask.chat { bottom: 84px; border-color: #e8b465; border-radius: 6px; background: #142823; max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; overflow-wrap: anywhere }
 .walkask.chat h2 { font-size: 23px; margin-bottom: 10px } .walkask.chat p { line-height: 1.35 } .walkask.chat .who { color: #ffce83; font-size: 15px }
 .walkask.chat .opts button { border-radius: 4px; padding: 8px 10px; min-height: 40px; line-height: 1.2; font-weight: 600 } .walkask.chat .opts small { max-width: 38% }
+.walkask.chat .small { font-size: 13px; color: #e4d7b8 }
+@media (min-width:900px) and (min-height:500px) { .walkask.chat { left:auto; right:24px; width:min(36vw,410px); transform:none; max-height:calc(100dvh - 214px) } }
 .walkask.chat .opts .on { outline: 2px solid #e8b465 } .walkask.chat .opts .quit { background: transparent } .walkask.chat .opts .quit:hover { color: #ffce83 }
 @media (max-width:640px),(max-height:560px) { .walkask.chat { bottom:72px; max-height:calc(100dvh - 88px); padding:12px } .walkask.chat .opts button { gap:6px } }
+@media (max-width:640px) and (orientation:portrait) { .walkask.chat { max-height: 48dvh } }
+@media (orientation:landscape) and (max-height:499px) { .walkask.chat { left:auto; right:10px; transform:none; width:45vw; font-size:14px } .walkask.chat p { font-size:14px } .walkask.chat h2 { font-size:19px } }
 .panel:not(.off) ~ .chase, .panel:not(.off) ~ .walkask { visibility: hidden } /* the menu lies over the walk */
 .chase { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: var(--red); padding: 9px 18px 9px 13px; font-weight: 700; font-size: 18px; white-space: nowrap } .chase svg { width: 26px; height: 26px; fill: #fff } .chase small { font-weight: 500; font-size: 15px; opacity: .92 }
 .wind { position: absolute; right: 26px; bottom: 152px; width: 132px; height: 8px; background: #14161a99 } .wind i { display: block; height: 100%; background: #ffd23a } .wind.low i { background: var(--red) }

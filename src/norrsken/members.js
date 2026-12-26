@@ -1,5 +1,8 @@
 import { H } from '../land.js';
 import { toWorld, turned } from './entrance.js';
+import { FIRMS } from './plan.js';
+import { hosts } from './people.js';
+import { breaks } from './people-break.js';
 
 const staff = [
   ['reception', 'office_woman', -Math.PI / 2],
@@ -7,6 +10,7 @@ const staff = [
   ['barista2', 'student_f', 0],
   ['studio', 'runner_woman', -Math.PI / 2],
   ['bar', 'waiter', Math.PI],
+  ['spa', 'runner_woman', Math.PI],
 ];
 const members = ['student_f', 'office_man', 'polo_man', 'office_woman', 'student_m', 'boss_woman', 'linen_woman'];
 
@@ -15,6 +19,8 @@ export function membersOf(house) {
   const people = house.G.traffic.people;
   if (!people.crowd || people.lent) return null;
   const street = people.p, visible = people.crowd.visible, last = people.last, seats = new Set();
+  const { accompany, part, release, active } = breaks(house, people.free);
+  const here = id => active(id, floor?.id === id ? people.p : []);
   let floor;
   people.p = [];
   people.lent = true;
@@ -22,16 +28,17 @@ export function membersOf(house) {
   people.crowd.visible = true;
 
   function clear() {
-    for (const p of people.p) people.free.push(p.row);
+    for (const p of people.p) release(p);
     people.p.length = 0;
     seats.clear();
   }
-  function place(id, [x, z], facing, seat) {
+  function place(id, [x, z], facing, seat, role) {
     const forward = seat?.name === 'sofa' ? 0.3 : 0;
     const [X, Z] = toWorld(x + forward * Math.sin(facing), z - forward * Math.cos(facing)), yaw = turned(facing);
     const sit = seat ? seat.y - floor.y : 0;
     const p = people.make({ id, x: X, z: Z, y: house.y + floor.y - H(X, Z), yaw, mode: seat ? 'sit' : 'stand', sit, how: 'inside', home: [X, Z, yaw] });
     if (!p) return;
+    if (role) Object.assign(p, role);
     p.has = [];
     p.R = p.L = p.s0.R = p.s0.L = seat ? 'lap' : null;
     if (seat) {
@@ -46,25 +53,33 @@ export function membersOf(house) {
   function populate(id) {
     clear();
     floor = house.house.levels.get(id).info;
-    for (const [mark, person, yaw] of staff) if (floor.marks[mark]) place(person, floor.marks[mark], yaw);
-    const candidates = floor.seats.filter(s => /^(taskchair|hallchair|barnchair|clubchair|redchair|sofa|wicker)$/.test(s.name));
-    const count = Math.min(Math.floor(candidates.length / 4), 35);
+    for (const [mark, person, yaw] of staff) if (floor.marks[mark]) place(person, floor.marks[mark], yaw, null, { mark });
+    const firms = FIRMS.filter(f => f.level === id && hosts[f.id]).map(f => ({
+      ...f, host: f.host ?? { x: f.at.x + Math.sin(f.yaw) * 1.25, z: f.at.z - Math.cos(f.yaw) * 1.25 },
+    }));
+    for (const firm of firms) {
+      const { host: { x, z }, at } = firm;
+      place(hosts[firm.id][0], [x, z], Math.atan2(at.x - x, z - at.z), null, { firm });
+    }
+    const candidates = floor.seats.filter(s => /^(taskchair|hallchair|barnchair|clubchair|redchair|sofa|wicker)$/.test(s.name) && !firms.some(f => Math.hypot(s.x - f.host.x, s.z - f.host.z) < .75));
+    const count = Math.min(Math.floor(candidates.length / 4), 35, Math.max(0, people.free.length - 10));
     for (let i = 0; i < count; i++) {
       const s = candidates[Math.floor((i + .45) * candidates.length / count)];
       place(members[(i + id) % members.length], [s.x, s.z], s.yaw, s);
     }
   }
   return {
-    seats,
+    seats, here, accompany, part,
     draw(id, camera, dt) {
       if (floor?.id !== id) populate(id);
       const all = people.p;
       people.cam = camera;
-      people.p = all.filter(p => Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .58);
+      people.p = here(id).filter(p => Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .58);
       try { people.draw(dt, house.foot.pos, people.clock || 0); }
       finally { people.p = all; }
     },
     leave() {
+      part();
       clear();
       people.p = street;
       people.lent = false;

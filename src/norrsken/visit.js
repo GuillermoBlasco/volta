@@ -1,4 +1,7 @@
 import { FIRMS, GROUND, LEVELS, LIFTS, level, toWorld, turned } from './plan.js';
+import { workplace } from './people.js';
+import { say } from './people-lines.js';
+import { lounger, poolAction } from './spa.js';
 
 const drinks = [
   ['Espresso', 200],
@@ -11,7 +14,8 @@ const drinks = [
 const euros = cents => `€${(cents / 100).toFixed(2)}`;
 const cancel = { text: 'Not now', quit: true };
 
-function order({ foot, ui, G }) {
+function order(I, after) {
+  const { foot, ui, G } = I;
   const tab = (ui.saved.fika ??= { cups: 0, cents: 0 });
   const take = (name, cents) => {
     tab.cups++;
@@ -20,24 +24,26 @@ function order({ foot, ui, G }) {
     foot.wind = 1;
     G.sound.one('gear', 0.1, { rate: 1.4 });
     ui.toast(`FIKA · ${name}`, `${euros(cents)} charged to your café tab · ${euros(tab.cents)} total`, 'Stamina restored', 3800);
+    after?.();
   };
   foot.ask.show({
-    title: 'FIKA Coffee',
-    text: `Your café tab: ${euros(tab.cents)}. A coffee restores your stamina.`,
+    chat: true, who: 'Barista', title: 'FIKA Coffee',
+    text: say(I.own()[0] < 32 ? 'barista' : 'barista2'),
+    small: `Your café tab: ${euros(tab.cents)}. A coffee restores your stamina.`,
     options: [...drinks.map(([name, cents]) => ({ text: name, note: euros(cents), go: () => take(name, cents) })), cancel],
   });
 }
 
 function reception({ foot }) {
   foot.ask.show({
-    title: 'Welcome to Norrsken House',
-    text: 'Your NFC card is ready. Tap it at the glass gates to reach the lifts. Walk past them for the gym.',
+    chat: true, who: 'Reception', title: 'Norrsken House',
+    text: say('reception'),
     options: [
       {
         text: 'Where are the companies?',
         go: () =>
           foot.ask.show({
-            title: 'House directory',
+            chat: true, title: 'House directory',
             options: [
               ...FIRMS.map(f => ({ text: f.name, note: `Floor ${f.level} · ${f.room ?? 'Right-hand desks by the sea'}` })),
               { text: 'Back', go: () => reception({ foot }) },
@@ -52,6 +58,7 @@ function reception({ foot }) {
 /** Each visit starts with closed gates. A card tap opens only the selected lane. */
 export function visit(I) {
   const { foot: F, G, ui, floors, doors } = I;
+  const team = workplace(I, order);
   let seatFrom, journey;
   const near = (x, z, a, b, distance) => Math.hypot(x - a, z - b) < distance;
   const open = g => {
@@ -97,13 +104,20 @@ export function visit(I) {
 
   function sit(s) {
     const [x, z] = toWorld(s.x + Math.sin(s.yaw) * 0.32, s.z - Math.cos(s.yaw) * 0.32);
-    seatFrom = [F.pos.x, F.pos.z];
     F.glide();
     F.pos.set(x, 0, z);
     F.sat = s;
     G.walk.head = turned(s.yaw);
     F.play('sit', { high: s.y - level(I.id).y, face: turned(s.yaw) });
-    ui.hint((F.h = '<kbd class="tap">E</kbd> Stand up'));
+  }
+
+  function rest([label, begin]) {
+    return [label, () => {
+      seatFrom = [F.pos.x, F.pos.z];
+      begin();
+      F.h = '';
+      ui.hint('<kbd class="tap">E</kbd> Stand up');
+    }];
   }
 
   function action() {
@@ -117,14 +131,14 @@ export function visit(I) {
       const g = floors.gates.find(g => x < g.x && x > g.x - 1.65 && Math.abs(z - g.z) <= 0.59);
       if (g && !g.want) return ['Tap NFC card', () => tap(g)];
       if (x > 22.25 && x < 24 && z >= 8.5 && z < 11.32) return ['Ask at reception', () => reception(I)];
-      if (x >= fika.x0 && x < fika.x1 + 0.6 && z > fika.front - 1.8 && z < fika.front) return ['Buy coffee at FIKA', () => order(I)];
+      if (x >= fika.x0 && x < fika.x1 + 0.6 && z > fika.front - 1.8 && z < fika.front) return team.nearby(true) ?? ['Buy coffee at FIKA', () => order(I)];
       if (near(x, z, studio.desk.x, studio.desk.z, 2.4))
         return [
           'Inner Flow · Studio guide',
           () =>
             F.ask.show({
-              title: 'Inner Flow Studio',
-              text: 'The gym, The Shala and Flow Cycle face the beach. The Zendō is opposite. Take the stairs by the lockers or the lift to −1 for the pools and saunas.',
+              chat: true, title: 'Inner Flow Studio',
+              text: say('studio'),
               options: [{ text: 'Thanks' }],
             }),
         ];
@@ -132,26 +146,33 @@ export function visit(I) {
     const lift = LIFTS.find(l => z > l.door && near(x, z, l.x, l.door, 2.25));
     if (lift) return ['Choose a floor', () => liftMenu(lift)];
     if (id >= 0 && z < 16.25 && near(x, z, 30.6, 16.25, 1.65)) return ['Take the stairs', () => liftMenu(null, true)];
-    for (const f of FIRMS)
-      if (id === f.level && near(x, z, f.at.x, f.at.z, 2.5)) {
-        const company = G.gps?.companies.get(f.id);
-        if (company) return [`Interview at ${company.name}`, () => F.door.ring(F.door.door(company))];
-      }
+    const talk = team.nearby();
+    if (talk) return talk;
+    if (id === -1) {
+      const pool = poolAction(I, [x, z]);
+      if (pool) return pool;
+    }
     let best,
-      distance = 1.15;
+      distance = 1.65;
     for (const s of I.house.levels.get(id).info.seats) {
       if (I.members?.seats.has(s)) continue;
       const d = Math.hypot(s.x - x, s.z - z);
-      if (d >= distance || Math.abs(s.y + I.y - F.y) > 1.05) continue;
+      if (d >= distance || (s.name !== 'lounger' && d >= 1.15) || Math.abs(s.y + I.y - F.y) > 1.05) continue;
       const [a, b] = toWorld(s.x, s.z);
       if (d > 0.02 && floors.room(F.pos.x, F.y + 1.35, F.pos.z, (a - F.pos.x) / d, (b - F.pos.z) / d, d) < d - 0.01) continue;
       distance = d;
       best = s;
     }
-    if (best) return ['Sit down', () => sit(best)];
+    if (best) {
+      if (best.name === 'lounger' && best.back) return rest(lounger(I, best));
+      const label = best.cabin === 'Sauna' ? 'Sit in the sauna' : best.cabin === 'Steam' ? 'Sit in the steam room' : 'Sit down';
+      return rest([label, () => sit(best)]);
+    }
   }
 
   function update(dt) {
+    team.update();
+    if (F.sat && I.id === -1 && F.act?.t > 2) F.wind = 1;
     if (F.act?.name === 'sit' && (G.I.go || G.I.hop)) {
       F.sat = null;
       F.play('rise');
@@ -159,6 +180,8 @@ export function visit(I) {
     if (seatFrom && !F.sat && !F.act) {
       F.pos.set(seatFrom[0], 0, seatFrom[1]);
       seatFrom = null;
+      F.shot = null;
+      ui.hint('');
     }
     if (journey) {
       const j = journey;
@@ -178,6 +201,7 @@ export function visit(I) {
     doors.update();
   }
   function end() {
+    if (seatFrom) F.shot = null;
     for (const g of floors.gates) g.want = g.open = 0;
     if (journey?.lift) doors.open(journey.from, journey.lift, 0);
     doors.update();

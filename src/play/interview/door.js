@@ -53,15 +53,30 @@ export class Door {
     if (this.at && !this.at.sure && isReady(this.at.c.x, this.at.c.z)) { this.at = this.door(this.at.c); if (this.foot.active) this.sign(); }
     let next = null, nd = SEEN; for (const c of F.values()) { const d = Math.hypot(c.x - p.x, c.z - p.z), up = this.bells.has(c.id); if (up && d > GONE) this.bells.drop(c.id); else if (!up && d < nd && isReady(c.x, c.z)) { nd = d; next = c; } } if (next) {
       const door = this.door(next);
-      if (door.house) this.bells.bank([...F.values()].filter(c => houseBell(c)).map(c => this.door(c)));
-      else this.bells.put(door);
+      if (door.house) {
+        this.houseDoors = [...F.values()].filter(c => houseBell(c)).map(c => this.door(c));
+        this.houseDoors.sort((a, b) => (a.wx - b.wx) * a.nz - (a.wz - b.wz) * a.nx);
+        this.bells.bank(this.houseDoors);
+      } else this.bells.put(door);
     }
     // riding past somebody who is looking for people: said once each, and not all the time
     if (this.quiet < 0 && !this.foot.active && Math.abs(this.bike.v) < 7.5 && !this.gps()?.goal) for (const D of this.all.values()) if (D.sure && D.c.roles?.length && !this.told.has(D.id) && Math.hypot(D.x - p.x, D.z - p.z) < 22) { this.told.add(D.id); this.quiet = 75; this.ui.toast(`${D.name} is hiring`, `${many(D.c.roles.length)}. Stop, get off with E and ring the bell.`, '', 4200); break; }
   }
-  /** The doors within reach, the nearest first. */
-  get reach() { const p = this.foot.pos; return this.inside || !this.foot.active ? [] : [...this.all.values()].filter(D => D.sure && Math.hypot(D.x - p.x, D.z - p.z) < REACH && !(D.house && atEntrance(p))).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); }
-  hint() { const L = this.reach; if (!L.length) return ''; const D = L.find(d => d === this.at) || L[0], n = D.c.roles?.length || 0; return `<kbd class="tap">E</kbd> Ring at ${clean(D.name)}${L.length > 1 ? `, or ${L.length - 1} more` : n ? `, ${many(n).toLowerCase()}` : ''}`; }
+  /** Nearby doors, nearest first. At a shared intercom all the keys are in reach, in panel order. */
+  get reach() {
+    if (this.inside || !this.foot.active) return [];
+    const p = this.foot.pos, distance = d => Math.hypot(d.x - p.x, d.z - p.z);
+    const near = [...this.all.values()].filter(d => d.sure && distance(d) < REACH && !(d.house && atEntrance(p)));
+    near.sort((a, b) => distance(a) - distance(b));
+    return near[0]?.house && this.houseDoors ? this.houseDoors : near;
+  }
+  hint() {
+    const L = this.reach;
+    if (!L.length) return '';
+    if (L[0].house) return '<kbd class="tap">E</kbd> Norrsken House · Choose a bell';
+    const D = L.find(d => d === this.at) || L[0], n = D.c.roles?.length || 0;
+    return `<kbd class="tap">E</kbd> Ring at ${clean(D.name)}${L.length > 1 ? `, or ${L.length - 1} more` : n ? `, ${many(n).toLowerCase()}` : ''}`;
+  }
   key(k) { if (k !== 'use') return false; const L = this.reach; if (!L.length) return false; L.length > 1 ? this.which(L) : this.ring(L[0]); return true; }
 
   // ---- at the bell
@@ -81,7 +96,7 @@ export class Door {
     const c = D.c, R = c.roles || [], own = plays(D.id), go = job => () => this.enter(D, job, host), rows = R.slice(0, 8).map(r => ({ text: r.title, note: r.long ? 'the long interview' : r.team || '', go: go(r) })), dream = progress.get().chosen === D.id; if (dream && own) rows.unshift({ text: 'They are waiting for you', note: 'your dream startup', go: go(null) });
     if (!rows.length) for (const f of (c.open || ['operations', 'software']).slice(0, 3)) rows.push({ text: `As ${AS[f]}`, go: go({ title: 'Open application', family: f }) });
     const small = R.length ? `${c.address ? clean(c.address) + '. ' : ''}${many(R.length)}. Which one do you ring for?` : 'Nothing is advertised here today. You can ring anyway.';
-    this.foot.ask.show({ bell: !host, chat: !!host, who: host, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host ? R.length ? 'Which role would you like to interview for?' : 'No openings today, but we can do a practice interview. What interests you?' : c.what, small: host ? '' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
+    this.foot.ask.show({ bell: !host, chat: !!host, who: host?.name, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host?.text ?? c.what, small: host ? 'Practice only. The conversation and offers are fictional.' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
   }
   async enter(D, job, host) {
     const { id, name } = D, dream = !job && progress.get().chosen === id;

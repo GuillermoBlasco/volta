@@ -26,9 +26,9 @@ export async function intercom(doors, streets) {
   }));
   const bank = await panel(labels, mid.id, { columns: labels.length, words: 'NORRSKEN HOUSE' });
   const g = bank.group;
-  g.scale.set(7.7, 7.7, 3);
+  g.scale.set(7.7, 6.55, 3);
   g.rotation.y = Math.atan2(mid.nx, mid.nz);
-  g.position.set(mid.wx + mid.nz * .62, streets.height(mid.x, mid.z) + 1.36, mid.wz - mid.nx * .62);
+  g.position.set(mid.wx + mid.nz * .62, streets.height(mid.x, mid.z) + 1.22, mid.wz - mid.nx * .62);
   g.updateMatrixWorld(true);
   const timers = new Map();
   return {

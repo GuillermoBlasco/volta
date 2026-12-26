@@ -34,7 +34,6 @@ export class Bells {
   has(id) { return this.up.has(id); }
   async bank(doors) {
     const B = { root: null };
-    doors.sort((a, b) => (a.wx - b.wx) * a.nz - (a.wz - b.wz) * a.nx);
     for (const d of doors) this.up.set(d.id, B);
     B.free = () => {
       for (const d of doors) if (this.up.get(d.id) === B) this.up.delete(d.id);
