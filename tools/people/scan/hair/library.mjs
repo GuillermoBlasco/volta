@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../../../serve.mjs';
+import { painted } from './sheets.mjs';
+import { add, clamp, sub, unit } from './space.mjs';
+import { beard, ear, scalp } from './places.mjs';
+
+export const EYE = [0, 3.55, 7.9];
+const read = (file, T) => { const b = fs.readFileSync(file); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+/** One person of the Rocketbox library as rocketbox.py wrote it, in cm with the eyes where the average head has them. `back` leads home to metres. */
+export async function library(name, { fair = false, beard: grown = null, hide = [] } = {}) {
+  const dir = path.join(ROOT, 'work/hair/rbx', name), info = JSON.parse(fs.readFileSync(path.join(dir, 'info.json'))), raw = read(path.join(dir, 'points.f32'), Float32Array), l = info.bones['Bip01 LEye'], r = info.bones['Bip01 REye'], mid = l.map((x, k) => (x + r[k]) / 2);
+  const points = Float32Array.from(raw, (x, i) => { const k = i % 3; return (k === 1 ? 1 : -1) * (x - mid[k]) * 100 + EYE[k]; }), part = k => ({ tri: read(path.join(dir, k + '.u32'), Uint32Array), uv: read(path.join(dir, k + '.uv.f32'), Float32Array) }), head = part('head'), body = part('body'), sheet = info.parts.opacity ? part('opacity') : null;
+  const keep = [], uv = [];
+  for (let t = 0; t < head.tri.length / 3; t++) { const u = (head.uv[t * 6] + head.uv[t * 6 + 2] + head.uv[t * 6 + 4]) / 3, v = 1 - (head.uv[t * 6 + 1] + head.uv[t * 6 + 3] + head.uv[t * 6 + 5]) / 3; if (v > .58 && u < .36 || (hide || []).some(q => u > q[0] && v > q[1] - q[2] * (u - q[0]))) continue; keep.push(head.tri[t * 3], head.tri[t * 3 + 1], head.tri[t * 3 + 2]); for (let k = 0; k < 6; k++) uv.push(head.uv[t * 6 + k]); }
+  const lip = info.bones['Bip01 MUpperLip'], tall = 5.95 / ((mid[1] - lip[1]) * 100), place = p => [p[0], p[1] < EYE[1] ? EYE[1] + (p[1] - EYE[1]) * tall : p[1], p[2]], bearded = grown && beard(grown);
+  const paint = await painted(dir, fair), spot = (t, s) => { let u = 0, v = 0; for (let k = 0; k < 3; k++) { u += uv[t * 6 + k * 2] * s[k]; v += uv[t * 6 + k * 2 + 1] * s[k]; } return paint.at(u, 1 - v); }, corner = i => [points[i * 3], points[i * 3 + 1], points[i * 3 + 2]], grid = [];
+  for (let t = 0; t < keep.length / 3; t++) { const [a, b, c] = [0, 1, 2].map(k => corner(keep[t * 3 + k])), q = [0, 1, 2].map(k => [uv[t * 6 + k * 2], 1 - uv[t * 6 + k * 2 + 1]]), e = sub(b, a), f = sub(c, a), [x1, y1, x2, y2] = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[2][0] - q[0][0], q[2][1] - q[0][1]], d = x1 * y2 - x2 * y1 || 1e-9; grid.push([[0, 1, 2].map(k => (e[k] * y2 - f[k] * y1) / d), [0, 1, 2].map(k => (f[k] * x1 - e[k] * x2) / d)]); }
+  const allowed = scalp({ front: -1.6, soft: 2.2, burn: .5, nape: -6, ...(fair?.line || {}) }), sheetMask = new Float32Array(paint.mask.length); paint.beard = new Float32Array(paint.mask.length); for (let t = 0; t < keep.length / 3; t++) { const q = [0, 1, 2].map(k => [uv[t * 6 + k * 2] * paint.W, (1 - uv[t * 6 + k * 2 + 1]) * paint.W]), C = [0, 1, 2].map(k => corner(keep[t * 3 + k])), d = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]); if (Math.abs(d) < 1e-6) continue; const xs = q.map(a => a[0]), ys = q.map(a => a[1]); for (let y = Math.max(0, Math.floor(Math.min(...ys)) - 1); y <= Math.min(paint.W - 1, Math.max(...ys) + 1); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs)) - 1); x <= Math.min(paint.W - 1, Math.max(...xs) + 1); x++) { const u = ((x + .5 - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (y + .5 - q[0][1])) / d, v = ((q[1][0] - q[0][0]) * (y + .5 - q[0][1]) - (x + .5 - q[0][0]) * (q[1][1] - q[0][1])) / d; if (u < -.05 || v < -.05 || u + v > 1.05) continue; const c = add(add(C[0], sub(C[1], C[0]), clamp(u)), sub(C[2], C[0]), clamp(v)), o = Math.floor(y) * paint.W + x; if (bearded) paint.beard[o] = Math.max(paint.beard[o], bearded(place(c))); sheetMask[o] = paint.mask[o] * (fair ? ear(c) ? 0 : allowed(c) : 1); } } paint.mask = sheetMask;
+  /* which way the painted hairs run in space, as a line without a sign */
+  const flow = (t, s) => { const o = spot(t, s), a = .5 * Math.atan2(paint.flow.s[o], paint.flow.c[o]), [U, V] = grid[t]; return unit(add(U.map(x => x * Math.cos(a)), V, Math.sin(a))); };
+  return { name, dir, info, mid, points, head: Uint32Array.from(keep), uv, body: body.tri, sheet, paint, flow, home: i => place(corner(i)), bearded: (t, s) => paint.beard[spot(t, s)], hairy: (t, s) => paint.mask[spot(t, s)], sure: (t, s) => paint.flow.sure[spot(t, s)], brow: (t, s) => paint.brow[spot(t, s)], tone: (t, s) => paint.tone(spot(t, s)), back: p => [-(p[0] - EYE[0]) * .01 + mid[0], (p[1] - EYE[1]) * .01 + mid[1], -(p[2] - EYE[2]) * .01 + mid[2]] };
+}
