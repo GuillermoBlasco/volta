@@ -25,6 +25,8 @@ export function set(g) {
 /** A stage of its own (an interview, a studio) has no hills: while the city sleeps, the land is flat at nought for everything. asleep(false) brings it back as it was. */
 let kept = null; const bare = picture(3, 3, new Uint16Array(18).map((_, i) => i & 1 ? 0x8080 : 1280));
 export function asleep(on) { const U = landUniforms; if (on && !kept) { kept = [G, U.lLand.value, U.lLandG.value.clone()]; G = none(); U.lLand.value = bare; U.lLandG.value.set(-16, -16, 1 / 16, 0); } else if (!on && kept) { [G, U.lLand.value] = kept; U.lLandG.value.copy(kept[2]); kept = null; } }
+/** The grid of heights itself, for a worker. */
+export const grid = () => G;
 /** Height of the ground in metres at world x, z. */
 export const H = (x, z) => heightOf(G, x, z);
 /** How steeply the ground rises along a unit direction, measured over `reach` metres to either side: .1 is ten in a hundred. */
@@ -95,7 +97,8 @@ C.defaultnormal_vertex += /* glsl */`
 `;
 { const clone = THREE.UniformsUtils.clone; THREE.UniformsUtils.clone = s => Object.assign(clone(s), landUniforms); } // uniforms are copied when a material is first compiled: every copy gets the same shared objects
 
-const say = (m, k) => { const d = m.defines ??= {}; for (const q of ['LAND_EACH', 'LAND_OWN', 'LAND_BASE', 'LAND_NONE']) delete d[q]; if (k) d[k] = ''; m.landKind = { LAND_EACH: 1, LAND_OWN: 2, LAND_BASE: 3, LAND_NONE: 3 }[k] || 0; m.needsUpdate = true; return m; };
+export const HEIGHT_KIND = { origin: 0, each: 1, own: 2, absolute: 3 };
+const say = (m, k) => { const d = m.defines ??= {}; for (const q of ['LAND_EACH', 'LAND_OWN', 'LAND_BASE', 'LAND_NONE']) delete d[q]; if (k) d[k] = ''; m.landKind = { LAND_EACH: HEIGHT_KIND.each, LAND_OWN: HEIGHT_KIND.own, LAND_BASE: HEIGHT_KIND.absolute, LAND_NONE: HEIGHT_KIND.absolute }[k] || HEIGHT_KIND.origin; m.needsUpdate = true; return m; };
 /** This material lies on the ground: every vertex takes the height under it. Cut its triangles with cut() first if they are larger than a metre or two. */
 export const lies = m => say(m, 'LAND_EACH');
 /** This material's shader sets `landOwn` itself. */
@@ -105,13 +108,15 @@ export const based = m => say(m, 'LAND_BASE');
 let dark; export const baseDepth = () => dark ??= based(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
 /** This material knows true heights already. */
 export const aloof = m => say(m, 'LAND_NONE');
-const kind = m => { const q = Array.isArray(m) ? m[0] : m; return q?.landKind || (q?.vertexShader === C.cube_vert ? 3 : 0); }; // 0 at its origin, 1 lies, 2 owns, 3 knows its height
+export const kind = m => { const q = Array.isArray(m) ? m[0] : m; return q?.landKind || (q?.vertexShader === C.cube_vert ? HEIGHT_KIND.absolute : HEIGHT_KIND.origin); };
 /** Its shadow must follow the ground too: the depth material for a mesh whose own material lies on it. */
 let depth; export const lyingDepth = () => depth ??= lies(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
 
 // ---------- what the processor must know: which things are in the picture
+export const screen = { ask: null };
 { const F = THREE.Frustum.prototype, S = new THREE.Sphere();
   F.intersectsObject = function (o) {
+    const visible = screen.ask?.(o, this); if (visible !== undefined) return visible; if (o.crowd || o.isBatchedMesh && o.userData.fixed) return true;
     let b = o.boundingSphere; if (b === null) { o.computeBoundingSphere(); b = o.boundingSphere; } if (b === undefined) { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); b = g.boundingSphere; }
     S.copy(b).applyMatrix4(o.matrixWorld); const k = kind(o.material), e = o.matrixWorld.elements; if (k === 3 || FLAT) return this.intersectsSphere(S);
     if (!k && !o.isInstancedMesh && !o.isBatchedMesh) { S.center.y += H(e[12], e[14]); return this.intersectsSphere(S); }

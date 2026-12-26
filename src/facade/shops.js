@@ -25,6 +25,12 @@ vec3 worn(vec3 c, float y, vec4 n, float k) { float lo = smoothstep(.95, .05, y)
 /** How one pixel of a shop's name looks. v: where in the cell; e: slant of the view along the letters, for their thickness. Returns the cover of the face; side: of the edge of the letter; shade: its shadow on the board */
 float letter(sampler2D t, float ix, vec2 v, vec2 e, float raised, out float side, out float shade) {
   vec2 c0 = vec2(mod(ix, 8.), floor(ix / 8.)) * vec2(512., 48.), q = vec2(v.x * 508. + 2., (1. - v.y) * 46. + 1.), lo = c0 + 1., hi = c0 + vec2(511., 47.); float face = texture2D(t, clamp(c0 + q + e, lo, hi) / 4096.).r; side = shade = 0.;
+  if (uShopDetail) {
+    vec2 footprint = fwidth(q);
+    float close = 1. - smoothstep(.45, 1.4, max(footprint.x, footprint.y));
+    float width = clamp(.7 * fwidth(face), .12, .5);
+    face = mix(face, smoothstep(.5 - width, .5 + width, face), close);
+  }
   if (raised > .5) { side = max(texture2D(t, clamp(c0 + q + e * .5, lo, hi) / 4096.).r, texture2D(t, clamp(c0 + q, lo, hi) / 4096.).r); shade = max(texture2D(t, clamp(c0 + q + vec2(-1.2, -2.6), lo, hi) / 4096., 1.).r, side); } return face; }`;
 
 /** A shop's name on its board, near by (relief.js). rK.z: which name + 1024 times the kind of lettering: 0 painted, 1 cut letters standing off the board, 2 letters without a board, in the colour given, 3 painted under lamps, 4 gilded, 5 lit from behind, 6 a lit box, 7 a glass tube */

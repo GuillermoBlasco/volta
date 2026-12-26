@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { WORN, ROOMS, rooms } from './shops.js';
 import { OPENINGS } from './openings.js';
 import { U } from '../data.js';
-import { wallSurface } from './surface.js';
+import { wallSurface, shopDetail } from './surface.js';
 import { owns } from '../land.js';
 
 /** Surfaces shared by the walls and by the mouldings: brick, painted stucco, stone and the rest, with their weather. */
 export const SKIN = /* glsl */`
-uniform highp sampler2DArray tWall; uniform sampler2D tNoise; uniform float uNight, uWet, uDay; vec4 sWear = vec4(0., .5, 0., .5);
+uniform bool uShopDetail; uniform highp sampler2DArray tWall; uniform sampler2D tNoise; uniform float uNight, uWet, uDay; vec4 sWear = vec4(0., .5, 0., .5);
 float h1(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
 float ln(float d, float w, float a) { return smoothstep(w + a, w - a, abs(d)) * min(1., w / a * 1.2); }
 vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }
@@ -30,6 +30,17 @@ vec3 skin(float kind, vec3 base, vec2 p, vec4 nA, vec4 nB, float dirt, float far
   else if (kind < 5.5) { c = base * (.8 + .35 * nA.r) * (.94 + .12 * nB.r) * (.95 + .1 * W.a) * (1. - .2 * W.r * dirt); n.xy = (W.aa - .5) * .14 * (1. - far); }
   else if (kind < 7.5) { c = base * (.9 + .2 * nA.r); rough = .42; }
   else if (kind < 8.5) { vec2 t = p / vec2(.2, .1), f = fract(vec2(t.x + mod(floor(t.y), 2.) * .5, t.y)); float j = max(step(f.x, .025), step(f.y, .05)) * (1. - far); c = base * (.88 + .22 * h1(floor(t.x + mod(floor(t.y), 2.) * .5), floor(t.y))) * (1. - .4 * j) * (1. - .3 * blot * dirt); rough = .16 + .5 * j; n.xy = (vec2(h1(floor(t.x), t.y - f.y), h1(floor(t.y), 3.)) - .5) * .05 * (1. - far); }
+  else if (kind < 9.5 && uShopDetail) {
+    vec2 slab = vec2(.92, .61), u = p / slab; u.x += .5 * mod(floor(u.y), 2.);
+    vec2 id = floor(u), d = (.5 - abs(fract(u) - .5)) * slab, aa = fwidth(p) * .7 + .0001;
+    float seam = max(ln(d.x, .0022, aa.x), ln(d.y, .0022, aa.y));
+    float s = wl(1., p / 2.4, g / 2.4).a, t = wl(3., p.yx / 4.7, g.yxwz / 4.7).a;
+    c = base * (.76 + .48 * s) * (.93 + .14 * h1(id.x + 3., id.y));
+    c = mix(c, base * .25, .83 * (1. - smoothstep(.08, .28, t)));
+    c = mix(c, base * 1.3 + .05, .6 * smoothstep(.72, .92, t));
+    c *= 1. - .45 * seam; rough = .13 + .3 * seam;
+    n.xy = (vec2(h1(id.x, id.y + 7.), h1(id.y, id.x + 9.)) - .5) * .012;
+  }
   else if (kind < 9.5) { c = base * (.65 + .7 * texture2D(tNoise, p * 2.3).a); rough = .12; }
   else if (kind < 10.5) { float b = fract(p.x / .14); c = base * (.75 + .5 * texture2D(tNoise, vec2(p.x * 3., p.y * .25)).r) * (1. - .5 * step(b, .05) * (1. - far)); rough = .7; }
   else { vec3 raw = bricks(vec3(.27, .17, .1), p, g, 0., .6, far, n, m); c = base * (.94 + .1 * nA.r) * mix(.8, 1., m) * (1. - dirt * (.22 * blot + .22 * W.r)); float bare = smoothstep(.7, .78, W.g * .7 + W.a * .22 + dirt * .1) * .85; c = mix(c, raw, bare); n.xy *= .75; rough = mix(.6, .9, bare); }
@@ -212,7 +223,7 @@ void facade() { vP = vPr.xy; if (vPr.z < 50. && vP.y < SILL) vP.y = (vP.y - vPr.
 /** Windows shine more than bare glass in a lab, and at street level they mirror the houses opposite, not the sky. */
 export const MIRROR = 'material.specularColor = mix(material.specularColor, vec3(.12), fGlass); material.specularColorBlended = mix(material.specularColorBlended, vec3(.12), fGlass);';
 export const ACROSS = '#include <lights_fragment_maps>\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\nif (fStreet > .01) { vec3 o = normalize((vec4(normal, 0.) * viewMatrix).xyz), up = getIBLIrradiance(normalize((viewMatrix * vec4(-o.x * .8, .6, -o.z * .8, 0.)).xyz)); vec3 e = up; \n#if NUM_DIR_LIGHTS > 0\n e += directionalLights[0].color * fSunny;\n#endif\n radiance = mix(radiance, e * fHouse * .3183, fStreet); }\n#endif';
-export const surfaces = T => ({ tWall: { value: T.wall ??= wallSurface() }, tNoise: { value: T.noise }, uNight: U.uNight, uWet: U.uWet, uDay: U.uDay });
+export const surfaces = T => ({ uShopDetail: shopDetail, tWall: { value: T.wall ??= wallSurface() }, tNoise: { value: T.noise }, uNight: U.uNight, uWet: U.uWet, uDay: U.uDay });
 
 const DOWN = 'float landOwn = aLand.x; bool foot = abs(normal.y) < .5 && position.y < .001; if (foot) transformed.y = min(aLand.y, 0.) - 1.; '; // aLand: the height of the house, and how far the ground at this corner lies above it (worked out in buildings.js: a look at the land for every dot of a wall costs 2 ms a frame); the wall goes down into the ground on the low side
 let dark; /** The walls' shadows. */

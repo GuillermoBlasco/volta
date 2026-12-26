@@ -27,13 +27,32 @@ export function put4(put, o, surf) {
 
 export const OPENINGS = /* glsl */`
 float headY(float X, float hw, float hh, float head) { if (head < .5) return hh; float k = head < 1.5 ? .32 * hw : head < 2.5 ? hw : .6 * hw, u = min(1., abs(X) / hw); return hh - k + k * sqrt(max(0., 1. - u * u)); }
+/** A large piece of spray paint, wide metres across, over fCol; r: metres from its middle, g: how r changes from dot to dot. Gives how much of the steel it covers. See spray.js. */
+float mural(vec2 r, float wide, vec4 g, float id) {
+  vec2 u = r / vec2(wide, wide * .5) + .5; if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return 0.; float n = floor(h1(id, 74.) * 9.), t = h1(id, 75.); vec4 q = wl(5., (vec2(mod(n, 3.), floor(n / 3.)) + clamp(u, .006, .994)) / 3., g / vec4(wide, wide * .5, wide, wide * .5) / 3.); float shine = min(q.r, min(q.g, q.b)), full = smoothstep(.05, .45, q.g - shine), f = clamp((q.g - .52) * 2.2, 0., 1.);
+  vec3 a = vec3(.62, .64, .66), b = vec3(.36, .38, .41), line = vec3(.012), halo = vec3(.5, .02, .03); if (t > .22) { a = vec3(.85, .5, .02); b = vec3(.72, .1, .015); line = vec3(.02, .012, .02); halo = vec3(.8, .78, .72); } if (t > .38) { a = vec3(.1, .45, .72); b = vec3(.015, .09, .4); line = vec3(.008, .01, .03); halo = vec3(.82, .83, .85); } if (t > .52) { a = vec3(.78, .2, .42); b = vec3(.34, .03, .32); line = vec3(.025, .005, .03); halo = vec3(.12, .55, .6); } if (t > .66) { a = vec3(.4, .62, .06); b = vec3(.03, .25, .1); line = vec3(.01, .015, .01); halo = vec3(.85, .82, .7); } if (t > .8) { a = b = vec3(.012); line = vec3(.62, .64, .66); halo = vec3(.02); }
+  q.r -= shine; q.b -= shine; float m = clamp(q.r + full + q.b + shine, 0., 1.); vec3 c = (line * q.r + mix(b, a, f) * full + halo * q.b + vec3(.85) * shine) / max(q.r + full + q.b + shine, 1e-3); fCol = mix(fCol, c, m * .94); return m; }
+/** A tag of one line, wide metres across. */
+float pen(vec2 r, float wide, vec4 g, float id) { vec2 u = r / vec2(wide, wide * .5) + .5; if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return 0.; float n = floor(h1(id, 76.) * 16.), t = h1(id, 77.), m = wl(5., (vec2(mod(n, 4.), floor(n / 4.)) + clamp(u, .006, .994)) / 4., g / vec4(wide, wide * .5, wide, wide * .5) / 4.).a; fCol = mix(fCol, t < .58 ? vec3(.012) : t < .7 ? vec3(.02, .05, .3) : t < .82 ? vec3(.45, .02, .02) : t < .92 ? vec3(.6, .62, .64) : vec3(.02, .22, .1), m * .92); return m; }
 /** Galvanised steel let down over an opening, with what the street has painted on it. r: from the middle, on the pavement; e: how far above its lower edge. */
 void steel(vec2 r, float e, float hw, float id, float sty, vec4 nC, float shade) {
-  float s = fract(r.y / .095), far1 = smoothstep(.05, .02, fwidth(r.y)), X = r.x / 3.36 + .5 + (h1(id, 15.) - .5) * .2, art = step(sty, 1.5) * step(0., X) * step(X, 1.) * step(r.y, 2.44), kind = step(.5, sty); vec4 q = pic(vec2(3072. + 512. * (1. - art), 3584.), vec2(512., 384.), vec2(art > .5 ? .03 + (h1(id, 69.) < .5 ? X : 1. - X) * .94 : .06 + .86 * abs(fract(r.x / 6.72) * 2. - 1.), 1. - fract((r.y + .02) / 2.5)), vec2(1. / 3.36, .4));
-  { float m = h1(id, 68.); q.rgb = m < .28 ? q.rgb : m < .5 ? q.brg : m < .7 ? q.gbr : m < .85 ? q.bgr : mix(q.rgb, vec3(dot(q.rgb, vec3(.33))), .8); } vec3 zinc = vec3(.34, .345, .34) * (.8 + .3 * h1(id, 16.)) * (.82 + .3 * nC.r); fCol = art > .5 && kind < .5 ? q.rgb * (.9 + .3 * h1(id, 16.)) : zinc;
+  float s = fract(r.y / .095), far1 = smoothstep(.05, .02, fwidth(r.y)); vec3 zinc = vec3(.34, .345, .34) * (.8 + .3 * h1(id, 16.)) * (.82 + .3 * nC.r); fCol = zinc;
+  if (!uShopDetail) { float X = r.x / 3.36 + .5 + (h1(id, 15.) - .5) * .2, art = step(sty, 1.5) * step(0., X) * step(X, 1.) * step(r.y, 2.44), kind = step(.5, sty); vec4 q = pic(vec2(3072. + 512. * (1. - art), 3584.), vec2(512., 384.), vec2(art > .5 ? .03 + (h1(id, 69.) < .5 ? X : 1. - X) * .94 : .06 + .86 * abs(fract(r.x / 6.72) * 2. - 1.), 1. - fract((r.y + .02) / 2.5)), vec2(1. / 3.36, .4));
+  { float m = h1(id, 68.); q.rgb = m < .28 ? q.rgb : m < .5 ? q.brg : m < .7 ? q.gbr : m < .85 ? q.bgr : mix(q.rgb, vec3(dot(q.rgb, vec3(.33))), .8); } fCol = art > .5 && kind < .5 ? q.rgb * (.9 + .3 * h1(id, 16.)) : zinc;
+  }
   if (sty > 3.5 && sty < 4.5) fCol = mix(fCol, srgb(h1(id, 61.) < .4 ? vec3(.36, .2, .13) : h1(id, 61.) < .7 ? vec3(.2, .33, .25) : vec3(.72, .7, .64)), .85); // painted shut, in the colour of the shop
   if (sty > 2.5 && sty < 3.5) { vec2 g = abs(fract(vec2(r.x / .075, r.y / .19)) - .5); float hole = step(g.x, .34) * step(g.y, .3) * step(.5, r.y); fCol *= 1. - .82 * hole * far1 - .4 * (1. - far1); }
-  float tag = 0.; if (h1(id, 62.) < .66 && sty > .5 && sty < 4.5) { vec2 t = vec2(r.x * 1.1 + h1(id, 63.) * 5., r.y * 1.3 + h1(id, 64.) * 3.); float w = texture2D(tNoise, t * .16).r + .35 * texture2D(tNoise, t * .43 + .3).g; tag = smoothstep(.028, .012, abs(w - .66)) * smoothstep(2.2, 1.7, r.y) * smoothstep(.35, .6, r.y) * smoothstep(hw, hw - .25, abs(r.x)); fCol = mix(fCol, h1(id, 65.) < .6 ? vec3(.02) : h1(id, 65.) < .8 ? vec3(.05, .1, .4) : vec3(.5, .06, .05), tag * .85); }
+  float tag = 0.; if (uShopDetail && sty < 4.5 && hw > .5) { float luck = h1(id, 62.), big = sty < .5 ? 1. : step(luck, .2); vec4 g = vec4(dFdx(r), dFdy(r));
+    if (big > .5) { float wide = min(hw * 1.94, 2.5 + 1.1 * h1(id, 63.)); tag = mural(r - vec2((hw - wide * .5) * (h1(id, 64.) * 1.6 - .8), .3 + wide * .25 + .35 * h1(id, 67.)), wide, g, id); }
+    if (sty < .5 || luck < .72) for (int i = 0; i < 3; i++) { float k = float(i) * 7. + id; if (i > 0 && h1(k, 70.) > .55) continue; float wide = min(hw * 1.7, .75 + .9 * h1(k, 71.)); tag = max(tag, pen(r - vec2((hw - wide * .5) * (h1(k, 72.) * 1.9 - .95), (i > 0 && big > .5 ? 1.75 : 1.1) + .5 * h1(k, 73.)), wide, g, k)); } }
+  if (!uShopDetail && h1(id, 62.) < .66 && sty > .5 && sty < 4.5) { vec2 t = vec2(r.x * 1.1 + h1(id, 63.) * 5., r.y * 1.3 + h1(id, 64.) * 3.); float w = texture2D(tNoise, t * .16).r + .35 * texture2D(tNoise, t * .43 + .3).g; tag = smoothstep(.028, .012, abs(w - .66)) * smoothstep(2.2, 1.7, r.y) * smoothstep(.35, .6, r.y) * smoothstep(hw, hw - .25, abs(r.x)); fCol = mix(fCol, h1(id, 65.) < .6 ? vec3(.02) : h1(id, 65.) < .8 ? vec3(.05, .1, .4) : vec3(.5, .06, .05), tag * .85); }
+  if (uShopDetail) {
+    float seam = ln(min(s, 1. - s), .043, max(.001, fwidth(r.y) / .095)) * far1;
+    float rail = smoothstep(.038, .028, hw - abs(r.x));
+    float fleck = wl(1., r / vec2(3.2, 1.6), vec4(dFdx(r), dFdy(r)) / vec4(3.2, 1.6, 3.2, 1.6)).a;
+    fCol *= (.92 + .16 * fleck) * (1. - .42 * seam);
+    fCol = mix(fCol, zinc * (.32 + .3 * smoothstep(.016, .02, hw - abs(r.x))), rail);
+  }
   fN = normalize(vec3(0., (.35 - .7 * s) * far1, 1.)); fRough = .5; fMetal = .25 * (1. - tag); fCol *= (.9 - .28 * smoothstep(.7, 1., s) * far1) * shade * mix(.6, 1., smoothstep(.0, .5, r.y)); if (e < .07) fCol *= .45; }
 /** One opening of the ground floor; fCol holds the wall round it. X from its middle, y from the pavement. */
 void opening(vec4 a, vec4 b, vec4 c, vec4 d, float X, float y, vec3 rd, float iz, float aa, vec4 nB, float seed, float fi, vec3 trim) {
