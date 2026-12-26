@@ -13,3 +13,4 @@ venv/
 __pycache__/
 deploy/.sent
 deploy/.wrangler/
+dist-public/

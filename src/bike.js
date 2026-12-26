@@ -19,6 +19,16 @@ export function hireBike(all) { const g = merge([...wheel(-.55), ...wheel(.55), 
 const WALK = 1.6; // metres a second, backwards on foot
 
 const DOWN = new THREE.Vector3(-.3, .07, -.03), OFF = new THREE.Vector3(0, -.18, -.12); // at a stop: where the left ankle goes, and how far the rider slides down off the saddle, which is too high to reach the ground from
+/** The red of the frame becomes the body colour, the black of bar and tray the trim; null for both: as it came. */
+export function repaint(meshes, body, trim) {
+  const k = new THREE.Color(), h = {}, B = body === null ? null : new THREE.Color(body), T = trim === null ? null : new THREE.Color(trim);
+  for (const m of meshes) {
+    const a = m.geometry.attributes.color; if (!a || !['paint', 'tint'].includes(m.material.name)) continue; a.setUsage(THREE.DynamicDrawUsage); // repainted when the bike changes colour: lean.js leaves it be
+    const o = m.userData.was ??= a.array.slice(), n = a.count, st = a.itemSize, w = a.array instanceof Uint16Array ? 65535 : 1; a.array.set(o);
+    if (B || T) for (let i = 0; i < n; i++) { const r = o[i * st] / w, g = o[i * st + 1] / w, b = o[i * st + 2] / w; k.setRGB(r, g, b).getHSL(h); const hi = Math.max(r, g, b), red = h.s > .5 && (h.h < .06 || h.h > .92), C = red ? B : hi < .02 ? T : null; if (!C) continue; const l = red ? clamp(hi / .54, .45, 1.15) : 1; a.array[i * st] = Math.min(1, C.r * l) * w; a.array[i * st + 1] = Math.min(1, C.g * l) * w; a.array[i * st + 2] = Math.min(1, C.b * l) * w; }
+    a.needsUpdate = true;
+  }
+}
 export class Bike {
   constructor(scene, streets) {
     this.s = streets; this.pos = new THREE.Vector3(); this.yaw = 0; this.v = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.y = 0; this.vy = 0; this.air = 0; this.crank = 0; this.effort = 0; this.stand = 0; this.skid = 0; this.slip = 0; this.dist = 0; this.bump = 0; this.look = 0; this.view = 0; this.camYaw = 0; this.camPitch = 0; this.bob = 0;
@@ -33,8 +43,8 @@ export class Bike {
   async load() { const arms = dressArms(this.hands, this.arms); this.hero = (await new Hero(this.root.parent, lookOf(me)).load()).attach(this); await arms; const [c, d] = await Promise.all([model('bicing_bike', -1, false), model('bicing_bike', 0, false)]); if (!c || c === 'later') return; const both = this.both = [c, d && d !== 'later' ? d : c].map(k => { const m = single(k); wear(m.meshes); this.root.add(m); return m; }); for (const o of [this.simple, this.rw, this.cr, this.simpleHead, this.fw]) o.visible = false; this.fine(); this.dress(this.livery); }
   /** the fine bike at high quality, the ordinary one below that: the finer tray and strap are half a millisecond, which medium and low should not pay */
   fine() { if (!this.both) return; const [a, b] = this.both, m = LOOK.level < 2 ? b : a; if (m === this.m) return; a.visible = m === a; b.visible = m === b; this.m = m; }
-  /** Repaint: the red of the frame becomes the body colour, the black of bar and tray the trim. */
-  dress(id) { this.livery = id; if (!this.m) return; const L = LIVERIES.find(l => l.id === id) || LIVERIES[0], k = new THREE.Color(), h = {}, B = L.body === null ? null : new THREE.Color(L.body), T = L.trim === null ? null : new THREE.Color(L.trim); for (const m of this.both.flatMap(o => o.meshes)) { const a = m.geometry.attributes.color; if (!a || !['paint', 'tint'].includes(m.material.name)) continue; a.setUsage(THREE.DynamicDrawUsage); /* repainted when the bike changes colour: lean.js leaves it be */ const o = m.userData.was ??= a.array.slice(), n = a.count, st = a.itemSize, w = a.array instanceof Uint16Array ? 65535 : 1; a.array.set(o); if (B && T) for (let i = 0; i < n; i++) { const r = o[i * st] / w, g = o[i * st + 1] / w, b = o[i * st + 2] / w; k.setRGB(r, g, b).getHSL(h); const hi = Math.max(r, g, b), red = h.s > .5 && (h.h < .06 || h.h > .92), C = red ? B : hi < .02 ? T : null; if (!C) continue; const l = red ? clamp(hi / .54, .45, 1.15) : 1; a.array[i * st] = Math.min(1, C.r * l) * w; a.array[i * st + 1] = Math.min(1, C.g * l) * w; a.array[i * st + 2] = Math.min(1, C.b * l) * w; } a.needsUpdate = true; } }
+  /** Rides in one of the paints of src/jobs.js. */
+  dress(id) { this.livery = id; if (!this.m) return; const L = LIVERIES.find(l => l.id === id) || LIVERIES[0]; repaint(this.both.flatMap(o => o.meshes), L.body, L.trim); }
   /** Goods in the front tray. */
   carry(g) { g.position.set(0, .925, -.505); this.head.add(g); }
   /** Off the bike while it is docked. */

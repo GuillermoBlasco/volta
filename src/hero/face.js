@@ -80,6 +80,8 @@ export class Face {
   }
   /** Lays the straps of the helmet round this face. */
   wearing(helm) { const { h, hero } = this, L = h.d.meta.landmarks, at = (h.rest.slice(0, h.S.c.skin * 3)).map((v, i) => v * SCALE + EYES.getComponent(i % 3)), up = y => (y - h.d.meta.mid[1]) * SCALE + EYES.y; helm.fit(at, up(L.lipLow[1]), up(L.chin), hero.skel.boneInverses[INDEX.head]); }
+  /** Everything of the head that is drawn. */
+  get all() { const L = [...this.meshes]; this.h.skull.traverse(o => o.isMesh && L.push(o)); return L; }
   dispose() { const { h } = this; this.show(false); h.root = h.skull; h.dispose(); for (const m of this.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } this.skel.dispose(); head.forget(this.id); }
   /** Pores and folds, once. */
   paint(renderer) { if (!this.h.paper) this.h.paint(renderer); }

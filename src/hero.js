@@ -14,11 +14,15 @@ export class Hero {
   /** The colours of jacket, helmet and hands. A helmet won in the game (src/play/hats.js) goes over the chosen one, a cap leaves none. */
   dye() { const { coat, helmet } = this.look, hat = this.capOn ? null : this.won ?? helmet, tone = this.face.h.d.meta.tone.map(v => new THREE.Color().setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
   /** Turns into somebody else, or wears other colours; all at once, when everything is there. look: { person: a name in src/together/people.js, coat, helmet: colours, helmet null: none }. prepare(meshes): called before they are shown, to make them ready on the graphics card. */
-  async become(look, prepare) {
-    const want = this.look = { ...this.look, ...look }, old = this.face; if (old.id === want.person) return this.dye(), this;
-    const cut = cutOf(want.person), other = cut !== this.cut, [face, play, far, cloth] = await Promise.all([new Face(this, want.person).load(), ...(other ? [this.make('play', cut), this.make('far', cut), sheets('play', cut)] : [])]), fresh = [...face.meshes, ...(other ? [play, far] : [])];
-    await prepare?.(fresh); if (this.look !== want) { face.dispose(); for (const m of other ? [play, far] : []) { m.removeFromParent(); m.geometry.dispose(); } for (const k in cloth) cloth[k].dispose(); return this; }
-    if (!other && this.below?.length) { const m = this.below[2]; m.geometry = face.h.far; m.bind(face.skel, new THREE.Matrix4()); } if (other) { for (const m of this.below || []) { m.removeFromParent(); m.geometry.dispose(); } this.below = null; for (const m of Object.values(this.L).flat()) { m.removeFromParent(); m.geometry.dispose(); } this.L = { play: [play], far: [far] }; this.cut = cut; this.clothe(cloth); this.best = 'play'; if (this.now !== 'far') this.now = 'play'; }
+  become(look, prepare) {
+    this.look = { ...this.look, ...look }; const { person } = this.look; if (this.face.id === person) { this.coming = null; this.dye(); return Promise.resolve(this); }
+    if (this.coming?.person !== person) { const coming = this.coming = { person }; coming.done = this.turn(coming, prepare); } return this.coming.done;
+  }
+  async turn(coming, prepare) {
+    const cut = cutOf(coming.person), other = cut !== this.cut, q = this.best, [face, near, far, cloth] = await Promise.all([new Face(this, coming.person).load(), ...(other ? [this.make(q, cut), this.make('far', cut), sheets(q, cut)] : [])]), body = other ? [near, far] : [];
+    await prepare?.([...face.all, ...body]); if (this.coming !== coming) { face.dispose(); for (const m of body) { m.removeFromParent(); m.geometry.dispose(); } for (const k in cloth) cloth[k].dispose(); return this; } // somebody else is wanted by now
+    const old = this.face; this.coming = null; if (!other && this.below?.length) { const m = this.below[2]; m.geometry = face.h.far; m.bind(face.skel, new THREE.Matrix4()); }
+    if (other) { for (const m of this.below || []) { m.removeFromParent(); m.geometry.dispose(); } this.below = null; for (const m of Object.values(this.L).flat()) { m.removeFromParent(); m.geometry.dispose(); } this.L = { [q]: [near], far: [far] }; this.cut = cut; this.clothe(cloth); }
     this.face = face; old.dispose(); face.wearing(this.helm); this.dye(); if (this.bike && this.riding !== false) this.who(this.bike); else this.show(this.on); return this;
   }
   async make(q, cut) { const m = new THREE.SkinnedMesh(await level(q, cut), looks().body); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); return m; }
