@@ -92,9 +92,9 @@ export class People {
     const cells = this.cells = new Map(); for (const p of L) { const k = Math.floor(p.x / 2) * 7919 + Math.floor(p.z / 2); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(p); }
     for (const p of L) if (p.at) p.at.wait = 0; for (const p of L) if (p.mode === 'cross' && !p.over) p.at.wait += 1 + (p.team ? p.team.filter(q => q !== p && !q.gone && q.lead === p).length : 0);
     if (this.riders) for (const r of this.riders) {
-      const row = cells.get(Math.floor(r.x / 2) * 7919 + Math.floor(r.z / 2));
+      const key = Math.floor(r.x / 2) * 7919 + Math.floor(r.z / 2), row = cells.get(key);
       if (row) row.push(r);
-      else cells.set(Math.floor(r.x / 2) * 7919 + Math.floor(r.z / 2), [r]);
+      else cells.set(key, [r]);
     }
     this.touch = null; this.walkingOver = []; const bf = this.bf, bv = this.bv || 0, cam = C.eye || (C.eye = { x: B.x, y: 1.6, z: B.z, ok: 0 }); this.ring++;
     for (let i = L.length - 1; i >= 0; i--) {

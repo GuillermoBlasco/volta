@@ -1,6 +1,6 @@
 # Several people in one Barcelona
 
-Every browser keeps its own city: houses, traffic, people on the pavement, light and weather. Only the riders travel over the net: where they are, how they move, and a few things that happen once. Drawing the others is not built yet; everything up to there is.
+Each browser draws its own city, traffic, pedestrians, light and weather. Players share their names, outfits, movements and gestures. The game draws other riders in the street and on both maps.
 
 | file | what |
 |---|---|
@@ -12,6 +12,8 @@ Every browser keeps its own city: houses, traffic, people on the pavement, light
 | `src/together/rooms.js` | the lines to the rooms, which patches to be in, trying again |
 | `src/together/track.js` | the way of one other rider, smooth again |
 | `src/together/index.js` | tells ten times a second where one is; `LDN.together.see()` gives everybody else |
+| `src/together/riders.js`, `distant.js`, `motion.js`, `names3d.js` | detailed and distant riders, poses and names |
+| `src/together/give-way.js` | how local cars and pedestrians react to other riders |
 | `src/cover/chooser.js`, `person.js`, `who.js` | choosing on the cover and in the menu; the person in the picture |
 | `deploy/room.js`, `worker.js`, `stamp.mjs` | the server: a Durable Object for each room |
 
@@ -46,10 +48,11 @@ Pages of other hosts are refused. A line may send 15 messages a second, 30 at on
 
 ```
 node --test tools/together/*.test.mjs                          # names, smoothing, the room server, the game's side against it
+node tools/together/street.mjs dist-public                     # one browser and 29 simulated riders, pictures and frame costs
 node tools/together/robots.mjs 300 --patches 10                # riders without a page; --host for a server that runs already
 node tools/together/local.mjs dist-public 8787 [address]       # a built copy with rooms, on this computer
 ```
-They start Cloudflare's own server on this computer (`npx wrangler dev --local`). Nothing goes out.
+These checks run the room server locally with `npx wrangler dev --local`. The street check stamps the supplied build for rooms, writes two pictures to `work/together/street/` and checks that leaving the room removes all riders. It measures the same scene without, with, with and without the other riders for 24 frames each. Each sample includes calls, triangles, CPU submission time and elapsed time through the GPU readback. The pose update is timed separately. Use an otherwise idle GPU for timing comparisons.
 
 ## The people
 

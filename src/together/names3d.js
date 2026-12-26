@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { aloof, H } from '../land.js';
 
 const W = 384, HROW = 48, ROWS = 32;
-const at = new THREE.Vector3(), facing = new THREE.Vector3(), view = new THREE.Vector3(), offset = new THREE.Vector3();
+const at = new THREE.Vector3(), facing = new THREE.Vector3(), view = new THREE.Vector3(), offset = new THREE.Vector3(), vertical = new THREE.Vector3();
 
 /** One name sheet, drawn as depth-tested signs facing the camera. */
 export class Names {
@@ -44,6 +44,7 @@ export class Names {
     const eye = camera.position, ground = H(eye.x, eye.z);
     const forward = view.set(0, 0, -1).applyQuaternion(camera.quaternion);
     this.occupied.length = 0;
+    const up = vertical.set(0, 1, 0).applyQuaternion(camera.quaternion);
     const right = facing.set(1, 0, 0).applyQuaternion(camera.quaternion);
     let count = 0;
     for (const r of list) {
@@ -54,7 +55,7 @@ export class Names {
       offset.subVectors(at, eye); offset.y -= ground;
       const depth = offset.dot(forward);
       if (depth < .35) continue;
-      const scale = k * depth, x = offset.dot(right) / scale, y = offset.y / scale;
+      const scale = k * depth, x = offset.dot(right) / scale, y = offset.dot(up) / scale;
       const w = label.width * .25;
       const crowded = this.occupied.some(b => Math.abs(x - b.x) < w + b.w + 3 && Math.abs(y - b.y) < 24);
       if (!crowded) this.occupied.push({ x, y, w });
@@ -63,7 +64,8 @@ export class Names {
       const alpha = r.label * r.alpha * Math.min(1, (40 - r.d) / 4);
       for (let j = 0; j < 4; j++) {
         const col = j === 1 || j === 2, row = j > 1, x = (col ? .25 : -.25) * label.width * scale;
-        position.setXYZ(count, at.x + x * right.x, at.y + x * right.y + (row ? HROW * .5 * scale : 0), at.z + x * right.z);
+        const lift = row ? HROW * .5 * scale : 0;
+        position.setXYZ(count, at.x + x * right.x + lift * up.x, at.y + x * right.y + lift * up.y, at.z + x * right.z + lift * up.z);
         uv.setXY(count, col ? label.width / W : 0, 1 - (label.i + (row ? 0 : 1)) / ROWS);
         color.setXYZW(count++, 1, 1, 1, alpha);
       }

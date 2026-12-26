@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buf } from '../hero/clothes.js';
+import { buf, tuck, COVERED } from '../hero/clothes.js';
 import { Body, REST } from '../hero/body.js';
 import { solve } from '../hero/acts.js';
 import { INDEX } from '../hero/rig.js';
@@ -17,12 +17,20 @@ const fade = 'fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .0058371
 
 export function dissolve(material, amount) {
   const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => 'rider:' + key;
+  const many = amount.value instanceof Float32Array;
+  material.customProgramCacheKey = () => 'rider:' + many + key;
   material.onBeforeCompile = function (s, renderer) {
     prior.call(this, s, renderer);
     s.uniforms.uDetail = amount;
-    s.fragmentShader = 'uniform float uDetail;\n' + s.fragmentShader.replace('void main() {', 'void main() { if (' + fade + ' >= uDetail) discard;');
+    if (many) s.vertexShader = 'uniform float uDetail[' + amount.value.length + ']; varying float vDetail;\n' + s.vertexShader.replace('void main() {', 'void main() { vDetail = uDetail[gl_InstanceID];');
+    const decl = many ? 'varying float vDetail;' : 'uniform float uDetail;';
+    s.fragmentShader = decl + '\n' + s.fragmentShader.replace('void main() {', 'void main() { if (' + fade + ' >= ' + (many ? 'vDetail' : 'uDetail') + ') discard;');
   };
+}
+
+function skin(s) {
+  const block = THREE.ShaderChunk.skinbase_vertex.replace(/getBoneMatrix\( skinIndex\.([yzw]) \)/g, 'skinWeight.$1 > 0. ? getBoneMatrix(skinIndex.$1) : mat4(0.)');
+  s.vertexShader = s.vertexShader.replace('#include <skinbase_vertex>', block);
 }
 
 function unpack(f) {
@@ -125,6 +133,7 @@ export class Distant {
     const alpha = this.alpha = new Float32Array(MAX * 2);
     const m = aloof(new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .8, side: THREE.DoubleSide }));
     m.onBeforeCompile = s => {
+      skin(s);
       s.uniforms.uCover = { value: alpha };
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <map_fragment>', `vec4 texel = texture2D(map, vMapUv);
         if (vColor.a > .5) diffuseColor.rgb = texel.rgb * mix(vec3(1.), vColor.rgb / .214, clamp((1. - texel.a) * 2.008, 0., 1.));
@@ -136,6 +145,7 @@ export class Distant {
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
     mesh.customDepthMaterial = aloof(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+    mesh.customDepthMaterial.onBeforeCompile = skin;
     mesh.onBeforeShadow = () => g.setDrawRange(0, this.shadowCount);
     mesh.onAfterShadow = () => g.setDrawRange(0, this.colorCount);
     this.colorCount = this.shadowCount = 0;
@@ -150,6 +160,17 @@ export class Distant {
     const L = r.look, P = this.parts, h = P[L.person], { cut, skin } = personOf(L.person);
     const tone = (skin ? new THREE.Color(skin).toArray() : h.tone.map(i => lit[i])).map((v, i) => v / [.6172, .2874, .1812][i]);
     const a = ['top', 'bottom', 'shoes'].map(k => suit(P[L[k][0] + (cut && k !== 'shoes' ? '-m' : '')], new THREE.Color(L[k][1]).toArray(), tone));
+    const bottom = a[1], coat = L.top[0] === 'raincoat';
+    bottom.position = bottom.position.slice();
+    tuck(bottom.position, 0, bottom.position.length / 3, coat);
+    if (coat) {
+      const keep = [], ix = bottom.index;
+      for (let i = 0; i < ix.length; i += 3) {
+        const tri = ix.subarray(i, i + 3);
+        if (!tri.every(j => bottom.position[j * 3 + 1] > COVERED)) keep.push(...tri);
+      }
+      bottom.index = keep;
+    }
     a.push(suit(h, [1, 1, 1], tone));
     if (L.helmet != null) a.push(part(this.hat, INDEX.head, new THREE.Color(L.helmet)));
     return a;
