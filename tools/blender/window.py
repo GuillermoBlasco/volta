@@ -23,7 +23,7 @@ def noise2(shape, cells, seed, octaves=4):
 MAT = {}
 
 # ---------- places
-SCARF = .04; EYE = np.array([0, -.87, 11.57]); PANE = -3.2; BIKE = np.array([1.92, PANE, 10.74]); SIZE = 1.14; MAN = np.array([3.75, 14.5, 13.15]); LOOKS_AT = EYE + [11., -3.2, 3.4]  # his head behind her; the point her eyes seek, as far round as her neck goes
+SCARF = .04; EYE = np.array([0, -.87, 11.57]); PANE = -3.2; BIKE = np.array([1.92, PANE, 10.74]); SIZE = 1.14; MAN = np.array([3.75, 14.5, 13.15]); LOOKS_AT = EYE + [11., -4.7, 3.1]  # his head behind her; the point her eyes seek, as far round as her neck goes
 rolled = lambda t: 3.2 * max(0., t + .3) ** 2  # how far the train has gone
 
 # ---------- the drawing: strokes under the fingertip, each with its seconds
@@ -89,8 +89,8 @@ def beads(t, d):
 def lean(t): return np.array([.62, -.98, -.10]) * (spring(t, .06, .42, .0) - spring(t, BLOWN - .02, .42, .02)) + np.array([.10, -.12, 0]) * (spring(t, BLOWN - .02, .5, 0) - spring(t, LOOK - .05, .5, 0))
 def pose_at(t):
     finger = soft(lambda q: tip(q)[0], t - .05, .09); aim = lambda p, share: np.array([-math.degrees(math.atan2(*((p - EYE - lean(t)) * [1, -1, 1])[:2])) * share[0], math.degrees(math.atan2((p - EYE - lean(t))[2], np.linalg.norm((p - EYE - lean(t))[:2]))) * share[1], share[2]]); close, back, rnd = spring(t, .02, .36, .03), spring(t, BLOWN, .34, .03), spring(t, LOOK - .06, .46, .04); eyes = [spring(t, a, .18, .0) for a in (-.02, BLOWN - .06, LOOK - .14)]; fog = BIKE + [0, 0, -.05]
-    turn = np.array([-34., 7., -3.]); look = LOOKS_AT
-    for w, e, q, p in ((close, eyes[0], aim(fog, (.80, .30, 3.)), fog), (back, eyes[1], aim(finger, (.72, .80, 4.)), finger), (rnd, eyes[2], np.array([-47., 7., -6.]), LOOKS_AT)): turn = turn * (1 - w) + q * w; look = look * (1 - e) + p * e
+    turn = np.array([-45., 6., -3.]); look = LOOKS_AT
+    for w, e, q, p in ((close, eyes[0], aim(fog, (.80, .30, 3.)), fog), (back, eyes[1], aim(finger, (.72, .80, 4.)), finger), (rnd, eyes[2], np.array([-51., 6., -6.]), LOOKS_AT)): turn = turn * (1 - w) + q * w; look = look * (1 - e) + p * e
     turn[2] += .5 * math.sin(t * 1.7); lid = max(math.exp(-((t - q) / .045) ** 2) for q in (.10, BLOWN + .10, LOOK - .02)); suck = float(ss(.02, .24, t) * ss(BREATH + .16, BREATH, t)); blow = float(ss(BREATH - .10, BREATH + .06, t) * ss(BLOWN + .10, BLOWN - .12, t)); happy = float(ss(LOOK + .16, LOOK + .62, t))
     return dict(turn=tuple(turn), gaze=look, blink=min(1., lid), brows=.30 + .35 * suck + .25 * happy, smile=.10 * (1 - blow) * (1 - suck) + 1. * happy, jaw=.10 + .16 * suck + .02 * blow + .02 * happy, breath=float(ss(.0, .26, t)) * (1 - float(ss(BREATH, BLOWN, t))), more=dict(MouthFunnel=1. * blow + .15 * suck, MouthPucker=.80 * blow, CheekPuff=.22 * blow))
 
@@ -137,7 +137,7 @@ class Avatar:
 def skinmat(name, folder, part, grey=None, dye=None):
     """The avatar's own pictures; grey turns the dark hair white, dye the clothes."""
     f = lambda k: next(iter(glob.glob(f'{folder}/*{part}_{k}.tga')), None); T = Tree(name); im = T.n('TexImage', image=bpy.data.images.load(f('color')), interpolation='Cubic'); c = im.outputs['Color']; lum = T.n('RGBToBW', {0: c}).outputs[0]; kw = {}
-    if grey: m = T.math('MULTIPLY', T.range(lum, .22, .09), T.attr('hair')); c = T.mix(m, c, T.mix(T.range(lum, .004, .10), (.13, .125, .115), (.42, .41, .385)))
+    if grey: m = T.math('MULTIPLY', T.range(lum, .22, .09), T.attr('hair')); c = T.mix(m, c, T.mix(T.range(lum, .004, .10), (.10, .095, .088), (.36, .35, .33))); c = T.mix(T.math('MULTIPLY', T.attr('lid'), T.range(lum, .38, .22)), c, (.42, .235, .160))
     if dye: c = T.mix(T.attr('cloth'), c, T.mix(T.math('POWER', lum, .8), tuple(v * .12 for v in dye), dye))
     if part.endswith('head') or part == 'cf001_body': c = T.mix(1., c, (.94, 1., 1.10), 'MULTIPLY')
     if f('normal'): nm = T.n('TexImage', image=bpy.data.images.load(f('normal')), interpolation='Cubic'); nm.image.colorspace_settings.name = 'Non-Color'; kw['Normal'] = T.n('NormalMap', {'Color': nm.outputs[0], 'Strength': .9}).outputs[0]
@@ -154,7 +154,7 @@ def combed(P, Q, mask, knot, mid, n, L, lift, wave, seed):
         for k in range(1, STEPS):
             t = k / (STEPS - 1); h = np.array(bv.find_nearest(Vector(q))[0]); o = unit(h - mid); d = unit(knot - q); d = d - o * np.dot(d, o) * (1 - t ** 3); e = np.cross(o, d); d = unit(unit(d) + unit(e) * wave * math.sin(9 * t + ph)); d = d if last is None else unit(last * .5 + d * .5); last = d; q = q + d * l / (STEPS - 1); h = np.array(bv.find_nearest(Vector(q))[0]); o = unit(h - mid); q = q if np.linalg.norm(q - knot) < .30 else h + o * (.018 + up * math.sin(math.pi * min(1., t * 1.1 + .02)) ** .6); pts.append(q.copy())
         out.append(pts)
-    out, C = np.array(out), roots(n); near = np.concatenate([np.argmin(((c[:, None] - R[None]) ** 2).sum(-1), 1) for c in np.array_split(C, 1 + n // 1000)]); t = np.linspace(0, 1, STEPS)[None, :, None]; return out[near] + (C - R[near])[:, None] * (1 - .45 * t) + g.normal(0, .012, (n, 1, 3)) * t + g.normal(0, .05, (n, 1, 3)) * t ** 3 * (g.random((n, 1, 1)) < .12)
+    out, C = np.array(out), roots(n); near = np.concatenate([np.argmin(((c[:, None] - R[None]) ** 2).sum(-1), 1) for c in np.array_split(C, 1 + n // 1000)]); t = np.linspace(0, 1, STEPS)[None, :, None]; lead = np.argmin(((R[:, None] - R[None, ::9]) ** 2).sum(-1), 1) * 9; bend = np.sin(np.pi * t); return out[near] * (1 - .55 * bend) + out[lead[near]] * .55 * bend + (C - R[near])[:, None] * (1 - .72 * t) + g.normal(0, .016, (n, 1, 3)) * t + (g.normal(0, .20, (n, 1, 3)) + unit(C - mid)[:, None] * .12) * t ** 1.5 * (g.random((n, 1, 1)) < .09)
 
 # ---------- her right hand and sleeve, from the avatar of the child
 class Hand:
@@ -203,7 +203,7 @@ def arm(st, t):
 # ---------- the grandmother asleep, out of focus
 def iaia(sc):
     F = PEOPLE + '/adult/Female_Adult_02'; av = Avatar(sc, F + '/p.fbx'); hair = av.hair(.46); hands = ss(.3, .6, sum(av.W[:, k] for k, b in enumerate(av.bones) if 'Hand' in b or 'Finger' in b or b in ('Neck', 'Head'))); M = [skinmat('iaia_' + k, F, k, **kw) for k, kw in (('body', dict(dye=(.115, .026, .125))), ('head', dict(grey=True)), ('opacity', dict(grey=True)))]
-    mouth = av.teeth(); o, i = av.part('iaia', lambda m, v: av.V[v][:, 2].min() > av.at['Spine'][2] and not mouth[v].any(), M); [o.data.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', v[i].astype(np.float32)) for k, v in (('hair', hair), ('cloth', 1 - hands))]; T = av.frames({'Neck': G.turned(3, -13, 15), 'Head': G.turned(6, -11, 19), 'L UpperArm': rot((0, 1, 0), .62), 'R UpperArm': rot((0, 1, 0), -.62)}); P = av.posed(av.shaped(EyeBlinkLeft=1, EyeBlinkRight=1), T); eye = (av.at['LEye'] + av.at['REye']) / 2; K = 1.10; put = lambda P: (P - eye) @ rot((0, 0, 1), math.radians(-10)).T * K + IAIA; G.moveto(o, put(P)[i]); st = G.Stage(sc, 'iaiahair'); Q, head = av.faces('head'), av.at['Head'] + [0, .15, .75]; knot = av.at['Head'] + [0, 1.25, 1.15]; H = combed(av.V, Q, hair, knot, head, 26000, 2.6, .15, .20, 3); g = np.random.default_rng(5); b = g.normal(0, 1, (5000, 3)); b /= np.linalg.norm(b, axis=1, keepdims=True); e = np.cross(b, [.4, .2, 1]); e /= np.linalg.norm(e, axis=1, keepdims=True); w = np.linspace(-1., 1., 12)[None, :, None]; bun = knot + [0, .12, .02] + (b[:, None] * np.cos(w) + e[:, None] * np.sin(w)) * (.30 + .06 * g.random((5000, 1, 1))) * [1.1, .8, 1.]; grey = G.hairmat('iaiahair', rough=.40, dark=(.30, .29, .27), light=(.82, .80, .76)); turn = lambda X: put((np.c_[X.reshape(-1, 3), np.ones(X.size // 3)] @ T['Head'].T)[:, :3]).reshape(X.shape); st.curves('iaiahair', turn(H), .0042, grey, tip=.5); st.curves('iaiabun', turn(bun), .0045, grey, tip=.6)
+    lid = np.linalg.norm(av.keys['EyeBlinkLeft'] + av.keys['EyeBlinkRight'], axis=1); lid = lid / np.quantile(lid[lid > 0], .98); lid = ss(.05, .22, lid); mouth = av.teeth(); o, i = av.part('iaia', lambda m, v: av.V[v][:, 2].min() > av.at['Spine'][2] and not mouth[v].any(), M); [o.data.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', v[i].astype(np.float32)) for k, v in (('hair', hair), ('cloth', 1 - hands), ('lid', lid))]; T = av.frames({'Neck': G.turned(3, -19, 17), 'Head': G.turned(5, -19, 23), 'L UpperArm': rot((0, 1, 0), .62), 'R UpperArm': rot((0, 1, 0), -.62)}); P = av.posed(av.shaped(EyeBlinkLeft=1, EyeBlinkRight=1, JawOpen=.24, BrowInnerUp=.35, MouthFrownLeft=.10, MouthFrownRight=.10), T); eye = (av.at['LEye'] + av.at['REye']) / 2; K = 1.10; put = lambda P: (P - eye) @ rot((0, 0, 1), math.radians(-10)).T * K + IAIA; G.moveto(o, put(P)[i]); st = G.Stage(sc, 'iaiahair'); Q, head = av.faces('head'), av.at['Head'] + [0, .15, .75]; knot = av.at['Head'] + [0, 1.25, 1.15]; H = combed(av.V, Q, hair, knot, head, 15000, 2.6, .24, .62, 3); g = np.random.default_rng(5); b = g.normal(0, 1, (5000, 3)); b /= np.linalg.norm(b, axis=1, keepdims=True); e = np.cross(b, [.4, .2, 1]); e /= np.linalg.norm(e, axis=1, keepdims=True); w = np.linspace(-1., 1., 12)[None, :, None]; bun = knot + [0, .12, .02] + (b[:, None] * np.cos(w) + e[:, None] * np.sin(w)) * (.30 + .06 * g.random((5000, 1, 1))) * [1.1, .8, 1.]; grey = G.hairmat('iaiahair', rough=.40, dark=(.13, .125, .115), light=(.80, .78, .74)); turn = lambda X: put((np.c_[X.reshape(-1, 3), np.ones(X.size // 3)] @ T['Head'].T)[:, :3]).reshape(X.shape); st.curves('iaiahair', turn(H), .0024, grey, tip=.4); st.curves('iaiabun', turn(bun), .0045, grey, tip=.6)
 IAIA = np.array([4.35, 4.2, 12.05])  # where her eyes would be if she held her head up
 
 # ---------- car, window frame, station
@@ -262,8 +262,8 @@ def pane(st, t):
     for k in (o, q): k.visible_shadow = k.visible_diffuse = k.visible_glossy = False
 def station(st):
     """What the glass gives back while the train rolls: panels, pillars and lamps of the station."""
-    Z, L = EYE[2], []; yellow = tiles('panel', .34, 8., 5.5, .25); [L.append(box(st, 's', (x, -44, 0), (x + 26, -43.5, 30), yellow)) for x in range(-216, 200, 48)]
-    for x in range(-213, 200, 24): L.append(box(st, 's', (x - 5.5, -30, Z + 3.75), (x + 5.5, -29.7, Z + 4.0), glow('tubes', (1., .88, .68), 9)))
+    Z, L = EYE[2], []; yellow = tiles('panel', .07, 8., 5.5, .25); [L.append(box(st, 's', (x, -44, 0), (x + 26, -43.5, 30), yellow)) for x in range(-216, 200, 48)]
+    for x in range(-213, 200, 24): L.append(box(st, 's', (x - 5.5, -30, Z + 4.35), (x + 5.5, -29.7, Z + 4.55), glow('tubes', (1., .88, .68), 5)))
     for x in range(-210, 200, 48): L.append(box(st, 's', (x - 1.6, -40, 0), (x + 1.6, -37, 30), plain('pillar', (.02, .017, .014), .6)))
     L.append(box(st, 's', (-300, -48, Z + 9.2), (300, -14, Z + 9.6), plain('ceil', (.05, .045, .04), .7)))
     for o in L: o.visible_diffuse = o.visible_transmission = o.visible_shadow = False
@@ -272,10 +272,10 @@ def station(st):
 # ---------- light and lens
 def light(st):
     """Lamps of car and platform. The two from behind light only hair and wool: through the thin shell of the face they would shine red."""
-    wool = bpy.data.collections.new('wool'); [wool.objects.link(o) for o in bpy.data.objects if o.name in ('hair', 'plaits', 'ties', 'coat', 'coatfuzz', 'core', 'yarn', 'fluff')]
+    wool = bpy.data.collections.new('wool'); [wool.objects.link(o) for o in bpy.data.objects if o.name in ('hair', 'plaits', 'ties', 'tienap', 'coat', 'coatfuzz', 'core', 'yarn', 'fluff')]
     F, link = EYE, st.link
     def area(name, at, size, power, col, to=(0, 0, 0)): l = bpy.data.lights.new(name, 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = power; l.color = col; o = link(bpy.data.objects.new(name, l)); o.location = Vector(F + np.array(at)); o.rotation_euler = (Vector(F + np.array(to)) - o.location).to_track_quat('-Z', 'Y').to_euler(); o.visible_glossy = o.visible_transmission = o.visible_camera = False; return o
-    area('key', (-5.0, -2.6, 5.0), (6., 6.), 1600, (1., .96, .90)); bpy.data.lights['key'].specular_factor = .25; area('fill', (8, -12, 1), (9, 9), 560, (1., .97, .93)); area('rim', (4.5, 4.2, 7.0), (5, 3), 2300, (1., .80, .54)); area('rim2', (-5.5, 3.6, 5.), (3, 4), 1300, (1., .60, .28)); area('iaia', (10., -3.0, 7.), (3, 3), 420, (1., .92, .80), (5.4, 2.4, 0)); area('breath', (6.5, 2.0, 3.5), (3, 3), 420, (1., .92, .82), (2.1, -2.33, -1.1)); area('car', (3, 12, 8.8), (30, 6), 2400, (1., .85, .64), (3, 14, -8))
+    area('key', (-3.6, -7.0, 4.8), (22., 18.), 2600, (1., .96, .90)); bpy.data.lights['key'].specular_factor = .25; area('fill', (8, -12, 1), (9, 9), 560, (1., .97, .93)); area('rim', (4.5, 4.2, 7.0), (6, 4), 1300, (1., .80, .54)); area('rim2', (-5.5, 3.6, 5.), (4, 5), 1100, (1., .60, .28)); area('iaia', (10., -3.0, 7.), (3, 3), 420, (1., .92, .80), (5.4, 2.4, 0)); area('breath', (6.5, 2.0, 3.5), (3, 3), 420, (1., .92, .82), (2.1, -2.33, -1.1)); area('car', (3, 12, 8.8), (30, 6), 2400, (1., .85, .64), (3, 14, -8))
     for n in ('rim', 'rim2'): bpy.data.objects[n].light_linking.receiver_collection = wool
     w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (.60, .47, .34, 1); b.inputs[1].default_value = .14
 def lens(t):
@@ -285,7 +285,7 @@ def stage():
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; girl = G.girl(sc, pose_at, HEAD); child = Avatar(sc, PEOPLE + '/child/01.fbx'); st = G.Stage(sc, 'car'); MAT.update(arm=Hand(child, PEOPLE + '/child', np.linalg.norm(girl.eyes[0] - girl.eyes[1]) / np.linalg.norm(child.at['LEye'] - child.at['REye'])), coat=bpy.data.materials['coat'], coatwool=bpy.data.materials['coatwool'], drop=dropmat()); MAT['pane'], MAT['fog'] = panemat(); iaia(sc); car_ = car(st); haze(st); frame(st); passing = car_ + station(st); man(st); light(st); cam = bpy.data.cameras.new('cam'); cam.sensor_width = 36; sc.camera = st.link(bpy.data.objects.new('cam', cam))
     r = sc.render; r.engine = 'CYCLES'; cy = sc.cycles; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'METAL'; pr.get_devices()
     for d in pr.devices: d.use = d.type == 'METAL'
-    cy.device = 'GPU'; cy.samples = SAMPLES; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_prefilter = 'ACCURATE'; cy.max_bounces = 10; cy.transmission_bounces = 10; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 5; cy.sample_clamp_direct = 30; cy.caustics_refractive = cy.caustics_reflective = False; cy.seed = 7; sc.cycles_curves.shape = 'RIBBONS'
+    cy.device = 'GPU'; cy.samples = SAMPLES; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_prefilter = 'ACCURATE'; cy.max_bounces = 10; cy.transmission_bounces = 10; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 2.5; cy.sample_clamp_direct = 12; cy.caustics_refractive = cy.caustics_reflective = False; cy.seed = 7; sc.cycles_curves.shape = 'RIBBONS'
     r.resolution_x, r.resolution_y = W, H; r.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(opt('ev', .35))
     if '--crop' in A: r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = map(float, opt('crop', '').split(','))
     return sc, girl, passing
