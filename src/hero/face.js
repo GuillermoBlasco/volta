@@ -34,6 +34,14 @@ function carriers(d) {
 }
 /** What lies below the edge of the collar is never seen. */
 const above = (index, P) => { const out = []; for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].some(k => P[index[i + k] * 3 + 1] * SCALE + EYES.y > 1.482)) out.push(index[i], index[i + 1], index[i + 2]); return new THREE.BufferAttribute(new Uint16Array(out), 1); };
+/** How freely each point of the hair moves: 0 where its lock grows from the head, 1 from seven centimetres below on. */
+function looseness(index, P) {
+  const up = Int32Array.from({ length: P.length / 3 }, (_, i) => i), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, top = new Map(), out = new Uint8Array(up.length);
+  for (let i = 0; i < index.length; i += 3) { up[find(index[i + 1])] = find(index[i]); up[find(index[i + 2])] = find(index[i]); }
+  for (const v of index) { const r = find(v); top.set(r, Math.max(top.get(r) ?? -1, P[v * 3 + 1])); }
+  for (const v of index) out[v] = 255 * soft(.008, .07, top.get(find(v)) - P[v * 3 + 1]);
+  return new THREE.BufferAttribute(out, 1, true);
+}
 /** Hair asks for its place in the sun's shadow 18 cm nearer to the sun, so that her own head draws no hard edges on it; its dark side comes from the shape alone (AIRY in src/people/head/skin.js). share: GLSL, how much of this point is hair */
 const sunlit = share => `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[0].z -= .0002 * ${share};\n#endif`;
 /** The same for the hair that is painted on the head. */
@@ -43,8 +51,8 @@ function loosen(m) {
   const was = m.onBeforeCompile; m.customProgramCacheKey = () => 'herCards';
   m.onBeforeCompile = s => {
     was(s); Object.assign(s.uniforms, STIR);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uStir, uFlap, uHelm; uniform vec3 uSway; varying float vCut;')
-      .replace('#include <skinning_vertex>', `{ float free = smoothstep(.105, -.045, position.y), ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += free * (out_ * uStir * (.0045 + .0040 * sin(ph) + .0022 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .006) * uStir + uSway * vec3(.5, .5, max(0., sign(uSway.z)) * .5)); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', sunlit('1.'));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform float uStir, uFlap, uHelm; uniform vec3 uSway; varying float vCut;')
+      .replace('#include <skinning_vertex>', `{ float ph = uFlap * .55 + position.x * 31. + position.y * 17.; vec3 out_ = normalize(position - vec3(0., .02, .075)); transformed += loose * (out_ * uStir * (.0020 + .0018 * sin(ph) + .0010 * sin(ph * 2.3 + position.z * 40.)) + vec3(0., 0., .0025) * uStir + uSway * .04); vCut = max(uHelm * step(.018 - position.z * .16, position.y), step(.050, abs(position.x)) * step(.085, position.z) * step(position.y, -.044)); /* the ends behind the lobes of the ears hung there like rings */ }\n#include <skinning_vertex>`).replace('#include <shadowmap_vertex>', sunlit('1.'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut;').replace('#include <map_fragment>', 'if (vCut > .5) discard;\n#include <map_fragment>');
   };
 }
@@ -59,7 +67,7 @@ export class Face {
     this.skel = new THREE.Skeleton(bones, inverse); const share = carriers({ ...h.d, rest }), { skin, mouth, hair, body } = h.parts;
     h.near.setIndex(above(S.near, rest)); h.far.setIndex(above(S.farI, rest)); body.geometry.dispose(); body.material.dispose(); h.pic.body.dispose(); h.pic.bodyRelief?.dispose(); h.pic.body = h.pic.bodyRelief = null; delete h.parts.body;
     for (const g of [h.near, h.far, mouth.geometry, hair.geometry]) for (const k in share) g.setAttribute(k, share[k]);
-    clear(skin.material); loosen(hair.material);
+    hair.geometry.setAttribute('loose', looseness(hair.geometry.index.array, rest)); clear(skin.material); loosen(hair.material);
     this.meshes = [skin, mouth, hair]; for (const m of this.meshes) { hero.root.add(m); m.bind(this.skel, new THREE.Matrix4()); }
     inverse[0].decompose(h.skull.position, h.skull.quaternion, h.skull.scale); bones[0].add(h.skull); h.root = hero.root; hair.castShadow = false; // the hair modelled on the head throws the shadow: single cards would throw patches on each other
     skin.onBeforeRender = renderer => { this.renderer = renderer; };
@@ -68,8 +76,8 @@ export class Face {
   show(on) { this.on = on; if (!this.h) return; for (const m of this.meshes) m.visible = on; this.h.skull.visible = on; }
   /** After every move of the bones: takes over the expression of the pose (Body.face). far: the camera's distance times half its field, or nothing for a close shot. */
   follow(far = 0) {
-    const { h, hero } = this, f = hero.body.mood; if (!this.on || !f || far > TINY) return;
-    if (this.renderer && !h.paper) h.paint(this.renderer); // never while a picture is being drawn: that leaves the textures of the outer one unbound
+    const { h, hero } = this, f = hero.body.mood; if (this.renderer && !h.paper) h.paint(this.renderer); // between two pictures, never while one is being drawn: that leaves its textures unbound
+    if (!this.on || !f || far > TINY) return;
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;
     h.set({ smileLeft: EASE.smile + smile * (1 + crook) * 1.05, smileRight: EASE.smile + smile * (1 - crook) * 1.05, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: EASE.brows + (f.frown || 0) * .9, eyeSquint: (f.squint || 0) * .45, eyeWide: (EASE.eyes + (f.wide || 0) * .6) * (1 - blink) });

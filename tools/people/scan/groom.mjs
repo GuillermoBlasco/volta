@@ -48,7 +48,7 @@ export function frayRoots(p) {
     const [a, b] = way(i);
     for (const s of [-1, 1]) if (alpha(x + s * a * 3 * unit, y + s * b * 3 * unit) < 40 && [3, 6, 9, 12].every(d => alpha(x - s * a * d * unit, y - s * b * d * unit) > 200) && [-4, -2, 2, 4].every(d => alpha(x - b * d * unit - s * a * 4 * unit, y + a * d * unit - s * b * 4 * unit) > 180)) cut[i] = 1;
   }
-  const out = new Uint8Array(w * h), reach = Math.round(34 * unit);
+  const out = new Uint8Array(w * h), reach = Math.round(15 * unit);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; out[i] = data[i * n + 3]; if (!out[i]) continue;
     const [a, b] = way(i); let far = reach;
