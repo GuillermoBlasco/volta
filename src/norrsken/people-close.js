@@ -32,7 +32,7 @@ function portrait(house, p, eye) {
  */
 export function closeUp(house) {
   const F = house.foot, eye = new Vector3(), screen = new Vector3(), voice = voices(house), slots = new Map();
-  let speaker, shot, card, clock = 0, ended = false;
+  let speaker, shot, card, clock = 0, ended = false, queue = Promise.resolve();
 
   const floorOf = p => house.y + level(p.storey).y;
   const dark = () => +getComputedStyle(house.veil).opacity > .97;
@@ -42,6 +42,7 @@ export function closeUp(house) {
     return -screen.z > -.45 && Math.abs(screen.x) - .45 < Math.max(-screen.z, .1) * 1.05 / camera.projectionMatrix.elements[0];
   }
 
+  /** One at a time: two faces made in the same moment would hold up a picture. */
   async function load(slot, seed) {
     let actor;
     try {
@@ -63,7 +64,7 @@ export function closeUp(house) {
     if (!slots.has(id)) {
       const slot = { id, until: 0 };
       slots.set(id, slot);
-      slot.loaded = load(slot, seed);
+      slot.loaded = queue = queue.then(() => slot.gone || load(slot, seed));
     }
     return slots.get(id);
   }
