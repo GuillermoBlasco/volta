@@ -19,11 +19,11 @@ const CSS = `.top { position: absolute; right: 20px; top: 20px; display: flex; f
 .top.under { opacity: 0; visibility: hidden }`;
 
 export class Moment {
-  /** root: the empty element at the top right; saved: `clock` and `rain` are read from it; when(key), sky(0 or 1): what a press does. */
+  /** Down in the metro it is away. root: the empty element at the top right; saved: `clock` and `rain` are read from it; when(key), sky(0 or 1): what a press does. */
   constructor(root, saved, { when, sky }) {
     this.saved = saved; const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
     const row = (name, list, press) => { const e = document.createElement('div'); e.className = 'pick'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', name); e.innerHTML = list.map(([, label, svg]) => `<button title="${label}" aria-label="${label}">${svg}<span>${label}</span></button>`).join(''); [...e.children].forEach((b, i) => { b.onclick = () => { press(list[i][0]); b.blur(); }; }); root.append(e); return list.map(([key], i) => [key, e.children[i]]); };
-    this.times = row('Time of day', TIMES, when); this.skies = row('Weather', SKIES, sky); this.clock = document.createElement('i'); this.times[0][1].append(this.clock); on('below', d => root.classList.toggle('under', !!d.on)); /* no sky down in the metro */ this.show();
+    this.times = row('Time of day', TIMES, when); this.skies = row('Weather', SKIES, sky); this.clock = document.createElement('i'); this.times[0][1].append(this.clock); on('below', d => root.classList.toggle('under', !!d.on)); this.show();
   }
   /** Marks what is chosen; the hour stands beside "Now". */
   show() {

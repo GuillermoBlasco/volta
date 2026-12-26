@@ -18,10 +18,11 @@ export const TIMES = {
   night: { name: 'Night', az: 140, el: 38, sun: 0x8fa6d8, si: .3, zen: 0x080d1c, hor: 0x2b2b3a, glow: 0x4a4458, amb: .85, exp: 1.72, cloud: .54, night: 1, fog: .00012, pg: .075, eg: .42, look: { con: 1.74, sat: 1.1, cool: 1.1, warm: .1, bloom: .12, key: .18 } },
 };
 
-const PHOTOS = ['morning', 'noon', 'golden', 'night', 'rain'], PAD = 16 / 4096, SOFT = 1.3, LATE = 800; // the overlap at both ends of a photograph; seconds a change of light takes; ms it waits for its photograph
+const PHOTOS = ['morning', 'noon', 'golden', 'night', 'rain'], PAD = 16 / 4096, SOFT = 1.3, LATE = 800;
 const COLOURS = ['sun', 'zen', 'hor', 'glow'], RAD = Math.PI / 180;
 const smooth = t => t * t * (3 - 2 * t), byte = (a, b, t) => [16, 8, 0].reduce((v, s) => v | Math.round(lerp(a >> s & 255, b >> s & 255, t)) << s, 0);
-/** Any two lights in the form of TIMES, mixed: every number, the colours (as 0xrrggbb) by their parts, and the look. What is no number stays that of a. */
+/** PAD: the overlap at both ends of a photograph. SOFT: seconds a change of light takes. LATE: ms it waits for its photograph.
+ *  blend: any two lights in the form of TIMES, mixed: every number, the colours (as 0xrrggbb) by their parts, and the look. What is no number stays that of a. */
 export function blend(a, b, t) { const o = {}; for (const k in a) { const u = a[k], v = b[k]; o[k] = COLOURS.includes(k) ? byte(u, v, t) : typeof u === 'number' && typeof v === 'number' ? lerp(u, v, t) : k === 'look' && v ? blend(u, v, t) : u; } return o; }
 /** The light between two moments of the day. The sun goes out in one place before it comes up in the other, as if a cloud passed: to sweep it over the city in a second sent flashes of sunshine through every street. */
 function between(a, b, k) { const T = blend(a, b, k); if (Math.hypot(a.az - b.az, a.el - b.el) > 8) { const q = k < .5 ? a : b; T.seen = smooth(Math.abs(k - .5) * 2); T.az = q.az; T.el = q.el; T.sun = q.sun; T.si = q.si * T.seen; } return T; }
@@ -35,7 +36,7 @@ const hanging = (T, wet) => ({ turn: T.az * RAD, eg: T.eg / (wet > .5 ? lerp(1, 
 
 export class Sky {
   constructor(renderer, scene, noise) {
-    this.r = renderer; this.scene = scene; this.wet = 0; this.wetTo = 0; this.open = false; /* set once somebody looks: from then on the light changes softly */
+    this.r = renderer; this.scene = scene; this.wet = 0; this.wetTo = 0; this.open = false;
     this.u = { lGlow: L.lGlow, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, cov: { value: .5 }, grey: { value: 0 }, env: { value: 0 }, night: U.uNight, t: U.uTime, tN: { value: noise }, tP: { value: noise }, pic: { value: 0 }, turn: { value: 0 }, pg: { value: new THREE.Vector3(1, 1, 1) }, eg: { value: 1 }, tQ: { value: noise }, turnQ: { value: 0 }, pgQ: { value: new THREE.Vector3(1, 1, 1) }, egQ: { value: 1 }, over: { value: 0 }, seen: { value: 1 }, haze: { value: new THREE.Color() }, stars: { value: 1 } /* the film may put them out: they are square, close up */ };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(6000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
@@ -49,7 +50,7 @@ export class Sky {
         if (night > .5) { vec3 g = floor(v * 260.); float st = fract(sin(dot(g, vec3(12.98, 78.23, 37.7))) * 43758.5); c += vec3(.8, .85, 1.) * step(.9988, st) * .35 * y; }
         if (v.y > .012) { vec2 p = v.xz / (v.y + .11) * .062 + t * .00016; float n = cl(p), k = mix(cov, .3, grey), a = smoothstep(k, k + .17, n), n2 = cl(p + dir.xz * .012), sh = clamp((n - n2) * 6. + .62, 0., 1.); vec3 lit = mix(mix(hor, zen, .3) * .82, sunC * .62 + hor * .42, sh); lit = mix(lit, vec3(dot(hor, vec3(.33))) * mix(.62, .96, sh), grey); lit += glow * pow(s, 5.) * .3 * (1. - a * .6); lit *= mix(1., .55, night); c = mix(c, lit, a * smoothstep(.012, .13, v.y) * .95); } return c; }
       void main() { vec3 v = normalize(d), c = vec3(0.); float y = max(v.y, 0.), s = max(dot(v, dir), 0.); if (pic < 1.) c = drawn(v, y, s);
-        if (pic > 0.) { vec3 g = mix(pg, pgQ, over), p = photo(tP, v, s, turn) * pg; if (over > 0.) p = mix(p, photo(tQ, v, s, turnQ) * pgQ, over); /* one photograph fades over the other */ float q = length(v - dir), k = seen * (1. - grey) * (1. - night * .75);
+        if (pic > 0.) { vec3 g = mix(pg, pgQ, over), p = photo(tP, v, s, turn) * pg; if (over > 0.) p = mix(p, photo(tQ, v, s, turnQ) * pgQ, over); float q = length(v - dir), k = seen * (1. - grey) * (1. - night * .75);
           if (night > .5) { vec3 f = floor(v * 260.); float st = fract(sin(dot(f, vec3(12.98, 78.23, 37.7))) * 43758.5); p += stars * smoothstep(.5, .6, night) * vec3(.8, .85, 1.) * step(.9988, st) * .3 * y * (1. - smoothstep(.3, .46, dot(p / g, vec3(.3, .59, .11)))); }
           if (env > .5) p *= mix(eg, egQ, over); else { float b = dot(p / g, vec3(.3, .59, .11)), up = 1. - night, low = 1. - smoothstep(.15, .55, dir.y); p = mix(p, g * 1.1, grey * .5 * up) * (1. + .35 * grey * up); // the small file could not hold how bright a sunlit cloud is, but a clear sky must not turn white; air near the ground is pale
             p *= mix(1., 1.12 + .3 * smoothstep(.5, 1.4, b) * (1. - grey), up); p = mix(p, vec3(dot(p, vec3(.3, .59, .11))) * mix(vec3(1., 1.02, 1.05), hor / dot(hor, vec3(.3, .59, .11)), .7) * 1.25, up * (.42 * exp(-y * 5.) + .1) * (1. - .5 * low)); p = mix(p, mix(vec3(1.), glow, .45) * 1.7, up * seen * (1. - grey) * (.26 * pow(s, 12.) + .03 * pow(s, 2.)) * (1. - .75 * low)); p += sunC * k * (smoothstep(.0088, .0068, q) * 26. + (exp(-q * 60.) * 7. * up + exp(-q * 85.) * 1.6 * night + exp(-q * 13.) * mix(1.1, .45, night) + exp(-q * 4.) * .16 * up) * (1. - night * .7)); }
@@ -72,13 +73,13 @@ export class Sky {
     this.aim(key, wet); this.way = null; this.done = this.goal; this.u.over.value = 0; this.put(this.goal.T, wet); this.town?.sun(this.dir);
     const p = this.pics.get(this.id); if (p?.isTexture) this.hang(p, 1); else { this.worn = this.id; this.turned(hanging(this.goal.T, wet)); this.u.pic.value = this.show = this.at = 0; this.tint(); this.light(); if (this.live) this.load(); }
   }
-  /** The same, softly: sun, sky, lamps and rain go over in a second and a bit. At once where nobody is looking, or while a tool holds the game. */
+  /** The same, softly: sun, sky, lamps and rain go over in a second and a bit. At once until `open` is set (src/main.js, when the game is first seen) and while a tool holds the game. */
   change(key, wet = this.wetTo) { if (!this.open || !this.live || performance.now() - this.last > 300) return this.set(key, wet); this.aim(key, wet); this.asking = performance.now(); if (!this.pics.has(this.id)) this.load(); }
   aim(key, wet) { this.key = key; this.t = TIMES[key]; this.wetTo = wet; this.id = wet > .5 ? 'rain' : key; this.goal = { T: whole(this.t), wet, id: this.id }; }
   /** The sun has moved on by itself, a quarter of a degree or so. False while the light is changing anyway. */
   lean(az, el) {
     if (this.way || this.goal !== this.done) return false; for (const T of [this.now, this.goal.T]) { T.az = az; T.el = el; }
-    const d = this.dir; this.stand(d); this.u.dir.value.copy(d); this.u.turn.value = az * RAD; this.town?.sun(d); /* works out the shade of the whole town in 24 frames */ Object.assign(L.lSun.value, { x: d.x, y: d.y, z: d.z }); return true;
+    const d = this.dir; this.stand(d); this.u.dir.value.copy(d); this.u.turn.value = az * RAD; this.town?.sun(d); Object.assign(L.lSun.value, { x: d.x, y: d.y, z: d.z }); return true;
   }
   /** Where the sun of the present light stands, as a direction. */
   stand(v, T = this.now) { const az = T.az * RAD, el = T.el * RAD; return v.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); }
@@ -114,11 +115,11 @@ export class Sky {
     const G = this.goal, u = this.u, from = { T: this.now, wet: this.wet }, id = this.worn, h = hanging(G.T, G.wet), old = { tex: u.tP.value, turn: u.turn.value, pg: u.pg.value.clone(), eg: u.eg.value }; if (t) this.mean[G.id] ??= t.userData?.mean ?? meanOf(t.image);
     u.tP.value = t || old.tex; this.worn = t ? G.id : id; this.turned(h); this.put(G.T, G.wet); this.light(false); u.tP.value = old.tex; this.worn = id; this.turned(old); u.tQ.value = t || old.tex; this.turned(h, 'Q'); this.way = { from, goal: t ? G : { ...G, id, bare: true }, t: 0, k: 0, want: G, shade: false }; this.put(from.T, from.wet);
   }
-  /** A frame of the change. A newer wish waits until this one is through, which then hurries. */
+  /** A frame of the change. A newer wish waits until this one is through, which then hurries. The shade of the town is worked out beside it and changes at once, just when the sun is out. */
   step(dt) {
     if (!this.way) { if (this.goal === this.done || this.show > 0 && this.show < 1) return; const t = this.pics.get(this.goal.id), ready = t?.isTexture; if (!ready && !(performance.now() - this.asking > LATE)) return; if (!this.show) { if (ready) { this.done = this.goal; this.put(this.goal.T, this.goal.wet); this.town?.sun(this.dir); this.hang(t, 0); } return; } return this.start(ready ? t : null); }
-    const W = this.way, u = this.u; W.t = Math.min(1, W.t + dt / SOFT * (W.want === this.goal ? 1 : 2.5)); const k = smooth(W.t); if (!W.shade && W.t > .16) { W.shade = true; this.town?.sun(this.stand(new THREE.Vector3(), W.goal.T)); } if (W.shade) this.town?.hurry((W.t - .16) / .34); /* the shade of the town changes at once, just when the sun is out */ u.over.value = k; this.put(between(W.from.T, W.goal.T, k), lerp(W.from.wet, W.goal.wet, k)); this.around.blend(W.t === 1 ? 1 : (k - W.k) / (1 - W.k)); W.k = k; if (W.t < 1) return;
-    u.tP.value = u.tQ.value; this.turned({ turn: u.turnQ.value, pg: u.pgQ.value, eg: u.egQ.value }); u.over.value = 0; this.way = null; this.done = W.goal; this.worn = W.goal.id; if (W.goal.bare) this.asking = Infinity; /* the photograph comes when it comes */ this.spare(); this.tint();
+    const W = this.way, u = this.u; W.t = Math.min(1, W.t + dt / SOFT * (W.want === this.goal ? 1 : 2.5)); const k = smooth(W.t); if (!W.shade && W.t > .16) { W.shade = true; this.town?.sun(this.stand(new THREE.Vector3(), W.goal.T)); } if (W.shade) this.town?.hurry((W.t - .16) / .34); u.over.value = k; this.put(between(W.from.T, W.goal.T, k), lerp(W.from.wet, W.goal.wet, k)); this.around.blend(W.t === 1 ? 1 : (k - W.k) / (1 - W.k)); W.k = k; if (W.t < 1) return;
+    u.tP.value = u.tQ.value; this.turned({ turn: u.turnQ.value, pg: u.pgQ.value, eg: u.egQ.value }); u.over.value = 0; this.way = null; this.done = W.goal; this.worn = W.goal.id; if (W.goal.bare) this.asking = Infinity; this.spare(); this.tint();
   }
   /** The glow in the air round every street lamp, one draw for all; far lamps stay visible as points of light. */
   halos(lamps) {

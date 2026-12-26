@@ -12,14 +12,14 @@ async function unpack(blob) {
   try { return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
   catch { const im = new Image(), at = URL.createObjectURL(blob); im.src = at; await im.decode(); URL.revokeObjectURL(at); return im; }
 }
-/** The mean light of a picture, bright places near the zenith counting for more, as they do for a street. Nothing if it cannot be read. */
+/** The mean light of a picture, bright places near the zenith counting for more, as they do for a street. Nothing if it cannot be read. The little canvas stays off the graphics card: to read it back from there stopped the game for up to .08 s. */
 export function meanOf(image) {
-  try { const c = new OffscreenCanvas(32, 16), g = c.getContext('2d', { willReadFrequently: true }); /* kept off the graphics card: to read back from there stopped the picture for up to .08 s */ g.drawImage(image, 0, 0, 32, 16); const d = g.getImageData(0, 0, 32, 16).data, s = [0, 0, 0]; let w = 0; for (let i = 0; i < 512; i++) { const e = (1 - ((i >> 5) + .5) / 16) * 1.5708, k = Math.sin(e) * Math.cos(e); w += k; for (let q = 0; q < 3; q++) s[q] += (d[i * 4 + q] / 255) ** 2 * 1.8 * k; } return s.map(q => q / w); } catch { return undefined; }
+  try { const c = new OffscreenCanvas(32, 16), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0, 32, 16); const d = g.getImageData(0, 0, 32, 16).data, s = [0, 0, 0]; let w = 0; for (let i = 0; i < 512; i++) { const e = (1 - ((i >> 5) + .5) / 16) * 1.5708, k = Math.sin(e) * Math.cos(e); w += k; for (let q = 0; q < 3; q++) s[q] += (d[i * 4 + q] / 255) ** 2 * 1.8 * k; } return s.map(q => q / w); } catch { return undefined; }
 }
 /** One sky as a texture. It covers the upper half, sun in the middle, with a small overlap at both ends. gently(): asked before every strip whether somebody is looking; if not, the whole picture goes over at once. */
 export async function picture(renderer, id, gently) {
   const im = await unpack(await file(id)), W = im.width, H = im.height, t = new THREE.DataTexture(null, W, H); t.source.dataReady = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.mean = meanOf(im);
-  const c = document.createElement('canvas'), strip = new THREE.Texture(c), at = new THREE.Vector2(); strip.flipY = false; c.width = W; c.height = ROWS; const g = c.getContext('2d', { willReadFrequently: true, alpha: false }); // one canvas for all strips: nothing is thrown away on the way
+  const c = document.createElement('canvas'), strip = new THREE.Texture(c), at = new THREE.Vector2(); strip.flipY = false; c.width = W; c.height = ROWS; const g = c.getContext('2d', { willReadFrequently: true, alpha: false });
   for (; at.y < H; at.y += ROWS) { if (gently()) await frame(); g.drawImage(im, 0, -at.y); renderer.copyTextureToTexture(strip, t, null, at); }
   im.close?.(); return t;
 }

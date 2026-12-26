@@ -7,7 +7,7 @@ export class Cards {
   update(dt) {
     if ((this.wait -= dt) > 0) return; this.wait = EVERY; const set = [], H = innerHeight, want = [];
     for (const [q, way] of ORDER) for (const e of this.root.querySelectorAll(':scope > ' + q)) {
-      const was = this.at.get(e) || 0; if (e.classList.contains('off')) { if (was && getComputedStyle(e).visibility === 'hidden') want.push([e, 0]); /* it fades where it stood */ continue; } const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) { if (was) want.push([e, 0]); continue; }
+      const was = this.at.get(e) || 0; if (e.classList.contains('off')) { if (was && getComputedStyle(e).visibility === 'hidden') want.push([e, 0]); continue; } const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) { if (was) want.push([e, 0]); continue; }
       const now = was === 'none' ? 0 : was, r = { l: b.left, r: b.right, t: b.top - now, b: b.bottom - now }, box = d => ({ ...r, t: r.t + d, b: r.b + d }); let to = 0;
       if (way) { const go = way => { let d = 0; for (let i = 0; i < 9; i++) { const o = set.find(s => meet(box(d), s)); if (!o) return box(d).b < H - 4 && box(d).t > 4 || !d ? d : null; d = way === 'down' ? o.b + GAP + 1 - r.t : o.t - GAP - 1 - r.b; } return null; }; to = go(way) ?? go(way === 'down' ? 'up' : 'down') ?? 'none'; }
       if (to !== 'none') set.push(box(to)); if (to !== was) want.push([e, to]);
