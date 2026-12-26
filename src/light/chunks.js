@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import '../land.js'; // the lie of the land goes into the same text blocks. lW is the place on the flat town, vLand what the ground lifts it
 
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
-/** Uniforms that every lit or hazy material shares. lKept: the kept shadow pictures (kept.js), one over the other. lKeep: how they lie. First four numbers for all: share of the old ones (below nought: by dots), time, wind, share of the kept shadows as a whole. Then eleven rows for the present ones and eleven for those that are going out: three that turn the world to the sun, and for near, middle, far and leaves two each (middle x, y, top, which picture; one over the width, one over the depth, top less middle, width of a dot). Keep every loop here a fixed length: one that ends at a uniform costs 7 to 10 ms a frame on Apple chips. */
+/** Uniforms that every lit or hazy material shares. lKept: the kept shadow pictures (kept.js), one over the other. Keep every loop here a fixed length: one that ends at a uniform costs 7 to 10 ms a frame on Apple chips. */
 export const L = {
   lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
-  lKept: { value: new THREE.Texture() }, lKeep: { value: Array.from({ length: 23 }, () => new THREE.Vector4()) }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
+  lKept: { value: new THREE.Texture() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const WALL_H = 200; // the tallest height the map can hold; stored as a square root, so low walls stay exact
 
@@ -25,7 +25,7 @@ float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = 
 C.fog_pars_fragment = `
 #ifndef LIGHT_PARS
 #define LIGHT_PARS
-uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp vec4 lKeep[23];
+uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; 
 ${HAZE}
 vec3 lUv(vec2 p, float k) { return vec3((p - lMap.xy) * lMap.zw, k); }
 // how much of the sky a surface sees over the roofs around it: 1 in an open square, about .3 at the foot of a narrow street
@@ -46,24 +46,26 @@ C.fog_fragment = `#ifdef USE_FOG
 
 // ---- the sun's shadows: crisp at the foot, softer the further the shade has travelled. What stands still has its shadow in kept pictures (near, middle, far; see kept.js), what moves in a small one that is drawn every frame.
 // From high up (and in the film) the small one holds everything, and only the far one is kept
-// A look at a shadow picture. First the place itself and four round it: where all five agree, as they do nearly everywhere, that is the answer. Only in a soft edge comes the rest: how far off the thing is that throws the shade, then seven samples on a turning spiral, as wide as the edge is soft.
+// A look at a shadow picture. First the place itself and four round it: where all five agree, as they do nearly everywhere, that is the answer. Only in a soft edge comes the rest: how far off the thing is that throws the shade, then samples on a turning spiral, as wide as the edge is soft: twice as many in the kept pictures, whose dots are half as large.
 // Each search stands in the text only once, inside a loop: whatever stands there twice makes hundreds of shaders larger, and the first visit wait for them
-const TURN = 'o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374);', look = (name, map, c, z, more = '', swing = '') => { const at = p => `texture(m, ${c === 'vec3' ? `vec3(${p}, ${z})` : `vec4(${p}, c.z, ${z})`})`, d = c === 'vec3' ? 'c.z' : 'c.w'; return `
+const TURN = 'o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374);', look = (name, map, c, z, n, more = '', swing = '') => { const at = p => `texture(m, ${c === 'vec3' ? `vec3(${p}, ${z})` : `vec4(${p}, c.z, ${z})`})`, d = c === 'vec3' ? 'c.z' : 'c.w'; return `
 // k: one over the width and one over the depth in metres, the least radius, how much the surface leans away. fine: with soft edges. all: always the whole search. at, w: leaves of this sun over this place, which swing in the wind (if they are some metres off: the foot of a trunk does not); at 0: they are none
 float ${name}(${map} m, ${c} c, vec4 k, bool fine, bool all, float phi${more}) {
   float r = fine ? ${swing ? '(at > 0 ? .26 : .17)' : '.17'} : k.z, s = 0.; vec2 o = vec2(cos(phi), sin(phi)); if (!all) { s = ${at('c.xy').replace(z, 'Z0')}; for (int i = 0; i < 4; i++) { s += ${at('c.xy + o * r * k.x').replace(z, 'Z1')}; o = vec2(-o.y, o.x); } if (!fine || s < .01 || s > 4.99) return s * .2; }
-  if (fine) { float way = 0.; for (int i = 0; i < 6; i++) { float far = float(i & 1); way += (1. - ${at('c.xy + o * (.2 * k.x * sqrt((float(i / 2) + .5) / 3.))').replace(z, 'Z2')}) * (5. + 13. * far); if (far > 0.) ${TURN} } r = max(k.z, .014 + way * .0024); ${swing} }
-  s = 0.; for (int i = 0; i < 7; i++) { s += ${at('c.xy + o * (r * k.x * sqrt((float(i) + .5) / 7.))').replace(z, 'Z1')}; ${TURN} } return s / 7.; }`.replaceAll('Z0', d).replaceAll('Z1', d + ' - r * k.w * k.y').replaceAll('Z2', d + ' - (1.5 + 7.5 * far) * k.y'); };
+  if (fine) { float way = 0.; for (int i = 0; i < ${n - 1 & ~1}; i++) { float far = float(i & 1); way += (1. - ${at(`c.xy + o * (.2 * k.x * sqrt((float(i / 2) + .5) / ${(n - 1) >> 1}.))`).replace(z, 'Z2')}) * (${(15 / (n - 1 >> 1)).toFixed(4)} + ${(39 / (n - 1 >> 1)).toFixed(4)} * far); if (far > 0.) ${TURN} } r = max(k.z, .014 + way * .0024); ${swing} }
+  s = 0.; for (int i = 0; i < ${n}; i++) { s += ${at(`c.xy + o * (r * k.x * sqrt((float(i) + .5) / ${n}.))`).replace(z, 'Z1')}; ${TURN} } return s / ${n}.; }`.replaceAll('Z0', d).replaceAll('Z1', d + ' - r * k.w * k.y').replaceAll('Z2', d + ' - (1.5 + 7.5 * far) * k.y'); };
 C.shadowmap_pars_fragment += /* glsl */`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
 uniform highp sampler2DArrayShadow lKept;
+// how the kept pictures lie, in one block that all shaders read, written once a frame. 0: share of the old ones (below nought: by dots), time, wind, share of the kept shadows as a whole. Then eleven rows for the present sun (from 1) and eleven for the one that goes out (from 12): three that turn the world to the sun, and for near, middle, far and leaves two each: middle x, y, top, which picture; one over the width, one over the depth, top less middle, width of a dot
+layout(std140) uniform Keep { highp vec4 lKeep[23]; };
 // into the directions of the light. at: 1 the present sun, 12 the old one
 vec3 sunward(int at, vec3 v) { return vec3(dot(lKeep[at].xyz, v), dot(lKeep[at + 1].xyz, v), dot(lKeep[at + 2].xyz, v)); }
 // the leaves are kept as they hang when no wind blows; here the wind moves the place where one looks, in the gusts of green/mat.js
 vec3 stir(vec3 w) { float t = lKeep[0].y, g = .3 + .95 * smoothstep(-.7, 1.5, sin(dot(w.xz, vec2(.043, .027)) - t * .62) + .6 * sin(dot(w.xz, vec2(-.037, .081)) - t * .97 + 1.7)), a = dot(w.xz, vec2(.31, .23)), q = dot(w.xz, vec2(1.7, 2.3));
   vec2 v = vec2(sin(t * .7 + a), cos(t * .53 + a * 1.7)) * .075 + vec2(sin(t * 1.3 + q), cos(t * 1.1 + q * 1.3)) * .03 + vec2(sin(t * 4.7 + q * 3.), cos(t * 5.3 + q * 2.7)) * .012; return vec3(v.x, 0., v.y) * lKeep[0].z * g; }
-${look('ring', 'sampler2DShadow', 'vec3', 'Z')}
-${look('kept', 'highp sampler2DArrayShadow', 'vec4', 'Z', ', int at, vec3 w', 'if (at > 0) c.xy -= sunward(at, stir(w)).xy * k.x * min(way * .06, 1.);')}
+${look('ring', 'sampler2DShadow', 'vec3', 'Z', 7)}
+${look('kept', 'highp sampler2DArrayShadow', 'vec4', 'Z', 14, ', int at, vec3 w', 'if (at > 0) c.xy -= sunward(at, stir(w)).xy * k.x * min(way * .06, 1.);')}
 // c: the place in the directions of the light, in metres. b, s: two rows of lKeep
 vec4 keptAt(vec3 c, vec4 b, vec4 s, float bias) { return vec4((c.xy - b.xy) * s.x + .5, b.w, (b.z - c.z - bias) * s.y); }
 float keptRim(vec3 c, vec4 b, vec4 s) { vec3 o = c - vec3(b.xy, b.z - s.z); vec2 q = abs(o.xy); return max(max(q.x, q.y), length(o) * .75) * 2. * s.x; }

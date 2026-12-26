@@ -6,12 +6,12 @@ import { L } from './chunks.js'; import { U } from '../data.js'; import { H } fr
 const NEAR = 0, FAR = 2, LEAVES = 3, ALL = [0, 1, 2, 3], SLOTS = 9, SOFT = .6, TURN = 4; // seconds: something came or went; the sun moved on
 const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }, { half: 38, go: .23, lead: .6 }]; // half the width in metres; how far the rider may go from the middle, as a share of it; seconds by which the middle runs ahead
 const CLIMB = [[14, 1], [34, 2], [75, 4], [1e9, 6]]; // up to this height of the eye the near and the middle one are so many times as wide
-const TRIS = 14e4, DRAWS = 22; // of one frame
+const TRIS = 14e4, DRAWS = 22, ROWS = 23; // of one frame; rows of the block that tells the shaders where everything lies (Keep in chunks.js)
 
 /** Not taken away in the meantime. */
 const stands = o => { while (o.parent) o = o.parent; return !!o.isScene; };
 /** What stands in for the kept pictures until there are any: one dot of sunshine. Every renderer that draws lit things with shadows needs it once. */
-export function shadeless(r) { const { tex, fbs } = stack(r, 1, 1); wipe(r, fbs[0]); r.properties.get(L.lKept.value).__webglTexture = tex; }
+export function shadeless(r) { const { tex, fbs } = stack(r, 1, 1), g = r.getContext(), P = r.properties.get(L.lKept.value); wipe(r, fbs[0]); P.__webglTexture = tex; P.block = g.createBuffer(); g.bindBuffer(g.UNIFORM_BUFFER, P.block); g.bufferData(g.UNIFORM_BUFFER, ROWS * 16, g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER, 0, P.block); }
 function stack(r, size, n) {
   const g = r.getContext(), s = r.state, tex = g.createTexture(), T = g.TEXTURE_2D_ARRAY; s.bindTexture(T, tex); g.texStorage3D(T, 1, g.DEPTH_COMPONENT16, size, size, n);
   for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE'], ['COMPARE_FUNC', 'LEQUAL']]) g.texParameteri(T, g['TEXTURE_' + k], g[v]);
@@ -42,7 +42,7 @@ export class Kept {
   constructor(r, scene, sun, casters, walls, whole = false) {
     Object.assign(this, { r, scene, sun, casters, walls, whole, size: 0, on: 0, now: null, was: null, next: null, job: null, fade: 0, tick: 0, climb: 1, dir: new THREE.Vector3(0, 1, 0), stats: { calls: 0, tris: 0, jobs: 0, soft: 0, all: 0 } });
     const lamp = this.lamp = new THREE.DirectionalLight(); lamp.castShadow = true; lamp.shadow.camera.layers.enableAll(); lamp.shadow.camera.near = 0; lamp.matrixAutoUpdate = false; this.root = { visible: true, layers: { test: () => false }, children: [] };
-    const S = r.shadowMap, draw = this.draw = S.render; S.render = (lights, sc, cam) => { L.lKeep.value[0].w = sc === scene ? this.on : 0; if (sc !== scene || !lights.length) return draw.call(S, lights, sc, cam); if (!S.autoUpdate && !S.needsUpdate) return; if (this.whole && this.due) { this.cam = cam; this.due = false; this.begin(FAR, 'now', false); this.finish(); } if (cam.layers.mask !== 1 || this.whole) return draw.call(S, lights, sc, cam); this.frame(lights, cam); };
+    this.K = new Float32Array(ROWS * 4); const S = r.shadowMap, draw = this.draw = S.render; S.render = (lights, sc, cam) => { if (lights.length) this.tell(sc === scene ? this.on : 0); if (sc !== scene || !lights.length) return draw.call(S, lights, sc, cam); if (!S.autoUpdate && !S.needsUpdate) return; if (this.whole && this.due) { this.cam = cam; this.due = false; this.begin(FAR, 'now', false); this.finish(); } if (cam.layers.mask !== 1 || this.whole) return draw.call(S, lights, sc, cam); this.frame(lights, cam); };
   }
   /** The pictures in a new size. Whatever was kept is lost. */
   resize(size) {
@@ -51,11 +51,13 @@ export class Kept {
   }
   /** A picture nobody looks at and nobody is drawing. */
   free() { const S = new Set([this.now, this.was, this.next].flatMap(q => q ? q.map(v => v?.slot) : [])); if (this.job) S.add(this.job.slot); return this.rts.findIndex((_, i) => !S.has(i)); }
-  /** Tells the shaders where everything lies. */
+  /** Writes down where everything lies. */
   lay() {
-    const K = L.lKeep.value; [this.now, this.was].forEach((q, n) => { const v = q?.find(Boolean), at = 1 + n * 11; if (!v) return; K[at].set(v.r.x, v.r.y, v.r.z, 0); K[at + 1].set(v.u.x, v.u.y, v.u.z, 0); K[at + 2].set(v.d.x, v.d.y, v.d.z, 0); q.forEach((w, i) => { if (!w) return; K[at + 3 + i * 2].set(w.cx, w.cy, w.cz + w.top, w.slot); K[at + 4 + i * 2].set(.5 / w.half, 1 / w.far, w.top, w.dot); }); });
-    const f = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0; K[0].x = this.over === TURN ? f : -f; K[0].y = U.uTime.value; K[0].z = U.uWind.value;
+    const { K } = this, row = (i, ...v) => K.set(v, i * 4); [this.now, this.was].forEach((q, n) => { const v = q?.find(Boolean), at = 1 + n * 11; if (!v) return; [v.r, v.u, v.d].forEach((a, i) => row(at + i, a.x, a.y, a.z)); q.forEach((w, i) => { if (!w) return; row(at + 3 + i * 2, w.cx, w.cy, w.cz + w.top, w.slot); row(at + 4 + i * 2, .5 / w.half, 1 / w.far, w.top, w.dot); }); });
+    const f = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0; row(0, this.over === TURN ? f : -f, U.uTime.value, U.uWind.value, this.on); this.told = false;
   }
+  /** Hands it to the shaders. on: the share of the kept shadows; nought for every scene but the town. */
+  tell(on) { if (this.told && this.K[3] === on) return; this.K[3] = on; this.told = true; const g = this.r.getContext(); g.bindBuffer(g.UNIFORM_BUFFER, this.r.properties.get(L.lKept.value).block); g.bufferSubData(g.UNIFORM_BUFFER, 0, this.K); }
   view(i, dir = this.dir) {
     const { p, v } = this, q = LEVELS[i], half = i === FAR ? q.half : q.half * this.climb, l = Math.hypot(v.x, v.z) * q.lead, k = l ? Math.min(l, half * .2) / l * q.lead : 0, x = p.x + v.x * k + (i === FAR ? this.ahead.x * 200 : 0), z = p.z + v.z * k + (i === FAR ? this.ahead.z * 200 : 0); return i === FAR ? new View(dir, x, H(x, z), z, half, this.size, 1200, 2400) : new View(dir, x, H(x, z), z, half, this.size);
   }
@@ -104,7 +106,7 @@ export class Kept {
       const lost = this.now && this.high <= 150 && this.now[NEAR].off(this.p.x, H(this.p.x, this.p.z), this.p.z) > 3; if (!this.now || this.stale || lost) { this.stale = false; this.all(); this.lay(); } else {
         if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [FAR, 1, LEAVES, NEAR].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
         if (this.job) { const h = this.job.to === 'next' ? 1.6 : Math.min(4, 1 + 4 * Math.max(0, this.haste - 1.3)); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
-    const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
+    this.tell(this.on); const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
     const c = sun.target.position; this.root.children = this.casters.moving(c.x, c.z, sun.shadow.camera.right * 1.42 + 8); this.draw.call(S, lights, this.root, cam);
   }
 }
