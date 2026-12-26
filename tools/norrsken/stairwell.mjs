@@ -146,7 +146,7 @@ function frame(L, y) {
   L.solid.box(b, y, z - 0.03, b + 0.14, y + 2.36, z, 'paint', o);
   L.solid.box(a, y + 2.2, z - 0.03, b, y + 2.36, z, 'paint', o);
   L.sign(
-    "<rect width='100%' height='100%' fill='#16703f'/><text x='50%' y='44%' text-anchor='middle' font-size='34' font-weight='700' fill='#f4fff6' font-family='Helvetica Neue, Arial, sans-serif'>SALIDA DE</text><text x='50%' y='82%' text-anchor='middle' font-size='34' font-weight='700' fill='#f4fff6' font-family='Helvetica Neue, Arial, sans-serif'>EMERGENCIA</text>",
+    "<rect width='100%' height='100%' fill='#16703f'/><text x='50%' y='42%' text-anchor='middle' font-size='27' font-weight='700' fill='#f4fff6' font-family='Helvetica Neue, Arial, sans-serif'>SALIDA DE</text><text x='50%' y='80%' text-anchor='middle' font-size='27' font-weight='700' fill='#f4fff6' font-family='Helvetica Neue, Arial, sans-serif'>EMERGENCIA</text>",
     (a + b) / 2,
     y + 2.52,
     z - 0.006,

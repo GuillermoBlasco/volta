@@ -73,6 +73,7 @@ for (const c of cells) {
   }
 }
 say(`${signs.length} signs, 1024 x ${SH}`);
+if (args.includes('--signs')) process.exit(0);
 
 const dots = { pos: [], nor: [] },
   sheets = [];
