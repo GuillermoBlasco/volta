@@ -36,10 +36,9 @@ const BODY = `{ vec3 p = rP, n = normalize(rN); float px = max(length(fwidth(rP)
   else if (K == 13) { c *= .94 + .1 * mid; rRo = .8; }
   c = mix(c, vec3(.62), uGrey); diffuseColor.rgb = c; }`;
 
-let own;
-/** The one material. `extra`: GLSL that may be hooked in by the light, see src/inside/room.js. */
+/** The one material of a room; every room gets a new one, for three.js asks onBeforeCompile only once for each, and the light of a room that was let go is gone. */
 export function stone() {
-  if (own) return own; const m = own = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.name = 'inside-stone'; m.userData.uniforms = { uGrey: { value: 0 }, uGlow: { value: 1 }, uLamp: { value: .35 } }; m.userData.light = { head: '', body: '' };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.name = 'inside-stone'; m.userData.uniforms = { uGrey: { value: 0 }, uGlow: { value: 1 }, uLamp: { value: .35 } }; m.userData.light = { head: '', body: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.uniforms); const X = m.userData.light;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aS; varying vec3 rP; varying vec3 rL; varying vec3 rN; varying vec4 rS; flat varying int rK;').replace('#include <color_vertex>', `#include <color_vertex>

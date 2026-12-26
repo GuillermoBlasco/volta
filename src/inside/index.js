@@ -27,7 +27,7 @@ export class Inside {
     const { furnish } = await import('./furnish.js'), R = await furnish(this, breath); R.floors = floorOf(R.plan, Floors, this.y); await this.b.above.ready(this.scene, R.group, breath); this.scene.add(R.group); this.room = R; for (const make of R.life) { const p = this.use(await make(this)); if (p.group) { R.group.add(p.group); p.group.updateMatrixWorld(true); await this.b.above.ready(this.scene, p.group, breath); } } emit('inside', { ready: true }); return R;
   }
   /** Lets the room go when she is far away. */
-  drop() { const R = this.room; if (!R || this.on || this.busy) return; for (const p of this.parts) p.drop?.(); this.parts = []; this.scene.remove(R.group); R.group.traverse(o => { o.geometry?.dispose(); }); this.room = this.making = null; }
+  drop() { const R = this.room; if (!R || this.on || this.busy) return; for (const p of this.parts) p.drop?.(); this.parts = []; this.scene.remove(R.group); R.group.traverse(o => { o.geometry?.dispose(); }); R.material.dispose(); this.room = this.making = null; }
   use(part) { this.parts.push(part); return part; }
 
   // ---- in and out
