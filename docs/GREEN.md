@@ -90,13 +90,13 @@ Collserola, Montjuïc and the parks on the hills are not planted by `place.js`. 
 |---|---|
 | to 12 m | the whole tree; bushes (`scrub`) to 29 m |
 | to 38 m (`WOOD` in `mat.js`) | the same tree with a quarter of its cards, each larger |
-| to 640 m, from the air 575 m round the spot looked at | its picture, placed by the vertex shader out of the texture (`woodTree()`): no work for the processor |
+| to 640 m ahead and 200 m behind (`WOOD.c` and `ahead`), from the air 575 m round the spot looked at | its picture, placed by the vertex shader out of the texture (`woodTree()`): no work for the processor |
 | everywhere beyond, to the rim of the file | the canopy: one skin over the crowns, in squares of 64 m to 1 km. Under the pictures it lies lower and is the dark between the trunks for a rider; whoever is more than 4 to 14 m up sees the ground there instead |
 
 - `crown()` in the shader, `crownOf()` and `CROWN` in `woods.js`, and `CROWN` in `tools/woods.py` say how wide a crown is. Change all or none.
 - `groundAt(x, z)` is 0 where the woods are not ours. Elsewhere the city's own trees are left out, except those in a pit in the pavement.
 - `lawn.js` paints litter, scrub, lawn and bare earth by `groundOf()`, over the map's grass and gravel.
-- `wild.js` covers wild ground within 46 m of the rider: straw in tufts, low shrubs (`garrigue`), stones, and one agave or prickly pear on every fourteenth square of 6 m. `trackAt` (where people walk) and `thickAt` (how thick the grass is) exist twice, for the processor and as `WILD_GROUND` for the shader, so grass stands where straw is painted and none on a trodden line. Change both or neither. Agaves and pears within 14 m of a road are solid (`thorn`).
+- `wild.js` covers wild ground within 46 m of the rider: straw in tufts, low shrubs (`garrigue`), stones, and one agave or prickly pear on every fourteenth square of 6 m. `trackAt` (where people walk) and `thickAt` (how thick the grass is) exist twice, for the processor and as `WILD_GROUND` for the shader, so grass stands where straw is painted and none on a trodden line. Change both or neither. Agaves and pears within 14 m of a road are solid (`thorn`). Small tufts and stones reach only `SMALL` (19 m), the rest `WILD_REACH`.
 - Shape by height: a tree under `YOUNG` (6.2 m) takes the third shape of its kind (`shapeOf`, and the same rule in `forest.js`). Before, a pine of 4 m was a tall one pressed flat, like an acacia.
 - `bush()` in `grow.js` makes shrubs that stand on the ground, with dark leaves inside. No solid heart: it shows as a smooth black egg.
 - Colours are held against photographs of the Turó de la Rovira and Collserola: red and green about equal, blue at 60 to 80 % of them. `DRY` is for all trees of the woods; the skin has its own factor in `woods.js`. After changing one, look at `aiguesair` below: the line where pictures end must not show.
