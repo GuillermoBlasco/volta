@@ -8,6 +8,35 @@ const NARROW = "'Archivo Narrow', 'Arial Narrow', sans-serif", ROUND = "Cabin, '
 const W = .405, H = .0405, GAP = .0055, LEFT = .555, FOOT = .5625 * .888;
 const out = u => 1 - (1 - clamp(u, 0, 1)) ** 3, shade = (g, X) => { g.shadowColor = 'rgba(0, 0, 0, .8)'; g.shadowBlur = X(.006); g.shadowOffsetY = X(.0008); };
 export const ANSWERS = {
+  jobs(g, q, t, _, X) {
+    const { boxes, header, selected, zoom } = q.layout(t), H = X(9 / 16);
+    const gold = '#ffbf45', ink = '#101216', labels = 1 - smooth(zoom / .38);
+    boxes.forEach(([l, r, top, bottom], i) => {
+      const x = X(l), y = H * top, w = X(r - l), h = H * (bottom - top), focus = i === boxes.length - 1;
+      if (w <= 0 || h <= 0) return;
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      if (!focus) { g.fillStyle = `rgba(6, 9, 15, ${.55 * selected})`; g.fillRect(x, y, w, h); }
+      g.save(); g.globalAlpha *= 1 - zoom;
+      g.lineWidth = X(.004); g.strokeStyle = ink; g.strokeRect(x, y, w, h);
+      if (focus && selected) { g.strokeStyle = gold; g.lineWidth = X(.009) * selected; g.strokeRect(x, y, w, h); }
+      g.restore();
+      const k = smooth((Math.min(w / X(.5), h / H * 2) - .55) / .32);
+      g.globalAlpha *= k * (focus ? 1 - smooth((zoom - .35) / .55) : labels * (1 - .5 * selected));
+      const foot = y + h, shade = g.createLinearGradient(0, foot - X(.104), 0, foot);
+      shade.addColorStop(0, 'rgba(5, 8, 15, 0)'); shade.addColorStop(.63, 'rgba(5, 8, 15, .81)'); shade.addColorStop(1, 'rgba(5, 8, 15, .96)');
+      g.fillStyle = shade; g.fillRect(x, foot - X(.104), w, X(.104));
+      const [, company, role] = q.jobs[i], start = x + X(.022);
+      g.textAlign = 'left'; g.font = `700 ${X(.019)}px ${NARROW}`; g.fillStyle = gold;
+      g.fillText(company, start, foot - X(.045));
+      g.font = `600 ${X(.026)}px ${ROUND}`; g.fillStyle = '#fff'; g.fillText(role, start, foot - X(.016));
+      g.restore();
+    });
+    g.globalAlpha *= labels; g.fillStyle = ink; g.fillRect(0, 0, X(1), H * header);
+    g.font = `600 ${X(.030)}px ${ROUND}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const { text: start, accent: end } = q;
+    const x = (X(1) - g.measureText(start + end).width) / 2, y = H * header / 2;
+    g.fillStyle = '#fff'; g.fillText(start, x, y); g.fillStyle = gold; g.fillText(end, x + g.measureText(start).width, y);
+  },
   answers(g, q, t, _, X) {
     const n = q.list.length, u = t - q.pick, down = clamp(1 - Math.abs(u - .05) / .07, 0, 1), lit = smooth((u + .30) / .10), leave = clamp((q.len - t) / .22, 0, 1);
     q.list.forEach(([text, tag], i) => {

@@ -1,7 +1,6 @@
 // The interview of the film: a glass room over the city in the last sun, two people who ask, and a guest of whom one sees a shoulder and a glove.
 // A stage of its own: its own scene, its own light, no streets. Everything on it is a plain function of the shot's time.
-/** Whose room it is. 'amazon': the mark on the glass, the poster, parcels and jackets. 'none': the same room, poster and jackets without any mark, and an invented name on the glass. */
-export const BRAND = 'amazon';
+export { BRAND } from './amazon.js';
 import * as THREE from 'three';
 import { clamp, lerp, hash } from '../data.js';
 import { asleep } from '../land.js';
@@ -17,7 +16,7 @@ import { crown } from '../people/rocket.js';
 import { tresses } from './tresses.js';
 import { shade } from './pitch.js';
 import { track, smooth } from './track.js';
-import { mark, smile } from './amazon.js';
+import { BRAND, mark, smile } from './amazon.js';
 import { jacket } from './jacket.js';
 import { duskOutside, lastSun, readingLamp, sunlitAir, wander } from './evening.js';
 const REAL = BRAND === 'amazon', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, TOP = TABLE.h, FIRM = 'NIT DE REIS LOGISTICS', PLATE = V(.10, TOP, .06), PAPER = V(-.42, TOP + .003, -.41), GUEST = V(0, 0, 1.0);
@@ -130,6 +129,7 @@ export async function office(L, S) {
   const spots = { guest: () => V(.02, 1.27, .92), glove: t => t < q.guest.grab ? PLATE.clone().add(V(-.05, .06, .1)) : PLATE.clone().add(V(-.05, .06, .1)).lerp(V(-.02, 1.2, .8), smooth((t - q.guest.grab) / .5)), plate: () => PLATE.clone(), marta: () => M.eye, oriol: () => O.eye, notes: () => V(.5, TOP, -.4), cv: () => V(-.5, 1.0, -.62), away: () => V(1.6, 1.0, 1.5) }, spot = (n, t) => Array.isArray(n) ? V(...n) : spots[n](t);
   return { scene, dispose() { back(); out.dispose(); P.dispose(); env.dispose(); air.userData.dispose(); for (const s of [M, O]) s.face.dispose(); scene.clear(); },
     arrange(t, cam, sliver = 0) { wander(P, sliver);
+      t -= q.preRoll ?? 0;
       M.set(t, spot); O.set(t, spot); G.set(t); G.sharp(cam, L.film.print.H); out.update(cam); G.s.root.visible = true; out.u.uLit.value = t < q.wide ? .5 : .36; /* far lamps would stipple the blur of a close lens */ air.userData.tick(t); if (L.film.eye.cam(t).alone) G.s.root.visible = false; // the lens stands where the guest sits
 
       // the paper is in Marta's hands, then on the table, turned so that the guest can read it

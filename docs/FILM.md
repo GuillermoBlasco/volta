@@ -1,6 +1,6 @@
 # The launch film
 
-"Who is riding?" A film of 80.4 seconds, 134 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
+"Who is riding?" A film of 82.2 seconds, 137 beats, shot inside the real game, in 3840 x 2160 at 60 frames a second. A commuter in a long navy overcoat, scarf and helmet goes through Barcelona; nobody shows us the face until the coat falls. Everything is written down as data and drawn frame by frame, so the same files always give the same film.
 
 The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
 
@@ -86,7 +86,11 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 | `['tray', {...}]`, `['drop', {...}]` | the pigeon in the rider's tray, and what it lets fall: `src/film/pigeon.js` |
 | `['slip', {...}]`, `['macba', { at, bearing }]` | something that slips out of a hand (`folk.js`); the white front of the museum with its plinth and steps (`macba.js`), for the map has only a plain block there |
 
-**Whose office it is (`interview`).** `BRAND` at the top of `src/film/office.js`: `'amazon'` (standard) or `'none'`: the same room, poster, parcels and jackets without any mark, other words on the poster (the motto is Amazon's too), and NIT DE REIS LOGISTICS on the glass. Change the word, film the shot again; nothing has to be built. The mark belongs to Amazon. Its letters and the smile are strokes and curves in `src/film/amazon.js`; no picture of it is in the project. The jackets are cut by `courier()` in `tools/people/fine/wardrobe.mjs` in white cloth; `src/film/jacket.js` draws on them, from the place of each spot on the hanging jacket, the blue yoke, the reflecting band, seams, zip and signs, so these follow every fold and stay sharp in 4K.
+**Practice interviews (`offices`).** The first three job titles come from the Supersonik, Factorial and Perk adverts in `public/data/interviews/`. The fourth uses a [Barcelona night shift in Amazon Logistics](https://www.amazon.jobs/en/jobs/10613846/logistics-scheduler-eu-amzl-central-operations-speed-team). The dialogue is fiction, not a hiring offer. Amazon is a scene in the film, not an extra playable company. The four rooms open a beat apart. The selected room fills the frame before Marta speaks.
+
+Rebuild the four plates together with `node tools/film.mjs plates office_supersonik office_factorial office_perk office_amazon --jobs 1` before filming `offices`. The fourth plate plays the lead-in to `interview`. If its camera or cast changes, film both shots again. `15_offices.js` uses `[left, right, top, bottom]` masks in frame fractions. A two-value mask still spans the full height.
+
+**Whose office it is (`interview`).** `BRAND` at the top of `src/film/amazon.js`: `'amazon'` (standard) or `'none'`: the same room, poster, parcels and jackets without any mark, other words on the poster (the motto is Amazon's too), and NIT DE REIS LOGISTICS on the glass. After a change, regenerate `office_amazon` and film `offices` and `interview` again. The mark belongs to Amazon. Its letters and the smile are strokes and curves in `src/film/amazon.js`; no picture of it is in the project. The jackets are cut by `courier()` in `tools/people/fine/wardrobe.mjs` in white cloth; `src/film/jacket.js` draws on them, from the place of each spot on the hanging jacket, the blue yoke, the reflecting band, seams, zip and signs, so these follow every fold and stay sharp in 4K.
 
 **A shot that is not there yet.** `"off": true` in `tools/score2.cut.json` keeps it out of the score; `tools/score2.py with=<id> out=<name>` plays it all the same.
 

@@ -1,14 +1,50 @@
-// Three offices in three beats, always the same patient coat: he sits in exactly the same pose at the same place, only the room and the people change. At the end all three stand side by side.
-// The pictures are parts, filmed by themselves: node tools/film.mjs plates office_supersonik office_factorial office_perk
 import cut from '../../../tools/score2.cut.json' with { type: 'json' };
-import { land, mix, middle } from './slide.js';
-const me = cut.shots.find(s => s.id === 'offices'), TWO = me.cues.two * cut.beat - .06, THREE = me.cues.three * cut.beat - .06, OUT = 1.13;
-const one = t => mix(mix(OUT, .52, land(t, TWO)), .335, land(t, THREE)), two = t => mix(mix(OUT + .5, OUT, land(t, TWO)), .665, land(t, THREE)), SIT = .015; // the middle of what counts in each picture lies a little left of its own middle
+import { BRAND } from '../amazon.js';
+import { ease } from './slide.js';
+import interview from './16_interview.js';
+
+const { beats, cues } = cut.shots.find(s => s.id === 'offices');
+const at = cue => cues[cue] * cut.beat, length = beats * cut.beat;
+const preRoll = length - at('four'), opening = interview.cam.keys[0];
+export const fourthOffice = {
+  ...interview, id: 'office_amazon', beats: beats - cues.four, words: [], cuts: [],
+  play: { ...interview.play, preRoll },
+  cam: { ...interview.cam, hand: 0, keys: [{ ...opening, mm: 36 }, { ...opening, t: preRoll }] },
+};
+
+const jobs = [
+  ['office_supersonik', 'Supersonik', 'Software Engineer'],
+  ['office_factorial', 'Factorial', 'Director of Global SEO'],
+  ['office_perk', 'Perk', 'Senior Data Analyst'],
+  [fourthOffice.id, BRAND === 'amazon' ? 'Amazon  ·  Night shift' : 'Nit de Reis Logistics  ·  Night shift', 'Logistics Scheduler'],
+];
+
+function layout(t) {
+  const split = cue => 1 - .5 * ease(t, at(cue), .24);
+  const zoom = ease(t, at('zoom'), length - at('zoom'));
+  const header = .12 * (1 - zoom), x = u => 1 - (1 - u) * (1 + zoom), y = v => 1 - (1 - v) * (1 + zoom) * (1 - header);
+  const left = x(0), mid = x(split('two')), top = y(0), first = y(split('three')), second = y(split('four'));
+  return {
+    header, zoom, selected: ease(t, at('select') - .06, .18),
+    boxes: [[left, mid, top, first], [mid, 1, top, second], [left, mid, first, 1], [mid, 1, second, 1]],
+  };
+}
+
+const plates = jobs.map(([src], i) => {
+  const mask = t => layout(t).boxes[i];
+  return {
+    src, mask, from: src === fourthOffice.id ? 1 - Math.round(at('four') * 60) : 1,
+    pan(t) {
+      const [l, r, top, bottom] = mask(t), scale = Math.max(r - l, bottom - top);
+      return [(l + r - 1) / 2, (top + scale / 2 - .5) * 9 / 16, scale];
+    },
+  };
+});
+
 export default {
-  id: 'offices', file: '15_offices', beats: me.beats, set: 'plates', time: [[0, 'two']],
-  play: { slant: .21, line: .0042, plates: [
-    { src: 'office_supersonik', mask: t => [-.3, one(t)], pan: t => [mix(0, middle(0, one(t)) + SIT, land(t, TWO)), 0, 1] },
-    { src: 'office_factorial', mask: t => [one(t), two(t)], pan: t => [middle(one(t), Math.min(two(t), 1)) + SIT, 0, 1] },
-    { src: 'office_perk', mask: t => [two(t), 1.4], pan: t => [middle(two(t), 1) + SIT, 0, 1] }] },
+  id: 'offices', file: '15_offices', beats, set: 'plates', time: [[0, 'two']],
+  play: { plates },
+  words: [{ kind: 'jobs', t: 0, len: length, live: length, hold: 1, jobs, layout,
+    text: 'Practice interviews for ', accent: 'real jobs at real companies' }],
   cam: { f: 0, hand: 0, keys: [{ t: 0, p: [0, 1, 4], look: [0, 1, 0], mm: 35 }] },
 };

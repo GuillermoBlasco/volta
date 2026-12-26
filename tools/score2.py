@@ -202,11 +202,14 @@ for b in SH[i].get('steps') or climb: u = min(1, b / light); WEL.put(C.steps(.11
 FX.put(plate(.4, .6, swell=light * B * .6), T(i, light * .4), .8); [bow(i, light - 1, m, .97, .5, attack=.3, release=.05, tremolo=11, swell=lambda u: .3 + .9 * u) for m in (52, 59, 64, 68)]
 [bow(i, light, m, n - light - .03, .55, attack=.03, release=.08, tremolo=13, swell=lambda u: .8 + .4 * u) for m in (69, 76, 81, 88, 93)]; [cel(i, light + k / 6, m, .55, -.5 + .2 * k) for k, m in enumerate((93, 88, 95, 91, 96, 100)) if light + k / 6 < n]; [hp_(i, light + k / 12, m, .5, -.5 + .1 * k) for k, m in enumerate((69, 71, 74, 76, 78, 81, 83, 86, 88, 90)) if light + k / 12 < n]; BEL.put(glock(105, .5), T(i, light), .6); bass(i, light, 33, .8, .7); FX.put(plate(.1, .5, swell=(n - light) * B), T(i, light), .7); WEL.put(C.whoosh(1.0, .6, 1), T(i, light) - .45, .8)
 
-# ---------- 17. three offices: one stab for each, each in its own colour
 i = 'offices'; n = L(i); one, two, three = (cue(i, k) for k in ('one', 'two', 'three'))
 [(hit(i, b, m, .9), AIR.put(C.whoosh(.24, .9), T(i, b, 0) - .15, .9), bass(i, b + .5, m + 7, .2, .6), DRM.put(tap(.5), T(i, b + .5), .5)) for b, m in ((one, 33), (two, 41), (three, 40))]
 stab(i, one, (57, 64, 69, 72, 76), 1.0); PAL.put(clap(.9), T(i, one), .9); [tpt(i, two, [(0, m, .30, 1)], 1.0, 1, p) for m, p in ((65, -.3), (69, .3), (72, 0), (77, .15))]; [cel(i, three, m, .8, p) for m, p in ((76, -.4), (80, .4), (83, 0), (88, .2))]; [BEL.put(glock(m, .7), T(i, three), .6) for m in (92, 100)]; [hp_(i, three, m, .7) for m in (52, 64, 68, 74)]; [bow(i, three, m, .85, .5, attack=.02, release=.05, tremolo=12) for m in (76, 80, 86)]
 bed(GL, shape(C.wide(n * B * SR), both(hp(60), lp(700))), i, 0, .12); [GL.put(x, T(i, b, 0), .6, p) for b, x, p in ((one + .3, C.key(.8), -.4), (two + .3, C.rustle(.2, .7, 20), .3), (three + .3, C.key(.6), 0))]
+
+AIR.put(C.whoosh(.24, .9), T(i, cue(i, 'four')) - .1, .9, .35)
+GL.put(C.key(.85), T(i, cue(i, 'select')), .85, .35)
+AIR.put(C.whoosh(.70, .6), T(i, cue(i, 'zoom')), .65)
 
 # ---------- 18. the interview: no music. A clock, a machine behind glass, paper, a biscuit
 i = 'interview'; n = L(i); stp = cue(i, 'stamp'); bite = cue(i, 'bite')

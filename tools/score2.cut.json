@@ -24,7 +24,7 @@
         {"id": "d1", "who": "Oriol", "at": 0.55, "most": 0.7, "words": "Qui és?", "english": "Who is it?", "how": "Through a door phone, busy and kind. Half a laugh is allowed after the pigeon."}
       ] },
     { "id": "stairs",    "beats": 5,  "title": "Up the stairs",                        "cues": { "door": 0, "light": 4 } },
-    { "id": "offices",   "beats": 3,  "title": "Three offices",                        "cues": { "one": 0, "two": 1, "three": 2 } },
+    { "id": "offices",   "beats": 6,  "title": "Practice interviews",                  "cues": { "one": 0, "two": 1, "three": 2, "four": 3, "select": 4, "zoom": 4.5 } },
     { "id": "interview", "beats": 20, "title": "THE INTERVIEW",                        "cues": { "list": 4, "pick": 6.3, "cookie": -5, "bite": -3.5, "stamp": -1.5 },
       "lines": [
         {"id": "i1", "who": "Marta", "at": 0.15, "most": 3.4, "words": "One night. Two billion deliveries. Alone?", "how": "Reads the first two parts from the CV, dry; looks up; \"Alone?\" straight to the guest."},
