@@ -14,6 +14,7 @@ import { district } from './facade/quarters.js';
 import { squeeze, loosen } from './pack.js';
 import { H } from './land.js';
 import { above } from './sticky.js';
+import { fillings, fill } from './bicing-live.js';
 const Q = Math.PI / 2, face = o => o.yaw + Q; // the map's angles point at the road; models look along -z
 
 // id: [how near the full model shows, how far the light one does, how many; width of the obstacle]
@@ -64,6 +65,8 @@ export class Props {
     const m = this.lights = new THREE.InstancedMesh(new THREE.SphereGeometry(.088, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), 1800); m.count = 0; m.frustumCulled = false; scene.add(m); this.sigGrid = new Grid(48);
     this.pools = Array.from({ length: 6 }, () => { const l = new THREE.PointLight(0xffc67e, 0, 17, 1.6); scene.add(l); return l; }); this.lampGrid = new Grid(48); this.phase = ''; m.onBeforeRender = (r, s, cam) => cam.getWorldDirection(VIEW.d);
   }
+  /** Asks how full the stations are now. The answer counts for the cells that come after it, so that no bike appears or goes while one looks. */
+  async live() { this.full = await fillings(this.docks); return this.full.size; }
   point(P, i, id) { const [, x, z, yaw, name, v] = P.subarray(i * 6, i * 6 + 6); return { x, y: KERB, z, raw: yaw, yaw: yaw + Q, name: name ? this.names[name - 1] : '', v, id, state: {} }; }
   near(list, r = 14) { const L = list.map(q => project(q[0], q[1])); return o => L.some(([x, z]) => Math.abs(x - o.x) < r && Math.abs(z - o.z) < r); }
   /** The house front that a place looks out of: a point on the wall, facing the street. */
@@ -108,7 +111,7 @@ export class Props {
     const { w, s: S } = this, make = async (id, o, r) => { const f = await w.add(id, [], o); say?.(); if (f) { weather(f); this.crowds.set(id, { f, r }); } };
     for (const [id, [o, r]] of Object.entries(STREET)) if (used[id]) for (const m of modelsOf(id)) await make(m, o, r);
     await make('bicing_dock', { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }); this.dockPosts = this.crowds.get('bicing_dock')?.f; await make('bicing_bike', { near: 13, far: 190, maxNear: 26, maxFar: 420 }); this.dockBikes = this.crowds.get('bicing_bike')?.f; await make('bicing_totem', { near: 40, far: 300 }, .3);
-    this.clutter = new Clutter(this.scene); this.green = await new Greenery(this).build(say); this.green.bake(renderer); this.parking = new Parking(S, this.scene, this.T, this.parked || []); await this.parking.build(f => this.still(f)); say?.();
+    this.clutter = new Clutter(this.scene); this.green = await new Greenery(this).build(say); this.green.bake(renderer); this.parking = new Parking(S, this.scene, this.T, this.parked || [], this.zones); await this.parking.build(f => this.still(f)); say?.();
     for (const id of Object.keys(used.things || {})) { const P = CAT[id]?.meta.place; if (!P || KINDS[id]) continue; const o = { near: 18, far: 90, maxNear: 14, maxFar: 90, farShadow: false, ...Object.fromEntries(['near', 'far', 'maxNear', 'maxFar', 'shadow', 'farShadow', 'dull'].filter(n => P[n] !== undefined).map(n => [n, P[n]])) }, f = P.moves ? await w.add(id, [], o) : await this.still(new Still(this.scene, id, [], o)); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
     await this.clutter.load(() => { say?.(); return new Promise(r => setTimeout(r)); });
   }
@@ -125,7 +128,7 @@ export class Props {
     for (const k of EARS) for (const o of L[k] || L.things[k] || []) (k in L ? this.L[k] ??= [] : this.L.things[k] ??= []).push(o);
     const give = (m, list) => { if (m === 'metro_entrada') list = list.filter(o => !BUILT[o.id]); const q = this.crowds.get(m); if (!q || !list.length) return; if (q.r) for (const o of list) S.post(o.x, o.z, q.r); q.f.join(list); c.crowds.push([q.f, list]); }; c.give = give;
     for (const k in STREET) if (L[k]?.length) { lean(k, L[k]); for (const [m, list] of drawn(k, L[k])) { give(m, list); yield; } }
-    const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k]; if (!q) return; const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); });
+    const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k]; if (!q) return; const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; const now = this.full?.get(d.id); if (now) fill(d, now.share, hash); if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); });
     give('bicing_dock', posts); give('bicing_bike', bikes); give('bicing_totem', kio); yield;
     yield* this.green.add(c); yield* this.parking.add(c, L.rows); for (const [k, list] of Object.entries(L.things)) { this.thing(k, list, c); yield; }
     if (L.street_lamp) this.clutter.add('notice', notices(L.street_lamp.filter(oldTown)), c); this.stir(c);

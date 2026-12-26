@@ -1,7 +1,7 @@
 """Where the city's furniture, art and protected buildings really are, from the public records.
 usage: uv run --with osmium --with pyshp --with shapely --with pyproj python tools/places.py <raw>
 <raw> holds cataluna-latest.osm.pbf and objects/ with terrasses-comercos-vigents.csv, bike_anchors.json and heritage_shp.zip.
-Writes public/data/extras.json, read by tools/bake.mjs only, and public/data/plaques.json, read by the game.
+Writes public/data/extras.json, read by tools/bake.mjs only, and public/data/plaques.json and map-places.json, read by the game.
 """
 import collections, csv, io, json, math, re, sys, zipfile, zlib
 from pathlib import Path
@@ -247,6 +247,9 @@ def main(raw):
     out = {**{k: [] for k in LONDON}, **{k: back(v) for k, v in lists.items()}}
     json.dump(out, open(DATA / 'extras.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(v) for k, v in lists.items()})
+    flat = lambda L, count: [v for q in L for v in (round(q[0]), round(q[1]), count(q))]
+    small = dict(water=flat(lists['font_ferro'], lambda q: 1), rack=flat(lists['aparcabicis'], lambda q: q[2]), terrace=flat(lists['terrassa'], lambda q: q[2]), kiosk=flat(lists['quiosc'] + lists['quiosc_once'], lambda q: 1), bins=flat(lists['contenidors'], lambda q: len(q[2])))
+    json.dump(small, open(DATA / 'map-places.json', 'w'), separators=(',', ':'))
     sites = list(heritage(raw / 'objects/heritage_shp.zip'))
     sites += [[round(x), round(z), 'M', name, by, when] for x, z, _, name, by, when in works if name]
     sites += [[round(x), round(z), 'F', t['name'], t.get('artist_name') or '', year(t.get('start_date'))] for t, x, z, *_ in F if t.get('amenity') == 'fountain' and t.get('name')]
