@@ -7,6 +7,15 @@ const DIR = path.join(ROOT, 'public/data/cells'),
   CELL = 512,
   GRASS = 10,
   OWN = 9e6,
+  /** What mirrors and shade should know of the two houses that a landmark stands in for: height in metres and colour of the walls, by their number in the map. */
+  HOUSES = {
+    48580: [35, 0x6f8791],
+    48581: [35, 0x6f8791],
+    48582: [19.5, 0x9fb8a6],
+    48583: [19.5, 0x9fb8a6],
+    48584: [19.5, 0x9fb8a6],
+    48585: [19.5, 0x9fb8a6],
+  },
   TYPES = { float32: Float32Array, uint32: Uint32Array, int32: Int32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array },
   typeOf = a => Object.keys(TYPES).find(k => a instanceof TYPES[k]);
 
@@ -134,6 +143,7 @@ for (const key of touched) {
     old = [...S.pid.keys()].filter(i => S.pid[i] < OWN);
   S.pts = new Float32Array([...old.flatMap(i => [...S.pts.subarray(i * 6, i * 6 + 6)]), ...mine.flatMap(q => [KINDS.indexOf(q.kind), q.x, q.z, q.yaw ?? 0, 0, q.v ?? 0])]);
   S.pid = new Uint32Array([...old.map(i => S.pid[i]), ...mine.map(q => q.id)]);
+  S.gid.forEach((id, i) => HOUSES[id] && ([S.h[i], S.col[i]] = HOUSES[id]));
   write(file, head, S);
   console.log(key, laid, 'lawns,', mine.length, 'palms and lamps');
 }

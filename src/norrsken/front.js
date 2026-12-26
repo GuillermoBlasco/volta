@@ -96,14 +96,14 @@ const marked = (o, vertexShader, fragmentShader) => {
   return m;
 };
 /** The sky, the sea and the sand behind the far side of the hall, along a direction seen from the eye. */
-const BEHIND = `uniform vec3 lSky; uniform float uNight;
-  vec3 behind(vec3 q, float high) { vec3 haze = lSky * 1.5, c = mix(haze, lSky * vec3(.42, .72, 1.2), smoothstep(0., .5, q.y)); if (q.y < 0.) { float far = high / max(1e-4, -q.y); c = mix(lSky * vec3(.95, .74, .5), lSky * vec3(.12, .42, .62), smoothstep(70., 96., far)); } return c * (1. - .96 * uNight); }`;
+const BEHIND = `uniform vec3 lSky; uniform float uNight, uWet;
+  vec3 behind(vec3 q, float high) { vec3 haze = lSky * 1.5, c = mix(haze, lSky * vec3(.42, .72, 1.2), smoothstep(0., .5, q.y)); if (q.y < 0.) { float far = high / max(1e-4, -q.y); c = mix(lSky * vec3(.95, .74, .5), lSky * vec3(.12, .42, .62), smoothstep(70., 96., far)); } c = mix(c, vec3(dot(c, vec3(.3, .59, .11))) * vec3(.97, 1., 1.03), .88 * uWet); return c * (1. - .96 * uNight); }`;
 
 /** The opening in the street and the hall in it: the outline is marked where nothing stands before it, its depth is wiped, and the hall is drawn only there, in its true place. */
 function openWindow(x, z, high) {
   const group = new THREE.Group(),
     outline = new THREE.ShapeGeometry(new THREE.Shape(WINDOW.ring.map(([a, b]) => new THREE.Vector2(a - revolve.x, b)))).translate(0, 0, WINDOW.out),
-    light = { lSky: L.lSky, uNight: U.uNight },
+    light = { lSky: L.lSky, uNight: U.uNight, uWet: U.uWet },
     flat = 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
   group.position.y = H(x, z);
   const lid = new THREE.Mesh(outline, marked({ colorWrite: false, depthWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }, flat, 'void main() { gl_FragColor = vec4(0.); }'));

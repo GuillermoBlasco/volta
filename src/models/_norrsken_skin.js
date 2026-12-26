@@ -75,7 +75,7 @@ vec3 nHall(vec2 p, vec3 d, float side) {
   else { if (dir.y > 1e-3) { float w = (lid - from.y) / dir.y; if (w < t) { t = w; hit = 1; } } else if (dir.y < -1e-3) { float w = (sill - from.y) / dir.y; if (w < t) { t = max(w, 0.); hit = 2; } }
     if (!gallery && dir.x > 1e-3) { float w = (7.4 - from.x) / dir.x; if (w < t) { t = w; hit = 3; } } else if (!gallery && dir.x < -1e-3) { float w = (-1.1 - from.x) / dir.x; if (w < t) { t = w; hit = 5; } } }
   vec3 q = from + dir * t; float deep = q.z, open_ = exp(-min(deep, 27. - deep) * .16), h = q.y < 4.1 ? q.y : q.y < 7.9 ? q.y - 4.1 : q.y < 11.7 ? q.y - 7.9 : q.y - 11.7; vec3 e = noon * (.50 * open_ + .12) + warm * glow * .26;
-  if (hit == 0 && !gallery) { float m = max(nBars(q.x, 2.125, .12, .14), nBars(q.y, 3.8, .14, .16)), rise_ = normalize(dir).y; vec3 out_ = rise_ > 0. ? mix(noon * 1.15, noon * vec3(.42, .72, 1.2), smoothstep(0., .5, rise_)) : side > 0. ? mix(noon * vec3(.95, .74, .5), noon * vec3(.12, .42, .62), smoothstep(-.10, -.03, rise_)) : noon * vec3(.40, .39, .36); c = mix(out_ * .62, vec3(.4) * e, m); }
+  if (hit == 0 && !gallery) { float m = max(nBars(q.x, 2.125, .12, .14), nBars(q.y, 3.8, .14, .16)), rise_ = normalize(dir).y; vec3 out_ = rise_ > 0. ? mix(noon * 1.15, noon * vec3(.42, .72, 1.2), smoothstep(0., .5, rise_)) : side > 0. ? mix(noon * vec3(.95, .74, .5), noon * vec3(.12, .42, .62), smoothstep(-.10, -.03, rise_)) : noon * vec3(.40, .39, .36); out_ = mix(out_, vec3(dot(out_, vec3(.3, .59, .11))), .88 * smoothstep(.1, .6, lAir.z)); c = mix(out_ * .62, vec3(.4) * e, m); }
   else if (hit == 0) { float w = nSeed(vec2(floor(q.x / 2.6), sill + 3.)); c = (w < .4 ? vec3(.50, .47, .42) : w < .7 ? vec3(.33, .21, .12) : vec3(.12, .14, .14)) * (e * 1.1 + warm * glow * .22); c = mix(c, vec3(.05, .09, .035) * (e + noon * .2), step(.7, nSeed(vec2(floor(q.x / 1.1), sill))) * smoothstep(2., 1.3, h)); }
   else if (hit == 1) c = vec3(.42, .41, .39) * e + (gallery ? warm * glow * 1.4 * nBars(q.x, 2.4, .5, .1) * nBars(q.z - 1., 2.6, .16, .1) : vec3(0.));
   else if (hit == 2) c = vec3(.24, .145, .08) * (e + noon * .35 * exp(-deep * .3));
@@ -111,7 +111,10 @@ export function paving(k) {
   const plain = k.materials().plain;
   slabs = lies(new k.THREE.MeshStandardMaterial({ vertexColors: true, roughness: plain.roughness }));
   slabs.name = 'norrsken paving';
-  slabs.onBeforeCompile = plain.onBeforeCompile;
+  slabs.onBeforeCompile = (s, r) => {
+    plain.onBeforeCompile.call(slabs, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', 'roughnessFactor = mix(roughnessFactor, .16, .92 * uWet);\n#include <lights_physical_fragment>');
+  };
   slabs.customProgramCacheKey = () => plain.customProgramCacheKey() + 'norrsken';
   return slabs;
 }
