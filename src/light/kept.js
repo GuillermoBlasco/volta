@@ -94,7 +94,7 @@ export class Kept {
   }
   /** For the film, which keeps the far picture only: round x, z, for this sun. */
   update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = [null, null, null]; this.due = true; }
-  /** What is most in need of being drawn again: [level, soft], or null. */
+  /** What is most in need of being drawn again: [level, soft, how much: over 1 it cannot wait], or null. */
   wanted() {
     const y = H(this.p.x, this.p.z); let best = null, worst = 1; for (const i of [0, 1, 2]) { const v = this.now[i], q = LEVELS[i], off = i === FAR ? v.off(this.p.x + this.ahead.x * 200, y, this.p.z + this.ahead.z * 200) : v.off(this.p.x + this.v.x * .2, y, this.p.z + this.v.z * .2), wide = i !== FAR && Math.abs(v.half - q.half * this.climb) > 1, k = Math.max(off / q.go, wide ? 1.2 : 0, i === FAR && v.key !== this.walls.userData.turn ? 1.1 : 0); if (k > worst) { worst = k; best = [i, wide, k]; } }
     if (!best && ++this.tick % 12 === 0) { const i = this.tick / 12 & 1, v = this.now[i]; if (this.casters.list(v, i).key !== v.key) best = [i, true, 1]; } return best;
@@ -103,8 +103,8 @@ export class Kept {
   frame(lights, cam) {
     this.cam = cam; const s = this.stats; s.tris = s.calls = 0; if (this.p) {
       const lost = this.now && this.high <= 150 && this.now[NEAR].off(this.p.x, H(this.p.x, this.p.z), this.p.z) > 3; if (!this.now || this.stale || lost) { this.stale = false; this.all(); this.lay(); } else {
-        if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [2, 1, 0].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && !(w[1] && this.was)) { this.begin(w[0], 'now', w[1]); this.haste = w[2]; } } }
-        if (this.job) { const h = this.job.to === 'next' ? 1.6 : 1 + 4 * Math.max(0, (this.haste || 1) - 1.3); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
+        if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [2, 1, 0].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
+        if (this.job) { const h = this.job.to === 'next' ? 1.6 : Math.min(4, 1 + 4 * Math.max(0, this.haste - 1.3)); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
     const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
     const c = sun.target.position; this.root.children = this.casters.moving(c.x, c.z, sun.shadow.camera.right * 1.42 + 8); this.draw.call(S, lights, this.root, cam);
   }
