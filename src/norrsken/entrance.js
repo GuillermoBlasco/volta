@@ -26,6 +26,7 @@ export const WINDOW = {
   span: [15.3, 0.05, 23.1, 9],
 };
 const bells = ['remotely', 'alinia-ai', 'enginy', 'delfos-energy', 'cooltra'];
+export const houseCompany = id => bells.includes(id);
 
 export function atEntrance(p) {
   const [x, z] = toOwn(p.x, p.z);

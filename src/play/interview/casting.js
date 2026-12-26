@@ -1,5 +1,6 @@
 /** Who plays whom: everybody in an interview gets a person of the library (src/people/head/looks.js) who fits in sex, years and trade, always the same one for the same company, and never two alike in one room. */
 import { LOOKS } from '../../people/head/looks.js';
+import { houseCompany } from '../../norrsken/entrance.js';
 
 /** What people of a trade wear to work, in the order of preference. */
 const WEARS = { lab: ['lab', 'smart'], factory: ['free', 'smart'], glass: ['suit', 'smart'], garden: ['free', 'smart'], loft: ['free', 'smart'] };
@@ -21,6 +22,7 @@ function fitting({ sex, years = 34, wears = [] }, key, taken) {
 export function castAll(script, you = 'rosie') {
   const taken = new Set([you]), firm = script.company || script.name, wears = WEARS[script.room] || WEARS.loft, dream = script.dream?.people || {}, all = [...Object.values(script.people), ...Object.values(dream)];
   const desk = script.receptionist || { gender: 'f', name: 'Laia' }, mate = script.colleague || { gender: 'm', name: 'Guillem' };
+  if (houseCompany(firm)) for (const id of ['f06', 'f10']) taken.add(id);
   for (const p of [...all, desk, mate]) if (LOOKS[p.person]) taken.add(p.person);
   const same = new Map(), give = (p, want, key) => {
     if (LOOKS[p.person]) return p;

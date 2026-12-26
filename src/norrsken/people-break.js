@@ -23,7 +23,7 @@ export function breaks(house, free) {
     destination = floor;
     friend = {
       ...person, storey: floor, gym: kind === 'gym', x: X, z: Z, y: house.y + house.house.levels.get(floor).info.y - H(X, Z), yaw, home: [X, Z, yaw],
-      mode: 'stand', sit: 0, L, R: null, has: L ? ['coffeeL'] : [], gaze: undefined, s0: { ...person.s0, L, R: null },
+      mode: 'stand', sit: 0, L, R: null, has: L ? ['coffeeL'] : [], gaze: undefined, s0: { ...person.s0, L, R: null, at: null },
     };
     return friend;
   }

@@ -25,10 +25,11 @@ async function upload(root, renderer) {
 
 function portrait(house, p, eye) {
   const F = house.foot, portrait = innerWidth < innerHeight, compact = innerWidth < 900 && innerHeight >= 500;
-  const angle = ANGLES[p.firm?.id];
+  const counter = p.mark === 'barista' || p.mark === 'barista2';
+  const angle = counter ? Math.PI : ANGLES[p.firm?.id];
   const yaw = angle == null ? Math.atan2(p.x - F.pos.x, F.pos.z - p.z) : turned(angle);
   const sx = Math.sin(yaw), sz = -Math.cos(yaw), y = house.y + level(p.storey).y + eye;
-  const d = Math.min(1.04, house.floors.room(p.x, y, p.z, -sx, -sz, 1.12) - .035);
+  const d = Math.min(counter ? .7 : 1.04, house.floors.room(p.x, y, p.z, -sx, -sz, 1.12) - .035);
   if (d < .5) return;
   const shift = compact ? 0 : .105 * innerWidth / innerHeight;
   return {
@@ -126,7 +127,8 @@ export function closeUp(house) {
       if (speaker === p || (p.firm && distance(p, F.pos) < NEAR)) blink(slot);
       return;
     }
-    actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, p.gaze != null ? undefined : 0);
+    const reach = p.gaze != null ? .055 : 0;
+    actor.place(p.x + Math.sin(p.yaw) * reach, p.z - Math.cos(p.yaw) * reach, p.yaw * 180 / Math.PI, p.sit, reach ? .738 : 0);
     actor.root.position.y = floorOf(p);
     actor.look = slot.looks = null;
     house.scene.add(actor.root);

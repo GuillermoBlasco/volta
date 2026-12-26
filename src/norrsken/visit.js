@@ -19,6 +19,7 @@ const cancel = { text: 'Not now', quit: true };
 
 function order(I, after) {
   const { foot, ui, G } = I, server = I.own()[0] < 32 ? 'barista' : 'barista2';
+  if (!after) I.members?.focusStaff(server);
   const tab = (ui.saved.fika ??= { cups: 0, cents: 0 });
   const take = (name, cents) => {
     tab.cups++;
@@ -37,7 +38,9 @@ function order(I, after) {
   });
 }
 
-function reception({ foot }) {
+function reception(I) {
+  const { foot } = I;
+  I.members?.focusStaff('reception');
   foot.ask.show({
     chat: true, voice: 'reception', who: cast.reception.name, title: 'Norrsken House',
     text: say('reception'),
@@ -49,7 +52,7 @@ function reception({ foot }) {
             chat: true, title: 'House directory',
             options: [
               ...FIRMS.map(f => ({ text: f.name, note: `Floor ${f.level} · ${f.where ?? f.room ?? 'Right-hand desks by the sea'}` })),
-              { text: 'Back', go: () => reception({ foot }) },
+              { text: 'Back', go: () => reception(I) },
             ],
           }),
       },
@@ -133,12 +136,14 @@ export function visit(I) {
       if (near(x, z, studio.desk.x, studio.desk.z, 2.4))
         return [
           'Inner Flow · Studio guide',
-          () =>
+          () => {
+            I.members?.focusStaff('studio');
             F.ask.show({
               chat: true, voice: 'studio', title: 'Inner Flow Studio',
               text: say('studio'),
               options: [{ text: 'Thanks' }],
-            }),
+            });
+          },
         ];
     }
     if (id === -1) {

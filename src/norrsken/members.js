@@ -1,6 +1,6 @@
 import { H } from '../land.js';
 import { palette } from '../people/cast.js';
-import { toWorld, turned } from './entrance.js';
+import { toOwn, toWorld, turned } from './entrance.js';
 import { FIRMS } from './plan.js';
 import { cast, companion, topic } from './people-cast.js';
 import { breaks } from './people-break.js';
@@ -70,7 +70,11 @@ export function membersOf(house) {
     if (seat) {
       seats.add(seat);
       here.seats.push(seat);
-      p.gaze = seat.name === 'taskchair' ? .24 : undefined;
+      if (seat.name === 'taskchair') {
+        p.gaze = .24;
+        p.R = p.L = p.s0.R = p.s0.L = 'table';
+        p.s0.at = [-.096, .096].map(x => [x, .808 / p.scale, -.44 / p.scale]);
+      }
       if (seat.name === 'hallchair') {
         p.has.push('coffeeL');
         p.L = p.s0.L = 'coffee';
@@ -103,7 +107,15 @@ export function membersOf(house) {
       for (const n of want) if (!floors.has(n)) populate(n);
       const all = want.flatMap(here);
       people.cam = camera;
-      const actors = close.draw({ people: all, near: here(id), friend: guest() }, camera, dt);
+      const near = here(id), shadows = house.lights.uBody.value;
+      let slot = 1;
+      for (const p of near) {
+        if (p.sit || slot === shadows.length) continue;
+        const [x, z] = toOwn(p.x, p.z);
+        shadows[slot++].set(x, house.house.levels.get(id).info.y, z, 1);
+      }
+      while (slot < shadows.length) shadows[slot++].w = 0;
+      const actors = close.draw({ people: all, near, friend: guest() }, camera, dt);
       people.p = all.filter(p => {
         if (actors.has(p)) return false;
         const d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z);
@@ -116,6 +128,7 @@ export function membersOf(house) {
     },
     leave() {
       close.leave();
+      for (const v of house.lights.uBody.value) v.w = 0;
       part();
       for (const n of [...floors.keys()]) empty(n);
       Object.assign(people, { p: street, lent: false, last, k, cam });
