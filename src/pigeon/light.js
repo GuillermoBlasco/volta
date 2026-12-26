@@ -11,7 +11,7 @@ float lampReach(float up, float h) { float y = max(h - 4., 0.) / 4.5, near = 1. 
 const RIM = /* glsl */`
 if (lAir.y > .05) {
   float night = lAir.y, facing = clamp(dot(geometryNormal, geometryViewDir), 0., 1.), edge = pow(1. - facing, 3.2), top = smoothstep(-.35, .7, lN.y), below = smoothstep(.75, -.5, lN.y);
-  vec3 moon = vec3(.1, .107, .12) * night * (.5 + .5 * lV) * (1. - .45 * lAir.z);
+  vec3 moon = vec3(.1, .107, .12) * night * (.5 + .5 * lV) * (1. + .5 * lAir.z);
   reflectedLight.indirectDiffuse += (moon * (.45 + .55 * top) + bUnder * bThin) * diffuseColor.rgb;
   reflectedLight.indirectSpecular += edge * (moon * top * .5 + bUnder * below * .2) + bUnder * bThin * bThin * .07 + bGleam * (moon + bLamp * .08);
   vec3 d = reflectedLight.directDiffuse, a = reflectedLight.indirectDiffuse, all = d + a, cool = vec3(dot(all, vec3(.3, .59, .11))) * vec3(.93, 1., 1.12);
@@ -23,7 +23,7 @@ const LAMPS = 'bLamp = g * g * 5. / (1. + .2 * f * 5.) * lAir.y * (.24 + 1.52 * 
 export function birdLight(s, own, thin) {
   if (own) { s.uniforms.uGround = GROUND; s.vertexShader = swap(swap(s.vertexShader, '#include <common>', '#include <common>\nuniform float uGround;'), '#include <project_vertex>', '#include <project_vertex>\nvLand = uGround;'); }
   const town = THREE.ShaderChunk.lights_fragment_maps, from = town.indexOf('irradiance += g * g * 5. * lAir.y'), last = '/ (1. + y * y); }', to = town.indexOf(last, from); if (from < 0 || to < 0) throw new Error('pigeon: the light rules changed at the lamps');
-  s.fragmentShader = swap(s.fragmentShader, '#include <common>', `#include <common>\n#define LEAN ${thin ? '.2' : '.3'}\n` + PARS);
+  s.fragmentShader = swap(s.fragmentShader, '#include <common>', `#include <common>\n#define LEAN ${thin ? '.18' : '.26'}\n` + PARS);
   s.fragmentShader = swap(s.fragmentShader, '#include <lights_fragment_maps>', town.slice(0, from) + LAMPS + town.slice(to + last.length));
   s.fragmentShader = swap(s.fragmentShader, '#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + RIM);
   s.fragmentShader = swap(s.fragmentShader, '#include <lights_fragment_begin>', swap(THREE.ShaderChunk.lights_fragment_begin, 'directLight.color *= .55;', 'directLight.color *= mix(.5, .3, smoothstep(.6, 3., lW.y));'));

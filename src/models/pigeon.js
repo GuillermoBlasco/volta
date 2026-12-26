@@ -86,7 +86,7 @@ vS = aS; vQ = position; float cs = floor((length(aS.w > .5 ? bm[0].xyz : bm[1].x
 if (vS.y > .5) { float L = dot(diffuseColor.rgb, vec3(.3, .5, .2)); if (vC > .5 && vC < 1.5) diffuseColor.rgb *= .5; else if (vC < -1.5) diffuseColor.rgb = L * vec3(.86, .6, .5) + vec3(.012, .004, .002); else if (vC > 1.5) { float q = sin(vQ.z * 41. + sin(vQ.y * 60. + 1.) * 1.2 + vQ.x * 23.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .72, .7) * (.55 + min(L * 1.6, .45)), smoothstep(-.1, .12, q)); } }
 if (vS.x > .01) { // neck feathers: green face on, purple at a glance
   vec3 vd = normalize(vViewPosition); float f = abs(dot(normal, vd)), w = smoothstep(.45, .95, f * .55 + (vS.z - .163) * 12.); vec3 gr = mix(vec3(.15, .08, .165), vec3(.05, .155, .115), w); diffuseColor.rgb = mix(diffuseColor.rgb, gr * (.75 + f * .7), vS.x * .72); roughnessFactor = mix(roughnessFactor, .36, vS.x); metalnessFactor = vS.x * .45; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n{ float near = length(vViewPosition); if (near < .75 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.3, .75, near)) discard; } // one that comes right up to the lens melts away');
+    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n{ float near = length(vViewPosition); if (near < .34 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.16, .34, near)) discard; }');
     birdLight(s, false, true);
   }; m.customProgramCacheKey = () => 'pigeon'; return m;
 }
