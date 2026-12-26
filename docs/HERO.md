@@ -52,6 +52,8 @@ Through her eyes: `hero.show(true); hero.eyes(true)`, put the camera at `hero.ey
 - **Through her own eyes** only the head's shadow is there, as one of the meshes of `parts()`.
 - Pores are drawn by the graphics card between two pictures, never during one (`renderer` in `Face`): drawing inside a picture leaves the outer one's textures unbound, and she turns black.
 
+- **Ready before the start.** `warm()` in `src/main.js` compiles only what the opening flight can see and leaves the rest for later. She is hidden while it looks, so all her materials (`hero.worn`) are added by name; pores are painted there too. If one of them is late, none of her is shown until all are there. A new material on her belongs under `hero.root`. Check a cold start without waiting for `LDN.warm`: after it every material is there, and a missing head cannot be seen.
+
 ## Hair
 
 - Photographed cards of the library over hair painted on the head. `airy` in `looks.js` lights both as one round thing, lets light through at the edge and leaves out corner shade (alpha below 0, see `light/finish.js`).
