@@ -46,7 +46,7 @@ Through her eyes: `hero.show(true); hero.eyes(true)`, put the camera at `hero.ey
 ## Head
 
 - **On the body.** `Face` (`src/hero/face.js`) takes `head('rosie')` of `src/people/head`, leaves its clothes away and hangs the rest on three bones: head, neck, chest. `EYES` and `SCALE` say where and how large. `fitNeck` moves the library's neck two centimetres back and draws it in, so that it stands in the ribbed collar; what lies below the collar is cut. If the collar changes shape, change `collar()`.
-- **Expression.** A pose has a `face` (`acts.js`), with `look` in radians or `at`, a point in her own frame for both eyes; `Body.face` keeps it as `mood`, and after each pose `Face.follow` turns it into the library's shapes. `face.smile` 0 to 1.15: up to .76 the lips stay shut, above it they part; `crook` (.07) lifts her left corner a little more. `EASE` is her own look at rest: a hint of a smile, no frown, eyes awake.
+- **Expression.** A pose has a `face` (`acts.js`), with `look` in radians or `at`, a point in her own frame for both eyes; `Body.face` keeps it as `mood`, and after each pose `Face.follow` turns it into the library's shapes. `face.smile` 0 to 1.15: up to .76 the lips stay shut, above it they part; `crook` (.07) lifts her left corner a little more. `ease` in `looks.js` is her own look at rest: a hint of a smile, no frown, eyes awake.
 - Blinks come every two to six seconds, about 18 a minute, some double, some halfway.
 - **Near and far.** One head for all distances: fine to one metre (times half the lens), then the library's lighter one. More than 26 away the face stands still.
 - **Through her own eyes** only the head's shadow is there, as one of the meshes of `parts()`.

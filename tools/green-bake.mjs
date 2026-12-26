@@ -5,11 +5,11 @@ globalThis.self ??= globalThis; const { hash } = await import('../src/data.js');
 const a = process.argv.slice(2), all = !a.length, out = n => path.join(ROOT, 'public/data', n), size = f => console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024), 'KB');
 if (all || a.includes('leaf')) {
   const s = await serve(), b = await open(`http://127.0.0.1:${s.port}/tools/blank.html`), [c, n] = await b.p.evaluate(async () => (await import('/tools/green-paint.js')).paint()); if (b.errors.length) console.log(b.errors); await b.close(); s.close();
-  const W = 2048, V = W / 4 * 5, col = await sharp(Buffer.from(c.split(',')[1], 'base64')).resize(W, V, { kernel: 'lanczos3' }).raw().toBuffer(), D = Buffer.from(col);
+  const W = 2048, V = W / 4 * 7, col = await sharp(Buffer.from(c.split(',')[1], 'base64')).resize(W, V, { kernel: 'lanczos3' }).raw().toBuffer(), D = Buffer.from(col);
   // clear pixels borrow the colour of the nearest leaf, or small copies of the picture go dark at the edges
   { let F = new Int32Array(W * V).fill(-1), Q = []; for (let i = 0; i < W * V; i++) if (D[i * 4 + 3] > 110) { F[i] = i; Q.push(i); } const T = W / 4; for (let k = 0; k < Q.length; k++) { const i = Q[k], x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= V || (X / T | 0) !== (x / T | 0) || (Y / T | 0) !== (y / T | 0)) continue; const j = Y * W + X; if (F[j] < 0) { F[j] = F[i]; Q.push(j); } } } for (let i = 0; i < W * V; i++) if (D[i * 4 + 3] <= 110 && F[i] >= 0) for (let k = 0; k < 3; k++) D[i * 4 + k] = D[F[i] * 4 + k]; }
   await sharp(D, { raw: { width: W, height: V, channels: 4 } }).webp({ quality: 76, alphaQuality: 84, exact: true, effort: 6 }).toFile(out('green-leaf.webp')); size(out('green-leaf.webp'));
-  await sharp(Buffer.from(n.split(',')[1], 'base64')).resize(1024, 1280).removeAlpha().webp({ quality: 86, effort: 6 }).toFile(out('green-tilt.webp')); size(out('green-tilt.webp'));
+  await sharp(Buffer.from(n.split(',')[1], 'base64')).resize(1024, 1792).removeAlpha().webp({ quality: 86, effort: 6 }).toFile(out('green-tilt.webp')); size(out('green-tilt.webp'));
   fs.mkdirSync(path.join(ROOT, 'work/g'), { recursive: true }); await sharp(D, { raw: { width: W, height: V, channels: 4 } }).flatten({ background: '#9fb4c4' }).png().toFile(path.join(ROOT, 'work/g/leaf.png'));
 }
 if (all || a.includes('bark')) {

@@ -5,8 +5,6 @@ import { INDEX } from './rig.js'; import { STIR } from './skin.js';
 
 /** Where the middle between her eyes stands in the pose she is modelled in, and how much larger than life the library's head is taken so that it suits her body. */
 export const EYES = new THREE.Vector3(0, 1.664, -.085), SCALE = 1.035;
-/** Her own look at rest, under every expression: a hint of a smile, brows without a frown, eyes awake. */
-const EASE = { smile: .16, brows: -.30, eyes: .14 };
 const CARRIES = ['head', 'neck', 'chest'], NEAR = 1.0, TINY = 26;
 const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -80,7 +78,7 @@ export class Face {
     if (!this.on || !f || far > TINY) return;
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;
-    h.set({ smileLeft: EASE.smile + smile * (1 + crook) * 1.05, smileRight: EASE.smile + smile * (1 - crook) * 1.05, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: EASE.brows + (f.frown || 0) * .9, eyeSquint: (f.squint || 0) * .45, eyeWide: (EASE.eyes + (f.wide || 0) * .6) * (1 - blink) });
+    h.set({ smileLeft: smile * (1 + crook) * 1.05, smileRight: smile * (1 - crook) * 1.05, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: (f.frown || 0) * .9, eyeSquint: (f.squint || 0) * .45, eyeWide: (f.wide || 0) * .6 - blink * .24 });
     if (f.at) hero.root.localToWorld(this.point.copy(f.at)); else this.point.set(Math.sin(right) * 3, Math.sin(up) * 3, -Math.cos(right) * 3).applyMatrix4(h.skull.matrixWorld);
     h.look(this.point).tick();
   }

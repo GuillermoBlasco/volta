@@ -10,15 +10,15 @@ export const DO = {
   point: { mood: [[0, { listening: .7, didYouSee: .5 }]], do: [[0, 'attentive'], [.25, 'smallNod']], arms: [[0, 'point', 'R'], [0, 'desk', 'L'], [1.9, 'folded']] },
   laugh: { mood: [[0, 'surprise', .35], [.16, 'laugh'], [2.5, 'smile', .9]], laugh: [[.2, 1.9]], do: [[.1, 'leanBack'], [2.4, 'attentive']], arms: [[.2, 'desk']] },
   frown: { mood: [[0, { frown: .8, doubt: .35 }]], do: [[0, 'askance'], [.2, 'chinUp', -.5]], arms: [[.15, 'crossed']] },
-  write: { mood: [[0, 'reading']], do: [[.15, 'bow', .75]], arms: [[0, 'writing']], look: [[.1, 'paper']] },
+  write: { mood: [[0, 'reading'], [1.7, 'listening']], do: [[.15, 'bow', .65], [1.6, 'attentive'], [4.4, 'bow', .5], [5.6, 'attentive']], arms: [[0, 'writing']], look: [[.1, 'paper'], [1.6, 'you'], [4.4, 'paper'], [5.5, 'you']] },
   coffee: { mood: [[0, 'listening', .8]], do: [[0, 'upright']], arms: [[0, 'mug', 'R'], [.9, 'sip', 'R'], [2.6, 'mug', 'R', { seconds: .8 }]] },
   shake: { mood: [[0, 'smile', .9]], do: [[0, 'leanIn', .6], [.5, 'smallNod']], arms: [[0, 'shake', 'R', { seconds: .5 }], [1.7, 'hang', 'R']] },
-  phone: { mood: [[0, 'reading', .9]], do: [[0, 'bow', .7]], arms: [[0, 'phone', 'R']], look: [[.05, 'phone']] },
+  phone: { mood: [[0, 'reading', .9], [1.8, 'listening']], do: [[0, 'bow', .6], [1.7, 'attentive'], [4.6, 'bow', .5], [5.8, 'attentive']], arms: [[0, 'phone', 'R']], look: [[.05, 'phone'], [1.7, 'you'], [4.6, 'phone'], [5.7, 'you']] },
   nod: { mood: [[0, 'politeSmile', .9]], do: [[0, 'attentive'], [.12, 'nod'], [1.5, 'smallNod']], arms: [[.1, 'folded']] },
   talk: { mood: [[0, 'listening', .9]], do: [[0, 'attentive']], arms: [[0, 'open', 'R'], [0, 'desk', 'L']] },
   think: { mood: [[0, 'thinking']], do: [[0, 'headTilt', .7]], arms: [[0, 'chin', 'R'], [0, 'desk', 'L']], look: [[.05, 'thinking'], [2.6, 'you'], [4.4, 'thinking']] },
   board: { mood: [[0, 'listening']], do: [[0, 'upright']], arms: [[0, 'present', 'R']], look: [[.05, 'board'], [1.3, 'you']] },
-  type: { mood: [[0, 'reading', .8]], do: [[0, 'bow', .5]], arms: [[0, 'typing']], look: [[.05, 'paper']] },
+  type: { mood: [[0, 'reading', .8], [2.2, 'listening']], do: [[0, 'bow', .5], [2.1, 'attentive']], arms: [[0, 'typing']], look: [[.05, 'paper'], [2.1, 'you'], [5, 'paper'], [6, 'you']] },
 };
 
 /** How somebody says a line, by the `tone` of an option. */

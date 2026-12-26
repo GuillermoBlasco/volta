@@ -1,6 +1,5 @@
 // A whole person of src/people/head/ (Microsoft Rocketbox avatar library, MIT) where face.js expects one: everybody in head/looks.js. `drive` moves face, body and fingers by a score (head/drive.js).
 import { head } from './head/mesh.js';
-import { wear } from './head/hair.js';
 import { glasses } from './head/glasses.js';
 import { drive } from './head/drive.js';
 import { addClips } from './head/clips.js';
@@ -13,9 +12,8 @@ export class LibraryPerson {
   /** id: in looks.js; body: the group to stand in */
   constructor(id, body) { this.id = id; this.h = head(id); body.add(this.h.root); }
   async load() {
-    const { h } = this, { hair, glasses: worn } = h.look_;
+    const { h } = this, { glasses: worn } = h.look_;
     await Promise.all([h.ready, recorded()]);
-    if (hair) await wear(h, hair);
     if (worn) h.skull.add(glasses(h, worn));
     this.drive = drive(h);
     this.b = this.drive.body;

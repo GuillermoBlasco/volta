@@ -11,7 +11,8 @@ A job interview is played as a small film: a script of nodes, people at a table,
 | `stairs.js` | The way up: a staircase for each kind of house, the lift, the hallway of the ground floor, the company's door with its plate |
 | `office.js`, `things.js` | Rooms, receptions and first desks that look like the real office, made from `look`; the things that stand in them |
 | `view.js`, `public/data/skyline.json` | The city outside the window: 9,000 real houses as seen from the 22@ (made by `tools/skyline.mjs`) |
-| `actors.js`, `camera.js`, `ui.js`, `score.js` | People, shots and lens, words and choices, sound |
+| `actors.js`, `acting.js`, `casting.js` | How people stand, sit and walk; what face, eyes and hands do; who plays whom |
+| `camera.js`, `ui.js`, `score.js` | Shots and lens, words and choices, sound |
 | `after.js`, `progress.js` | Afterwards: greetings in the street, the bag on the handlebars; what is remembered in the browser |
 | `src/play/interview/people.js` | `REAL`: the one switch between real and made-up names |
 | `tools/interview.mjs`, `tools/interview.html` | Checks, reads, photographs and plays a script |
@@ -34,10 +35,10 @@ A job interview is played as a small film: a script of nodes, people at a table,
 export default {
   company: 'example', name: 'Barana', color: '#c8102e',            // id in companies.json; name as shown; colour of its screens and posters
   role: { title, team, url, seen: '2026-12-25' },
-  people: { ana: { cast: 'office_woman', name, title, voice: { gender: 'f', age, accent, mood }, invented: true } },   // 1 to 3; invented: true keeps the name when REAL is false
+  people: { ana: { name, title, voice: { gender: 'f', age, accent, mood }, invented: true } },   // 1 to 3; invented: true keeps the name when REAL is false
   room: 'loft' | 'glass' | 'garden' | 'lab' | 'factory',
   posters: ['Three short', 'sentences for', 'the walls'], boardTitle: 'Who pays when?',
-  receptionist: { cast, name },                                     // optional
+  receptionist: { gender, name },                                   // optional
   goals: [{ text: 'Do not say synergy', flag: '!synergy' }],        // shown at the start, ticked at the end; '!' = must not have happened
   hints: [{ id: 'knows_lift', where: 'poster' | 'demo' | 'desk' | 'bar', text }],   // what somebody prepared finds out before; each opens options with secret: 'knows_lift'
   start: 'hello',                                                   // or a list: another beginning at each try
@@ -132,12 +133,11 @@ After the bell the film cuts into the house: `up()` in `engine.js` plays `P.film
 
 - Events on `src/play/bus.js`: `interview { company, on }`, `hired { company, role, dream, points, people, gift }`, `rejected { company, why }`. Walking out sends neither of the last two and does not count as a try.
 - `dreamOpen()` in `progress.js` is true after three interviews passed; `chooseDream([{ id, name }])` in `engine.js` lets the player pick the company.
-- `face` is `face()` of `src/people/face.js`. With it everybody whose `cast` is not in `src/people/cast.js` appears with a face made for close shots; without it, or when a file is missing, somebody of the street cast takes the part. On leaving the stage calls `face.forget(id)` if there is one: without it every person stays in memory.
+- `face` is `face()` of `src/people/face.js`. Who plays whom is found by `casting.js`: a person of `src/people/head/looks.js` of the right sex, about the right age and in the clothes of the trade, always the same one for the same company and never two alike in one room. `person: 'nuria'` in a script fixes it; `stand: 'marc'` names who stands in for a founder where names are made up. On leaving the stage calls `face.forget(id)` if there is one: without it every person stays in memory.
 - The notice about founders is shown before the first interview (`NOTICE` in `people.js`; the credits should say it too).
 
 ## Good to know
 
 - One place is shown at a time, all with the same number of lights: another number would make every shader compile again at a cut.
 - Bodies need an attribute called `normal`, or three.js shades every triangle flat.
-- The line between the lips is found by itself (`lips()` in `actors.js`): most edges cross the middle of the face there.
 - `explore()` follows all ways at once. When there are too many it draws a fair sample; dropping the rarest instead overstated the hired by 4 to 6 points.

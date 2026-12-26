@@ -33,8 +33,8 @@ export function flow(picture, radius) {
   return { cos, sin };
 }
 
-/** Where a face can never carry the hair of the head, in the picture that all people of the library share: brows, eyes, beard, neck. */
-const free = (u, v) => v > .60 ? u > .46 && v > .60 + 1.3 * Math.max(0, .64 - u) : v < .50 && Math.hypot((u - .5) / .155, (v - .30) / .17) > 1 && !(Math.abs(u - .5) < .225 && v > .25);
+/** Where a face can never carry the hair of the head, in the picture that all people of the library share: brows, eyes, beard, ears, neck. */
+const free = (u, v) => v > .60 ? u > .46 && v > .60 + 1.3 * Math.max(0, .64 - u) : v < .50 && Math.hypot((u - .5) / .155, (v - .30) / .17) > 1 && !(Math.abs(u - .5) < .225 && v > .25) && Math.hypot((Math.abs(u - .5) - .258) / .036, (v - .362) / .066) > 1;
 const SEEDS = [[.12, .10], [.22, .06], [.30, .10], [.70, .10], [.78, .06], [.88, .10], [.10, .24], [.90, .24], [.16, .32], [.84, .32], [.62, .92], [.90, .74], [.74, .80]];
 
 /** Does the point lie inside the outline [[x, y], ...]? */
