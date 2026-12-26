@@ -38,11 +38,11 @@ Walk up to a host from ten metres, by day and at night: it must be the same pers
 
 ## How the house is made
 
+`stations.js` uses the baked desk positions and the house lights. `screens.js` draws the computer and meeting room pictures on a single sheet. `contacts.js` adds the soft shadows of furniture and desk items. The café and office windows and the roof share one exterior mesh from `beach.js`. Check from the club looking north along the shore and from the roof looking south at Hotel W. The coast follows the city model. Distant buildings, people and boats are approximations, not a second live simulation of the street.
+
 `src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. The front towards the city (`front.js`) is glass. Behind it the street shows a light version of the hall, `front.bin`: the faces of the house that an eye outside can see, with the light of the bake in their corners. `src/main.js` sets it into the street before the first picture, so nothing appears late. It is drawn through a stencil, as the way down to the metro is.
 
 The spa (`tools/norrsken/spa.mjs`) follows the photographs of Inner Flow and the film by Fluidra: which rooms there are, how they look and what lies beside what. Their exact places are inferred. Its pools are real ground: seven treads, a floor 1.22 m down and walls that hold one in. `info.marks` and the `basin` entries of `info.floors` say where one goes in, stands, sits and lies.
-
-`stations.js` uses the baked desk positions and the house lights. `screens.js` draws the computer and meeting room pictures on a single sheet. `contacts.js` adds the soft shadows of furniture and desk items. The café and office windows and the roof share one exterior mesh from `beach.js`. Check from the club looking north along the shore and from the roof looking south at Hotel W. The coast follows the city model. Distant buildings, people and boats are approximations, not a second live simulation of the street.
 
 Two further groups are not destinations: 8 is the main staircase from the ground to the roof, 9 the two glass courts with their galleries and bridges. `sight.js` decides which groups an eye can see, so the floors above and below are there when one looks through the stairwell, the opening of the Town Hall or a court.
 
