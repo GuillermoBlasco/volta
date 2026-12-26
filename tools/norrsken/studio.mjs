@@ -1,7 +1,7 @@
 import { Level } from './level.mjs';
-import { circle, hash, oblong } from './kit.mjs';
+import { circle, oblong } from './kit.mjs';
 import { FONT, lobby, word } from './storeys.mjs';
-import { COLUMNS, DEEP, GROUND, LIFTS, TIP, endAt } from '../../src/norrsken/plan.js';
+import { COLUMNS, DEEP, GROUND, TIP, endAt } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
   G = GROUND.studio,

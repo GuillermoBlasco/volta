@@ -1,7 +1,7 @@
 import { Level } from './level.mjs';
 import { circle, hash, oblong } from './kit.mjs';
-import { FONT, SHAFT, bridge, kitchen, lobby, rail, word } from './storeys.mjs';
-import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, LIFTS, STAIRS, TIP, endAt, level } from '../../src/norrsken/plan.js';
+import { FONT, SHAFT, bridge, lobby, rail, word } from './storeys.mjs';
+import { BRIDGE, COLUMNS, COURTS, DEEP, GROUND, HALLCOLUMNS, STAIRS, level } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   OAK = '#c39a6b',
   /** Where the ceiling of the two courts lies, under the terrace. */
@@ -320,7 +320,6 @@ export function hall() {
   const L = new Level(0),
     S = L.solid,
     G = GROUND,
-    B = BRIDGE,
     X = G.studio.x0,
     west = 1.2;
   L.airs = [0.3, 1.4, 3, 6];
