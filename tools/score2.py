@@ -77,7 +77,22 @@ horns(i, grid, [(0, 53, .9, .7)]); horns(i, grid, [(0, 60, .9, .7)]); hit(i, gri
 for k, m in enumerate((64, 68, 71, 76)): pz(i, n - 1 + k / 4, m, .6 + .07 * k); sp(i, n - 1 + k / 4, m + 12, .5 + .07 * k, .3)
 bed(AIR, C.sea(n * B) * (1 - .55 * ease((sec(n * B) - grid * B) / .5)), i, 0, 1.1); bed(AIR, C.wind(n * B, lambda u: .45 + .4 * u, .2), i, 0, .7); FAR.put(C.gull(1), T(i, cue(i, 'gull')), .7, -.6); AIR.put(C.gull(1), T(i, cue(i, 'gull')), 1.7, -.5); AIR.put(C.whoosh(.6, .9), T(i, grid - .5), .8)
 
-# ---------- 2. up the tower; the name stands there in brass, and its tile turns and locks
+# ---------- 2. up the front to the dragon's back: the trumpet climbs with the camera
+i = 'batllo'; n = L(i); dragon = cue(i, 'dragon'); AIR.put(C.whoosh(.32, .8), T(i, -.4), .8); hit(i, 0, 29, .9); stab(i, 0, (65, 69, 72, 75), .8); beat(i, 0, n, .8, 1); [bass(i, q, m, .3, .8) for q, m in ((.75, 36), (1, 41), (1.5, 40), (2, 28), (2.5, 40), (2.75, 44))]
+tpt(i, .5, [(0, 71, .5, .8), (.5, 72, .5, .8), (1, 76, .75, .9), (1.75, 74, .25, .7), (2, 71, .45, .8)], 1.0); [(sp(i, k / 4, m, .5 + .03 * k, -.5 + k / 12), cel(i, k / 4, m + 12, .4)) for k, m in enumerate((64, 65, 68, 71, 72, 74, 76, 77, 80, 83, 84, 86))]; bed(AIR, C.babble(n * B, 8) * .5, i, 0, .5); bed(AIR, C.wind(n * B, lambda u: .1 + .5 * u, .3), i, dragon, .5)
+
+# ---------- 3. along the bench: the second half of the carol goes by in the plucked strings, too short to be known
+i = 'guell'; n = L(i); hit(i, 0, 36, .8); beat(i, 0, n, .8, 1); [bass(i, q, m, .35, .8) for q, m in ((.75, 43), (1, 43), (1.5, 35), (1.75, 40), (2, 45), (2.5, 40))]
+for q, m, d in CALL + [(2, 72, .5), (2.5, 74, .5)]: pz(i, q, m, .7); pz(i, q, m - 5 if m == 72 else m - 4, .6, .3); sp(i, q + .25, m + 12, .4, .4, .7); sp(i, q + .25, m, .4, -.4, .6)
+tpt(i, 1, [(0, 76, .5, .6), (.5, 77, .25, .6), (.75, 76, .25, .6), (1, 79, .9, .8)], .75); bed(AIR, C.babble(n * B, 8) * .5, i, 0, .5); bed(AIR, C.wind(n * B, .3, .3), i, 0, .5); FAR.put(C.gull(0), T(i, 1.5), .25, -.6)
+
+# ---------- 4. inside: the band stops; one chord fills the stone from the floor to the vault, and carries over into the light outside
+i = 'inside'; n = L(i); up = cue(i, 'up'); DRM.put(timpani(40, .8), T(i), .8); FX.put(plate(3.2, .5), T(i), .6)
+for m, v, q in ((28, .8, 0), (40, .8, 0), (47, .6, 0), (52, .6, 0), (59, .5, .25), (64, .5, .5), (68, .5, .75), (71, .5, 1), (76, .55, 1.5), (80, .5, 2), (83, .55, 2.5), (88, .5, 3)): bow(i, q, m, n - q - .04, v, (m % 7 - 3) / 8, 1.0, attack=.25, release=.10, swell=lambda u: .35 + .85 * u ** 1.5)
+[horns(i, 0, [(0, m, n - .1, .55)], .8) for m in (40, 52, 59)]; [FAR.put(brass([(0, m, n - up - .1, .5)], B, edge=.60, vib=5, breath=.02), T(i, up), .22, p) for m, p in ((64, -.5), (68, .5), (71, 0), (76, .3))]
+[(cel(i, up + k / 4, m, .45, -.6 + k * .12), hp_(i, up + k / 4, m - 12, .45)) for k, m in enumerate((76, 80, 83, 88, 80, 83, 88, 92, 88, 92, 95, 100))]; [WEL.put(C.steps(.11, 9, .8), T(i, q, 0), .7, p) for q, p in ((.1, .4), (.65, .3), (1.2, .5))]; AIR.put(C.whoosh((n - up) * B, .7, 1), T(i, up), .7); FX.put(plate(.2, .7, swell=.95 * B), T(i, n - 1), .8)
+
+# ---------- 5. up the tower; the name stands there in brass, and its tile turns and locks
 i = 'sagrada'; n = L(i); name, turns = cue(i, 'name'), cue(i, 'turn'); locks = cue(i, 'locked') if 'locked' in SH[i]['cues'] else min(turns + 1, n - 1)
 hit(i, 0, 33, .8); beat(i, 0, name, .8, .8); riff(i, 0, name); k1 = int(name * 4)
 for k in range(k1): m = SCALE[k + 14 - k1 if k1 < 15 else k % 15]; sp(i, k / 4, m, .55 + .04 * k, -.5 + k / k1); sp(i, k / 4, m - 12, .5, -.5 + k / k1, .8)
@@ -88,7 +103,7 @@ hit(i, locks, 29, 1); DRM.put(drum(1, 42), T(i, locks), 1.0); [tpt(i, locks, [(0
 beat(i, locks, n, .75, .8); [bass(i, q, m, .3, .8) for q, m in ((locks + .75, 36), (locks + 1, 40), (n - .75, 40), (n - .5, 44), (n - .25, 47)) if locks < q]; [bow(i, n - 1, m, .95, .6, attack=.1, release=.04, tremolo=11, swell=lambda u: .3 + 1.0 * u) for m in (64, 68, 74, 76)]; FX.put(plate(.2, .7, swell=.95 * B), T(i, n - 1), .8)
 AIR.put(C.whoosh(1.1, .8, 1), T(i, .2), .8); bed(AIR, C.wind(n * B, .34, .3), i, 0, .6); AIR.put(C.stone((locks - turns) * B, .9), T(i, turns, 0), 3.2); FAR.put(C.stone((locks - turns) * B, .9), T(i, turns, 0), .5); AIR.put(C.thud(1, 46), T(i, locks, 0), 3.6); AIR.put(C.thud(1, 130), T(i, locks, 0), 2.6); AIR.put(C.plank(1, 84), T(i, locks, 0), 4.0); FAR.put(C.stereo(C.thud(1, 46)), T(i, locks, 0), 1.0); AIR.put(C.whoosh(.8, .8), T(i, n - 1), .8)
 
-# ---------- 3. the fall, the hand, the lock
+# ---------- 6. the fall, the hand, the lock
 i = 'fall'; n = L(i); stop, click = cue(i, 'stop'), cue(i, 'lock')
 for k, m in enumerate((88, 85, 81, 76, 71)): bow(i, 0, m, stop - .06, .72, -.4 + .2 * k, players=5, attack=.02, release=.03, bend=lambda u, k=k: -(17 + 3 * k) * u ** 1.4, swell=lambda u: .6 + .6 * u)
 AIR.put(C.wind(stop * B, lambda u: .55 + .8 * u, 1.3) * (1 - ease((sec(stop * B) - stop * B + .05) / .045)), T(i), 1.25); [AIR.put(C.whoosh(.36, .9, 1)[::(-1) ** k], T(i, stop * q), .9) for k, q in enumerate((.30, .55, .74, .88))]
@@ -96,7 +111,7 @@ for k in range(int(stop * 4)): DRM.put(drum(.5, 60 - k), T(i, k / 4), .25 + .5 *
 AIR.put(C.thud(.5, 60), T(i, stop), .5); AIR.put(C.shape(C.hiss(7200), both(hp(500), lp(4200))) * np.hanning(7200), T(i, stop + .12), .035)  # a glove closes
 ST.put(C.lock(), T(i, click) - .038, 1.5); AIR.put(C.lock(), T(i, click) - .038, 1.5); AIR.put(C.beep(), T(i, click) + .22, .9, .1); BAS.put(upright(40, .2, .7), T(i, n - .5)); BAS.put(upright(44, .16, .8), T(i, n - .25)); PAL.put(clap(.8), T(i, n - .5), .5); DRM.put(tap(.7), T(i, n - .25), .6)
 
-# ---------- 4. La Rambla
+# ---------- 7. La Rambla
 i = 'rambla'; n = L(i); shout, honk, thief, down = (cue(i, k) for k in ('shout', 'horn', 'thief', 'down')); hit(i, 0, 33, 1); FX.put(plate(2.2, .6), T(i), .9)
 beat(i, 0, down, .95, 1); riff(i, 0, down, .9)
 for k in range(int(down * 2)): b = k / 2 + .25; [pz(i, b, m, .5 + .2 * (k % 4 == 1), .3) for m in ((69, 72, 76) if k % 8 < 4 else (68, 71, 76) if k % 8 > 5 else (69, 74, 77))]
@@ -108,7 +123,7 @@ crowd = C.babble(n * B, 24); crowd *= 1 - .35 * ease((sec(n * B)[:crowd.shape[1]
 for q, d in ((0, .13), (.5, .30)): ST.put(C.horn(d, .8), T(i, honk + q, 0), .9, .45); AIR.put(C.horn(d, .8), T(i, honk + q, 0), .5, .45)
 ST.put(C.clip('robbed-ca-01'), T(i, thief - .1), .55, -.55); ST.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .9, -.35); AIR.put(C.steps((down - thief) * B, 5.6, .9), T(i, thief), .5, -.2); AIR.put(C.tumble(1), T(i, down), 2.6, -.05); ST.put(C.tumble(1), T(i, down), .7); AIR.put(C.coin(.9), T(i, down + .5), 1.2, .1)
 
-# ---------- 5. on one wheel: the riff climbs a step with every beat, and the points tick up
+# ---------- 8. on one wheel: the riff climbs a step with every beat, and the points tick up
 POINTS = [76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103, 105]
 def climbs(i, b, root): [bass(i, b + q, root + m, .28, .9) for q, m in ((0, 0), (.5, 7), (.75, 6))]
 i = 'arc'; n = L(i); hit(i, 0, 38, 1); FX.put(plate(2.4, .7), T(i), .9); beat(i, 0, n, 1, 1)
@@ -118,7 +133,7 @@ for k in range(n):
 for notes, g, p in (([(0, 74, .75, .9), (.75, 72, .25, .7), (1, 76, .5, .9), (1.5, 74, .5, .8), (2, 77, .5, 1), (2.5, 76, .45, .9)], .95, .22), ([(0, 65, .75, .8), (.75, 64, .25, .6), (1, 67, .5, .7), (1.5, 65, .5, .7), (2, 69, .5, .8), (2.5, 67, .45, .8)], .5, -.3)): tpt(i, 0, [x for x in notes if x[0] < n], g, 1, p)
 bed(AIR, C.roar(n * B, .9), i, 0, .75); SQ.put(C.roar(n * B + .3, .9), T(i), .8); SQ.put(C.applause(n * B + .5, .9), T(i), .8); bed(AIR, C.applause(n * B, .8), i, 0, .5); SQ.put(C.whistle(.7), T(i, .8), .7, -.6); SQ.put(C.clip('trick-ca-01'), T(i, 1.4), .8, .5); bed(AIR, C.freewheel(n * B, 30, .6), i, 0, .6)
 
-# ---------- 6. once round; for one beat the world runs slow; three hits, and the coins
+# ---------- 9. once round; for one beat the world runs slow; three hits, and the coins
 i = 'macba'; n = L(i); slow, land = cue(i, 'slow'), cue(i, 'board'); hit(i, 0, 43, .9); stab(i, 0, (62, 67, 71, 74, 79), .8); beat(i, 0, slow, .9, 1, 1); climbs(i, 0, 43); [AIR.put(C.point(POINTS[6 + k], .7), T(i, slow * k / 4), .45, .35) for k in range(4)]
 for m in (52, 64, 68, 71, 77): bow(i, slow, m, land - slow - .08, .6, attack=.10, release=.05, bend=lambda u: -1.0 * np.sin(np.pi * u), swell=lambda u: .5 + .7 * u)
 AIR.put(C.whoosh((land - slow) * B * 1.1, 1.0), T(i, slow - .05), 1.1); DRM.put(drum(.8, 44), T(i, slow), .8); [cel(i, slow + q, m, .4) for q, m in ((.33, 88), (.66, 83))]; FX.put(plate(.25, .7, swell=(land - slow) * B * .92), T(i, slow), .7)
@@ -128,7 +143,7 @@ for k, (m, c) in enumerate(((33, (57, 64, 69, 76)), (32, (56, 64, 68, 76)), (33,
 [AIR.put(C.coin(.9), T(i, land + q), .8, .35) for q in (.5, 1, 1.25, 1.5) if land + q < n]; [bass(i, n - .5 + q, m, .2, .8) for q, m in ((0, 40), (.25, 44))]
 AIR.put(C.board(), T(i, land + .25), 1.0, .5); SQ.put(C.board(), T(i, land + .25), .8, .5); SQ.put(C.clip('trick-es-02'), T(i, land + .8), .8, -.5); SQ.put(C.applause(1.0, .7, 30), T(i, land + .9), .6); SQ.put(C.babble(n * B, 8), T(i), .4)
 
-# ---------- 7. walk, ride, fly: four notes of the carol, handed from the low strings to the trumpet to the violins; then all together
+# ---------- 10. walk, ride, fly: four notes of the carol, handed from the low strings to the trumpet to the violins; then all together
 i = 'way'; n = L(i); walk, ride, fly = (cue(i, k) for k in ('walk', 'ride', 'fly')); FIG = ((0, 69), (.25, 72), (.5, 71), (.75, 69)); out = fly + 1
 for b, r, c in ((walk, 33, (57, 60, 64)), (ride, 41, (57, 60, 65)), (fly, 38, (57, 62, 65))): hit(i, b, r, 1); stab(i, b, c, .7); AIR.put(C.whoosh(.24, .9), T(i, b, 0) - .15, .9); DRM.put(tap(.7), T(i, b + .5), .6); PAL.put(clap(.7), T(i, b + .5), .5); FX.put(plate(.9, .4), T(i, b), .7)
 [(pz(i, walk + q, m - 12, .85, g=1.3), bass(i, walk + q, m - 24, .22, .7)) for q, m in FIG]; tpt(i, ride, [(q, m, .24, .95) for q, m in FIG], 1.2); [bass(i, ride + q, m, .3, .7) for q, m in ((.5, 48), (.75, 40))]
@@ -139,7 +154,7 @@ if out < n:
     tpt(i, out, [(0, 74, .5, .8), (.5, 76, .45, .95)], .8); FX.put(plate(.2, .6, swell=(n - out) * B), T(i, out), .7)
 [(ST.put(C.steps(.11, 9, 1.0), T(i, walk + q, 0), 1.2, -.4), AIR.put(C.steps(.11, 9, 1.0), T(i, walk + q, 0), 1.1, -.4)) for q in (0, .5)]; bed(AIR, C.freewheel(B, lambda u: 40 - 14 * u, .9), i, ride, 2.6); bed(AIR, C.tyres(B, .7), i, ride, .7); SQ.put(C.roar(B * 1.2, .6), T(i, ride), .5); [AIR.put(C.flap(1), T(i, fly + q, 0), 3.2, .35) for q in (0, .33, .67)]; bed(AIR, C.wind((n - fly) * B, lambda u: .3 + .4 * u), i, fly, .6)
 
-# ---------- 8. pigeon: long strings over a running floor; one drop; nothing; Columbus
+# ---------- 11. pigeon: long strings over a running floor; one drop; nothing; Columbus
 i = 'pigeon'; n = L(i); churro, drop, plop, land = (cue(i, k) for k in ('churro', 'drop', 'splat', 'land')); hit(i, 0, 41, .9); FX.put(plate(2.4, .6), T(i), .9)
 for k in range(int(drop * 4)):
     c = ((29, 65, 69, 72), (31, 67, 71, 74), (36, 64, 67, 72), (28, 64, 68, 71))[k // 4 % 4]; sp(i, k / 4, (c[1], c[2], c[3], c[2])[k % 4], .55, -.35); sp(i, k / 4, (c[3], c[2], c[1], c[2])[k % 4] - 12, .5, .35, .9)
@@ -151,7 +166,7 @@ long = (plop - drop - .1) * B; AIR.put(C.fall_whistle(long, .8), T(i, plop, 0) -
 hit(i, land, 33, 1); [tpt(i, land, [(0, m, .22, .9), (.25, m, .22, .8), (.5, m + 5, .47, 1)], .8, 0, p) for m, p in ((64, -.3), (68, .3), (71, .1))]; [horns(i, land, [(0, m, .45, .8), (.5, m + 5, .47, .95)], .9) for m in (52, 56)]; stab(i, land, (56, 64, 68, 71, 76), .8); hit(i, land + .5, 33, 1); stab(i, land + .5, (57, 64, 69, 73, 76, 81), .9); FX.put(plate(1.2, .6), T(i, land), .8); [BEL.put(glock(m, .6), T(i, land + .5), .5) for m in (93, 100)]
 bed(AIR, C.wind(n * B, lambda u: .34 + .25 * np.sin(6.3 * u) ** 2, .3), i, 0, .7); [AIR.put(C.wings(d, 7, .7), T(i, q), 1.0, p) for q, d, p in ((.1, .5, 0), (1.2, .4, -.2), (churro + .3, .4, .1))]; bed(AIR, C.babble(churro * B, 10, bright=1500), i, 0, .35); AIR.put(C.snatch(1), T(i, churro, 0), 1.6, .15); ST.put(C.clip('near-ca-02')[:int(.42 * SR)] * (1 - ease((sec(.42) - .36) / .06)), T(i, churro + .3), .8, -.3); AIR.put(C.coo(.8), T(i, land + .55), .6)
 
-# ---------- 9. the metro: the beat goes down the steps, the card, and the train takes over
+# ---------- 12. the metro: the beat goes down the steps, the card, and the train takes over
 i = 'metro'; n = L(i); tap_, train, doors = (cue(i, k) for k in ('tap', 'train', 'doors')); under = lambda x, f: shape(np.stack([x, x]), both(hp(30), lp(f)))
 hit(i, 0, 45, .9); [bass(i, k * .5, m, .4, .85) for k, m in enumerate((45, 43, 41, 40)) if k * .5 < train]; [pz(i, k * .5 + .25, m, .6) for k, m in enumerate((69, 67, 65, 64)) if k * .5 < train]; beat(i, 0, tap_, .7, .5); [(ST.put(C.steps(.11, 9, .9), T(i, q, 0), 1.2), AIR.put(C.steps(.11, 9, .9), T(i, q, 0), 1.6)) for q in np.arange(0, tap_, .5)]
 for k in range(int((doors - tap_) * 2)): b = tap_ + k / 2; FAR.put(under(kick(.7) if k % 2 == 0 else tap(.6), 260 if k % 2 == 0 else 700), T(i, b), .8 * (1 - .15 * k))
@@ -160,34 +175,26 @@ x = sec((n - train) * B); near = ease(x / ((doors - train) * B)) ** 1.6 * (1 - .
 AIR.put(C.whoosh((doors - train) * B, 1), T(i, train, 0), 1.2); [bow(i, train, m, doors - train - .05, .5, attack=.4, release=.08, tremolo=10, bend=lambda u: -1.5 * u ** 3, swell=lambda u: .2 + 1.1 * u) for m in (52, 57, 60, 64)]
 AIR.put(C.squeak(.32, 2300, 1700, .5), T(i, doors, 0) - .34, .5); AIR.put(C.train_doors(1), T(i, doors, 0), 1.5); ST.put(C.train_doors(1), T(i, doors, 0), .7); hit(i, doors, 33, .6); [AIR.put(C.point(m, .6), T(i, doors + q, 0), .45, -.2) for q, m in ((.25, 81), (.5, 77))]; [(ST.put(C.steps(.11, 9, 1.0), T(i, doors + q, 0), 1.0), AIR.put(C.steps(.11, 9, 1.0), T(i, doors + q, 0), 1.2, .1)) for q in (.12, .88)]
 
-# ---------- 10. she looks up: the doors shut, the band is gone, a low train and a heart; one note for her glance, one for the blink, then the chord of the window opens
-i = 'eyes'; n = L(i); up, blink, near_ = (cue(i, k) for k in ('up', 'blink', 'in')); ST.put(C.train_doors(.7), T(i), .45); bed(AIR, C.far_train(n * B), i, 0, .8); bed(FAR, C.far_train(n * B), i, 0, .3); AIR.put(C.breath(.5, .5), T(i, up + .4, 0), 1.0, .05)
-for k in range(n): bass(i, k, 33, .3, .4); bass(i, k + .3, 33, .2, .2); DRM.put(drum(.3, 50), T(i, k), .30); DRM.put(drum(.3, 46), T(i, k + .3, 0), .18)
-for q, m, v in ((up, 76, .5), (up + .25, 81, .45), (blink, 83, .55), (near_, 84, .5)): cel(i, q, m, v, .1); hp_(i, q, m - 12, .3, -.1)
-for m, v in ((57, .34), (64, .30), (72, .26)): bow(i, near_ - .5, m, n - near_ + .45, v, attack=.7, release=.10, swell=lambda u: .5 + .5 * u)
+# ---------- 13. she looks up and knows him: the doors shut, the band is gone, a low train and a heart; it misses a beat, she draws breath, and far away sound three notes of the carol, which nobody else hears
+i = 'eyes'; n = L(i); up, knows, aside, back_ = (cue(i, k) for k in ('up', 'knows', 'aside', 'back')); ST.put(C.train_doors(.7), T(i), .45); bed(AIR, C.far_train(n * B), i, 0, .8); bed(FAR, C.far_train(n * B), i, 0, .3)
+for k in (0, 1, 3, 4, 5): v = .4 if k < 3 else .5; bass(i, k, 33, .3, v); bass(i, k + .3, 33, .2, v / 2); DRM.put(drum(.3, 50), T(i, k), .30); DRM.put(drum(.3, 46), T(i, k + .3, 0), .18)
+cel(i, up, 76, .5, .1); hp_(i, up, 64, .3, -.1); AIR.put(C.breath(.34, 1.1), T(i, knows, 0), 1.9, .05)
+FARAWAY = [(0, 69, .72), (.75, 68, .22), (1, 69, .5)]; HRN.put(brass([(q, m, d, .5) for q, m, d in FARAWAY], B, edge=.62, vib=5, breath=.02), T(i, knows + .55), .20, .5); [cel(i, knows + .55 + q, m + 12, .45, .5) for q, m, d in FARAWAY]
+for m, v in ((57, .34), (64, .32), (72, .28), (76, .24)): bow(i, knows + .3, m, n - knows - .35, v, attack=.6, release=.12, swell=lambda u: .35 + .75 * u)
+[pz(i, aside + q, m, .5, .4) for q, m in ((.05, 64), (.3, 68), (.55, 64))]; [AIR.put(C.breath(.09, .8, 1), T(i, back_ + q, 0), 1.1, .05) for q in (.35, .62, .89)]; [(cel(i, back_ + k / 8, m, .5, -.3 + .08 * k), hp_(i, back_ + k / 8, m - 12, .45)) for k, m in enumerate((69, 73, 76, 81, 85, 88))]
 
-# ---------- 11. the fogged window: a breath, a finger on wet glass, and three notes of the carol far away, which nobody answers
-i = 'window'; n = L(i); blow, draw, drawn, look = (cue(i, k) for k in ('breath', 'draw', 'drawn', 'look')); D = drawn - draw; AIR.put(C.breath(.34, .5), T(i, max(0, blow - .5), 0), .9, .05); AIR.put(C.breath(1.3 * B, 1.1, 1), T(i, blow, 0), 1.9, .1); GL.put(C.breath(1.3 * B, 1, 1), T(i, blow, 0), .8, .1)
-for m, v in ((57, .30), (64, .28), (71, .24), (72, .22)): bow(i, 0, m, n - .5, v, attack=.7, release=.5, swell=lambda u: .7 + .3 * np.sin(np.pi * u))
-[cel(i, q, m, .4, p) for q, m, p in ((0, 76, .3), (.5, 83, -.2), (1, 84, .2), (1.5, 81, -.3), (2, 76, .3), (2.5, 83, 0), (3, 84, .2)) if q < look]; hp_(i, 0, 57, .4); hp_(i, 2, 53, .4); bass(i, 0, 33, .9, .4); bass(i, 2, 41, .9, .35)
-STROKES = SH[i].get('strokes') or [(0, .215), (.25, .215), (.50, .062), (.566, .062), (.632, .062), (.70, .062), (.80, .115), (.955, .045)]  # wheel, wheel, the four bars of the frame, fork and handlebar, saddle: begin and length, in parts of the time from `draw` to `drawn`
-for k, (q, d) in enumerate(STROKES): long = d > .2; f = (1250, 1380, 1500, 1320, 1620, 1400, 1550, 1800)[k % 8]; x = C.squeak(d * D * B, f, f * (1.22 if long else .86), .7); AIR.put(x, T(i, draw + q * D, 0), .8, -.05); GL.put(x, T(i, draw + q * D, 0), .5)
-AIR.put(C.breath(.5, .5), T(i, look - .2), .9); AIR.put(C.breath(.6, .4, 1), T(i, look + .8), .8)
-FARAWAY = [(0, 69, .72), (.75, 68, .22), (1, 69, .5)]; HRN.put(brass([(q, m, d, .5) for q, m, d in FARAWAY], B, edge=.62, vib=5, breath=.02), T(i, look), .16, .5); [cel(i, look + q, m + 12, .3, .5) for q, m, d in FARAWAY]
-bed(AIR, C.far_train(n * B) * (.6 + .9 * ease((sec(n * B) - (n - 1) * B) / B)), i, 0, .8)
-
-# ---------- 12. the golden bells: one small bell for each row, tiptoe below; the glove waits; then it rings
+# ---------- 14. the golden bells: one small bell for each row, tiptoe below; the glove waits; then it rings
 i = 'panel'; n = L(i); over, press = cue(i, 'over'), cue(i, 'press'); rows = np.arange(over, press - .75, .5)
 for k, b in enumerate(rows): m = (88, 91, 93, 96, 98)[k % 5]; BEL.put(glock(m, .6), T(i, b), .8, -.5 + .3 * k); BEL.put(glock(m + 5, .4), T(i, b + .125, 0), .5, -.4 + .3 * k); pz(i, b, (57, 60, 59, 56, 57)[k % 5], .6); bass(i, b, (33, 36, 35, 32, 33)[k % 5], .22, .6); pz(i, b + .25, (64, 64, 62, 64)[k % 4], .4, .2) if b + .25 < press - .9 else None
 [AIR.put(C.leather(d, v), T(i, q), 1.6, .1) for q, d, v in ((over + .75, .3, .6), (press - .7, .34, 1.0))]; AIR.put(C.buzz(.9 * B, 1), T(i, press, 0), 1.6); ST.put(C.buzz(.9 * B, 1), T(i, press, 0), .5); AIR.put(C.key(.8), T(i, press, 0), .8)
 AIR.put(C.wings(.34, 11, .9), T(i, press + .35, 0), 1.1, -.4); bed(ST, C.babble(n * B, 8, bright=1500), i, 0, .5); bed(AIR, C.wind(n * B, .2, .1), i, 0, .4)
 
-# ---------- 13. the door phone: no music, a line that hums, a question, and a pigeon far too near
+# ---------- 15. the door phone: no music, a line that hums, a question, and a pigeon far too near
 i = 'phone'; n = L(i); bird, opens = cue(i, 'bird'), cue(i, 'open'); AIR.put(C.key(1), T(i, cue(i, 'on'), 0), 1.3); bed(AIR, C.line_hum(opens * B), i, 0, .34); bed(AIR, C.loudspeaker(C.babble(opens * B, 6)[0]), i, 0, .06)
 near_ = C.coo(1, 1)[:int(.60 * SR)]; near_ = near_ * ease((len(near_) - np.arange(len(near_))) / 1500); AIR.put(C.loudspeaker(near_) + near_ * 1.2, T(i, bird + .45, 0), 2.6); AIR.put(C.loudspeaker(C.leather(.18, 1)), T(i, bird, 0), .35)
 AIR.put(C.half_laugh(.9), T(i, bird + 1.5, 0), 1.5, .3); GL.put(C.half_laugh(.9), T(i, bird + 1.5, 0), .5, .3); AIR.put(C.key(.9), T(i, opens, 0) - .01, 1.0); AIR.put(C.opener((n - opens) * B - .02, 1), T(i, opens, 0) + .02, 3.6, .1); GL.put(C.opener((n - opens) * B - .02, 1), T(i, opens, 0) + .02, .4, .1)
 
-# ---------- 14. up the stairs: two notes to a beat, then four, six, and three to arrive
+# ---------- 16. up the stairs: two notes to a beat, then four, six, and three to arrive
 i = 'stairs'; n = L(i); light = cue(i, 'light'); climb = [k + j / c for k in range(int(light)) for c in [(2, 4, 6, 3)[min(3, int(k * 4 / light))]] for j in range(c)]; ST.put(C.iron_door(1), T(i, cue(i, 'door'), 0), .8); WEL.put(C.iron_door(1), T(i, cue(i, 'door'), 0), .8)
 hit(i, 0, 33, .7); [bass(i, k, 33 + m, .45, .8) for k, m in enumerate((0, 2, 3, 5, 7)) if k < light]
 for k, b in enumerate(climb): u = k / len(climb); m = SCALE[min(21, k + max(0, 15 - len(climb)))]; sp(i, b, m, .5 + .35 * u, -.4 + .8 * u, 1.1); sp(i, b, m + 12, .4 + .4 * u, .4 - .8 * u, .8); pz(i, b, m, .4 + .3 * u)
@@ -195,18 +202,18 @@ for b in SH[i].get('steps') or climb: u = min(1, b / light); WEL.put(C.steps(.11
 FX.put(plate(.4, .6, swell=light * B * .6), T(i, light * .4), .8); [bow(i, light - 1, m, .97, .5, attack=.3, release=.05, tremolo=11, swell=lambda u: .3 + .9 * u) for m in (52, 59, 64, 68)]
 [bow(i, light, m, n - light - .03, .55, attack=.03, release=.08, tremolo=13, swell=lambda u: .8 + .4 * u) for m in (69, 76, 81, 88, 93)]; [cel(i, light + k / 6, m, .55, -.5 + .2 * k) for k, m in enumerate((93, 88, 95, 91, 96, 100)) if light + k / 6 < n]; [hp_(i, light + k / 12, m, .5, -.5 + .1 * k) for k, m in enumerate((69, 71, 74, 76, 78, 81, 83, 86, 88, 90)) if light + k / 12 < n]; BEL.put(glock(105, .5), T(i, light), .6); bass(i, light, 33, .8, .7); FX.put(plate(.1, .5, swell=(n - light) * B), T(i, light), .7); WEL.put(C.whoosh(1.0, .6, 1), T(i, light) - .45, .8)
 
-# ---------- 15. three offices: one stab for each, each in its own colour
+# ---------- 17. three offices: one stab for each, each in its own colour
 i = 'offices'; n = L(i); one, two, three = (cue(i, k) for k in ('one', 'two', 'three'))
 [(hit(i, b, m, .9), AIR.put(C.whoosh(.24, .9), T(i, b, 0) - .15, .9), bass(i, b + .5, m + 7, .2, .6), DRM.put(tap(.5), T(i, b + .5), .5)) for b, m in ((one, 33), (two, 41), (three, 40))]
 stab(i, one, (57, 64, 69, 72, 76), 1.0); PAL.put(clap(.9), T(i, one), .9); [tpt(i, two, [(0, m, .30, 1)], 1.0, 1, p) for m, p in ((65, -.3), (69, .3), (72, 0), (77, .15))]; [cel(i, three, m, .8, p) for m, p in ((76, -.4), (80, .4), (83, 0), (88, .2))]; [BEL.put(glock(m, .7), T(i, three), .6) for m in (92, 100)]; [hp_(i, three, m, .7) for m in (52, 64, 68, 74)]; [bow(i, three, m, .85, .5, attack=.02, release=.05, tremolo=12) for m in (76, 80, 86)]
 bed(GL, shape(C.wide(n * B * SR), both(hp(60), lp(700))), i, 0, .12); [GL.put(x, T(i, b, 0), .6, p) for b, x, p in ((one + .3, C.key(.8), -.4), (two + .3, C.rustle(.2, .7, 20), .3), (three + .3, C.key(.6), 0))]
 
-# ---------- 16. the interview: no music. A clock, a machine behind glass, paper, a biscuit
+# ---------- 18. the interview: no music. A clock, a machine behind glass, paper, a biscuit
 i = 'interview'; n = L(i); stp = cue(i, 'stamp'); bite = cue(i, 'bite')
 for k in range(n): GL.put(C.tick(k % 2), T(i, k, 0), 7 if k < stp else 3, -.45); AIR.put(C.tick(k % 2), T(i, k, 0), 6 if k < stp else 2.5, -.45)
 bed(AIR, C.coffee(n * B), i, 0, .8, .5); AIR.put(shape(C.wide(n * B * SR), both(hp(60), lp(300))) * ease(sec(n * B) / .2) * ease((n * B - sec(n * B)) / .2), T(i), .15)
 
-# ---------- 17. on the hill: the horns answer what was asked at the window
+# ---------- 19. on the hill: the horns answer what she heard in the train
 i = 'carmel'; n = L(i); lamps = cue(i, 'lamps'); [hp_(i, k / 8, m, .7, -.3 + .2 * k) for k, m in enumerate((45, 57, 64, 69))]
 for m, v in ((45, .5), (52, .4), (57, .3), (64, .25)): bow(i, 0, m, n - 1, v, attack=.35, release=.3, swell=lambda u: .5 + .5 * u)
 for m, v in ((40, .5), (52, .4), (56, .3), (59, .25)): bow(i, n - 1, m, .9, v, attack=.1, release=.12, swell=lambda u: .8 + .4 * u)
@@ -214,7 +221,7 @@ for k in range(int((n - lamps) * 4)): cel(i, lamps + k / 4, (81, 88, 93, 100, 93
 ANSWER = [(q - 1.5 + n - 2.5, m, d) for q, m, d in LINE if q >= 1.5]; tpt(i, 0, [(q, m, d * .94, .5 + .04 * k) for k, (q, m, d) in enumerate(ANSWER)], .22, 0, -.4); horns(i, 0, [(q, m, d * .96, .7 + .05 * k) for k, (q, m, d) in enumerate(ANSWER)], 1.1); horns(i, 0, [(q, m - 12, d * .96, .6) for q, m, d in ANSWER], .4); [bass(i, q, m, .8, .6) for q, m in ((0, 33), (n - 2, 38), (n - 1, 40))]; [DRM.put(drum(.4, 50), T(i, q), .3 + .1 * q / n) for q in np.arange(.5, n, .5)]
 bed(AIR, C.wind(n * B, lambda u: .34 + .2 * u, .7), i, 0, 1.0); bed(AIR, C.freewheel(n * B, lambda u: 16 - 8 * u, .35), i, 0, .4); bed(AIR, C.tyres(n * B, .5), i, 0, .4); FAR.put(C.babble(n * B, 8, bright=900), T(i), .3)
 
-# ---------- 18. the coat: wind, cloth, half a beat of nothing. When the coat leaves his shoulders the carol comes, whole for the first time, warm and unhurried; he winks on the third "fum"
+# ---------- 20. the coat: wind, cloth, half a beat of nothing. When the coat leaves his shoulders the carol comes, whole for the first time, warm and unhurried; he winks on the third "fum"
 i = 'coat'; n = L(i); opens = cue(i, 'open'); coat = cue(i, 'coat'); fling = cue(i, 'fling'); lid = cue(i, 'snap'); hush = coat - .5
 for m, v in ((33, .5), (45, .5), (52, .4)): bow(i, 0, m, hush, v, attack=.3, release=.2, swell=lambda u: .8 - .3 * u)
 [bow(i, 1, m, hush - 1, .34, attack=.8, release=.12, tremolo=10, swell=lambda u: .4 + .8 * u) for m in (64, 69, 76)]; [cel(i, q, m, .3, p) for q, m, p in ((.5, 88, -.3), (1.5, 84, .4), (2.5, 83, -.2))]
@@ -231,14 +238,14 @@ wink = coat + 6; [BEL.put(glock(m, .7), T(i, wink + q), .8, .3) for q, m in ((0,
 AIR.put(C.freewheel(1.6 * B, lambda u: 14 - 11 * u, .5), T(i), .5); AIR.put(C.tyres(1.7 * B, .5), T(i), .5); bed(AIR, C.wind(n * B, lambda u: .40 - .14 * u, .7), i, 0, .8)
 AIR.put(C.cloth(.35, .5), T(i, opens - .5), .8, .1); AIR.put(C.cloth((coat - opens) * B, .7), T(i, opens), 1.0, .1); AIR.put(C.cloth(.6, 1), T(i, coat - .1), 1.6, 0); AIR.put(C.whoosh(.7, 1), T(i, fling) - .25, 1.3, .6); AIR.put(C.cloth(.5, 1), T(i, fling), 1.3, .7); AIR.put(C.snap(1), T(i, lid, 0) - .05, 3.4, -.1); GL.put(C.snap(1), T(i, lid, 0) - .05, 1.0, -.1); AIR.put(C.sparks(1.1, .9), T(i, lid, 0), 1.0); [(BEL.put(glock(m, .7), T(i, lid, 0) + .02 + k * .045, .8 - .07 * k, -.3 + .1 * k), hp_(i, lid + k * .075, m - 12, .6, .3 - .1 * k)) for k, m in enumerate((81, 84, 88, 93, 96, 100))]
 
-# ---------- 19, the lip of the hill: one beat, everything runs, and on `lift` the wheels leave the ground
+# ---------- 21, the lip of the hill: one beat, everything runs, and on `lift` the wheels leave the ground
 i = 'flight'; hit(i, 0, 40, .8); lift = cue(i, 'lift'); tug, moon = cue(i, 'tug'), cue(i, 'moon')
 for k in range(int(lift * 8)): m = SCALE[max(0, 15 - int(lift * 8)) + k]; sp(i, k / 8, m, .5 + .05 * k, .2); sp(i, k / 8, m + 12, .5 + .05 * k, -.2); hp_(i, k / 8, m, .6)
 [bass(i, q, 40, .4, .8) for q in np.arange(0, lift, .5)]; DRM.put(roll(lift * B - .03, .75), T(i)); FX.put(plate(.1, .9, swell=lift * B), T(i), .9); jingle(i, 0, lift, .7, 1)
 [bow(i, 0, m, lift - .05, .85, p, 1.1, attack=.2, release=.05, tremolo=11, swell=lambda u: .35 + 1.1 * u * u) for m, p in ((40, .2), (52, .2), (59, .1), (62, -.1), (68, -.2), (76, -.3))]; horns(i, lift - 1, [(0, 52, .48, .8), (.5, 56, .45, 1)], 1.0)
 bed(AIR, C.freewheel(lift * B, lambda u: 10 + 45 * u, .8), i, 0, .7); bed(AIR, C.tyres(lift * B, .8), i, 0, .6); bed(AIR, C.wind(lift * B, lambda u: .4 + .7 * u, 1), i, 0, .9)
 
-# ---------- 19 and 20. in the air: the second half, in C, everybody. Beats count from the start of the flight. The last "fum" stands on the title: counted back from there, the call is sung as often as it fits, and what is left over the drums play alone
+# ---------- 21 and 22. in the air: the second half, in C, everybody. Beats count from the start of the flight. The last "fum" stands on the title: counted back from there, the call is sung as often as it fits, and what is left over the drums play alone
 AGAIN = [(q, m, d) for q, m, d in TURN if q >= 5]; END = L(i) + L('turn'); last = L(i) + cue('turn', 'title'); fum3 = last - 2; free = fum3 - 9 - lift; more = 4 if free >= 8 else 0; calls = int(free - more) // 2; rest = free - more - calls * 2
 if calls < 1: sys.exit('from the lift to the title the carol needs 13 beats; there are %.1f' % (last - lift))
 sung = lift + rest; verse = sung + calls * 2; TUNE = [x for k in range(calls) for x in move(CALL, sung + 2 * k)] + move(TURN, verse) + (move(AGAIN, verse + 4) if more else []); G = lambda b: T('flight', b); early = lambda b: b < L('flight')
@@ -271,7 +278,7 @@ for k in range(int(max(0, END - last - 2) * 2)): SLB.put(sleigh(.5), G(last + 1 
 if END - last >= 4.4: [cel(i, END - 2.5 + q, m, .45, .2) for q, m in ((0, 81), (.5, 80), (1, 81))]
 AIR.put(C.whoosh(1.1, .9), G(lift - .25) + .16, .9); bed(AIR, C.wind((L(i) - lift) * B, lambda u: .42 - .12 * u, .4), i, lift, .6); [AIR.put(C.wings(.5, 7, .6), G(q), .5, .3) for q in (lift + 1.4, moon + 2)]; bed(AIR, C.sparks((L(i) - lift) * B, .6), i, lift, .5); AIR.put(C.whoosh(1.3, .8), G(moon - 1), .8); write, whole = cue(i, 'write'), cue(i, 'whole'); bed(AIR, C.sparks((whole - write) * B, .9, 40), i, write, 1.0); [cel(i, write + k * (whole - write) / 16, m, .5, -.5 + k / 15) for k, m in enumerate((72, 76, 79, 84, 76, 79, 84, 88, 79, 84, 88, 91, 84, 88, 91, 96))]
 
-# ---------- 20. your turn: a room high over the town, a beak on a key, and the game runs
+# ---------- 22. your turn: a room high over the town, a beak on a key, and the game runs
 i = 'turn'; n = L(i); peck, play, title = (cue(i, k) for k in ('peck', 'play', 'title')); bed(GL, C.babble(n * B, 7, bright=1300), i, 0, .35); bed(AIR, shape(C.wide(n * B * SR), both(hp(60), lp(500))), i, 0, .05)
 [AIR.put(C.modal(2350 * f, ((1, 1, .22), (2.6, .5, .12), (4.1, .2, .06)), .3, .3, 5000), T(i, q, 0), .035, -.6) for q, f in ((.4, 1), (.53, 1.08))]; [AIR.put(C.key(.3), T(i, q, 0), .35, .2) for q in (.9, 1.05, 1.3)]
 AIR.put(C.plank(1, 520), T(i, peck, 0), 4.5, .1); AIR.put(C.key(1), T(i, peck, 0), 4.0, .1); GL.put(C.key(1), T(i, peck, 0), .6, .1); AIR.put(C.game_start(1), T(i, play, 0), 4.0, .1); AIR.put(shape(C.freewheel((title + 2 - play) * B, 24, .8), both(hp(900), lp(5000))) * ease((sec((title + 2 - play) * B)[::-1]) / .5), T(i, play, 0) + .16, .7, .1)
@@ -314,7 +321,7 @@ send = lambda **g: sum(TRACK[k] * v for k, v in g.items()); dry = sum(TRACK.valu
 near = send(violins=.34, cellos=.3, pizz=.26, pizzlow=.2, bass=.05, trumpet=.24, open=.2, celesta=.3, harp=.3, palmas=.28, drums=.11, sleigh=.2); back = send(violins=.10, horns=.55, open=.3, bells=.4, cymbals=.2)
 up = T('flight', lift, 0); big = ease((clock - up + .05) / .05); music = dry + ring(near, HALL) + ring(back, STAGE) + ring(send(violins=.15, horns=.2, bells=.35, celesta=.2, sleigh=.12) * big, SKY) + ring(send(violins=.5, pizz=.4, celesta=.5, harp=.4, drums=.15) * gate(T('stairs'), T('stairs') + L('stairs') * B, .01, .02), WELL)
 city = AIR.b + ring(ST.b, STREETS) * .8 + ring(SQ.b, SQUARE) * .8 + ring(GL.b, GLASS) * .5 + ring(WEL.b, WELL) * .8 + ring(FAR.b, SKY) * .9 + FAR.b * .25
-TOWN = {'eyes': -28, 'sea': -17.5, 'sagrada': -17, 'fall': -15.5, 'rambla': -18, 'arc': -18.5, 'macba': -18, 'way': -17.5, 'pigeon': -18, 'metro': -14.5, 'window': -26, 'panel': -17, 'phone': -20, 'stairs': -16, 'offices': -24, 'interview': -31, 'carmel': -25, 'coat': -23, 'flight': -21, 'turn': -24}; k, g = [], []  # how loud the city is in each shot
+TOWN = {'eyes': -27, 'sea': -17.5, 'batllo': -18, 'guell': -18, 'inside': -20, 'sagrada': -17, 'fall': -15.5, 'rambla': -18, 'arc': -18.5, 'macba': -18, 'way': -17.5, 'pigeon': -18, 'metro': -14.5, 'panel': -17, 'phone': -20, 'stairs': -16, 'offices': -24, 'interview': -31, 'carmel': -25, 'coat': -23, 'flight': -21, 'turn': -24}; k, g = [], []  # how loud the city is in each shot
 for s in SHOTS: e = power(city[:, int(s['at'] * B * SR):int((s['at'] + s['beats']) * B * SR)]); v = TOWN[s['id']] + .69 - 10 * np.log10((np.median(e) if s['id'] == 'interview' else e.mean()) + 1e-12); k += [s['at'] * B + .01, (s['at'] + s['beats']) * B - .01]; g += [v, v]
 city *= db(np.interp(clock, k, g))
 i0, i1 = T('interview'), T('interview') + L('interview') * B; shut = 1 - gate(i0 + .10, T('interview', stp) - .06, .10, .05); music *= shut  # the band stops dead at the office door
@@ -333,7 +340,7 @@ for p in PLACE:
     if long > m + .1: print('%s lasts %.2f s; its place is %.2f s' % (p['id'], long, m))
 talk = talk + ring(echo.b, STREETS) * .35 + ring(inside.b, GLASS) * .22
 speech = lambda w: np.exp(-np.clip(np.abs(np.log2(w / 1500)) - 1.2, 0, 9) ** 2 / .4); room_for = lambda x, wide_, mid: (x - shape(x, speech) * (1 - db(mid * dip))) * db(wide_ * dip); music = room_for(music, -4.0, -6); city = room_for(city, -2.0, -4) * db(-deep); music = music * db(-deep)
-ARC = {'eyes': 0, 'sea': -.5, 'sagrada': .7, 'fall': .5, 'rambla': 0, 'arc': .8, 'macba': 0, 'way': -.5, 'pigeon': 0, 'metro': .5, 'window': -2.5, 'panel': -1.5, 'phone': 0, 'stairs': .5, 'offices': -1, 'interview': 0, 'carmel': -2.5, 'coat': 1.3, 'flight': -1.8, 'turn': 0}; k = [q for s in SHOTS for q in (s['at'] * B + .02, (s['at'] + s['beats']) * B - .05)]; arc = db(np.interp(clock, k, [ARC[s['id']] for s in SHOTS for _ in (0, 1)]))
+ARC = {'eyes': 0, 'sea': -.5, 'batllo': 0, 'guell': 0, 'inside': .6, 'sagrada': .7, 'fall': .5, 'rambla': 0, 'arc': .8, 'macba': 0, 'way': -.5, 'pigeon': 0, 'metro': .5, 'panel': -1.5, 'phone': 0, 'stairs': .5, 'offices': -1, 'interview': 0, 'carmel': -2.5, 'coat': 1.3, 'flight': -1.8, 'turn': 0}; k = [q for s in SHOTS for q in (s['at'] * B + .02, (s['at'] + s['beats']) * B - .05)]; arc = db(np.interp(clock, k, [ARC[s['id']] for s in SHOTS for _ in (0, 1)]))
 tone = lambda w: (1 + .12 / (1 + (5000 / w) ** 2)) * (1 - .14 * np.exp(-(np.log2(w / 300) / .8) ** 2)); t = np.arange(N) / SR; last_ = (1 - ease((t - (LEN - 1.1)) / 1.05)) * ease(t / .012)
 stems = {'music': shape(shape(music * arc, hp(30, 2))[:, :N], tone) * last_, 'city': shape(shape(city, hp(38, 2))[:, :N], tone) * last_, 'voices': talk[:, :N] * last_}
 def save(x, p):
