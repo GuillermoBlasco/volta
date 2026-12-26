@@ -11,10 +11,10 @@ export const toOwn = (x, z) => { const a = x - FRAME.x, b = z - FRAME.z; return 
 export const turned = a => a + FRAME.yaw;
 export const back = a => a - FRAME.yaw;
 
-/** The two doors that stand open. x, z: the threshold, half: half its width, in: where one stands when one has come in, out: where one stands in the street, yaw: the way one walks in. */
+/** The two doors that stand open. x, z: the threshold, half: half its width, in: where one stands when one has come in, out: where one stands in the street, step: where one steps out to, with room behind her for the camera, yaw: the way one walks in. */
 export const DOORS = [
-  { id: 'nativity', name: 'Nativity front', x: 0, z: -30, half: 3.4, yaw: Math.PI, in: { x: 1.9, z: -26.6 }, out: { x: 1.9, z: -44.9 } },
-  { id: 'passion', name: 'Passion front', x: 0, z: 30, half: 3.4, yaw: 0, in: { x: 1.6, z: 26.6 }, out: { x: 2.4, z: 45.4 } },
+  { id: 'nativity', name: 'Nativity front', street: 'Carrer de la Marina', x: 0, z: -30, half: 3.4, yaw: Math.PI, in: { x: 1.9, z: -26.6 }, out: { x: 1.9, z: -44.9 }, step: { x: 1.9, z: -49.5 } },
+  { id: 'passion', name: 'Passion front', street: 'Carrer de Sardenya', x: 0, z: 30, half: 3.4, yaw: 0, in: { x: 1.6, z: 26.6 }, out: { x: 2.4, z: 45.4 }, step: { x: 2.4, z: 47.4 } },
 ];
 /** The door a place of the frame in the street lies before, at most far metres away. */
 export function doorOutside(x, z, far = 6.5) { for (const d of DOORS) if (Math.abs(x) < d.half + 2.2 && Math.sign(z) === Math.sign(d.z) && Math.abs(z) > 34 && Math.abs(z - d.out.z) < far) return d; return null; }

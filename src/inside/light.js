@@ -9,8 +9,8 @@ const wash = tone => { const m = flood(tone), k = .33 / (.14 + m[0] * .3 + m[1] 
 const V = (...a) => ({ value: new THREE.Vector3(...a) }), N = v => ({ value: v }), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], FAR = .02, STEP = .0012, DUSK = new THREE.Vector3(.1, .065, .035);
 /** Clouds that pass before the sun, the same for everybody at the same moment. */
 export function drift(ms) { const t = ms / 2.1e5, n = k => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); }, i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f), v = n(i % 9973) * (1 - s) + n((i + 1) % 9973) * s; return .8 * clamp((v - .62) / .2, 0, 1); }
-/** What the eye takes for white: by day pale stone is nearly neutral in here, as in photographs of the temple; when the sun is low it may be as golden as the light, at night a little. */
-const whiteAt = D => { const t = clamp((D.deg - 5) / 13, 0, 1), day = t * t * (3 - 2 * t), n = D.night; return [1 - .16 * day - .04 * n, 1, 1 + .42 * day + .2 * n]; };
+/** What the eye takes for white: by day pale stone is nearly neutral in here, as in photographs of the temple; when the low sun comes in through the gold and red of the Passion side it may keep half of that warmth, at night a little. */
+const whiteAt = D => { const t = clamp(Math.max((D.deg - 5) / 13, (.75 - D.dir[2]) / .5), .42, 1) * D.day, day = t * t * (3 - 2 * t), n = D.night; return [1 - .16 * day - .04 * n, 1, 1 + .42 * day + .2 * n]; };
 /** How a picture is developed in here (src/light/finish.js). */
 export const LOOK_INSIDE = { con: 1.95, sat: 1.2, cool: .1, warm: .1, bloom: .1, key: .4, open: .1 }, EXPOSURE = 1.8, USUAL = 2000;
 export const lookAt = D => ({ ...LOOK_INSIDE, con: 1.95 + .1 * (1 - D.day), key: .34 + .09 * D.day, sat: 1.2 + .1 * D.day, open: .5 - .4 * D.day, bloom: .12 + .02 * (1 - D.day), warm: .15 + .1 * (1 - D.day) });
@@ -44,7 +44,7 @@ export class TempleLight {
   sources() {
     const D = this.now, out = this.lamps.sources(this.u.lampsOn.value ** 2, this.u.openCol.value.toArray()), back = D.dir.map(v => -v); let all = [0, 0, 0]; const add = s => { out.push(s); all = all.map((v, i) => v + s.light[i] * s.size * (s.n ? 1 : 4)); };
     for (const w of this.windows) { const k = Math.max(0, dot(w.out, D.dir)), sky = skyFrom(D, [w.out[0] * .9, .42, w.out[2] * .9]), grey = w.tone[0] * .3 + w.tone[1] * .59 + w.tone[2] * .11, lit = w.tone.map((t, i) => (t * .68 + grey * .32) * sky[i] * .9 + t * D.sun[i] * k * .62); add({ at: w.at, size: w.a, n: w.out.map(v => -v), light: lit }); if (k > .03 && D.sun[0] > .02) { const e = this.lands(w.at, back); if (e) add({ at: e.at, size: w.a * 1.2, n: e.n, light: w.tone.map((t, i) => t * D.sun[i] * k * .36) }); } }
-    const l = all[0] * .3 + all[1] * .59 + all[2] * .11; this.bright = l; this.u.allCol.value.set(...all.map(v => (v * .4 + l * .6) * .00008 * (3 - 2 * D.day))); return out;
+    const l = all[0] * .3 + all[1] * .59 + all[2] * .11; this.bright = l; this.u.allCol.value.set(...all.map(v => (v * .4 + l * .6) * .00008 * (6 - 5 * D.day))); return out;
   }
 
   // ---- the shade of the room itself, drawn anew only when the sun has moved

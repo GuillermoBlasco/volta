@@ -2,8 +2,8 @@
 //   need()          loads and builds the room beside the game; resolves when it can be walked
 //   enter(door)     in through 'nativity' or 'passion'     leave(door)   out into the street at that door     visit()   there and in from anywhere
 //   on              true while one is inside, on foot or as the pigeon: then only this scene is drawn
-import { U } from '../data.js'; import { H } from '../land.js'; import { LOOK } from '../light/finish.js'; import { levelOf } from '../footing.js'; import { bird, parts } from '../pigeon/bird.js'; import { emit } from '../play/bus.js'; import { Floors } from '../transit/floor.js'; import { breath } from '../transit/kit/breath.js'; import { meta } from '../models/sagrada_familia.js';
-import { DOORS, FRAME, doorInside, doorOutside, floorOf, free, toOwn, toWorld, turned } from './plan.js'; import { Stage } from './stage.js'; import { Plan2d } from './map.js';
+import { U } from '../data.js'; import { H } from '../land.js'; import { LOOK } from '../light/finish.js'; import { levelOf } from '../footing.js'; import { bird, parts } from '../pigeon/bird.js'; import { emit } from '../play/bus.js'; import { Floors } from '../transit/floor.js'; import { breath, hurry } from '../transit/kit/breath.js'; import { meta } from '../models/sagrada_familia.js';
+import { DOORS, FRAME, doorInside, doorOutside, floorOf, free, toOwn, toWorld, turned } from './plan.js'; import { Stage } from './stage.js'; import { Plan2d } from './map.js'; import { Cover, streetAt } from './cover.js';
 const NEAR = 110, FAR = 420; // metres from the middle of the temple: the room is built, is let go
 const GUARD = ['Amb la bici no pot ser, perdoni.', 'Not with the bike. Leave it here, I will keep an eye on it.'];
 /** How a picture is developed in here, unless the light says otherwise. */
@@ -11,11 +11,13 @@ export const EXPOSURE = 1.25, DEVELOP = { con: 1.25, sat: 1.05, cool: .15, warm:
 
 export class Inside {
   constructor(below) {
-    const G = this.G = below.G; this.b = below; this.foot = G.foot; this.ui = G.ui; this.y = H(FRAME.x, FRAME.z) + levelOf(meta); this.stage = new Stage(below); this.scene = this.stage.scene; this.room = null; this.parts = []; this.saved = G.ui.saved.inside ||= { visits: 0, signs: [], at: null }; this.exposure = EXPOSURE; this.develop = { ...DEVELOP }; this.t = 0; this.plan2d = new Plan2d(this);
+    const G = this.G = below.G; this.b = below; this.foot = G.foot; this.ui = G.ui; this.y = H(FRAME.x, FRAME.z) + levelOf(meta); this.stage = new Stage(below); this.scene = this.stage.scene; this.room = null; this.parts = []; this.saved = G.ui.saved.inside ||= { visits: 0, signs: [], at: null }; this.exposure = EXPOSURE; this.develop = { ...DEVELOP }; this.t = 0; this.plan2d = new Plan2d(this); this.cover = new Cover();
     this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b0a08;opacity:0;pointer-events:none;transition:opacity .16s'; G.renderer.domElement.after(this.veil);
     this.foot.more.push({ key: k => this.key(k), hint: () => this.hint() }); this.foot.before.add(dt => { if (this.on && !bird.on) this.step(dt); }); parts.push({ update: dt => { if (this.on) for (const p of this.parts) p.step?.(dt); } }); this.guard(); this.marks(); if (this.saved.at) this.recall();
   }
   get on() { const R = this.room; return !!R && (this.foot.floor === R.floors || !!this.flying && bird.on); }
+  /** She came straight in from far away: the street before the door is not built yet, and rests until she leaves, so that nothing stumbles in here. */
+  get hushed() { return !!this.quiet && this.on; }
   /** Where she is, for the plate that names the street. */
   get place() { return this.on ? { street: 'Sagrada Família', hood: 'Inside the basilica', cross: '', two: true } : null; }
   /** Her place, or the bird's, in the frame of the temple. */
@@ -26,26 +28,32 @@ export class Inside {
   async build() {
     const { furnish } = await import('./furnish.js'), R = await furnish(this, breath); R.floors = floorOf(R.plan, Floors, this.y); await this.b.above.ready(this.scene, R.group, breath); this.scene.add(R.group); this.room = R; for (const make of R.life) { const p = this.use(await make(this)); if (p.group) { R.group.add(p.group); p.group.updateMatrixWorld(true); await this.b.above.ready(this.scene, p.group, breath); } } emit('inside', { ready: true }); return R;
   }
-  /** Lets the room go when she is far away. */
+  /** Lets the room go when she is far away and has only passed by; who was inside once may come back, and then it stands ready. */
   drop() { const R = this.room; if (!R || this.on || this.busy) return; for (const p of this.parts) p.drop?.(); this.parts = []; this.scene.remove(R.group); R.group.traverse(o => { o.geometry?.dispose(); }); R.material.dispose(); this.room = this.making = null; }
   use(part) { this.parts.push(part); return part; }
 
   // ---- in and out
   /** The dark lies over the picture only as long as one blinks. */
   async shade(work) { this.busy = true; this.veil.style.opacity = 1; await new Promise(r => setTimeout(r, 170)); try { return await work(); } finally { this.busy = false; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); this.veil.style.opacity = 0; } }
-  enter(id = 'nativity') {
+  /** covered: a picture lies over everything already. */
+  enter(id = 'nativity', covered = false) {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (this.on || this.busy) return null;
-    return this.shade(async () => { await this.need(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); this.entered = d; for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); });
+    const work = async () => { await this.need(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.known = true; this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); this.entered = d; for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); }; return covered ? work() : this.shade(work);
   }
   leave(id) {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (!this.on || this.busy || bird.on) return null;
-    return this.shade(async () => { const [x, z] = toWorld(d.out.x, d.out.z); F.sat = F.act = null; F.land(null, x, z, undefined, turned(d.yaw + Math.PI)); this.G.walk.head = F.yaw; this.G.bike.look = this.G.bike.camPitch = 0; this.end(d); this.G.sound.one('knock', .12, { rate: .5, send: .4 }); if (F.left && !F.left.dock && !F.left.away) F.loss.start(); emit('inside', { on: false, door: d.id }); });
+    return this.shade(async () => { const [x, z] = toWorld(d.step.x, d.step.z); await this.ahead(d); F.sat = F.act = null; F.land(null, x, z, undefined, turned(d.yaw + Math.PI)); this.G.walk.head = F.yaw; this.G.bike.look = this.G.bike.camPitch = 0; this.end(d); this.G.sound.one('knock', .12, { rate: .5, send: .4 }); if (F.left && !F.left.dock && !F.left.away) F.loss.start(); emit('inside', { on: false, door: d.id }); });
   }
+  /** Before she steps out: the street stands, or it is built now, behind its picture. */
+  async ahead(d) { if (!this.quiet) return; const [x, z] = toWorld(d.step.x, d.step.z); this.cover.show(d.street, `Out through the ${d.name}`, streetAt(d.id)); await new Promise(r => setTimeout(r, 300)); await this.G.A.arrive(x, z); this.quiet = false; this.cover.lift(); }
   /** The visit is over, whichever way she went: the people go back to the street, the room falls silent. */
-  end(d) { this.entered = null; this.saved.at = null; this.ui.save(); for (const p of this.parts) p.leave?.(d); }
-  /** Straight in from wherever one is: the place chooser, the map. */
+  end(d) { this.entered = null; this.quiet = false; this.saved.at = null; this.ui.save(); for (const p of this.parts) p.leave?.(d); }
+  /** Straight in from wherever one is: the place chooser, the map. A picture of the room covers it all; the world stands still behind it, so that the whole computer builds the room, and the street before the door is built when she goes out. */
   async visit(id = 'nativity') {
-    const { A, walk } = this.G, d = DOORS.find(q => q.id === id), [x, z] = toWorld(d.out.x, d.out.z); if (this.on) return; this.veil.style.opacity = 1; if (this.G.mode === 'pause') A.resume(); const built = this.need(); await walk.set(x, z, turned(d.yaw)); walk.glide(0); await built; await this.enter(id);
+    const { A, walk, firsts } = this.G, d = DOORS.find(q => q.id === id) || DOORS[0], [x, z] = toWorld(d.out.x, d.out.z); if (this.on || this.coming) return; this.coming = this.busy = true; this.ui.hint(''); this.cover.show('Sagrada Família', `In through the ${d.name}`);
+    try {
+      await new Promise(r => setTimeout(r, 300)); if (this.G.mode === 'pause') A.resume(); await walk.set(x, z, turned(d.yaw), true); walk.glide(0); A.sleep(true); hurry(true); firsts.haste(this.scene); await this.need(); this.busy = false; A.sleep(false); await this.enter(d.id, true); this.quiet = true; this.cover.lift();
+    } finally { hurry(false); firsts.haste(null); A.sleep(false); this.busy = this.coming = false; this.cover.lift(); }
   }
   /** The page was closed while she was in here: the next ride offers to go on where it ended. */
   recall() { const G = this.G, at = this.saved.at, look = setInterval(() => { if (this.on || !this.saved.at) return clearInterval(look); if (G.mode !== 'ride' || G.pigeon.busy?.() || bird.on || this.foot.ask.open || this.foot.away) return; clearInterval(look); this.foot.ask.show({ title: 'Back into the Sagrada Família?', text: 'You were inside when you left.', options: [{ text: 'Go in', go: () => this.visit(at) }, { text: 'Stay in the street', go: () => { this.saved.at = null; this.ui.save(); } }] }); }, 700); }
@@ -79,7 +87,7 @@ export class Inside {
   /** From src/transit/below.js, once a picture while one is not inside: is it time to build? Ends the visit if the map took her away. */
   frame() {
     if (this.entered && !this.on && !this.busy) this.end(this.entered);
-    const p = this.G.pigeon.at, d = Math.hypot(p.x - FRAME.x, p.z - FRAME.z); if (d < NEAR && !this.making && !this.b.on) this.need().catch(() => {}); else if (d > FAR && this.room) this.drop(); if (!this.foot.on && !bird.on && !this.busy) { const h = this.G.mode === 'ride' && this.before() && Math.abs(this.G.bike.v) < 2.2; if (h !== this.told) { this.told = h; if (h) this.ui.hint('<kbd class="tap">E</kbd> Go into the Sagrada Família'); else if (/Go into/.test(this.ui.h0 || '')) this.ui.hint(''); } } for (const q of this.parts) q.street?.();
+    const p = this.G.pigeon.at, d = Math.hypot(p.x - FRAME.x, p.z - FRAME.z); if (d < NEAR && !this.making && !this.b.on) this.need().catch(() => {}); else if (d > FAR && this.room && !this.known) this.drop(); if (!this.foot.on && !bird.on && !this.busy) { const h = this.G.mode === 'ride' && this.before() && Math.abs(this.G.bike.v) < 2.2; if (h !== this.told) { this.told = h; if (h) this.ui.hint('<kbd class="tap">E</kbd> Go into the Sagrada Família'); else if (/Go into/.test(this.ui.h0 || '')) this.ui.hint(''); } } for (const q of this.parts) q.street?.();
   }
   /** Takes the place of below.render while one is inside. */
   render(finish, camera, dt) {
