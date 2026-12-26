@@ -16,8 +16,8 @@ export class Board {
   racing(on) { this.root.classList.toggle('racing', on); if (!on) { show(this.left, false); show(this.lights, false); this.focus.classList.remove('on'); } }
   /** colour: red, amber, green or null; n: seconds left; talk: [name, line]. */
   start(colour, race, n, talk) {
-    show(this.lights, !!colour); if (!colour) return; const k = [colour, n, talk?.[1]].join(); if (k === this.was) return; this.was = k; this.lights.className = 'lights ' + colour;
-    this.lights.innerHTML = `<div class="lamps"><i></i><i></i><i></i></div><div class="n">${colour === 'green' ? '' : n}</div><div><h3>${colour === 'green' ? 'Go!' : safe(race.name)}</h3><p>${talk && colour !== 'green' ? `<b>${safe(talk[0])}</b> “${safe(talk[1])}”` : safe(race.text)}</p></div>`;
+    show(this.lights, !!colour); if (!colour) return; const k = [colour, race.name, n, talk?.[1]].join(); if (k === this.was) return; this.was = k; this.lights.className = 'lights ' + colour;
+    this.lights.innerHTML = `<div class="lamps"><i></i><i></i><i></i></div><div class="n">${colour === 'green' ? '' : n}</div><div><h3>${colour === 'green' ? 'Go!' : safe(race.name)}</h3><p>${talk && colour !== 'green' ? `<b>${safe(talk[0])}</b> “${safe(talk[1])}”` : safe(race.text || race.name)}</p></div>`;
   }
   /** Somebody beside you at a red light. d: { who, says, race, len, prize, left, taken }; null when he is gone. */
   dare(d) {
