@@ -9,6 +9,7 @@ const ANGLES = { enginy: -.81, 'delfos-energy': Math.PI / 12 };
 const NEXT_STOREY = 3.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const faceOf = p => (p.gym && cast[p.part].gym) || cast[p.part].face;
+const idle = p => p?.gaze != null ? 'type' : 'rest';
 
 /** Gives the graphics card the pictures of somebody one by one, a picture a frame: all of them at once would hold up the game. */
 async function upload(root, renderer) {
@@ -61,6 +62,8 @@ export function closeUp(house) {
       const [{ Actor }, { face }] = await Promise.all([import('../play/interview/actors.js'), import('../people/face.js')]);
       if (slot.gone) return;
       actor = await Actor.load(slot.id, { face, seed, mood: 'warm, quick' });
+      if (slot.gone) return;
+      actor.person.paint(house.G.renderer);
       actor.do('rest');
       actor.settle(.7);
       await upload(actor.root, house.G.renderer);
@@ -93,6 +96,7 @@ export function closeUp(house) {
   }
   function focus(p) {
     if (ended) return;
+    if (speaker !== p) release();
     speaker = p;
     slotOf(faceOf(p), p.n + 9).person = p;
   }
@@ -122,13 +126,13 @@ export function closeUp(house) {
       if (speaker === p || (p.firm && distance(p, F.pos) < NEAR)) blink(slot);
       return;
     }
-    actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, 0);
+    actor.place(p.x, p.z, p.yaw * 180 / Math.PI, p.sit, p.gaze != null ? undefined : 0);
     actor.root.position.y = floorOf(p);
     actor.look = slot.looks = null;
     house.scene.add(actor.root);
     slot.shown = p;
     slot.cut = null;
-    actor.do(speaker === p ? 'talk' : 'rest');
+    actor.do(speaker === p ? 'talk' : idle(p));
     actor.settle(.5);
   }
 
@@ -147,16 +151,35 @@ export function closeUp(house) {
       sun.position.set(p.x + dx * 10 - dz * 5, eye.y + 6, p.z + dz * 10 + dx * 5);
       F.bike.hero.show(false);
     } else eye.set(F.pos.x, F.y + 1.63, F.pos.z);
-    const looks = talking || d < 5;
+    const looks = talking || d < (p.sit ? 2.6 : 5);
     if (looks !== slot.looks) actor.look = (slot.looks = looks) ? eye : null;
     const target = Math.atan2(eye.x - p.x, p.z - eye.z), turn = Math.atan2(Math.sin(target - p.yaw), Math.cos(target - p.yaw));
     const facing = talking || (!p.sit && d < 2.6) ? p.yaw + (p.sit ? Math.max(-.45, Math.min(.45, turn)) : turn) : p.yaw;
     const gap = facing + actor.root.rotation.y;
     actor.root.rotation.y -= Math.atan2(Math.sin(gap), Math.cos(gap)) * (talking ? 1 : 1 - Math.exp(-8 * dt));
-    actor.root.visible = talking || (inPicture(p, camera) && distance(p, camera.position) > .58);
+    const range = distance(p, camera.position);
+    actor.root.visible = talking || (inPicture(p, camera) && range > .58);
     if (!actor.root.visible) return;
-    actor.far(talking ? 1 : d);
+    actor.far(talking ? 1 : range / 2);
     actor.update(dt);
+  }
+
+  /** Prepare one coworker and one member of staff before they enter the picture. Keep cups in their owners' hands. */
+  function approach(near, friend) {
+    if (speaker) return [];
+    let coworker, staff, seatRange = 9, deskRange = GONE;
+    for (const p of near) {
+      if (p.firm || p === friend || p.has.length) continue;
+      const d = distance(p, F.pos) - (slots.get(faceOf(p))?.person === p ? 1.5 : 0);
+      if (p.mark && d < deskRange) {
+        staff = p;
+        deskRange = d;
+      } else if (!p.mark && d < seatRange) {
+        coworker = p;
+        seatRange = d;
+      }
+    }
+    return [staff, coworker];
   }
 
   /**
@@ -167,9 +190,9 @@ export function closeUp(house) {
     clock += dt;
     if (speaker && (!F.ask.now?.chat || !near.includes(speaker))) release();
     const present = new Set(people), wanted = new Set();
-    const close = near.filter(p => !p.firm && cast[p.part].face && distance(p, F.pos) < NEAR && inPicture(p, camera)).sort((a, b) => distance(a, F.pos) - distance(b, F.pos))[0];
+    const nearby = approach(near, friend);
     for (const f of FIRMS) if (Math.abs(level(f.level).y - F.y + house.y) < NEXT_STOREY) wanted.add(slotOf(cast[f.id].face, 9));
-    for (const p of [...people.filter(p => p.firm && slots.has(faceOf(p))), close, friend, speaker]) {
+    for (const p of [...people.filter(p => p.firm && slots.has(faceOf(p))), ...nearby, friend, speaker]) {
       if (!p) continue;
       const slot = slotOf(faceOf(p), p.n + 9);
       if (!p.firm || p === speaker || p === friend) wanted.add(slot);
@@ -197,7 +220,7 @@ export function closeUp(house) {
       card = F.ask.now;
       for (const slot of slots.values()) {
         slot.actor?.hush();
-        slot.actor?.do(slot.actor === actor ? 'talk' : 'rest');
+        slot.actor?.do(slot.actor === actor ? 'talk' : idle(slot.shown));
       }
     }
     voice.follow(actor, !!slot && !actor && !slot.failed, dt);

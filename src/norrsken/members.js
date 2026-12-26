@@ -22,15 +22,32 @@ const members = ['f', 'm', 'm', 'f', 'm', 'f', 'm'];
 export function membersOf(house) {
   const people = house.G.traffic.people;
   if (!people.crowd || people.lent) return null;
-  const street = people.p, visible = people.crowd.visible, last = people.last, seats = new Set(), floors = new Map();
+  const street = people.p, visible = people.crowd.visible, { last, k, cam } = people;
+  const seats = new Set(), floors = new Map();
   people.p = [];
   people.lent = true;
   house.scene.add(people.crowd);
   people.crowd.visible = true;
 
-  const outfits = new Map(), close = closeUp(house);
+  const outfits = new Map(), detailed = new Map(), close = closeUp(house);
   const { accompany, part, release, active, guest } = breaks(house, people.free);
   const here = id => active(id, floors.get(id)?.people ?? []);
+  function focusStaff(mark) {
+    const p = here(house.id).find(p => p.mark === mark);
+    if (!p) return;
+    house.foot.glide();
+    close.focus(p);
+  }
+  /** Keep the full mesh through the middle distance without changing the street's shared body or animation rows. */
+  function figure(p, id, d) {
+    const body = people.B[p.id];
+    if (p.storey !== id || d > (p.body === body ? 14 : 16)) return body;
+    if (!detailed.has(body)) {
+      const [full, , far] = body.lods;
+      detailed.set(body, { ...body, lods: [full, full, far] });
+    }
+    return detailed.get(body);
+  }
   function empty(id) {
     for (const p of floors.get(id).people) release(p);
     for (const s of floors.get(id).seats) seats.delete(s);
@@ -78,7 +95,7 @@ export function membersOf(house) {
     }
   }
   return {
-    seats, here, accompany, part, focus: close.focus, expect: close.expect, dress: close.dress, there: close.there,
+    seats, here, accompany, part, focusStaff, focus: close.focus, expect: close.expect, dress: close.dress, there: close.there,
     /** seen: the groups the eye sees; id: the storey of the visitor, whose people move. */
     draw(seen, id, camera, dt) {
       const want = [...seen].filter(n => n < 8);
@@ -87,7 +104,13 @@ export function membersOf(house) {
       const all = want.flatMap(here);
       people.cam = camera;
       const actors = close.draw({ people: all, near: here(id), friend: guest() }, camera, dt);
-      people.p = all.filter(p => !actors.has(p) && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .58);
+      people.p = all.filter(p => {
+        if (actors.has(p)) return false;
+        const d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z);
+        if (d <= .58) return false;
+        p.body = figure(p, id, d);
+        return true;
+      });
       try { people.draw(dt, house.foot.pos, people.clock || 0); }
       finally { people.p = all; }
     },
@@ -95,9 +118,7 @@ export function membersOf(house) {
       close.leave();
       part();
       for (const n of [...floors.keys()]) empty(n);
-      people.p = street;
-      people.lent = false;
-      people.last = last;
+      Object.assign(people, { p: street, lent: false, last, k, cam });
       house.b.street.add(people.crowd);
       people.crowd.visible = visible;
     },
