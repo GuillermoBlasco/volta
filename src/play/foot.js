@@ -154,7 +154,7 @@ export class Foot {
   duck(cam) { const q = cam.position, C = this.car, F = C ? C.floor : this.floor, a = C ? this.inside(C, q.x, q.z, this.y) : { x: q.x, y: this.y, z: q.z }, o = this.y - a.y, p = F.piece(a.x, a.z, a.y + 1.2) || F.piece(C ? this.at.x : this.pos.x, C ? this.at.z : this.pos.z, a.y); if (!p) return; const g = F.at + o; q.y = clamp(q.y, g + .45, g + p.top - .22); }
 
   // ---- drawing
-  draw(P, atBike) { const H = this.bike.hero, L = this.left, r = H.root; if (atBike) { r.position.set(L.x, L.y, L.z); r.rotation.set(0, -L.yaw, 0); this.pos.set(L.x, 0, L.z); this.yaw = L.yaw; } else { r.position.set(this.pos.x, this.y - this.lift, this.pos.z); r.rotation.set(0, -this.yaw, 0); } H.film = 'foot'; solve(H.body, P); H.far(); }
+  draw(P, atBike) { const H = this.bike.hero, L = this.left, r = H.root; if (atBike) { r.position.set(L.x, L.y, L.z); r.rotation.set(0, -L.yaw, 0); this.pos.set(L.x, 0, L.z); this.yaw = L.yaw; } else { r.position.set(this.pos.x, this.y - this.lift, this.pos.z); r.rotation.set(0, -this.yaw, 0); } H.film = 'foot'; solve(H.body, H.rude ? H.rude(P) : P); H.far(); }
   /** The bike where she left it, or where the thief has it. */
   set() { const L = this.left, R = this.bike.root; if (!L || !this.on) return; R.position.set(L.x, L.y ?? KERB, L.z); R.rotation.set(L.pitch || 0, -L.yaw, L.roll); this.bike.m?.tick?.(this.t, { steer: L.steer ?? (Math.abs(L.roll) > 1 ? .45 : 0), roll: L.turn || 0, crank: L.crank || 0 }); }
   /** The camera glides from where it is now to its next place. */

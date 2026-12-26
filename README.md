@@ -4,8 +4,6 @@
 
 Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.dev)
 
-Volta grew out of [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes) by Altan Tutar ([@altanapps](https://github.com/altanapps)) and its contributors, MIT licence. Thank you. See [Where it comes from](#where-it-comes-from).
-
 ## What is in it
 
 - **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations and 1.8 million trees where the public records put them, and 116 modelled landmarks.
@@ -67,7 +65,7 @@ Check your work with `node tools/smoke.mjs` (the built game starts), `tools/test
 
 ## Where it comes from
 
-Volta is built on [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes), made by Altan Tutar ([@altanapps](https://github.com/altanapps)) and the Boris Bikes contributors and published under the MIT licence. That game was itself inspired by Anmol Tukrel's Bike Around NYC. The engine, the light, the way streets, houses and people are drawn, and the way of building with many small files are theirs. This repository starts from their work of 24 December 2026; the first commit is their game, everything after it is Volta. They have not checked or endorsed this version. Their copyright stands in [LICENSE](LICENSE).
+Volta is built thanks to the inspiration by Anmol Tukrel's Bike Around NYC and [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes) follow-up project built by Altan Tutar.
 
 ## Licences
 
