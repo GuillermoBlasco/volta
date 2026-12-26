@@ -1,3 +1,4 @@
+import { Box3, Vector3, Matrix4, Frustum } from 'three';
 import { H } from '../land.js';
 import { U } from '../data.js';
 import { LOOK } from '../light/finish.js';
@@ -8,10 +9,15 @@ import { streetDoor, movingDoors } from './doors.js';
 import { HouseFloors } from './walk.js';
 import { level } from './plan.js';
 import { visit } from './visit.js';
+import { membersOf } from './members.js';
+import { floorMap } from './map.js';
 
 const effect = { con: 1.12, sat: 1.05, cool: 0, warm: 0.05, bloom: 0.06 };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const entrance = toWorld(revolve.x, revolve.z + 2.45);
+const courts = new Box3(new Vector3(1, 0, 0), new Vector3(24, 16, 28));
+const orbit = new Box3(new Vector3(48, 7.3, 4), new Vector3(61, 8.1, 15));
+const townHall = new Box3(new Vector3(49, 14.9, 6), new Vector3(60, 16, 12));
 
 export class Norrsken {
   constructor(below) {
@@ -19,6 +25,9 @@ export class Norrsken {
     this.G = below.G;
     this.foot = below.foot;
     this.ui = this.G.ui;
+    this.view = new Frustum();
+    this.projection = new Matrix4();
+    this.eye = new Vector3();
     this.foot.more.push(this);
     this.G.gps?.add({
       id: 'norrsken',
@@ -38,6 +47,10 @@ export class Norrsken {
   }
   get id() {
     return this.floors.storey(this.foot);
+  }
+  get plan2d() {
+    const level = this.house.levels.get(this.id);
+    return (level.map ??= floorMap(level.info));
   }
   get place() {
     const l = level(this.id);
@@ -134,6 +147,8 @@ export class Norrsken {
         this.stand(0, ...this.house.levels.get(0).info.marks.enter, 0.75);
         this.b.mode = 'below';
         this.inside = true;
+        this.members = membersOf(this);
+        if (this.G.gps) this.G.gps.norrsken = this;
         this.visit = visit(this);
         F.loss.stop();
         this.G.sound.one('gear', 0.12, { rate: 0.6 });
@@ -176,6 +191,9 @@ export class Norrsken {
   end() {
     this.inside = false;
     this.foot.view = this.outsideView;
+    if (this.G.gps) this.G.gps.norrsken = null;
+    this.members?.leave();
+    this.members = null;
     this.visit?.end();
     this.visit = null;
   }
@@ -214,18 +232,23 @@ export class Norrsken {
     this.stage.follow(F.pos.x, F.y, F.pos.z);
     const id = this.id,
       [x, z] = this.own();
+    camera.updateMatrixWorld();
+    this.view.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.house.group.matrixWorld));
     const stairs = x > 45 && x < 53 && z > 16 && id <= 0;
+    const atrium = id >= 0 && id <= 2 && this.view.intersectsBox(courts);
+    const flight = (id === 1 || id === 2) && (this.view.intersectsBox(orbit) || (x > 48 && x < 61 && z > 4 && z < 15));
     for (const [floor, l] of this.house.levels) {
       l.group.visible =
         floor === id ||
-        (floor === 9 && id >= 0 && id <= 2) ||
+        (floor === 9 && atrium) ||
         (stairs && floor <= 0) ||
-        (floor === 1 && (id === 0 || id === 2)) ||
-        (floor === 2 && id === 1) ||
-        (floor === 0 && id === 1 && x < 41) ||
-        (floor === 4 && id === 3);
+        (floor === 1 && ((id === 0 && atrium) || flight)) ||
+        (floor === 2 && flight) ||
+        (floor === 0 && id === 1 && atrium) ||
+        (floor === 4 && id === 3 && this.view.intersectsBox(townHall));
     }
-    const eye = this.house.group.worldToLocal(camera.position.clone());
+    this.members?.draw(id, camera, dt);
+    const eye = this.house.group.worldToLocal(this.eye.copy(camera.position));
     const day = U.uDay.value,
       night = U.uNight.value,
       wet = U.uWet.value;

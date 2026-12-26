@@ -18,7 +18,7 @@ export class MiniMap {
   }
   update(dt, p, yaw, speed, foot) {
     this.wait += dt; this.odd = !this.odd; if (this.odd && dt < .03 && this.at) return; dt = this.wait; this.wait = 0;
-    const G = this.gps, T = G.tiles, d = this.d, night = G.night; this.t += dt; this.age += dt; this.p = p; const room = G.inside?.on ? G.inside.plan2d : null; /* under a roof its plan takes the place of the streets */ if (this.room !== room) { this.room = room; this.names = []; this.age = 9; this.at = null; this.k = room ? 2.3 : 1.5; } const want = room ? 2.3 : foot ? 1.5 : Math.max(.5, 1.2 - Math.abs(speed) * .055); this.k += (want - this.k) * Math.min(1, dt * .9); this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.st = Math.sin(TILT); this.ct = Math.cos(TILT);
+    const G = this.gps, T = G.tiles, d = this.d, night = G.night; this.t += dt; this.age += dt; this.p = p; const room = G.inside?.on ? G.inside.plan2d : G.norrsken?.on ? G.norrsken.plan2d : null; /* under a roof its plan takes the place of the streets */ if (this.room !== room) { this.room = room; this.names = room?.names || []; this.age = 9; this.at = null; this.k = room ? 2.3 : 1.5; } const want = room ? 2.3 : foot ? 1.5 : Math.max(.5, 1.2 - Math.abs(speed) * .055); this.k += (want - this.k) * Math.min(1, dt * .9); this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.st = Math.sin(TILT); this.ct = Math.cos(TILT);
     // the sheet
     const A = this.at, off = A ? Math.hypot(p.x - A.x, p.z - A.z) * this.k : 1e9, zoom = A ? this.k / A.k : 1; if (this.age > .24 && (off > 24 || zoom > 1.06 || zoom < .94 || night !== A?.night || A?.way !== G.way || A?.version !== T.version || G.way && this.age > 1) || off > 90) { this.copy(p, night); this.age = 0; }
     // the signs
@@ -32,7 +32,7 @@ export class MiniMap {
   copy(p, night) {
     const G = this.gps, g = this.g, d = this.d, k = this.k * d, c = R * d; g.setTransform(1, 0, 0, 1, 0, 0); (this.room || G.tiles).draw(g, p.x, p.z, k, c, c, c * 2, c * 2, night); this.at = { x: p.x, z: p.z, k: this.k, night, way: G.way, version: G.tiles.version };
     if (G.way && !this.room) { g.setTransform(k, 0, 0, k, c - p.x * k, c - p.z * k); road(g, G.way, G.done, 6.5 * d / k, G.color); }
-    if (!this.room && performance.now() - this.asked > 1400) { this.asked = performance.now(); const r = 210 / this.k; G.tiles.ask('names', { box: [p.x - r, p.z - r, p.x + r, p.z + r], k, most: 7, big: 5 }).then(L => this.names = L); }
+    if (!this.room && performance.now() - this.asked > 1400) { this.asked = performance.now(); const r = 210 / this.k; G.tiles.ask('names', { box: [p.x - r, p.z - r, p.x + r, p.z + r], k, most: 7, big: 5 }).then(L => { if (!this.room) this.names = L; }); }
   }
   /** Names lie on the streets, but always the right way up. */
   write(g, X, Y, night) {
