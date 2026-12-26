@@ -4,6 +4,9 @@
 import { emit, on } from './bus.js';
 import { Blips, ICONS } from './blips.js';
 import { at, onWay, wrap } from './ways.js';
+import { plain } from './map-search.js';
+import { landmarks } from '../world.js';
+import { project } from '../city.js';
 const KEY = 'barcelona-by-bike-gps', GO = '#1a7bff', WALK = '#12a5a0', THERE = { bike: 16, foot: 7 };
 const el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; };
 /** The looks: a plain link, so that it works with and without a bundler. */
@@ -42,9 +45,9 @@ export class Gps {
     const [{ Tiles }, { MiniMap }, { BigMap }] = await Promise.all([import('./map-tiles.js'), import('./minimap.js'), import('./bigmap.js')]), [{ SIGHTS }, { HOUSES }, { project }] = await Promise.all([import('../places.js'), import('../modernista.js'), import('../city.js')]); await sheet();
     for (const [icon, L] of [['sight', SIGHTS], ['house', HOUSES]]) for (const s of L) { const [x, z] = project(s[1], s[2]); this.blips.add({ id: `${icon} ${s[0]}`, x, z, icon, label: s[0], data: { text: s[4], address: icon === 'house' ? s[3] : '' } }); }
     this.tiles = new Tiles(this.streets, this.sp); this.mini = new MiniMap(this); this.big = new BigMap(this); const old = this.ui?.where?.querySelector('.mini'), home = this.ui?.where || this.root;
-    this.box = el('div', 'gps-box'); this.next = el('div', 'gps-next off', '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path/></svg><div><p><b></b><small></small></p><span></span><i></i></div>', this.box); this.box.append(this.mini.el); if (old) { old.replaceWith(this.box); if (this.ui.dial) this.ui.dial = () => {}; } else home.prepend(this.box);
+    this.box = el('div', 'gps-box'); this.next = el('div', 'gps-next off', '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path/></svg><div><p><b></b><small></small></p><span></span><i></i></div>', this.box); const plate = home.querySelector?.('.plate'); if (plate) this.box.append(plate); this.box.append(this.mini.el); if (old) { old.replaceWith(this.box); if (this.ui.dial) this.ui.dial = () => {}; } else home.prepend(this.box);
     this.mini.el.onclick = () => this.A?.map ? this.A.map() : this.big.show(); if (this.A?.map) this.takeMap(this.A); if (this.scene) { const { RoadLine } = await import('./road-line.js'); this.line = new RoadLine(this.scene, this.streets); } if (this.goal) this.route();
-    await this.tiles.ready; await this.firms(); if (this.goal) this.route();
+    await this.tiles.ready; await this.firms(); this.big.work?.ready(); if (this.goal) this.route();
   }
   /** M and the buttons open this map now. The game rests as it does behind its menu. */
   takeMap(A) { const back = A.resume, pause = A.pause, ui = this.ui; A.map = () => { if (this.big.on) return A.resume(); pause(); if (ui.panel.classList.contains('off')) return; ui.close(); this.big.show(); }; A.resume = () => { this.big.hide(); back(); }; }
@@ -54,8 +57,8 @@ export class Gps {
   learn() { if (this.learnt) return; this.learnt = true; this.tiles.places([...known(this.blips)]); }
   /** The companies of public/data/companies.json; without the file the map has none. */
   async firms() {
-    let L; try { const r = await fetch('./data/companies.json'); L = await r.json(); } catch { return; } L = Array.isArray(L) ? L : L.companies || Object.values(L); this.companies = new Map();
-    for (const c of L) { if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) continue; this.companies.set(c.id, c); this.blips.add({ id: 'company ' + c.id, x: c.x, z: c.z, icon: 'company', label: c.name, vague: c.precise === false, logo: this.logo?.(c) || (typeof c.logo === 'string' && /[./]/.test(c.logo) ? c.logo : undefined), data: c }); }
+    let L; try { const r = await fetch('./data/companies.json'); L = await r.json(); } catch { return; } L = Array.isArray(L) ? L : L.companies || Object.values(L); this.companies = new Map(); const B = this.game?.bounds;
+    for (const c of L) { if (c.out || !Number.isFinite(c.x) || !Number.isFinite(c.z) || B && (c.x < B[0] || c.x > B[2] || c.z < B[1] || c.z > B[3]) || this.within && !this.within(c.x, c.z)) continue; /* where nobody can ride there is no door to ring at */ this.companies.set(c.id, c); this.blips.add({ id: 'company ' + c.id, x: c.x, z: c.z, icon: c.roles?.length ? 'hiring' : 'company', kind: 'company', count: c.roles?.length || undefined, label: c.name, vague: c.precise === false, logo: c.logo ? `./data/logos/${c.logo}` : undefined, data: c }); }
   }
   /** Stations stay the same, but their bikes come and go with the streets around the rider: looked up anew each time. */
   docks() { for (const d of this.props?.docks || []) { const id = 'dock ' + d.name, b = this.blips.get(id); if (b) { b.dock = d; continue; } this.blips.add({ id, x: d.x, z: d.z, icon: 'dock', label: d.name, dock: d }).count = undefined; } }
@@ -79,14 +82,14 @@ export class Gps {
   /** The next turn, and what is left. */
   tell() {
     const w = this.way, N = this.next, G = this.goal; N.classList.toggle('off', !w || !G); if (!w || !G) return; const o = at(w, this.done + 4), round = Math.abs(wrap(Math.atan2(o.dx, -o.dz) - this.yaw)) > 2.1 && w.len - this.done > 25, s = w.steps.find(s => s.m > this.done + 3) || w.steps.at(-1), d = s.m - this.done, left = w.len - this.done, h = w.hills.find(h => h.m + h.len > this.done + 20 && h.m < this.done + 160);
-    const main = round ? 'Turn round' : metres(d), rest = round ? metres(left) : `${metres(left)}, ${minutes(w.seconds * left / w.len)}${this.foot ? ' on foot' : ''}`, street = s.there && !round ? G.name : (round ? this.nameAt(o) : s.name) || (s.turn > 0 ? 'turn right' : 'turn left'), hill = h ? `${Math.round(h.grade * 100)} % uphill for ${metres(h.m + h.len - Math.max(this.done, h.m))}` : '', key = [main, rest, street, hill, s.turn, s.there].join('|'); if (key === this.last) return; this.last = key;
+    const main = round ? 'Turn round' : metres(d), rest = round ? metres(left) : `${s.there ? '' : metres(left) + ', '}${minutes(w.seconds * left / w.len)}${this.foot ? ' on foot' : ''}`, street = s.there && !round ? G.name : (round ? this.nameAt(o) : s.name) || (s.turn > 0 ? 'turn right' : 'turn left'), hill = h ? `${Math.round(h.grade * 100)} % uphill for ${metres(h.m + h.len - Math.max(this.done, h.m))}` : '', key = [main, rest, street, hill, s.turn, s.there].join('|'); if (key === this.last) return; this.last = key;
     const P = N.querySelector('path'), t = Math.max(-2.3, Math.min(2.3, s.turn)); P.setAttribute('d', round ? 'M5 10V-2A5 5 0 0 0-5-2V8M-9.5 3.5-5 8-.5 3.5' : s.there ? ICONS.goal.d : bend(t)); P.setAttribute('transform', round || s.there ? '' : `translate(${(-Math.sin(t) * 4.5).toFixed(1)} ${(-1 - 3 * (1 - Math.cos(t))).toFixed(1)})`); N.querySelector('b').textContent = main; N.querySelector('small').textContent = rest; N.querySelector('span').textContent = street; N.querySelector('i').textContent = hill; N.classList.toggle('near', round || d < 60);
   }
   nameAt(o) { const q = this.streets.nearest(o.x, o.z, 12, 8); return q && this.streets.name[q.e] ? this.streets.names[this.streets.name[q.e] - 1] : 'the other way'; }
   /** Whoever plays interviews listens for this; the same wish made from afar comes as arrived with kind 'interview' and the company's id. */
   interview(c) { emit('wantinterview', { company: c.id, name: c.name }); }
-  arrive(G) { this.drop(); this.ui?.toast?.(G.name, 'You are there.', '', 2600); [659, 880, 1319].forEach((f, i) => this.sound?.ping?.(f, .5, .06, 'triangle', i * .1)); emit('arrived', { name: G.name, kind: G.kind, id: G.id }); }
+  arrive(G) { this.drop(); if (G.kind === 'stage') return emit('arrived', { name: G.name, kind: G.kind, id: G.id }); /* only a stage of a journey: src/play/trip.js goes on from there */ this.ui?.toast?.(G.name, 'You are there.', '', 2600); [659, 880, 1319].forEach((f, i) => this.sound?.ping?.(f, .5, .06, 'triangle', i * .1)); emit('arrived', { name: G.name, kind: G.kind, id: G.id }); }
 }
 /** What the search knows beside streets and shops. */
-function* known(blips) { for (const b of blips.all.values()) if (['sight', 'house', 'dock', 'company', 'police'].includes(b.kind)) yield { id: b.id, name: b.label, x: b.x, z: b.z, kind: b.kind, note: b.data?.industry ? [].concat(b.data.industry).join(', ') : '' }; }
+function* known(blips) { for (const b of blips.all.values()) if (['sight', 'house', 'dock', 'company', 'police', 'metro', 'fgc', 'bus'].includes(b.kind)) yield { id: b.id, name: b.label, x: b.x, z: b.z, kind: b.kind, note: b.lines ? b.note : b.data?.industry ? [].concat(b.data.industry).join(', ') : '' }; const had = new Set([...blips.all.values()].map(b => plain(b.label || ''))); for (const m of landmarks()) if (!had.has(plain(m.meta.name))) { const [x, z] = project(...m.meta.at); yield { id: 'l' + m.meta.id, name: m.meta.name, x, z, kind: 'sight', note: '' }; } /* great buildings without a sign of their own */ }
 

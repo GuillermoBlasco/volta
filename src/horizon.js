@@ -7,7 +7,9 @@ import { marks } from './horizon-marks.js';
 import { RIDE, FINE, FINE_W, rimAt } from './outline.js';
 import { MASK, GROUND, IN_TOWN, ON_GROUND } from './cells.js';
 import { SIDE } from './city.js';
+import { WOODS_GROUND, woodUniforms } from './green/woods.js';
 import { aloof, FLAT } from './land.js'; import './light/chunks.js'; // its haze must be in place before it is changed here
+import { above } from './sticky.js';
 
 // ---- two small additions to every lit surface in the game, both switched off at street level (uHz = 0): cloud shadows and haze that turns blue with distance
 // x cloud strength, y aerial haze, z cloud drift in metres, w lamps on
@@ -35,13 +37,14 @@ const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5
 function half(a, w, h, n) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * n), r = w * n; for (let y = 0; y < H; y++) for (let x = 0, i = y * 2 * r, j = y * W * n; x < W; x++, i += n) for (let k = 0; k < n; k++, i++, j++) o[j] = a[i] + a[i + n] + a[i + r] + a[i + r + n] + 2 >> 2; return o; }
 
 export class Horizon {
-  constructor(scene, sky, { renderer, ground, base = './data/' } = {}) {
+  constructor(scene, sky, { renderer, ground, base = './data/', holes = [] } = {}) {
+    this.holes = holes; // where landmarks stand (footprints() of world.js): no plain box there
     this.scene = scene; this.sky = sky; this.r = renderer; this.base = base; this.queue = []; this.fresh = []; this.tiles = []; this.done = false; this.loaded = new Promise(r => this.ok = r); this.group = new THREE.Group(); this.group.name = 'horizon'; this.air = new THREE.Group(); this.air.visible = false; this.group.add(this.air); scene.add(this.group); scene.userData.horizon = this;
     const tex = (w, h, f, c) => { if (phone) { w >>= 1; h >>= 1; } const t = new THREE.DataTexture(null, w, h, f, THREE.UnsignedByteType); t.colorSpace = c || THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer?.initTexture(t); return t; };
     const fh = Math.round((FINE[3] - FINE[1]) / ((FINE[2] - FINE[0]) / FW)), ch = Math.round((BOX[3] - BOX[1]) * 4096 / (BOX[2] - BOX[0])); this.tex = { fine: tex(FW, fh, THREE.RGBAFormat), coarse: tex(4096, ch, THREE.RGBAFormat, THREE.SRGBColorSpace), light: tex(4096, ch, THREE.RedFormat) };
     // one shadow picture of the whole ring, taken again only when the hour changes
     const rt = this.srt = plainColour(new THREE.WebGLRenderTarget(SH, SH, { depthBuffer: true, generateMipmaps: false })); rt.depthTexture = new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType); rt.depthTexture.compareFunction = THREE.LessEqualCompare; rt.depthTexture.magFilter = rt.depthTexture.minFilter = THREE.LinearFilter; this.scam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 40000);
-    this.u = { tFine: { value: this.tex.fine }, tCoarse: { value: this.tex.coarse }, tWay: this.uWay = { value: null }, tLight: { value: this.tex.light }, uF: { value: v4(FINE) }, uB: { value: v4(BOX) }, uR: { value: new THREE.Vector4(...RIDE) }, tReady: MASK, tGround: GROUND, uNight: U.uNight, uT: U.uTime, uWet: U.uWet, tSun: { value: rt.depthTexture }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 }, uLamp: { value: 0 }, uAir: { value: 0 }, uPx: { value: 1000 }, uNear: { value: 0 }, uHz: hz };
+    this.u = { tFine: { value: this.tex.fine }, tCoarse: { value: this.tex.coarse }, tWay: this.uWay = { value: null }, tLight: { value: this.tex.light }, uF: { value: v4(FINE) }, uB: { value: v4(BOX) }, uR: { value: new THREE.Vector4(...RIDE) }, tReady: MASK, tGround: GROUND, uNight: U.uNight, uT: U.uTime, uWet: U.uWet, tSun: { value: rt.depthTexture }, uSunM: { value: new THREE.Matrix4() }, uSunOn: { value: 0 }, ...woodUniforms, uLamp: { value: 0 }, uAir: { value: 0 }, uPx: { value: 1000 }, uNear: { value: 0 }, uHz: hz };
     this.materials(); this.shapes(); this.water(ground); this.marks = marks(this, scene); this.warmUp(); this.t = 0; this.at = performance.now();
   }
   /** A lit material that the game's sun, sky and haze treat like any other. vert/frag are pieces put into three's own shader. */
@@ -52,7 +55,7 @@ export class Horizon {
   }
   materials() {
     // ---- the ground: roads, pavements, yards, parks and railways from the two maps
-    this.mGround = this.mat('ground', { roughness: 1 }, { pos: 'vec3 transformed = position; transformed.y -= .15;' }, { pars: `float hB; ${ON_GROUND}`, main: `vec2 w = vHw.xz; if (onGround(w)) discard; hB = 0.;
+    this.mGround = this.mat('ground', { roughness: 1 }, { pos: 'vec3 transformed = position; transformed.y -= .15;' }, { pars: `float hB; ${ON_GROUND} ${WOODS_GROUND}`, main: `vec2 w = vHw.xz; if (onGround(w)) discard; hB = 0.;
       vec2 fu = (w - uF.xy) * uF.zw, bu = (w - uB.xy) * uB.zw; float px = max(length(dFdx(w)), length(dFdy(w))); vec4 c = texture2D(tCoarse, bu); float inF = step(0., fu.x) * step(fu.x, 1.) * step(0., fu.y) * step(fu.y, 1.), inB = step(0., bu.x) * step(bu.x, 1.) * step(0., bu.y) * step(bu.y, 1.), n1 = hn(w / 37.), n2 = hn(w / 9.), n3 = hn(w / 210.); vec3 col = c.rgb; float wat = smoothstep(.45, .58, c.a), wood = smoothstep(.12, .26, c.a) * smoothstep(.5, .4, c.a), li = texture2D(tLight, bu).r, glow = li;
       if (inB > .5 && inF < .5 && c.a > .82) discard;
       if (inF > .5) { vec4 f = texture2D(tFine, fu); float r = (f.r * 255. - 128.) / 8., rl = (f.a * 255. - 128.) / 8., a = max(px * .7, .35), close = 1. - smoothstep(3.5, 8., px); if (f.b > .5 && f.g < .5 && r > 2.4 && rl > 1.8) discard; float up = smoothstep(4., 30., vHw.y), sand = smoothstep(.16, .22, f.g) * smoothstep(.36, .28, f.g); wood = smoothstep(.8, .95, f.g) * (1. - f.b) * smoothstep(0., 1.5 + a, r);
@@ -61,6 +64,7 @@ export class Horizon {
       else if (inB > .5) col *= (.86 + .28 * n1) * mix(1., .72 + .56 * n2, smoothstep(9., 3., px));
       float e = max(max(uB.x - w.x, w.x - (uB.x + 1. / uB.z)), max(uB.y - w.y, w.y - (uB.y + 1. / uB.w))); if (e > -900.) { // land that nobody mapped here: fields and villages low down, oak and pine above
         float h = vHw.y + 90. * (n3 - .5) + 260. * (hn(w / 1500.) - .5), steep = 1. - normalize(vNormal).y; vec3 field = mix(S(150., 136., 100.), S(108., 106., 70.), step(.5, hh(floor(w / vec2(330., 270.) + n3)))); field = mix(field, S(176., 160., 146.), step(.74, hn(w / 900. + 9.)) * .6); float g = smoothstep(60., 190., h), out1 = smoothstep(-900., 0., e); col = mix(col, field, out1); wood = mix(wood, g, out1); col = mix(col, S(150., 138., 122.), out1 * smoothstep(850., 1150., h) * .6); wat *= step(e, 0.); glow = mix(glow, step(.93, hh(floor(w / 60.))) * (1. - g) * .5, out1); }
+      { vec4 gw = groundOf(w + (vec2(n2, n1) - .5) * 6.); float on = min(1., dot(gw, vec4(1.))) * (inF > .5 ? smoothstep(0., 2., (texture2D(tFine, fu).r * 255. - 128.) / 8.) : 1.); if (on > 0.) { vec3 k = (gw.x * S(74., 62., 45.) + gw.y * mix(S(112., 98., 70.), S(90., 88., 60.), n2) + gw.z * mix(S(88., 98., 52.), S(122., 118., 72.), n1) + gw.w * mix(S(116., 98., 78.), S(124., 120., 112.), n1)) / max(dot(gw, vec4(1.)), .01) * (.8 + .4 * n2); col = mix(col, k, on); wood *= 1. - on; } } // the canopy of woods.js stands here: only its ground
       if (wood > .01) { // from afar a wood is its crowns: light tops, dark gaps, clearings of dry grass and red earth
         float k1 = smoothstep(9., 2.5, px), k2 = smoothstep(26., 8., px), c1 = hn(w / 5.2), c2 = hn(w / 13. + 5.), c3 = hn(w / 95.), c4 = hn(w / 420.); vec3 t = mix(S(46., 62., 36.), S(80., 90., 52.), .5 + (c1 - .5) * 1.5 * k1 + (c2 - .5) * .7 * k2); t *= mix(1., .45 + 1.1 * c1, k1 * .7) * (.72 + .56 * c3); t = mix(t, S(58., 74., 50.), smoothstep(.45, .75, c4) * .6); t = mix(t, S(150., 132., 92.) * (.8 + .4 * c2), smoothstep(.7, .8, c3 * .75 + c2 * .25) * .75); col = mix(col, t, wood * .94); hB = wood * k2; glow *= 1. - .9 * wood; }
       hR = mix(.95, .12, wat); hE = warm(mix(2., 7., hn(w / 400.))) * glow * uLamp * mix(.16, .02, wat) * (.12 + col * 2.4); diffuseColor.rgb = col * mix(1., .6, uWet * (1. - wat));`,
@@ -151,9 +155,11 @@ export class Horizon {
   start() {
     this.started = true; const base = new URL(this.base, location.href).href; let own = false, heard = false;
     const get = m => { heard = true; if (m.kind === 'error') { console.warn('horizon: ' + m.message); this.ok(false); } else this.queue.push(m); };
-    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get, FLAT)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
-    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base, flat: FLAT }); } catch { alone(); }
+    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get, FLAT, this.holes)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
+    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base, flat: FLAT, holes: this.holes }); } catch { alone(); }
   }
+  /** Behind the loading screen: all of it, before anybody can look. Gives up after `patience` ms and lets the rest come during the ride. */
+  async whole(patience = 15000) { if (!this.started) this.start(); let on = true; this.loaded.then(() => on = false); for (const t = performance.now(); on && performance.now() - t < patience;) { this.take(40); await new Promise(r => setTimeout(r)); } this.take(40); this.hurry = false; }
   take(ms = 4) {
     const t = performance.now(); for (const o of this.fresh) { o.frustumCulled = o.userData.cull; if (o.userData.n) o.geometry.instanceCount = o.userData.n; } this.fresh.length = 0;
     while (this.queue.length && performance.now() - t < ms && this.fresh.length < 14) { const q = this.queue[0]; const c = this.air.children.length; if (this.place(q) !== 'more') this.queue.shift(); else break; for (const o of this.air.children.slice(c)) if (!this.fresh.includes(o)) { o.userData.cull = o.frustumCulled; o.frustumCulled = false; this.fresh.push(o); } }
@@ -184,7 +190,7 @@ export class Horizon {
   }
   /** From high up the sun's shadow picture is stretched over all that is in view, and taken again only when the view has moved on. Leaves any other kind of sun alone. */
   reach(cam, y) {
-    const s = this.sky.sun, sh = s?.shadow, c = sh?.camera; if (!s?.isDirectionalLight || !c?.isOrthographicCamera) return; const d = this.sky.dir, f = cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(f.x, f.z) || 1, H = [900, 1300, 1900, 2700, 3600].find(q => q >= Math.min(3600, y * 1.35)) || 900, go = Math.min(H * .8, f.y < -.02 ? y / -f.y * l : 1e9), g = H / 6, x = Math.round((cam.position.x + f.x / l * go) / g) * g, z = Math.round((cam.position.z + f.z / l * go) / g) * g;
+    const s = this.sky.sun, sh = s?.shadow, c = sh?.camera; if (!s?.isDirectionalLight || !c?.isOrthographicCamera) return; const d = this.sky.dir, f = cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(f.x, f.z) || 1, H = Math.min(3600, 900 * 1.12 ** Math.ceil(Math.log(clamp(y * 1.35, 900, 3600) / 900) / Math.log(1.12))), go = Math.min(H * .8, f.y < -.02 ? y / -f.y * l : 1e9), g = H / 6, x = Math.round((cam.position.x + f.x / l * go) / g) * g, z = Math.round((cam.position.z + f.z / l * go) / g) * g;
     s.target.position.set(x, 0, z); s.position.set(x + d.x * H * 2, d.y * H * 2, z + d.z * H * 2); s.updateMatrixWorld(); s.target.updateMatrixWorld(); if (c.top !== H || c.far !== H * 4) { c.left = c.bottom = -H; c.right = c.top = H; c.far = H * 4; c.updateProjectionMatrix(); this.sky.half = H; }
     const k = [H, x, z, d.x, d.y, y > 260 ? 0 : performance.now()].join(); sh.autoUpdate = false; if (k !== this.sunKey) { this.sunKey = k; sh.needsUpdate = true; }
   }
@@ -211,15 +217,16 @@ export class Horizon {
   }
   /** Call once a frame, after the sky has followed the camera. */
   update(cam) {
+    this.scene.userData.canopy?.update(cam);
     if (!this.started) { if (performance.now() - this.at > 1500 || this.hurry) this.start(); return; } if (this.queue.length || this.fresh.length) this.take(this.hurry ? 60 : 4);
-    const y = cam.position.y, sky = this.sky, wet = sky.wet || 0, night = U.uNight.value, up = y > 20, X = cam.position.x, Z = cam.position.z, k = clamp((y - 25) / 115, 0, 1), fog = this.scene.fog, rim = !up; this.air.visible = !!this.land; if (!up && this.fresh.length) { this.low = 'new'; for (const o of this.air.children) o.visible = this.fresh.includes(o); } /* shown for one frame, so that they reach the graphics card before they are needed */ else if (rim && this.land) this.street(X, Z); else if (up && this.low) { this.low = null; for (const o of this.air.children) o.visible = true; for (const o of this.land || []) o.visible = true; }
+    const y = cam.position.y, sky = this.sky, wet = sky.wet || 0, night = U.uNight.value, up = above('horizon', y, 20, 3), X = cam.position.x, Z = cam.position.z, k = clamp((y - 25) / 115, 0, 1), fog = this.scene.fog, rim = !up; this.air.visible = !!this.land; if (!up && this.land) { this.street(X, Z); if (this.fresh.length) { this.low = 'new'; for (const o of this.fresh) o.visible = true; } /* shown for one frame with nothing in them, so that they reach the graphics card before they are needed; all others stay as they are */ } else if (up && this.low) { this.low = null; for (const o of this.air.children) o.visible = true; for (const o of this.land || []) o.visible = true; }
     HZ[0] = up ? k * (1 - wet) * (1 - night) * (this.clouds ?? .62) : 0; HZ[1] = k; HZ[2] = U.uTime.value * 9; const lamp = clamp((night - .04) / .5, 0, 1); HZ[3] = (this.spill ?? .25) * lamp * clamp((y - 45) / 130, 0, 1); this.u.uLamp.value = lamp * lamp * (3 - 2 * lamp); this.u.uAir.value = clamp((y - 45) / 130, 0, 1); this.u.uPx.value = (this.r?.domElement.height || 1000) / (2 * Math.tan(cam.fov * Math.PI / 360));
     if (up) { // from the air one sees farther: haze lies low, so looking down on it from a height it is thin
       fog.density = lerp(fog.density, sky.fog * lerp(1, .5, clamp((y - 300) / 2400, 0, 1)), k); this.uFogC.value.copy(fog.color); }
     this.lift = up ? lerp(1, lerp(1.12, 1.9, night), clamp((y - 100) / 600, 0, 1)) : 1; this.uFog.value = fog.density; /* under 65 504, the end of the half floats in the shade pass */ const far = 62000; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
     this.balance(k * (1 - wet)); this.dusk(lamp * clamp((y - 45) / 130, 0, 1)); this.marks.update?.(up, X, Z, y); if (this.tall) this.tall.geometry.instanceCount = up ? this.tall.userData.all : this.tall.userData.high; if (!up) return;
     for (const o of this.tiles) { const q = o.userData, d = Math.max(0, Math.hypot(q.x - X, q.z - Z) - q.r), n = q.n; if (q.kind === 'auto') { o.visible = d < 1000 && y < 1000; o.geometry.instanceCount = n; } else if (q.kind === 'bits') { const D = Math.hypot(d, y), f = D < 320 ? 1 : (320 / D) ** 1.5; o.visible = D < 3600; o.geometry.instanceCount = Math.ceil(n * f); } else if (q.kind === 'roof') { const f = q.far ? (d > 6500 ? 0 : d < 2600 ? 1 : (2600 / d) ** 2) : d < 4200 ? 1 : (4200 / d) ** 1.3; o.visible = f > 0; o.geometry.instanceCount = Math.ceil(n * f); } else { const D = Math.hypot(d, y), f = q.far ? (d > 12000 ? 0 : 1) : D < 1800 ? 1 : (1800 / D) ** 1.5; o.visible = f > 0; if (q.lod) { const g = q.lod[D < 260 ? 2 : D < 900 ? 0 : 1]; if (o.geometry !== g) o.geometry = g; } o.geometry.instanceCount = Math.ceil(n * f); } }
-    if (y > 60) this.reach(cam, y); else if (sky.sun?.shadow && !sky.sun.shadow.autoUpdate) sky.sun.shadow.autoUpdate = true;
+    if (y > 145) this.reach(cam, y); else if (sky.sun?.shadow && !sky.sun.shadow.autoUpdate) sky.sun.shadow.autoUpdate = true;
     const lit = this.u.uLamp.value > .01; for (const o of this.air.children) if (o.userData.lamp) o.visible = lit; this.glow.visible = lit && this.u.uAir.value > 0; if (this.streaks) this.streaks.visible = lit; if (this.beacons) this.beacons.visible = night > .02;
     const sk = sky.key + sky.dir.x.toFixed(2) + sky.dir.y.toFixed(2); if (this.done && this.shotKey !== sk) { this.shotKey = sk; this.shoot(); }
   }
