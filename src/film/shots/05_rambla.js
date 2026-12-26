@@ -16,22 +16,26 @@ export default {
   build: [['cobbles', [r(5.6, -4.6), r(16.4, -4.6), r(18.2, 4.8), r(7.2, 4.8)], YAW], ['prune', [[...r(9, -3), 4], [...r(20, -4), 5], [...r(33, -4), 5], [...r(46, -4), 5]]], ['grade', { con: 1.5, sat: 1.16, cool: 1.2, warm: .8, bloom: .05, key: .44 }], ['folk', [...strollers, ...kerb, { who: 'shopper_woman', at: r(HIT - 9, -3.6), yaw: YAW + 10, R: 'point', L: 'up', see: r(HIT, 0) }]], ['players', [
     { cast: 'bm7', seed: 3, at: r(7.4, -1.75), yaw: YAW + 180, lines: [line], energy: 1.5, look: [[0, up(0, .5, 1.5)], [1.2, up(5.5, .6, 1.5)]], mood: [[-1, 'frown'], [line.at - .2, 'annoyed', 1.2, .15]], do: [[line.at - .1, 'leanIn']], arms: [[-9, 'hang'], [line.at - .32, 'fistUp', 'R', { seconds: .34 }], ...Array.from({ length: 9 }, (_, i) => [line.at + .02 + i * .16, i % 2 ? 'fistUp' : 'fistFore', 'R', { seconds: .16 }]), [line.at + .35, 'open', 'L']], blink: [.2] },
     { id: 'film-lladre', outfit: ramblaOutfit, seed: 8, y: .135, at: r(0, .62), yaw: YAW, v: runs, side: t => { const u = Math.min(1, Math.max(0, (t - THIEF + .1) / .75)); return -2.9 * (1 - u * u * (3 - 2 * u)); }, from: THIEF - .02, fall: DOWN,
-      lean: [[DOWN, 0], [DOWN + .2, .14], [DOWN + .5, -.14]], twist: [[THIEF, 0], [THIEF + .73, -.31], [DOWN, 0], [DOWN + .58, .12]], turn: .94, look: [[0, up(60, .6, 1.4)], [THIEF + .55, up(9, 1.2, 1.5)], [THIEF + .95, up(60, .6, 1.4)]], R: [[0, 'clutch'], [DOWN + .03, 'dive', .31]], L: [[0, 'run'], [DOWN, 'dive', .26]], holds: { thing: 'carrier', side: 'R', to: DOWN + .03 } }]],
+      lean: [[DOWN, 0], [DOWN + .2, .14], [DOWN + .5, -.14], [DOWN + .69, -.08]], twist: [[THIEF, 0], [THIEF + .73, -.31], [DOWN, 0], [DOWN + .58, .12]], turn: .94, look: [[0, up(60, .6, 1.4)], [THIEF + .55, up(9, 1.2, 1.5)], [THIEF + .95, up(60, .6, 1.4)]], R: [[0, 'clutch'], [DOWN + .03, 'dive', .31], [DOWN + .43, 'brace', .29]], L: [[0, 'run'], [DOWN, 'dive', .26], [DOWN + .41, 'brace', .25]], holds: { thing: 'carrier', side: 'R', to: DOWN + .03 } }]],
     ['slip', { thing: 'carrier', from: up(HIT + .5, .5, 1.05), t: DOWN + .03, way: YAW + 25, roll: 3.2 }]],
   cues: [{ kind: 'taxi_bcn', pts: [cross(34), cross(22), cross(10), cross(0)], speed: [[0, 9], [HORN - .25, 9], [HORN + .22, 0]], start: 12.4 }],
   lead: { who: 'hidden', ride: { pts: [r(-20, .75), r(0, .75), r(60, .7)], speed: SPEED, start: 20 }, tray: ['parcel'], wind: .5 },
   words: [{ t: line.at, len: 1.5, kind: 'say', text: line.english },
     { t: warning.at, len: 1.05, kind: 'say', text: warning.english }],
   hud: { on: { meter: -1, points: .06, map: .18, ways: .32, speed: .44 }, time: [1, 4], from: 0, won: [[HORN + .12, 10], [CAUGHT, REWARD]],
-    pops: [{ t: HORN, len: THIEF - HORN, text: 'DE POC!', pts: 10, y: .31 }, { t: CAUGHT, len: me.beats * B - CAUGHT, text: 'ATRAPA UN LLADRE', pts: REWARD, x: .53, y: .82, hold: 1 }] },
+    pops: [{ t: HORN, len: THIEF - HORN, text: 'DE POC!', pts: 10, y: .31 }, { t: CAUGHT, len: me.beats * B - CAUGHT, text: 'ATRAPA UN LLADRE!', pts: REWARD, x: .53, y: .90, hold: 1 }] },
   cam: { f: 0, close: .06, hand: .8, keys: [{ t: 0, on: 'bars', p: [0, 1.70, -.42], look: [-.1, .92, 4], mm: 16 }, { t: .5, on: 'bars', p: [0, 1.70, -.42], look: [-.9, 1.02, 4], mm: 17 }, { t: 1.15, on: 'bars', p: [0, 1.70, -.42], look: [-2.4, 1.22, 3.4], mm: 19 }, { t: 1.8, on: 'bars', p: [0, 1.70, -.42], look: [-3.4, 1.3, 1.9], mm: 20 }] },
   cuts: [
     { t: 3 * B, cam: { f: 0, close: .06, hand: 1.1, keys: [{ t: 0, on: 'bars', p: [0, 1.70, -.42], look: [2.9, .95, 4.6], mm: 20 }, { t: .6, on: 'bars', p: [0, 1.70, -.42], look: [2.3, .85, 3.4], mm: 20 }] } },
-    { t: THIEF, cam: { f: 3.2, close: .06, hand: .55, keys: [
-      { t: 0, p: up(runs(THIEF) + 2.45, -1.64, 1.38), look: up(runs(THIEF), -2.14, 1.26), mm: 32 },
-      { t: .3, p: up(runs(THIEF + .3) + 2.5, -1.27, 1.31), look: up(runs(THIEF + .3), -.65, 1.24), mm: 33 },
-      { t: B, p: up(runs(THIEF + B) + 2.45, -.75, 1.29), look: up(runs(THIEF + B), .60, 1.2), mm: 34 }] } },
+    { t: THIEF, cam: { f: 3.2, close: .06, hand: .55, ends: [1, 1], keys: [
+      { t: 0, p: up(runs(THIEF) + 2.4, -.52, 1.38), look: up(runs(THIEF), -2.14, 1.28), mm: 34 },
+      { t: .3, p: up(runs(THIEF + .3) + 2.5, .99, 1.31), look: up(runs(THIEF + .3), -.65, 1.26), mm: 35 },
+      { t: B, p: up(runs(THIEF + B) + 2.45, 1.94, 1.29), look: up(runs(THIEF + B), .60, 1.22), mm: 34 }] } },
     { t: THIEF + B, cam: { f: 0, close: .06, hand: 1, keys: [{ t: 0, on: 'bars', p: [0, 1.69, -.40], look: [-.17, .86, 3.5], mm: 17 }, { t: B, on: 'bars', p: [0, 1.68, -.38], look: [0, .74, 3], mm: 17 }] } },
-    { t: DOWN, cam: { f: 4, close: .05, hand: .8, keys: [{ t: 0, p: up(HIT + .9, 2.2, .42), look: up(HIT + .1, .7, .62), mm: 24 }, { t: .6, p: up(HIT + 1.3, 2.2, .40), look: up(HIT + .7, .7, .42), mm: 24 }, { t: 1.2, p: up(HIT + 1.52, 2.19, .35), look: up(HIT + 1.09, .76, .35), mm: 25 }] } },
+    { t: DOWN, cam: { f: 4, close: .05, hand: .8, keys: [
+      { t: 0, p: up(HIT + .9, 2.84, .55), look: up(HIT + .1, .7, .82), mm: 21 },
+      { t: .31, p: up(HIT + 1.48, 3.06, .55), look: up(HIT + .94, .7, .79), mm: 20 },
+      { t: .62, p: up(HIT + 2.02, 3.32, .55), look: up(HIT + 1.56, .7, .53), mm: 21 },
+      { t: 1.2, p: up(HIT + 2.34, 3.26, .49), look: up(HIT + 1.82, .76, .45), mm: 22 }] } },
   ],
 };

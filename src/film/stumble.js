@@ -60,6 +60,8 @@ function support(face) {
 }
 
 export function stumble(face, floor) {
+  face.s.feet = [{ on: 1 }, { on: 1 }];
+  face.s.drop = .056;
   const lowest = support(face);
   return t => {
     const angle = pitch(t), c = Math.cos(angle), s = Math.sin(angle);

@@ -4,12 +4,12 @@ import { paint, merge, rbox, tube, cyl } from '../shapes.js';
 const charcoal = 0x182338, turquoise = 0x04c9df, trim = 0x008fae, yellow = 0xffd21f;
 
 function scarf() {
-  const folds = [[.141, 1.47], [.16, 1.505], [.153, 1.529], [.13, 1.534], [.139, 1.56], [.121, 1.592], [.113, 1.615], [.118, 1.645], [.105, 1.647]];
+  const folds = [[.129, 1.482], [.153, 1.503], [.158, 1.522], [.148, 1.534], [.154, 1.551], [.14, 1.581], [.145, 1.603], [.132, 1.63], [.103, 1.637]];
   const wrap = new THREE.LatheGeometry(folds.map(p => new THREE.Vector2(...p)), 60);
   const pos = wrap.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), high = THREE.MathUtils.smoothstep(y, 1.51, 1.645);
-    pos.setXYZ(i, x, y + x * .1 * Math.sin(55 * y) + high * .012 * Math.cos(x * 23), z * 1.23 - .035 - high * .061);
+    pos.setXYZ(i, x, y + x * .096 * Math.sin(55 * y) - high * z * .10, z * 1.22 - .032 - high * .019);
   }
   wrap.computeVertexNormals();
   return paint(wrap, 0x174ea6);
@@ -26,7 +26,7 @@ function sunglasses() {
 }
 
 function hood() {
-  const profile = [[.115, 1.447], [.153, 1.494], [.15, 1.52], [.135, 1.54], [.146, 1.56], [.127, 1.594], [.125, 1.685], [.118, 1.734], [.096, 1.776], [.06, 1.808], [.025, 1.82], [0, 1.823]];
+  const profile = [[.105, 1.546], [.112, 1.56], [.119, 1.594], [.125, 1.685], [.118, 1.734], [.096, 1.776], [.06, 1.808], [.025, 1.82], [0, 1.823]];
   const shell = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 56);
   const a = shell.attributes.position;
   for (let i = 0; i < a.count; i++) {
@@ -38,27 +38,40 @@ function hood() {
   const front = new THREE.SphereGeometry(1, 36, 24).scale(.095, .119, .061);
   const rim = Array.from({ length: 41 }, (_, i) => {
     const u = Math.PI * i / 20;
-    return [.094 * Math.sin(u), 1.647 + .118 * Math.cos(u), -.198 + .046 * Math.sin(u) ** 2 + .019 * Math.cos(u)];
+    return [.094 * Math.sin(u), 1.674 + .091 * Math.cos(u), -.185 + .043 * Math.sin(u) ** 2 + .007 * Math.cos(u)];
   });
   const bill = new THREE.SphereGeometry(1, 36, 12).scale(.098, .007, .092);
   const brim = bill.attributes.position;
   for (let i = 0; i < brim.count; i++) brim.setY(i, brim.getY(i) - 1.85 * brim.getX(i) ** 2);
   bill.computeVertexNormals();
-  const pieces = [paint(shell, turquoise), paint(front, 0x172b52, 0, 1.649, -.157), tube(rim, .012, trim, 56), scarf(), sunglasses(),
+  const pieces = [paint(shell, turquoise), paint(front, 0x172b52, 0, 1.649, -.151), tube(rim, .012, trim, 56), scarf(), sunglasses(),
     paint(new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(.098, .079, .091), yellow, 0, 1.704, -.131),
     paint(bill, yellow, 0, 1.707, -.234, -.10),
     tube([[0, 1.824, -.033], [0, 1.797, .054], [0, 1.748, .102], [0, 1.685, .119], [0, 1.607, .119]], .003, trim)];
   for (const s of [-1, 1]) {
     const end = [.044 * s, 1.351 + s * .016, -.164];
-    pieces.push(tube([[.029 * s, 1.54, -.213], [.04 * s, 1.47, -.163], end], .003, 0xbfc3bf), cyl(.004, .004, .018, charcoal, 10, ...end));
+    pieces.push(tube([[.029 * s, 1.515, -.198], [.04 * s, 1.47, -.163], end], .003, 0xbfc3bf), cyl(.004, .004, .018, charcoal, 10, ...end));
   }
   return merge(pieces);
+}
+
+function hem() {
+  const rows = [[.161, .861], [.185, .866], [.186, .895], [.195, .902], [.199, .919], [.194, .951], [.185, 1.007], [.153, 1.074]];
+  const cloth = new THREE.LatheGeometry(rows.map(p => new THREE.Vector2(...p)), 56);
+  const p = cloth.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const fold = 1 + .034 * Math.sin(9 * Math.atan2(x, z) + y * 22);
+    p.setXYZ(i, x * fold, y + .009 * Math.cos(x * 36 + y * 15), z * .856 * fold - .018);
+  }
+  cloth.computeVertexNormals();
+  return paint(cloth, turquoise);
 }
 
 function sling() {
   const path = new THREE.CatmullRomCurve3([
     [-.149, 1.534, -.024], [-.135, 1.47, -.119], [-.072, 1.356, -.166], [.106, 1.136, -.161], [.17, 1.082, -.099],
-    [.182, 1.083, -.018], [.144, 1.13, .073], [.049, 1.246, .109], [-.078, 1.404, .134], [-.147, 1.49, .113],
+    [.165, 1.083, -.018], [.135, 1.13, .073], [.049, 1.246, .109], [-.078, 1.404, .134], [-.147, 1.49, .113],
   ].map(p => new THREE.Vector3(...p)), true);
   const strap = new THREE.PlaneGeometry(1, 1, 1, 96), edges = strap.attributes.position;
   for (let i = 0; i <= 96; i++) {
@@ -106,7 +119,7 @@ export function ramblaOutfit(face) {
     const thickness = position.getY(i) > .5 ? .0035 : .001;
     position.setXYZ(i, position.getX(i) + thickness * normal.getX(i), position.getY(i) + thickness * normal.getY(i), position.getZ(i) + thickness * normal.getZ(i));
   }
-  const garments = [gloves, stitch(hood(), 4, 1.5), stitch(sling(), 2, 1.12)];
+  const garments = [gloves, stitch(hood(), 4, 1.5), stitch(sling(), 2, 1.12), stitch(hem(), 0, .94)];
   for (const g of garments) {
     const material = new THREE.MeshStandardMaterial({ color: g === gloves ? charcoal : 0xffffff, vertexColors: g !== gloves, roughness: .87, side: THREE.DoubleSide });
     const mesh = new THREE.SkinnedMesh(g, material);
