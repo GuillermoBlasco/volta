@@ -17,6 +17,7 @@ const staff = [
 ];
 const SEATED = /^(taskchair|hallchair|barnchair|clubchair|redchair|orangechair|canechair|tanchair|sofa|wicker)$/;
 const members = ['f', 'm', 'm', 'f', 'm', 'f', 'm'];
+const bagSlot = { polo_man: 7, linen_woman: 7, office_woman: 8 };
 
 /** Borrow the existing crowd for one visit. Every storey keeps the same people while it can be seen, so nobody appears or leaves as one climbs. Return the original people and all allocated animation rows on exit. */
 export function membersOf(house) {
@@ -62,7 +63,9 @@ export function membersOf(house) {
     if (!p) return;
     p.pal = outfit?.pal ?? wear ?? p.pal;
     outfits.set(key, { id, pal: p.pal, scale: p.scale, wide: p.wide, seed: p.seed });
-    people.crowd.colours(p.row, palette(p.id, p.pal, Math.floor(p.seed * 100)));
+    const colours = palette(p.id, p.pal, Math.floor(p.seed * 100)), bag = bagSlot[p.id];
+    if (bag) colours[bag * 4 + 3] = -1;
+    people.crowd.colours(p.row, colours);
     Object.assign(p, { storey: here.id, part, topic: topic(here.id, z, p.n) }, role);
     here.people.push(p);
     p.has = [];
@@ -73,7 +76,7 @@ export function membersOf(house) {
       if (seat.name === 'taskchair') {
         p.gaze = .24;
         p.R = p.L = p.s0.R = p.s0.L = 'table';
-        p.s0.at = [-.096, .096].map(x => [x, .808 / p.scale, -.44 / p.scale]);
+        p.s0.at = [-.096, .096].map(x => [x, .8 / p.scale, -.478 / p.scale]);
       }
       if (seat.name === 'hallchair') {
         p.has.push('coffeeL');
