@@ -2,6 +2,7 @@
 //   hint(), key(name)   what E does at a door; src/play/foot.js asks both while she walks
 //   step(dt)            once a step of the world: puts up the signs round her
 //   jump(id)            sets her down in front of a door
+import { atEntrance, houseBell } from '../../norrsken/entrance.js';
 import { on } from '../bus.js'; import { isReady } from '../../outline.js'; import { progress, dreamOpen } from './progress.js'; import { PLAYS } from './plays.js'; import { Bells } from './bells.js'; import { AS } from './families.js'; import { placeOf } from './place.js';
 const SCRIPTS = new Set(PLAYS), REACH = 3.2, SEEN = 150, GONE = 210, clean = s => s.replace(/[<&]/g, ''), many = n => n === 1 ? 'One open role' : `${n} open roles`;
 /** Is there an interview written by hand for this company? Only those can be the dream startup. */
@@ -28,7 +29,7 @@ export class Door {
   seen(D, x, z) { return this.streets.clear(x, z, D.wx + D.nx * .6, D.wz + D.nz * .6); }
   /** The door of c as it is known now; looked up again once its house stands: the nearest real front door, and only without one a wall, moved along when another company's bell is there already. */
   door(c) {
-    let D = this.all.get(c.id); if (D?.sure || D && !isReady(c.x, c.z)) return D; if (isReady(c.x, c.z)) for (const [, E] of this.entries(c.x, c.z, 34).map(E => [Math.hypot(E.x - c.x, E.z - c.z), E]).sort((a, b) => a[0] - b[0]).slice(0, 4)) if (D = this.beside(c, E)) { this.all.set(c.id, D); return D; }
+    let D = this.all.get(c.id); if (D?.sure || D && !isReady(c.x, c.z)) return D; const bell = houseBell(c); if (bell) { this.all.set(c.id, bell); return bell; } if (isReady(c.x, c.z)) for (const [, E] of this.entries(c.x, c.z, 34).map(E => [Math.hypot(E.x - c.x, E.z - c.z), E]).sort((a, b) => a[0] - b[0]).slice(0, 4)) if (D = this.beside(c, E)) { this.all.set(c.id, D); return D; }
     D = { id: c.id, c, name: c.name, ...Door.of(this.streets, c), sure: isReady(c.x, c.z) };
     if (!D.free) for (const s of [0, 1.7, -1.7, 3.4, -3.4, 5.1, -5.1]) { const x = D.wx - D.nz * s, z = D.wz + D.nx * s; if ([...this.all.values()].some(o => o.id !== c.id && o.nx !== undefined && Math.hypot(o.wx - x, o.wz - z) < 1.5)) continue; const w = s ? wall(this.streets, x + D.nx * 1.5, z + D.nz * 1.5, -D.nx, -D.nz, 3) : { x, z, nx: D.nx, nz: D.nz }; if (!w) continue; Object.assign(D, { wx: w.x, wz: w.z, nx: w.nx, nz: w.nz, x: w.x + w.nx, z: w.z + w.nz, yaw: Math.atan2(-w.nx, w.nz) }); break; }
     if (!D.free && isReady(c.x, c.z)) for (const s of [1, -1]) if ([1.15, 1.9, 2.65].every(o => { const x = D.wx + D.nz * o * s, z = D.wz - D.nx * o * s, q = this.streets.resolve({ x: x + D.nx * .25, z: z + D.nz * .25 }, .4); return q && !q.loose && q.nx * D.nx + q.nz * D.nz > .8; })) { D.side = s; D.leaf = true; break; } // a house without a door gets one
@@ -43,7 +44,7 @@ export class Door {
   forget() { this.at = null; this.gps()?.remove('door'); }
   async jump(id) { const c = this.firms?.get(id); if (!c) return; let D = this.door(c); await this.jumpTo(D.x, D.z, D.yaw); for (let i = 0; i < 100 && !isReady(c.x, c.z); i++) await new Promise(r => setTimeout(r, 100)); D = this.door(c); const v = this.view(D); await this.jumpTo(v.x, v.z, v.yaw); }
   /** Beside the bell and looking along the wall: then its sign and the panel are in the picture and she does not stand before them. The bell hangs to one side of the sign, that side is tried first. */
-  view(D) { const S = this.streets; const f = D.side || 1; for (const [k0, n, t0] of [[-2.3, 1.7, .3], [-1.9, 1.4, .3], [2, 1.7, -1.4], [-2.3, 2.3, .3], [1.6, 1.4, -1.4]]) { const k = k0 * f, to = t0 * f; const x = D.wx - D.nz * k + D.nx * n, z = D.wz + D.nx * k + D.nz * n, free = (a, b) => { const q = { x: a, z: b }; return !S.resolve(q, .35) && !S.bumpPosts(q, .35); }, dx = D.wx - D.nz * to + D.nx * .6 - x, dz = D.wz + D.nx * to + D.nz * .6 - z, l = Math.hypot(dx, dz); if (free(x, z) && free(x - dx / l, z - dz / l) && S.clear(D.x, D.z, x, z) && this.seen(D, x, z)) return { x, z, yaw: Math.atan2(dx, -dz) }; } const x = D.x + D.nx * .8, z = D.z + D.nz * .8; return this.seen(D, x, z) ? { x, z, yaw: D.yaw } : { x: D.x, z: D.z, yaw: Math.atan2(D.wx - D.x, D.z - D.wz) }; }
+  view(D) { if (D.house) return { x: D.x + D.nx * .9, z: D.z + D.nz * .9, yaw: D.yaw }; const S = this.streets; const f = D.side || 1; for (const [k0, n, t0] of [[-2.3, 1.7, .3], [-1.9, 1.4, .3], [2, 1.7, -1.4], [-2.3, 2.3, .3], [1.6, 1.4, -1.4]]) { const k = k0 * f, to = t0 * f; const x = D.wx - D.nz * k + D.nx * n, z = D.wz + D.nx * k + D.nz * n, free = (a, b) => { const q = { x: a, z: b }; return !S.resolve(q, .35) && !S.bumpPosts(q, .35); }, dx = D.wx - D.nz * to + D.nx * .6 - x, dz = D.wz + D.nx * to + D.nz * .6 - z, l = Math.hypot(dx, dz); if (free(x, z) && free(x - dx / l, z - dz / l) && S.clear(D.x, D.z, x, z) && this.seen(D, x, z)) return { x, z, yaw: Math.atan2(dx, -dz) }; } const x = D.x + D.nx * .8, z = D.z + D.nz * .8; return this.seen(D, x, z) ? { x, z, yaw: D.yaw } : { x: D.x, z: D.z, yaw: Math.atan2(D.wx - D.x, D.z - D.wz) }; }
 
   // ---- signs and bells round her
   step(dt) {
@@ -54,7 +55,7 @@ export class Door {
     if (this.quiet < 0 && !this.foot.active && Math.abs(this.bike.v) < 7.5 && !this.gps()?.goal) for (const D of this.all.values()) if (D.sure && D.c.roles?.length && !this.told.has(D.id) && Math.hypot(D.x - p.x, D.z - p.z) < 22) { this.told.add(D.id); this.quiet = 75; this.ui.toast(`${D.name} is hiring`, `${many(D.c.roles.length)}. Stop, get off with E and ring the bell.`, '', 4200); break; }
   }
   /** The doors within reach, the nearest first. */
-  get reach() { const p = this.foot.pos; return this.inside || !this.foot.active ? [] : [...this.all.values()].filter(D => D.sure && Math.hypot(D.x - p.x, D.z - p.z) < REACH).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); }
+  get reach() { const p = this.foot.pos; return this.inside || !this.foot.active ? [] : [...this.all.values()].filter(D => D.sure && Math.hypot(D.x - p.x, D.z - p.z) < REACH && !(D.house && atEntrance(p))).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); }
   hint() { const L = this.reach; if (!L.length) return ''; const D = L.find(d => d === this.at) || L[0], n = D.c.roles?.length || 0; return `<kbd class="tap">E</kbd> Ring at ${clean(D.name)}${L.length > 1 ? `, or ${L.length - 1} more` : n ? `, ${many(n).toLowerCase()}` : ''}`; }
   key(k) { if (k !== 'use') return false; const L = this.reach; if (!L.length) return false; L.length > 1 ? this.which(L) : this.ring(L[0]); return true; }
 

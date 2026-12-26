@@ -1,7 +1,7 @@
 // Plays a job interview as a small film: the street door, the reception, the room, the verdict. play(companyId) resolves to { hired, craft, fit, nerve }.
 // The game says once with setStage() whose renderer and page to use and how to put the city to sleep. Rules in rules.js, words on screen in ui.js, format of the scripts in docs/INTERVIEW.md.
 import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; import { on, emit } from '../bus.js'; import { Talk, grade, breath, check, END } from './rules.js'; import { dress, NOTICE, MADE } from './people.js'; import { Actor } from './actors.js'; import { castAll } from './casting.js'; import { verdict as opinion } from '../../people/head/motion.js'; import { buildRoom, SEAT, THING, BOARD, SCREEN, DRAW } from './room.js'; import { buildSet } from './sets.js'; import { buildStairs, floorOf } from './stairs.js'; import { Shooter, Film, SHOTS, bust } from './camera.js'; import { Ui, Input } from './ui.js'; import { Score } from './score.js'; import { view } from './view.js'; import { progress, dreamOpen } from './progress.js';
-const COUNTER = 1.063 /* height of every reception desk */, LEFT = Symbol('left'), mix = (a, b, t) => a + (b - a) * t, V = (x, y, z) => new THREE.Vector3(x, y, z), list = x => [x].flat().filter(Boolean), money = (t, v) => `${v.toLocaleString('en')}${t.unit || ''}`;
+const COUNTER = 1.063 /* height of every reception desk */, LEFT = Symbol('left'), mix = (a, b, t) => a + (b - a) * t, V = (x, y, z) => new THREE.Vector3(x, y, z), money = (t, v) => `${v.toLocaleString('en')}${t.unit || ''}`;
 let hook = { renderer: null, host: null, pause() {}, resume() {}, volume: () => .8, you: { person: 'rosie', name: 'You' } }, showing = null;
 /** { renderer, host (element for the words), pause(), resume(), volume(), you: { person (in src/people/head/looks.js), name }, face (from src/people/face.js) }: all but face optional. Without a renderer the interview makes its own canvas. */
 export function setStage(h) { hook = { ...hook, ...h, you: { ...hook.you, ...h.you } }; }
@@ -16,7 +16,7 @@ export async function play(companyId, o = {}) { if (showing) throw new Error('an
 export async function chooseDream(firms) { const input = new Input(), ui = new Ui(hook.host || document.body, input); try { const i = await ui.list(firms.map(f => ({ text: f.name })), { ask: 'Whose startup do you dream of?', act: w => w === 'back' && (ui.close(), true) }); return i == null || i < 0 ? null : firms[i].id; } finally { ui.destroy(); input.close(); } }
 
 export class Show {
-  constructor(script, o = {}) { this.q = script; this.o = o; this.dream = !!o.dream && !!script.dream; this.actors = {}; this.places = {}; this.waits = []; this.t = 0; this.slow = 0; this.count = 0; this.answers = {}; this.memory = progress.get(); this.tries = o.tries ?? this.memory.tries[script.company] ?? 0; this.known = new Set(o.known || this.memory.hints[script.company] || []); }
+  constructor(script, o = {}) { this.q = script; this.o = o; this.dream = !!o.dream && !!script.dream; this.actors = {}; this.introduced = new Set(); this.places = {}; this.waits = []; this.t = 0; this.slow = 0; this.count = 0; this.answers = {}; this.memory = progress.get(); this.tries = o.tries ?? this.memory.tries[script.company] ?? 0; this.known = new Set(o.known || this.memory.hints[script.company] || []); }
   async open() {
     const { errors } = check(this.q); if (errors.length) throw new Error('interview ' + this.q.company + ': ' + errors[0]); this.input = new Input(); this.ui = new Ui(hook.host || document.body, this.input, this.q.color); this.ui.fade(true); this.score = new Score(hook.volume?.() ?? .8); this.ui.blip = () => this.score.blip(); this.ui.tock = n => this.score.tock(n); this.wake = () => this.score.start(); addEventListener('pointerdown', this.wake); addEventListener('keydown', this.wake); this.score.start();
     if (hook.renderer) this.r = hook.renderer; else { const c = document.createElement('canvas'); c.className = 'iv'; c.tabIndex = -1; this.ui.root.prepend(c); this.r = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.own = true; } const r = this.r; this.old = { tm: r.toneMapping, ac: r.autoClear, sa: r.shadowMap.autoUpdate, sn: r.shadowMap.enabled, color: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(), ar: r.info.autoReset }; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; r.shadowMap.enabled = r.shadowMap.autoUpdate = true; r.setClearColor(0xb9c9d6, 1); r.info.autoReset = true;
@@ -57,10 +57,19 @@ export class Show {
   async node() {
     const T = this.talk, n = T.enter(), at = T.at, who = n.who, P = T.people, S = who === 'both' ? this.ids.map(i => this.actors[i]) : who === 'you' ? [this.you] : [this.actors[who]], lead = who === 'both' || who === 'you' ? this.ids[0] : who, does = String(n.do || '').split(' ').filter(Boolean); if (Object.keys(T.moved).length) this.react(T.moved); const task = n.task, board = n.shot === 'board' || task?.kind === 'order', screen = n.shot === 'screen' || task?.kind === 'spot', shake = does.includes('shake'), up = does.includes('stand') ? who === 'both' ? this.ids : [lead] : [];
     this.seat({ up, at: board ? 'board' : screen ? 'screen' : null, who: lead, shake }); this.gaze(who); const shot = board ? 'board' : screen ? 'screen' : shake && n.shot !== 'wide' && n.shot !== 'them' ? 'shake' : n.shot || (who === 'you' ? 'you' : ['over', 'them', 'close', 'two'][(this.shots = (this.shots || 0) + 1) % (this.ids.length > 1 ? 4 : 3)]);  if (task?.kind === 'order') this.place.write(task.ask, task.items);
+    if (task?.kind === 'spot') this.showLines(task);
     const act = does.filter(d => !['sit', 'stand'].includes(d)); for (const a of S) { const d = act[0] || 'talk'; a.do(board && d !== 'write' ? 'board' : d); if (d === 'coffee') this.mug(a); else a.give('R', null); } if (shake) { this.you.do('shake'); this.score.paper(); } this.settle(shake ? .25 : .55); if (shot !== this.lens.name || shot !== 'wide') this.shoot(shot, lead); if (act.includes('write')) this.score.pen(); if (act.includes('coffee') && Math.random() < .5) this.score.hiss(.2, 1400, 2, .05); if (n.shot === 'close' && does.includes('frown')) this.lens.lean(1);
-    const say = T.say, k = n.says?.findIndex(q => q.say === say) ?? -1; if (say) await this.speak(S, who === 'both' ? this.ids.map(i => P[i].name.split(' ')[0]).join(' and ') : who === 'you' ? hook.you?.name || 'You' : P[who].name, say, { id: k >= 0 ? `${at}.${k}` : at, you: who === 'you' }); this.alive(); if (act[1]) for (const a of S) a.do(act[1]);
+    const say = T.say, k = n.says?.findIndex(q => q.say === say) ?? -1; if (say) {
+      let name = who === 'both' ? this.ids.map(i => P[i].name.split(' ')[0]).join(' and ') : who === 'you' ? hook.you?.name || 'You' : P[who].name;
+      if (P[who]?.title && !this.introduced.has(who)) {
+        name += ` · ${P[who].title}`;
+        this.introduced.add(who);
+      }
+      await this.speak(S, name, say, { id: k >= 0 ? `${at}.${k}` : at, you: who === 'you' });
+    }
+    this.alive(); if (act[1]) for (const a of S) a.do(act[1]);
     if (n.options) { const hard = !!n.seconds; this.score.feel((T.total - 30) / 45, hard ? .8 : .15); this.lens.lean(hard ? 2.2 : 1); this.aim(lead); const O = T.options, idle = this.reminder(lead, hard), i = await this.ui.choose(O, n.seconds); idle(); this.alive(); if (i == null) throw LEFT; this.score.feel((T.total - 30) / 45, 0); if (i < 0) { const m = T.late(); this.ui.say('', '...', true); this.react(m); for (const id of this.ids) this.actors[id].react('silence', id === lead ? 'lead' : 'other'); await this.wait(1.3, true); this.ui.say(); return; } const o = O[i], kk = n.options.indexOf(o), a = this.answers[at] = { i, o }; void a; await this.answer(o, lead, `${at}-${kk}`); const s = this.react(T.choose(o)); await this.face(lead, s, o); }
-    else if (task) { const t0 = this.t; this.score.feel((T.total - 30) / 45, task.seconds || n.seconds ? .8 : .4); this.lens.lean(1); const a = await this.ui.task({ seconds: n.seconds, ...task }, (v, f) => { if (task.kind === 'order') { this.place.write(task.ask, v); if (this.t - t0 > .5) this.score.pen(); } if (task.kind === 'slider') { const w = f?.do || 'nod'; if (w !== this.sliding) { this.sliding = w; this.ids.forEach((id, i) => this.actors[id].do(i ? w : 'think')); this.actors[lead].do(w); } this.answers.salary = money(task, v); } }); this.alive(); if (this.o.still) throw LEFT; const share = a == null ? 0 : grade(task, a); if (task.kind === 'spot') this.right(task, a); const { mark, moved } = T.done(share); this.score.feel((T.total - 30) / 45, 0); const s = this.react(moved); await this.face(lead, s, { mark }); }
+    else if (task) { const t0 = this.t; this.score.feel((T.total - 30) / 45, task.seconds || n.seconds ? .8 : .4); this.lens.lean(1); const a = await this.ui.task({ seconds: n.seconds, ...task }, (v, f) => { if (task.kind === 'order') { this.place.write(task.ask, v); if (this.t - t0 > .5) this.score.pen(); } if (task.kind === 'slider') { const w = f?.do || 'nod'; if (w !== this.sliding) { this.sliding = w; this.ids.forEach((id, i) => this.actors[id].do(i ? w : 'think')); this.actors[lead].do(w); } this.answers.salary = money(task, v); } }); this.alive(); if (this.o.still) throw LEFT; const share = a == null ? 0 : grade(task, a); if (task.kind === 'spot') this.showLines(task, true); const { mark, moved } = T.done(share); this.score.feel((T.total - 30) / 45, 0); const s = this.react(moved); await this.face(lead, s, { mark }); }
     else T.next();
   }
   aim(lead) { for (const id of this.ids) if (id !== lead && Math.random() < .4) this.actors[id].do(['think', 'write', 'nod'][Math.floor(Math.random() * 3)]); }
@@ -69,7 +78,26 @@ export class Show {
   async answer(o, lead, id) { const text = o.say || o.text, y = this.you; y.root.visible = true; this.gaze('you'); y.tone(o.tone); this.settle(.4); this.shoot('you', lead); const keep = this.told; await this.speak([y], hook.you?.name || 'You', text, { id, you: true }); this.told = keep; this.alive(); this.ui.say(); }
   /** Their faces answer before their words do. */
   async face(lead, s, o) { this.gaze('you'); const kind = opinion(s, o); for (const id of this.ids) this.actors[id].react(kind, id === lead ? 'lead' : 'other'); this.settle(.2); this.shoot(Math.abs(s) > 9 ? 'close' : this.ids.length > 1 ? 'two' : 'them', lead); await this.wait(Math.abs(s) > 9 ? 2.1 : 1.6, true); this.ui.say(); }
-  right(t, a) { const R = list([t.right].flat())[0] ?? [t.right].flat()[0]; this.place.show?.((c, w, h) => { c.fillStyle = '#15181e'; c.fillRect(0, 0, w, h); c.font = `500 ${h / 17}px Menlo, monospace`; t.lines.forEach((l, i) => { if (i === R) { c.fillStyle = '#7a1f28'; c.fillRect(0, h * .1 + i * h / 13 - h / 19, w, h / 13); } c.fillStyle = '#dfe5ee'; c.fillText(l, 90, h * .1 + i * h / 13); }); }); void a; }
+  showLines(task, reveal = false) {
+    this.place.show?.((c, w, h) => {
+      c.fillStyle = '#15181e';
+      c.fillRect(0, 0, w, h);
+      const step = h / Math.max(7, task.lines.length + 2), right = [task.right].flat();
+      c.font = `600 ${step * .56}px Cabin, sans-serif`;
+      c.fillStyle = '#ffb21e';
+      c.fillText(task.ask, 64, step, w - 128);
+      c.font = `500 ${step * .65}px Menlo, monospace`;
+      task.lines.forEach((line, i) => {
+        const y = (i + 2.3) * step;
+        if (reveal && right.includes(i)) {
+          c.fillStyle = '#7a1f28';
+          c.fillRect(0, y - .74 * step, w, step);
+        }
+        c.fillStyle = '#dfe5ee';
+        c.fillText(line, 64, y, w - 128);
+      });
+    });
+  }
   mug(a) { const g = THING.mug(0xe9e4d8), m = new THREE.Group(); for (const q of g) { const me = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25 })); me.position.y = -.05; me.castShadow = true; m.add(me); (this.mugs ||= []).push(me); } a.give('R', m); }
   // ---- the way there
   async arrive() {
