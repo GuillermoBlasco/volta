@@ -78,7 +78,7 @@ node tools/hero/check.mjs                                   # feet, hands, knees
 node tools/hero.mjs turn film        node tools/hero.mjs face film
 node tools/hero.mjs act film hire 12 1 9.6                  # 12 frames from two sides, from 1 s to 9.6 s
 node tools/hero.mjs pose film ride 2 '{"stand":1}' "az,el,distance,x,y,z,fov"
-node tools/hero.mjs look film .72 golden 2.3 name           # six sides of head and hair: smile, morning | golden | night, distance (.95 close). BED=1 hides the locks
+node tools/hero.mjs look film .72 golden 2.3 name           # six sides of head and hair: smile, morning | golden | night, distance (.95 close)
 CORES=5 node tools/hero-bake.mjs                            # sculpt again, about 25 s
 node tools/hero/street.mjs                                  # in the real game, with draw calls and cost
 ```
