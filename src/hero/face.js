@@ -72,10 +72,12 @@ export class Face {
     skin.onBeforeRender = renderer => { this.renderer = renderer; };
     this.show(false); return this;
   }
+  /** Pores and folds, once. */
+  paint(renderer) { if (!this.h.paper) this.h.paint(renderer); }
   show(on) { this.on = on; if (!this.h) return; for (const m of this.meshes) m.visible = on; this.h.skull.visible = on; }
   /** After every move of the bones: takes over the expression of the pose (Body.face). far: the camera's distance times half its field, or nothing for a close shot. Pores are painted here, between two pictures: painting while one is drawn leaves its textures unbound and turns her black. */
   follow(far = 0) {
-    const { h, hero } = this, f = hero.body.mood; if (this.renderer && !h.paper) h.paint(this.renderer);
+    const { h, hero } = this, f = hero.body.mood; if (this.renderer) this.paint(this.renderer);
     if (!this.on || !f || far > TINY) return;
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;

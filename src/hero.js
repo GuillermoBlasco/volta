@@ -18,6 +18,8 @@ export class Hero {
   away(bike) { const c = this.cam?.position, p = bike.root.position; return !this.seat && !!c && !!bike.hands.layers.mask /* the film puts the game's bike away */ && (bike.eye ? c.distanceTo(bike.eye) > .75 /* a flight of the camera has not reached her eyes yet; leaning far into a turn, on one wheel or in a fall she still looks through them */ : Math.hypot(c.x - p.x, c.y - p.y - 1.5, c.z - p.z) > 1.7); }
   inside(bike) { if (this.away(bike) !== this.out) this.who(bike); if (this.own) { const a = Math.abs(Math.atan2(Math.sin(bike.look), Math.cos(bike.look))); if (this.below[0]) this.below[0].visible = a < 1.45 && (bike.camPitch || 0) < -.08; /* looking ahead none of it is in the picture */ bike.arms.visible = a < 1.85; } /* over her shoulder the cut edges of coat and sleeves would come into the picture */ }
   who(bike) { if (!this.film) this.out = this.away(bike); const me = this.riding !== false, eye = me && !this.seat && !this.out; this.own = eye; this.show(me && !eye); this.lap(eye); bike.hands.visible = bike.arms.visible = eye; }
+  /** The materials of all of her, head, hair and helmet: made ready together and shown together, or a body rides about without a head. */
+  get worn() { const S = new Set(); this.root.traverse(o => { if (o.material) S.add(o.material); }); return S; }
   /** a helmet for the game; none in the film */
   helmet(on) { this.hatOn = !!on; STIR.uHelm.value = on ? 1 : 0; this.show(this.on); }
   /** see through her: her own arms, coat and legs stay, her head is left out. Put the camera at eye() */
