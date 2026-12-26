@@ -7,7 +7,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 ## What is in it
 
 - **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations, terraces, street bins, bicycle racks, fountains, statues and 1.8 million trees where the public records put them, and 127 modelled landmarks.
-- **By bike:** tricks, runs and dares, errands, Bicing fares, thieves, and people who shout at you in Catalan, Spanish and English.
+- **By bike:** a Bicing from its dock, or a Cooltra, Lime or Bolt from the city's bike stands. Tricks, runs and dares, errands, fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
 - **Companies that are hiring:** find them on the map, ring the bell, go up and try the job interview. It is a game: the talk is made up, the adverts were real on the day given in each.
@@ -54,6 +54,7 @@ The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `C
 |---|---|
 | `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/` |
 | `src/together/` | who one is, and the others who ride along: [TOGETHER](docs/TOGETHER.md) |
+| `src/hire/` | the four hire schemes, and who stands at the bike stands: [HIRE](docs/HIRE.md) |
 | `src/play/interview/` | doors, bells, offices and interviews |
 | `src/film/` | the launch film, loaded only with `?film` |
 | `public/data/` | the city in cells of 512 m, and everything that stands in it |
@@ -66,6 +67,7 @@ Check your work with `node tools/smoke.mjs` (the built game starts), `tools/test
 
 - Where a record is missing, the look of a house is a guess. Many station depths are estimates.
 - The timetables have an end: AMB buses 30 December 2026, TMB July 2027, FGC December 2027. [docs/TIMETABLE.md](docs/TIMETABLE.md) says how to renew them.
+- So have the licences of Cooltra, Lime and Bolt: 31 December 2026. If Cooltra's live list stops then, its bikes are drawn by lot like the others. [docs/HIRE.md](docs/HIRE.md)
 - Volta has no connection with Bicing, its operator, TMB, FGC, AMB, the Ajuntament de Barcelona or any company in it. Names and logos belong to their owners. Nobody is charged.
 
 ## Where it comes from
