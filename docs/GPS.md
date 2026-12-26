@@ -4,7 +4,11 @@
 
 **Files in `src/play/`.** `gps.js` goal, guidance, next turn. `blips.js` signs. `minimap.js`, `bigmap.js`, `gps.css` the two maps. `road-line.js` the line on the road. `ways.js` finds the way (no three.js, runs under node). `map-worker.js` runs it and draws the city in tiles of 512 pixels, with `map-names.js` and `map-search.js`. `map-tiles.js` is the page's side of the worker.
 
-**Data.** `gpsmap.json` is the drawn city: houses, planted ground, water, bike lanes, steps, and the towns round about. Make it anew when the map changes: `node tools/gps-map.mjs <folder with buildings, ground and streets.json> <hz-map.json>`. It reads the packs as `build_map.py` writes them, before they are cut into cells. `land.json` (hill shade, contours, climbs) and `companies.json` are used when they are there.
+**Data.** `gpsmap.json` is the drawn city: houses, planted ground, water, bike lanes, steps, and the towns round about. Make it anew when the map changes: `node tools/gps-map.mjs <folder with buildings, ground and streets.json> <hz-map.json>`. It reads the packs as `build_map.py` writes them, before they are cut into cells. For each house it holds the height, for its shadow, and one of three roof colours by age and size; trees are points, left out where they stand as close as in a wood. `land.json` (hill shade, contours, climbs) and `companies.json` are used when they are there.
+
+**Landmarks.** `map-marks.webp` and `map-marks.json` are small pictures of the game's own models, which stand on both maps in place of the star. `node tools/map-marks.mjs [sheet.png]` takes them anew; the list of models, with the bearing each is seen from, is in that file, the best known first: where there is no room for two, the earlier one stays.
+
+**Companies** show their logo, larger than other signs. On the small map those at one address stand side by side.
 
 **Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better.
 
