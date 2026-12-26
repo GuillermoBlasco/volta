@@ -31,6 +31,15 @@ const BODY = [
   [southAt(DEEP), DEEP],
   [-57, DEEP],
 ];
+/** What hides whatever stands behind it: outlines inside the walls and their height. Not in it: the open corners, the stairs in the gaps and the hall behind the glass by the door. */
+const HIDES = [
+  [[[-69, 1.9], [9, 1.9], [9, 26], [-56, 26], [-69, 17.5]], 19.4],
+  [[[9, 1.9], [44, 1.9], [44, 12], [9, 12]], 19.4],
+  [[[44, 1.9], [83, 1.9], [81.5, 26], [44, 26]], 19.4],
+  [[[-86, 1], [-69, 1], [-69, 10], [-79.8, 10]], 15.4],
+  [[[83, 1], [92, 1], [92, 7], [83, 10]], 15.4],
+  [CUBE, LOFT],
+];
 
 export const meta = {
   id: 'norrsken_house',
@@ -40,6 +49,7 @@ export const meta = {
   at: [41.36937365, 2.18878863],
   covers: [BODY.map(toMap), CUBE.map(toMap)],
   solid: STANDING.map(L => L.map(toMap)),
+  hides: HIDES.map(([L, high]) => [L.map(toMap), high]),
 };
 
 export function build(k, detail) {
