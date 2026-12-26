@@ -19,6 +19,7 @@ export class Below {
   get on() { return this.mode === 'below'; }
   /** Where she is, for the plate that names the street above ground: the station and its lines, or the train and its next stop. Null in the street. */
   get place() {
+    if (this.temple?.on) return this.temple.place;
     const F = this.foot, r = F.car?.train?.run; if (r) { const n = r.next?.[0]?.stop; return { street: `${r.line.id} ${r.headsign || ''}`.trim(), hood: n?.name ? 'Next: ' + n.name : 'Metro', cross: '', two: true }; }
     const S = F.floor && [...this.here].find(q => q.floors === F.floor); return S ? { street: S.facts.name, hood: [...new Set((S.facts.parts || []).flatMap(q => q.line.split('/')))].join(' · '), cross: '', two: true } : null;
   }
@@ -59,6 +60,7 @@ export class Below {
   // ---- drawing
   /** Takes the place of finish.render in src/main.js. */
   render(finish, scene, camera, ex, dt = .016) {
+    if (this.temple?.on) return this.temple.render(finish, camera, dt); this.temple?.outside();
     const F = this.foot, eye = camera.position.y + (F.deep ? F.lift : H(camera.position.x, camera.position.z)), near = this.near = this.mouth(camera), deep = F.deep, on = deep && near && F.floor === near.S.floors && near.S.floors.now === near.zone; let mode = 'street';
     if (deep) mode = on ? eye > near.top + .16 ? 'street' : seen(near, camera, eye) ? 'mouth' : 'below' : F.car?.outside ? 'street' : 'below';
     if (mode !== 'mouth') this.third = 0; this.mode = mode; const top = near ? near.top : H(camera.position.x, camera.position.z); this.depth = mode === 'street' ? 0 : on ? soft(top - eye, 0, 3.2) : 1; this.rooms(mode); const home = mode === 'street' ? this.street : this.scene; if (this.hero.parent !== home) home.add(this.hero); if (camera.parent && camera.parent !== home) home.add(camera);

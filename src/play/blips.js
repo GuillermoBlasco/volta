@@ -14,6 +14,7 @@ export const ICONS = {
   run: { c: '#00a88a', top: 44, name: 'Runs', d: 'M-8 7C-2 7-6-1 0-1S2-8 8-8M5-8H8V-5' },
   caganer: { c: '#a8232d', top: 40, name: 'Caganers found', d: 'M-4-5C-4-10 4-10 4-5M-5-5H5M-3.5-5V-2C-3.5 1 3.5 1 3.5-2V-5M-6 8C-6 3-3 2 0 2S6 3 6 8Z' },
   sight: { c: '#10307a', top: 12, name: 'Sights', d: 'M0-8 2.4-2.8 8-2.2 3.8 1.6 5 7.2 0 4.3-5 7.2-3.8 1.6-8-2.2-2.4-2.8Z' },
+  door: { c: '#8a5a1c', top: 13, name: 'Open doors', d: 'M-6 9V-3C-6-10 6-10 6-3V9M-9 9H9M0-7.5V9M2.5 2V3.5' },
   house: { c: '#0f7a55', top: 11, name: 'Modernista houses', d: 'M-7 8V-2C-7-8 7-8 7-2V8ZM-2.5 8V2C-2.5-1 2.5-1 2.5 2V8' },
   metro: { c: '#d2232a', top: 22, name: 'Metro entrances', d: 'M-7 6.5V-6L0 2L7-6V6.5' },
   fgc: { c: '#5f9e1f', top: 21, name: 'FGC entrances', d: 'M-5-7H5L7-2V5H-7V-2ZM-6.5-1H6.5M-4 8.5-6 10.5M4 8.5 6 10.5M-4 2H-3.5M3.5 2H4' },

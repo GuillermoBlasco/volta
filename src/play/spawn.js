@@ -2,7 +2,7 @@
 import { project } from '../city.js';
 import { ICONS } from './blips.js';
 import { metres } from './gps.js';
-import { PLACES } from './spawn-places.js';
+import { PLACES, ROOMS } from './spawn-places.js';
 const CSS = `
 .spawn { position: absolute; inset: 0; pointer-events: auto; overflow: auto; background: #0b0d10c9; display: grid; justify-items: center; align-items: start; padding: 4vh 20px 30px; transition: opacity .3s, visibility .3s } #ui > .spawn:not(.off) { transition: opacity .3s /* seen at once when it comes, or the field takes no focus */ } .spawn > div { width: min(1080px, 100%) }
 .spawn header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap } .spawn h2 { margin: 0; flex: 1 1 260px; font: 700 40px/1 'Archivo Narrow', 'Arial Narrow', sans-serif }
@@ -22,7 +22,7 @@ export class Spawn {
     const A = this.w.A, S = this; if (this.on) return; if (this.w.mode() !== 'pause') A.pause(); if (this.w.mode() !== 'pause') return; this.w.ui.close(); this.on = true; const e = this.box = el('div', 'spawn keep off', '', this.w.ui.root), c = el('div', '', '', e), h = el('header', '', '<h2>Where to?</h2>', c); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Choose a place in the city');
     const but = (t, f) => { const b = el('button', '', '', h); b.textContent = t; b.onclick = f; return b; }; if (back) but('Take me back the way I came', () => { S.hide(); back(); }); but('Any point on the map', () => this.map()); but('Close', () => A.resume());
     const f = el('div', 'find', '<input type="search" placeholder="An address, a shop, a sight, a station" aria-label="Search for a place" autocomplete="off" spellcheck="false"><ul role="listbox"></ul>', c), i = this.input = f.firstChild, u = this.list = f.lastChild; i.oninput = () => this.seek(); i.onkeydown = k => { k.stopPropagation(); const L = [...u.children], n = L.findIndex(q => q.ariaSelected === 'true'); if (k.key === 'Escape') i.value ? (i.value = '', this.seek()) : A.resume(); if (k.key === 'Enter') L[Math.max(0, n)]?.click(); if (/^Arrow(Up|Down)$/.test(k.key) && L.length) { k.preventDefault(); const m = (n + (k.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length; L.forEach((q, j) => { q.ariaSelected = String(j === m); }); L[m].scrollIntoView({ block: 'nearest' }); } };
-    const g = el('ul', 'places', '', c); for (const [id, name, text, lat, lon, yaw] of PLACES) { const b = el('button', '', `<img src="./data/spawn/${id}.webp" alt="" width="480" height="300"><b></b><span></span>`, el('li', '', '', g)); b.children[1].textContent = name; b.children[2].textContent = text; b.onclick = () => { const [x, z] = project(lat, lon); this.go(x, z, yaw * Math.PI / 180); }; }
+    const g = el('ul', 'places', '', c); for (const [id, name, text, lat, lon, yaw] of PLACES) { const b = el('button', '', `<img src="./data/spawn/${id}.webp" alt="" width="480" height="300"><b></b><span></span>`, el('li', '', '', g)); b.children[1].textContent = name; b.children[2].textContent = text; b.onclick = () => { const temple = ROOMS[id] && this.gps?.inside; if (temple) { this.hide(); return temple.visit(ROOMS[id]); } const [x, z] = project(lat, lon); this.go(x, z, yaw * Math.PI / 180); }; }
     this.gps?.learn?.(); if (!this.held) { this.held = true; const res = A.resume; A.resume = () => { this.hide(); res(); }; } requestAnimationFrame(() => { e.classList.remove('off'); i.focus({ preventScroll: true }); });
   }
   hide() { if (!this.on) return; this.on = false; const e = this.box; e.classList.add('off'); setTimeout(() => e.remove(), 400); }
