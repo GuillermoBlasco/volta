@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Nadia Dalmau",
    "title": "Runs the Barcelona teams",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Queralt Crespo",
    "title": "Gets stranded people home",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Anselm"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_woman",
    "name": "Lourdes Poveda",
    "title": "Plays the difficult customer",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Joan Renom",
    "title": "Runs away from slogans",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Mar"
  },
  "posters": [

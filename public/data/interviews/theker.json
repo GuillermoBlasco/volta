@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Mireia Queralt",
    "title": "Runs everything between two yellow lines",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "qid-rosa",
    "name": "Yolanda Rebull",
    "title": "Teaches the grippers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Assumpta"
  },
  "posters": [

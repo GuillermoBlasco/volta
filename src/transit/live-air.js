@@ -9,6 +9,10 @@ import { H, lift, lower } from '../land.js'; import { U } from '../data.js'; imp
 const LOW = 55, HIGH = 120, REACH = 5200, CARS = 1100; // metres above the ground where it begins and where it is whole; how far trains are drawn; how many cars at most
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, SAME = { S3: 'S8', S4: 'S8', S9: 'S8', R50: 'R5', R53: 'R5', R60: 'R6', R63: 'R6' };
 
+/** What is right before the eye, such as the bird one flies as, stays in front of the map. frame: near and far of the lens, size of a pixel. */
+const FRONT = { depth: { value: null }, frame: { value: new THREE.Vector4() } }, BEHIND = `uniform highp sampler2D depth; uniform vec4 frame; float behind() { float d = texture2D(depth, gl_FragCoord.xy * frame.zw).r * 2. - 1.; return smoothstep(5., 9., 2. * frame.x * frame.y / (frame.y + frame.x - d * (frame.y - frame.x))); }
+`;
+
 export class Air {
   /** G: window.LDN. */
   constructor(G) {
@@ -18,19 +22,19 @@ export class Air {
   }
   async start() { await net(); T.ground ??= H; this.build(); this.on = true; return this; }
   build() {
-    const pale = this.pale = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { c: { value: new THREE.Color() }, a: { value: 0 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform vec3 c; uniform float a; void main() { gl_FragColor = vec4(c, a); }' })); pale.frustumCulled = false; pale.renderOrder = 0; this.scene.add(pale);
+    const pale = this.pale = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { ...FRONT, c: { value: new THREE.Color() }, a: { value: 0 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: BEHIND + 'uniform vec3 c; uniform float a; void main() { gl_FragColor = vec4(c, a * behind()); }' })); pale.frustumCulled = false; pale.renderOrder = 0; this.scene.add(pale);
     // the lines: ribbons that never get thinner than a hair on the screen
-    this.ribbons = []; const mat = c => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c).convertLinearToSRGB() }, a: { value: 1 }, px: { value: 1 } },
+    this.ribbons = []; const mat = c => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...FRONT, c: { value: new THREE.Color(c).convertLinearToSRGB() }, a: { value: 1 }, px: { value: 1 } },
       vertexShader: 'attribute vec3 nor; attribute float side; uniform float px; varying float s, w; void main() { vec4 v = viewMatrix * vec4(position, 1.); w = max(4.6, -v.z * px * 4.4); s = side; gl_Position = projectionMatrix * viewMatrix * vec4(position + vec3(nor.x, 0., nor.y) * (side * w * .5 + nor.z * max(7.5, w * 1.15)), 1.); }',
-      fragmentShader: 'uniform vec3 c; uniform float a; varying float s, w; void main() { float e = fwidth(s); gl_FragColor = vec4(c, a * (1. - smoothstep(max(0., 1. - 1.6 * e), 1., abs(s)))); }' });
+      fragmentShader: BEHIND + 'uniform vec3 c; uniform float a; varying float s, w; void main() { float e = fwidth(s); gl_FragColor = vec4(c, a * behind() * (1. - smoothstep(max(0., 1. - 1.6 * e), 1., abs(s)))); }' });
     for (const q of drawn()) {
       const P = q.P, n = q.to - q.from + 1, pos = new Float32Array(n * 6), nor = new Float32Array(n * 6), side = new Float32Array(n * 2), ix = new Uint32Array((n - 1) * 6);
       for (let i = 0; i < n; i++) { const j = q.from + i; for (let b = 0; b < 2; b++) { const o = (i * 2 + b) * 3; pos[o] = P.x[j]; pos[o + 1] = P.y[j]; pos[o + 2] = P.z[j]; nor[o] = -P.tz[j]; nor[o + 1] = P.tx[j]; nor[o + 2] = q.off[j]; side[i * 2 + b] = b ? 1 : -1; } if (i < n - 1) ix.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3], i * 6); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('nor', new THREE.BufferAttribute(nor, 3)); g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, mat(q.line.color)); m.frustumCulled = false; m.renderOrder = 1; m.userData.q = q; this.scene.add(m); this.ribbons.push(m);
     }
     // the cars: one rounded box, coloured by its line, lit a little from above
-    const box = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1), M = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 1 } }, vertexShader: 'varying vec3 n, q; varying vec3 c; void main() { n = normalize(mat3(instanceMatrix) * normal); q = position; c = instanceColor; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform float a; varying vec3 n, q; varying vec3 c; void main() { float up = n.y * .5 + .5; vec3 k = c * mix(.62, 1.06, up); if (n.y < .5 && abs(n.y) < .5 && q.y > .02 && q.y < .3) k = mix(k, vec3(.1, .12, .15), .62); gl_FragColor = vec4(k, a); }' });
+    const box = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1), M = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { ...FRONT, a: { value: 1 } }, vertexShader: 'varying vec3 n, q; varying vec3 c; void main() { n = normalize(mat3(instanceMatrix) * normal); q = position; c = instanceColor; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+      fragmentShader: BEHIND + 'uniform float a; varying vec3 n, q; varying vec3 c; void main() { float up = n.y * .5 + .5; vec3 k = c * mix(.62, 1.06, up); if (n.y < .5 && abs(n.y) < .5 && q.y > .02 && q.y < .3) k = mix(k, vec3(.1, .12, .15), .62); gl_FragColor = vec4(k, a * behind()); }' });
     this.cars = new THREE.InstancedMesh(box, M, CARS); this.cars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CARS * 3), 3); this.cars.frustumCulled = false; this.cars.renderOrder = 3; this.cars.count = 0; this.scene.add(this.cars); this.m4 = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.quat = new THREE.Quaternion(); this.size = new THREE.Vector3(); this.pos = new THREE.Vector3();
   }
   color(line) { let c = this.shade.get(line); if (!c) this.shade.set(line, c = new THREE.Color(line.color).convertLinearToSRGB()); return c; }
@@ -44,7 +48,7 @@ export class Air {
     for (const t of runs(clock)) { const bus = t.pattern.bus; if (W && (W.bus ? t.line !== W.line : bus || (SAME[t.line.id] || t.line.id) !== W.id)) continue; const p = place(t, 0, this.p), d = Math.hypot(p.x - eye.x, p.z - eye.z); if (d > (bus ? 2600 : REACH)) continue; t.inAir ??= {}; t.inAir.d = d; t.inAir.ax = p.x; t.inAir.ay = p.y + (bus ? 4 : 5); t.inAir.az = p.z; (bus ? B : L).push(t); }
     const far = (a, b) => b.inAir.d - a.inAir.d; L.sort(far); B.sort(far); for (const t of [...B, ...L]) { const bus = t.pattern.bus, N = bus ? 1 : Math.max(1, Math.round(t.line.length / 17.3)), len = t.line.length / N, c = this.color(t.line), fat = Math.max(1, t.inAir.d * px * (bus ? 1.6 : 2)); for (let i = N - 1; i >= 0 && n < CARS; i--) { const p = place(t, (i + .5) * len, this.p); this.e.set(p.pitch, -p.yaw, 0); this.quat.setFromEuler(this.e); this.pos.set(p.x, p.y + 1.8 * fat, p.z); this.size.set(2.75 * fat, 3.4 * fat, len - .9); this.cars.setMatrixAt(n, this.m4.compose(this.pos, this.quat, this.size)); this.cars.instanceColor.setXYZ(n++, c.r, c.g, c.b); } }
     this.cars.count = n; this.cars.instanceMatrix.needsUpdate = this.cars.instanceColor.needsUpdate = true; this.cars.instanceMatrix.clearUpdateRanges(); this.cars.instanceMatrix.addUpdateRange(0, n * 16); this.cars.instanceColor.clearUpdateRanges(); this.cars.instanceColor.addUpdateRange(0, n * 3); this.cars.material.uniforms.a.value = k * .95;
-    const auto = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(null); r.render(this.scene, camera); r.autoClear = auto; r.shadowMap.autoUpdate = sh; this.signs(dt, camera, L, B, night, clock); lower(camera, held);
+    const auto = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(null); FRONT.depth.value = G.finish.rt.depthTexture; FRONT.frame.value.set(camera.near, camera.far, 1 / r.domElement.width, 1 / r.domElement.height); r.render(this.scene, camera); r.autoClear = auto; r.shadowMap.autoUpdate = sh; this.signs(dt, camera, L, B, night, clock); lower(camera, held);
   }
 
   signs(dt, camera, L, B, night, clock) {

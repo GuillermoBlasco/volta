@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Noemí Tarrés",
    "title": "Runs the routes",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Albert Soldevila",
    "title": "Matches drivers and passengers",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Candela"
  },
  "posters": [

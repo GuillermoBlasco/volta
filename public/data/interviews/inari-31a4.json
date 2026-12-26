@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Arnau Brugués",
    "title": "Runs the trial programme",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "office_woman",
    "name": "Isabel Aranda",
    "title": "Models what a gene does",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "beach_woman",
+  "gender": "f",
   "name": "Txell"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Leo Kim",
    "title": "Runs the rooms side",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "office_woman",
    "name": "Gemma Lorente",
    "title": "Reads every listing",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Abril"
  },
  "posters": [

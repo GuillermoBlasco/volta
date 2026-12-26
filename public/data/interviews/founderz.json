@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Samira Reig",
    "title": "Runs the lessons",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Arnau Pujadas",
    "title": "Films and forgives",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Fina"
  },
  "posters": [

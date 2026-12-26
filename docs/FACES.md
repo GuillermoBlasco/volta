@@ -1,6 +1,6 @@
 # People seen from half a metre
 
-The people of the interviews. The street crowd (docs/PEOPLE.md) has 7,000 triangles and one small picture for a whole body; at a table one sees every lash. So these people have a finer grade of their own: same body, same tailor, same poses, but another head, other eyes, other hair, and a face that moves.
+These people play in the launch film (`film-*`). In the interviews of the game everybody comes from the Rocketbox library now: docs/HEADS.md. The street crowd (docs/PEOPLE.md) has 7,000 triangles and one small picture for a whole body; at a table one sees every lash. So these people have a finer grade of their own: same body, same tailor, same poses, but another head, other eyes, other hair, and a face that moves.
 
 | File | What it does |
 |---|---|
@@ -69,35 +69,6 @@ What makes it look alive: a thought comes before the line; the eyes go first, th
 - **Hair**: ribbons that turn to the eye. Each shows some five hairs of its own, each hair with its own end. They are grown in guides that lie on the skull (without the ears), others follow the nearest guide.
 - **Clothes and hands**: the crowd's baker with a 1024 picture and up to 18,500 triangles, the head taken away (`out.split`), and the waist of the trousers cut away under the shirt.
 
-## Real people
-
-Rules: work/briefs3/common3.md, in short: a friendly likeness as in a good caricature, from public press pictures that are **looked at only**. No photograph is in this project, none is a texture, no face was computed from one. All that is known about a face here is the words and numbers in its cast file. Whoever has `made up` in the first line is nobody. With `REAL = false` in `src/play/interview/people.js` use other ids for the founders: the made up ones, `eng_man` and `recep_woman`.
-
 ## Measures
 
 A person has about 34,000 triangles in body, head and mouth, 5,000 in the eyes, and 33,000 to 152,000 in hair (`detail` takes them down). Two people side by side, moving and talking, full HD on the Mac: 3.2 ms a frame. A file is 1.6 to 2.7 MB, most of it hair and movements.
-
-## Still unlike
-
-Seen beside the press pictures, front and three quarters:
-
-| | near | still off |
-|---|---|---|
-| Jordi Romero | beard, curls, high forehead | grey at the sides too even; beard ends in points instead of a round edge |
-| Bernat Farrero | beard, short hair, smile | only one small picture found; hair too dark |
-| Evan Floden | hair, brows, moles, stubble | face a little too narrow, hair wilder than his |
-| Paolo Di Tommaso | cropped grey hair, tuft, lines | face a little too full, tuft too long |
-| André Bastié | jaw, hair | his shirt is a dense print of many colours, ours has small yellow flowers on purple |
-| Marc Assens | glasses, hair, stubble | jaw too broad |
-| Alexandre Guinefolleau | hair, nose, open white shirt | hair stands off too far at the sides |
-| Emmanuelle Guinefolleau | hair and its two colours | wears a blouse and trousers instead of the wrap dress; small picture |
-| Oriol Fuertes | hair, glasses, collar | dimples hardly show; glasses should be clearer |
-| Kai Brandt | hair in two waves, colour of skin | ends of the hair too straight; no stripes on the collar of the polo |
-| Jaume Sanpera | bald head, grey sides, ears, blue eyes | brows a little stern at rest |
-| Marco Guadalupi | glasses, curls, lines | frame too round at the corners |
-| Jacinto Roca | shaved head, glasses, stubble | shadow of the hair has too sharp an edge at the temple |
-| Kirill Bigai | hair, stubble, jaw | the wide smile is his: it needs `smile: .9` from the script |
-| Dmytro Voloshyn | hair, beard, ears | hair a little too yellow in strong light |
-| Avi Meir | beard, brows, short hair | made from the writers' words alone: no public picture could be opened |
-
-For all of them: thin hairs flicker a little beyond 3 m; the neck of open shirts shows a darker inner edge; watches, bracelets, belts and lanyards are not made; seated, a long coat (Aina) lets the thighs through. Which of the two on the Happy Scribe picture is André and which is Marc rests on the order of names in its caption alone.

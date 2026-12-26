@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Montse Pagès",
    "title": "Runs the takedowns",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "shopper_woman",
    "name": "Farah Rahmani",
    "title": "Buys fakes for a living",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Oriol"
  },
  "posters": [

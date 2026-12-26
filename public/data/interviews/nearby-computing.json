@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Roger Estapé",
    "title": "Runs the platform",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "hijab_woman",
    "name": "Nora El Idrissi",
    "title": "Looks after faraway boxes",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Montserrat"
  },
  "posters": [

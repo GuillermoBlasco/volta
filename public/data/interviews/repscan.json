@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "linen_woman",
    "name": "Cristina Serrahima",
    "title": "Runs the removals",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Toni Urgell",
    "title": "Writes to the platforms",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Gael"
  },
  "posters": [

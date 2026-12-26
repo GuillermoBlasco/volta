@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Isidre Mallol",
    "title": "Runs the fields side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "pre-ola",
    "name": "Daniela Núñez",
    "title": "Brings it to the pickers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Emma"
  },
  "posters": [

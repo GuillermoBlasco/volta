@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Dolors Morera",
    "title": "Runs the matching",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Santi Nebot",
    "title": "Finds a stand-in by nine",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Noa"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Sílvia Blasco",
    "title": "Runs the advisers",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_m",
    "name": "Adrià Zapata",
    "title": "Negotiates with the banks",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Remei"
  },
  "posters": [

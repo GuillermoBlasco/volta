@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Albert Batlle",
    "title": "Runs the Spanish market",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Mireia Arnau",
    "title": "Explains evidence to lawyers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "waiter",
+  "gender": "m",
   "name": "Tomàs"
  },
  "posters": [

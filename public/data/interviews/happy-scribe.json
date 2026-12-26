@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Ada Planas",
    "title": "Runs the text side of speech",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Gerard Peiró",
    "title": "Collects mistakes",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Ivet"
  },
  "posters": [

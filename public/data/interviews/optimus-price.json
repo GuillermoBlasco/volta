@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "sat-aina",
    "name": "Mariona Novell",
    "title": "Runs the rules",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Hugo Matas",
    "title": "Compares pears with pears",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Albert"
  },
  "posters": [

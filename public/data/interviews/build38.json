@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hijab_woman",
    "name": "Samira Naciri",
    "title": "Runs the shielding team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Lluís Montaner",
    "title": "Speaks with the banks",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Judith"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Nil Folch",
    "title": "Runs the matchday",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "fac-nuria",
    "name": "Rosario Egea",
    "title": "Guards the rule book",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Estel"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Pau Domènech",
    "title": "Runs a game team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "qid-rosa",
    "name": "Ivet Claramunt",
    "title": "Draws the dragons",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Remei"
  },
  "posters": [

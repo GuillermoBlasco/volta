@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Quim Raventós",
    "title": "Runs the pilot line",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "student_f",
    "name": "Noor Qureshi",
    "title": "Tests every contact",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Remei"
  },
  "posters": [

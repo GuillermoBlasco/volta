@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "perk-tom",
    "name": "Ricard Obiols",
    "title": "Runs the points",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Ornella Romano",
    "title": "Reads the tills",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Carme"
  },
  "posters": [

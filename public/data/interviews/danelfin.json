@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Lluc Ribas",
    "title": "Runs the scores",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "pre-ola",
    "name": "Milena Popescu",
    "title": "Hunts for wishful thinking",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Eudald"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Xavi Gual",
    "title": "Runs the control room",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Daniela Giraldo",
    "title": "Talks lost couriers home",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Clara"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_woman",
    "name": "Berta Riera",
    "title": "Runs the leak hunts",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Oleguer Puig",
    "title": "Repairs what hisses",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Martí"
  },
  "posters": [

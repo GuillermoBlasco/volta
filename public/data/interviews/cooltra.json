@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Jordi Casajuana",
    "title": "Runs the city from the beach office",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng_man",
    "name": "Moussa Diouf",
    "title": "Swaps the batteries at night",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Nerea"
  },
  "posters": [

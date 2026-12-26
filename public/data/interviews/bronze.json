@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "seq-ines",
    "name": "Candela Quiroga",
    "title": "Runs the pass",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Martí Oller",
    "title": "Shows the camera the world",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Queralt"
  },
  "posters": [

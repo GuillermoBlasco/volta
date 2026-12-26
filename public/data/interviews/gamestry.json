@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Biel Curto",
    "title": "Runs the channel",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "shopper_woman",
    "name": "Wendy Chen",
    "title": "Cuts the videos",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Maite"
  },
  "posters": [

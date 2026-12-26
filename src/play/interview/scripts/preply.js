@@ -3,11 +3,11 @@ export default {
   company: 'preply', name: 'Preply', color: '#ff7aac',
   role: { title: 'Senior Product Manager, Growth', team: 'LTV Expansion and Tutor Content', url: 'https://jobs.ashbyhq.com/preply/0a0a18bb-2a50-458b-a6fa-417def0d043d', seen: '2026-12-25' }, room: 'glass',
   people: {
-    kirill: { cast: 'pre-kirill', name: 'Kirill Bigai', title: 'Co-founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'cheerful, relentless' } },
-    dmytro: { cast: 'pre-dmytro', name: 'Dmytro Voloshyn', title: 'Co-founder and CTO', voice: { gender: 'm', age: 38, accent: 'neutral European', mood: 'quiet, exact' } },
-    olha: { cast: 'pre-ola', name: 'Olha Marchuk', title: 'Leads growth', invented: true, voice: { gender: 'f', age: 34, accent: 'light Ukrainian', mood: 'sharp, funny' } },
+    kirill: { person: 'pm6b', name: 'Kirill Bigai', title: 'Co-founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'cheerful, relentless' } },
+    dmytro: { person: 'sm1b', name: 'Dmytro Voloshyn', title: 'Co-founder and CTO', voice: { gender: 'm', age: 38, accent: 'neutral European', mood: 'quiet, exact' } },
+    olha: { name: 'Olha Marchuk', title: 'Leads growth', invented: true, voice: { gender: 'f', age: 34, accent: 'light Ukrainian', mood: 'sharp, funny' } },
   },
-  receptionist: { cast: 'student_m', name: 'Arnau' },
+  receptionist: { gender: 'm', name: 'Arnau' },
   posters: ['Ninety languages', 'One of them is patience', 'Word of the day: xafogor'], boardTitle: 'Lesson four',
   goals: [{ text: 'Use the word of the day: "xafogor"', flag: 'xafogor' }, { text: 'Do not grow at the cost of the tutors', flag: '!squeeze' }, { text: 'Make Dmytro laugh', flag: 'dmytro' }],
   hints: [

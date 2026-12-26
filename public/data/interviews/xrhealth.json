@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Xavi Jurado",
    "title": "Runs the exercise worlds",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Helena Leiva",
    "title": "Physiotherapist",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Noor"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Roger Yagüe",
    "title": "Runs the customer side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "hijab_woman",
    "name": "Salma Ceballos",
    "title": "Builds the commission plans",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Ona"
  },
  "posters": [

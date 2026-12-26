@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Adrià Valls",
    "title": "Runs the Barcelona office",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "linen_woman",
    "name": "Solange Thiam",
    "title": "Reads collective agreements",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Cèlia"
  },
  "posters": [

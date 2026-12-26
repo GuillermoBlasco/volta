@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "shopper_woman",
    "name": "Fiorella Santoro",
    "title": "Runs the floor at Avinguda Roma",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Jordi Teixidor",
    "title": "Plans how teeth move",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Alba"
  },
  "posters": [

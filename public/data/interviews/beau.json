@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Gemma Viader",
    "title": "Runs the document team",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "pre-ola",
    "name": "Kinga Szabó",
    "title": "Teaches it to read scans",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Aleix"
  },
  "posters": [

@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Pilar Tudela",
    "title": "Runs the dealer team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Arnau Selva",
    "title": "Builds the car listings",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Vanessa"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "tit-marta",
    "name": "Elena Fabregat",
    "title": "Runs the trials",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Marc Wu",
    "title": "Checks every scan",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Glòria"
  },
  "posters": [
