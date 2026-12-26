@@ -27,7 +27,7 @@ export class Play {
   count(k, n, max) { this.runs?.count(k, n, max); this.dares?.count(k, n, max); }
   gift(g) { const [kind, id] = g.split(':'); if (kind === 'livery') { const L = LIVERIES.find(l => l.id === id); if (!this.ui.saved.liveries.includes(id)) this.ui.saved.liveries.push(id); this.ui.toast('New bike: ' + L.name, 'Choose it under Menu, Bike.', '', 5000); } else { (this.saved.hats ||= []).push(id); this.saved.hat = id; wear(this.bike.hero, id); this.ui.toast('New hat: ' + HATS.find(h => h[0] === id)[1], 'You are wearing it. Menu, Tricks takes it off again.', '', 5000); } }
   /** Enter: ends the lesson, starts the run one stands on, or the same run again. */
-  enter() { if (this.lesson.on) return this.lesson.end(true); if (this.left > 0) { const id = this.runs.done.id; this.shut(); return this.runs.start(id); } const r = this.runs.now ? null : this.runs.at(); if (r) this.runs.start(r.id); }
+  enter() { if (this.lesson.on) return this.mode() === 'pigeon' ? null : this.lesson.end(true); if (this.left > 0) { const id = this.runs.done.id; this.shut(); return this.runs.start(id); } const r = this.runs.now ? null : this.runs.at(); if (r) this.runs.start(r.id); }
   shut() { this.left = 0; this.hud.result(null); }
   /** The page Tricks of the menu. */
   page(q) {
@@ -43,7 +43,7 @@ export class Play {
   where() { this.whereAt = (this.whereAt || 0) - 1; if (this.whereAt < 0) { this.whereAt = 20; const P = this.bike.pos, [fx, fz] = this.bike.fwd(); this.W = this.streets.where(P.x, P.z, fx, fz); } return this.W; }
   /** What is written at the side, ten times a second. */
   write() {
-    const H = this.hud, L = this.lesson.show(), R = this.runs.now; H.teach(this.walk?.gps?.()?.inside?.on ? null : this.mode() === 'foot' ? this.walk?.show() || null : L); /* on foot the lesson of the bike waits, and the walk has a short one of its own (walk.js) */ H.heat(this.heat.stars); H.timer(R ? R.t : null, R ? num(this.runs.points) + ' points' : ''); H.todo(R ? this.runs.board() : L ? null : this.dares.board()); const m = !R && !L && !this.left && this.runs.at(); if (m && !this.hinted) { this.hinted = true; this.ui.hint(`${this.keys.cap('enter')} Run: ${m.name}. Two minutes, ten goals`); } else if (!m && this.hinted) { this.hinted = false; if (/Run: /.test(this.ui.h0 || '')) this.ui.hint(''); }
+    const H = this.hud, L = this.lesson.show(), R = this.runs.now; H.teach(this.walk?.gps?.()?.inside?.on || this.mode() === 'pigeon' ? null : this.mode() === 'foot' ? this.walk?.show() || null : L); /* in the air and on foot the lesson of the bike waits, and the walk has a short one of its own (walk.js) */ H.heat(this.heat.stars); H.timer(R ? R.t : null, R ? num(this.runs.points) + ' points' : ''); H.todo(R ? this.runs.board() : L ? null : this.dares.board()); const m = !R && !L && !this.left && this.runs.at(); if (m && !this.hinted) { this.hinted = true; this.ui.hint(`${this.keys.cap('enter')} Run: ${m.name}. Two minutes, ten goals`); } else if (!m && this.hinted) { this.hinted = false; if (/Run: /.test(this.ui.h0 || '')) this.ui.hint(''); }
   }
   /** The bell has been rung (told by src/main.js, whichever key or button it was). */
   rung() { this.lesson.up('bell'); if (!this.lesson.on) this.deeds.bell(); }
