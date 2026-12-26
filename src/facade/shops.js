@@ -15,7 +15,7 @@ let sheet;
 /** The sheet of pictures. Black until it has arrived; weak machines get it at half size. */
 export function rooms() {
   if (sheet) return sheet; const t = sheet = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; let low = matchMedia('(pointer: coarse)').matches; try { low ||= /"quality":"(low|medium)"/.test(Object.values(localStorage).join()); } catch {}
-  fetch(`./data/shops${low ? '-s' : ''}.webp`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(b => { t.dispose(); t.isDataTexture = false; t.image = b; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.onUpdate = () => { b.close(); t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('Shops stay dark:', e.message)); return t;
+  fetch(`./data/shops${low ? '-s' : ''}.webp`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(b => { t.dispose(); t.isDataTexture = false; t.image = b; t.userData.size = [b.width, b.height]; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.onUpdate = () => { b.close(); t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('Shops stay dark:', e.message)); return t;
 }
 
 /** Paint that has lived in a street: splashed and kicked at the foot, chipped to the undercoat, dulled in patches. y: height over the pavement, n: noise about a metre across */
