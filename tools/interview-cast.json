@@ -11,6 +11,14 @@
   "aVkn52lxEDGseTGXf7J5",
   "Neus - Conversational"
  ],
+ "desk-m": [
+  "q4qwq5jNxjDi8UoNUCsM",
+  "Àlex - Catalan Teacher, Clear & Warm"
+ ],
+ "bar": [
+  "wbmsWCrRorQfV2e8Pva9",
+  "Artur - Warm Native Catalan"
+ ],
  "firms": {
   "remotely": {
    "a": [
@@ -20,6 +28,158 @@
    "b": [
     "pvz5pZH7zLQiyyZSo8yZ",
     "Marco - Calm Young Storyteller"
+   ]
+  },
+  "amenitiz": {
+   "alexandre": [
+    "JBFqnCBsd6RMkjVDRZzb",
+    "George - Warm, Captivating Storyteller"
+   ],
+   "emmanuelle": [
+    "McVZB9hVxVSk3Equu8EH",
+    "Audrey - Energetic Commercial"
+   ],
+   "giulia": [
+    "QITiGyM4owEZrBEf0QV8",
+    "Ginevra - Rich, Cheerful and Grounded"
+   ],
+   "desk": [
+    "Qf6wJh7xW5d5QXlxHMqf",
+    "Enric - Customer Support & Call Center"
+   ]
+  },
+  "enginy": {
+   "kai": [
+    "aTTiK3YzK3dXETpuDE2h",
+    "Ben - Effortless and Casual"
+   ],
+   "pol": [
+    "Nb3HJGCSWNwK3GLE9GZW",
+    "Pol - Clean, Clear"
+   ],
+   "desk": [
+    "OCsEi4G5LJzKMSZFmYBD",
+    "Martina - Customer Support & Call Center"
+   ]
+  },
+  "factorial": {
+   "jordi": [
+    "onwK4e9ZLuTAKqWW03F9",
+    "Daniel - Steady Broadcaster"
+   ],
+   "bernat": [
+    "iP95p4xoKVk53GoZ742B",
+    "Chris - Charming, Down-to-Earth"
+   ],
+   "nuria": [
+    "RX8mZNc4GFknROLlNmXp",
+    "Montserrat - Conversational"
+   ],
+   "desk": [
+    "S9ubO6rXrW3Lt3YOGl3u",
+    "Mariona - Customer service"
+   ]
+  },
+  "happy-scribe": {
+   "andre": [
+    "ktkP7Nsj67dw2zcplQYt",
+    "Lawrence - Bright and Informative"
+   ],
+   "marc": [
+    "kLhAstPcnnPxqzk6gS5i",
+    "Rowan – Gentle, Soft-Spoken and Warm"
+   ],
+   "lena": [
+    "ZoxS77tXeRuNRJNif3rR",
+    "Mila - Engaging & Trustworthy"
+   ]
+  },
+  "perk": {
+   "avi": [
+    "cjVigY5qzO86Huf0OWal",
+    "Eric - Smooth, Trustworthy"
+   ],
+   "tomas": [
+    "Kk65uyVACQ6xmeuLMwuN",
+    "Carlos - Calm & Composed narrator"
+   ],
+   "desk": [
+    "OCsEi4G5LJzKMSZFmYBD",
+    "Martina - Customer Support & Call Center"
+   ]
+  },
+  "preply": {
+   "kirill": [
+    "TX3LPaxmHKxFdv7VOQHJ",
+    "Liam - Energetic, Social Media Creator"
+   ],
+   "dmytro": [
+    "xj6X4BCUsv9oxohm1E8o",
+    "Søren - Clear, Confident and Versatile"
+   ],
+   "olha": [
+    "nCqaTnIbLdME87OuQaZY",
+    "Vira - Natural and Young Storyteller"
+   ]
+  },
+  "qida": {
+   "oriol": [
+    "gOupLcAkjEnguROwi4oS",
+    "Darian - Warm Grounded Storyteller"
+   ],
+   "rosa": [
+    "WDbZGJe5xYJHI4UYxghP",
+    "Neus Blanc - Conversational"
+   ],
+   "desk": [
+    "fTfoPZ1IWyahVIb25WKi",
+    "Dani - Warm Catalan Narrator"
+   ]
+  },
+  "sateliot": {
+   "jaume": [
+    "pqHfZKP75CvOlQylNhV4",
+    "Bill - Wise, Mature, Balanced"
+   ],
+   "marco": [
+    "RsB8LzghtFY96idBq9xY",
+    "Behzad - Tech & AI"
+   ],
+   "aina": [
+    "5haA5sAoSliuwybTN5l0",
+    "Mag - Warm"
+   ]
+  },
+  "seqera": {
+   "evan": [
+    "bIHbv24MWmeRgasZH58o",
+    "Will - Relaxed Optimist"
+   ],
+   "paolo": [
+    "nPczCjzI2devNBz1zQrb",
+    "Brian - Deep, Resonant and Comforting"
+   ],
+   "ines": [
+    "l39JidvAMB3s85XyNSRd",
+    "Sayuri - Confident"
+   ],
+   "desk": [
+    "S9ubO6rXrW3Lt3YOGl3u",
+    "Mariona - Customer service"
+   ]
+  },
+  "titan-os": {
+   "jacinto": [
+    "CwhRBWXzGAHq8TQ4Fs17",
+    "Roger - Laid-Back, Casual, Resonant"
+   ],
+   "marta": [
+    "offcD9pjv2SNF8yOd454",
+    "Vera - Cultura Guide"
+   ],
+   "desk": [
+    "ydw9D3WdoSqI3pKACdWC",
+    "Marc - Natural Catalan"
    ]
   }
  }
