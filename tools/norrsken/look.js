@@ -3,6 +3,7 @@ import { load } from '/src/norrsken/load.js';
 import { Daylight } from '/src/norrsken/daylight.js';
 import { HouseFloors } from '/src/norrsken/walk.js';
 import { movingDoors } from '/src/norrsken/doors.js';
+import { level } from '/src/norrsken/plan.js';
 import { inSight } from '/src/norrsken/sight.js';
 import { Finish, LOOK } from '/src/light/finish.js';
 import { U } from '/src/data.js';
@@ -33,7 +34,7 @@ window.view = ({ from, at, fov = 66, levels, hour = 'noon', wet = 0 }) => {
   last = hour;
   for (const [id, l] of house.levels) l.group.visible = !levels || levels.includes(id);
   light.set(camera.position, hour, wet);
-  Object.assign(LOOK, DEVELOPED);
+  Object.assign(LOOK, DEVELOPED, { key: level(levels?.[0] ?? 0).key ?? DEVELOPED.key });
   renderer.info.autoReset = false;
   renderer.info.reset();
   finish.fresh = true;

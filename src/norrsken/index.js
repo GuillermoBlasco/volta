@@ -257,6 +257,7 @@ export class Norrsken {
       saved[k] = LOOK[k];
       LOOK[k] = DEVELOPED[k];
     }
+    LOOK.key = level(id).key ?? DEVELOPED.key;
     finish.paint = (r, s, c) => {
       b.swap();
       try {
