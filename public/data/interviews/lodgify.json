@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Laia Homs",
    "title": "Runs the host side of the house",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "fac-nuria",
    "name": "Carla Ibáñez",
    "title": "Rings hosts all day",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Gonzalo"
  },
  "posters": [

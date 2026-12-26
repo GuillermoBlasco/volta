@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Pere Nicolau",
    "title": "Runs the test bench",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Laia Munné",
    "title": "Frees people from spreadsheets",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Consol"
  },
  "posters": [

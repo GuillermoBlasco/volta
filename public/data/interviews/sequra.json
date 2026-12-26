@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "ame-giulia",
    "name": "Ornella Moretti",
    "title": "Runs the merchant side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Ramon Nogués",
    "title": "Answers the difficult letters",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Gemma"
  },
  "posters": [

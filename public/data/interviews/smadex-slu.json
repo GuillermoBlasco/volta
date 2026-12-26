@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Kenji Nakamura",
    "title": "Runs the campaigns floor",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "fac-nuria",
    "name": "Mercè Nualart",
    "title": "Checks whether it worked",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Leonor"
  },
  "posters": [

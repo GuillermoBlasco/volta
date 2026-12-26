@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Núria Rosell",
    "title": "Runs the application form",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Dídac Olmo",
    "title": "Reads what people do not type",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Bernat"
  },
  "posters": [

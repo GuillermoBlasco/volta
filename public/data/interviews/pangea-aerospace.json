@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "pre-ola",
    "name": "Agnieszka Zielinska",
    "title": "Runs the test campaigns",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Oriol Bonet",
    "title": "Puts the engines together",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Queralt"
  },
  "posters": [

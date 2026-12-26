@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Daniel Ikeda",
    "title": "Runs the reading machine",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "hs-lena",
    "name": "Astrid Larsen",
    "title": "Checks what it has read",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Roser"
  },
  "posters": [

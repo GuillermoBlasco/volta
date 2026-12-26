@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "linen_woman",
    "name": "Aisha Koné",
    "title": "Runs the studio",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Quim Llorens",
    "title": "Does the first hundred days",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Mariona"
  },
  "posters": [

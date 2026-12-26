@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Teo Baptista",
    "title": "Runs the learning side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "eng-pol",
    "name": "Pau Aguilera",
    "title": "Watches over the experiments",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Oksana"
  },
  "posters": [

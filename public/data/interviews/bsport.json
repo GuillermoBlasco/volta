@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Arnau Fiol",
    "title": "Runs the Barcelona office",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "linen_woman",
    "name": "Inês Ferreira",
    "title": "Builds the waiting list",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Mireia"
  },
  "posters": [

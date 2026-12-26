@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Iker Merino",
    "title": "Runs the buying",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "seq-ines",
    "name": "Sònia Morell",
    "title": "Reads bikes in the workshop",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Paula"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Rubén Gimeno",
    "title": "Runs the academy",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "shopper_woman",
    "name": "Vera Franch",
    "title": "Teaches straight lines",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Kira"
  },
  "posters": [

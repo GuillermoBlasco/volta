@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "recep_woman",
    "name": "Beatriz Ugarte",
    "title": "Runs the workforce plans",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Xavier Sitjà",
    "title": "Draws the skill maps",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Yolanda"
  },
  "posters": [

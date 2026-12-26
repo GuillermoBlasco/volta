@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Roger Llopis",
    "title": "Runs the games",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "fac-nuria",
    "name": "Silvia Herrera",
    "title": "Listens to the players",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Amara"
  },
  "posters": [

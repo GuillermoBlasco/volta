@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "linen_woman",
    "name": "Cinta Almirall",
    "title": "Runs the kitchen and the menus",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Iker Zabala",
    "title": "Talks to the owners",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_man",
+  "gender": "m",
   "name": "Pol"
  },
  "posters": [

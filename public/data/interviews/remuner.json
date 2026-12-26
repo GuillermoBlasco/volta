@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Marçal Ollé",
    "title": "Runs the commission plans",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "seq-ines",
    "name": "Valeria Reyes",
    "title": "Settles the quarrels",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Clara"
  },
  "posters": [

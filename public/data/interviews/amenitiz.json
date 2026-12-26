@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "qid-rosa",
    "name": "Montse Alsina",
    "title": "Runs the Barcelona office",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Dani Zurita",
    "title": "Brings new hotels on board",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Mercè"
  },
  "posters": [

@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_m",
    "name": "Martí Weber",
    "title": "Runs the head office in Barcelona",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Neus Espot",
    "title": "Gets the chalets ready",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Gerard"
  },
  "posters": [

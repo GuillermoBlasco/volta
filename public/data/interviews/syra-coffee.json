@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_f",
    "name": "Aina Roig",
    "title": "Runs the shops",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Fermí Porta",
    "title": "Roasts on Wednesdays",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Dolors"
  },
  "posters": [

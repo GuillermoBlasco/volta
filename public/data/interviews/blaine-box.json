@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "recep_woman",
    "name": "Roser Garriga",
    "title": "Runs the workshop and the shop",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "dad",
    "name": "Andrés Flores",
    "title": "Bends the leaves",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Gal·la"
  },
  "posters": [

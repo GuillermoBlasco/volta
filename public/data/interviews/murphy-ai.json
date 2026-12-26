@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "linen_woman",
    "name": "Elisenda Prats",
    "title": "Runs the conversations",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Yusuf Ouali",
    "title": "Writes the limits",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Laia"
  },
  "posters": [

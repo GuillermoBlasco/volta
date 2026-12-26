@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Álvaro Soteras",
    "title": "Runs the credit floor",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "office_woman",
    "name": "Blanca Umbert",
    "title": "Rings the debtors",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Iris"
  },
  "posters": [

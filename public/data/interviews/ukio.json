@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Gerard Camps",
    "title": "Runs the flats in Barcelona",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Matteo Cuevas",
    "title": "Furnishes them",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Isaac"
  },
  "posters": [

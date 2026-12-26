@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_f",
    "name": "Ariadna Jorba",
    "title": "Runs product and law",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "polo_man",
    "name": "Rafael Lima",
    "title": "Builds the banners",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "recep_woman",
+  "gender": "f",
   "name": "Txell"
  },
  "posters": [

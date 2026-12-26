@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "linen_woman",
    "name": "Noa Llobet",
    "title": "Runs sales in the city",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Ramon Huerta",
    "title": "Looks after staircases",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Queralt"
  },
  "posters": [

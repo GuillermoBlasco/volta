@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Guillem Pascual",
    "title": "Runs the watch",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "office_woman",
    "name": "Pilar Quintana",
    "title": "Rings the customers",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Pep"
  },
  "posters": [

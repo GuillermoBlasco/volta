@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "mum",
    "name": "Glenda Ortega",
    "title": "Runs the pictures",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Iker Pastor",
    "title": "Looks for the sixth button",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Blanca"
  },
  "posters": [

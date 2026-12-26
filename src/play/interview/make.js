@@ -6,7 +6,7 @@
 import { COMMON } from './kit/common.js'; import { FAMILIES } from './families.js';
 export { FAMILIES };
 export const kitOf = async family => (await import(`./kit/${family}.js`)).default;
-const hash = s => [...String(s)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261), up = s => s && s[0].toUpperCase() + s.slice(1), IDS = new Set(['who', 'then', 'late', 'do', 'shot', 'tone', 'sets', 'needs', 'secret', 'kind', 'flag', 'id', 'at', 'cast', 'low']);
+const hash = s => [...String(s)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261), up = s => s && s[0].toUpperCase() + s.slice(1), IDS = new Set(['who', 'then', 'late', 'do', 'shot', 'tone', 'sets', 'needs', 'secret', 'kind', 'flag', 'id', 'at', 'person', 'gender', 'low']);
 
 /** Words in braces replaced: {customer} by firm.slots.customer, {Customer} the same with a capital. An unknown word throws, so that no brace is ever read aloud. */
 export function fill(x, slots) {

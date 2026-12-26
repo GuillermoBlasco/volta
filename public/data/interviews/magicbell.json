@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Ivo Sørensen",
    "title": "Runs the delivery team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Laia Trullàs",
    "title": "Routes the messages",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Berenice"
  },
  "posters": [

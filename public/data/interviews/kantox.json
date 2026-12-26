@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "recep_woman",
    "name": "Elena Vasilescu",
    "title": "Runs the currency desk",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Martí Tubau",
    "title": "Automates the hedges",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Ingrid"
  },
  "posters": [

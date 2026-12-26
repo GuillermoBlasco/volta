@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "fac-nuria",
    "name": "Carme Minguell",
    "title": "Runs the doors",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Oriol Nin",
    "title": "Builds the locks",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Ivet"
  },
  "posters": [

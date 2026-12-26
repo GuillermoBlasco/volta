@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_woman",
    "name": "Sílvia Guillamon",
    "title": "Runs the city",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Toni Escribano",
    "title": "Times kitchens",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Paula"
  },
  "posters": [

@@ -17,11 +17,11 @@ export function tread(F, t, J, k0, o = {}) {
 export function between(F, u) { const n = F.length - 1, o = { x: 0, y: 0, z: 0, s: 0, c: 0, rail: [0, 0, 0], hold: 0 }, N = 8; for (let i = 0; i < N; i++) { const v = cl(u + (i + .5) / N - .5, 0, n), k = Math.min(n - 1, Math.floor(v)), t = v - k, a = F[k], b = F[k + 1]; o.x += mix(a.x, b.x, t) / N; o.y += mix(a.y, b.y, t) / N; o.z += mix(a.z, b.z, t) / N; o.s += mix(Math.sin(a.yaw), Math.sin(b.yaw), t); o.c += mix(Math.cos(a.yaw), Math.cos(b.yaw), t); for (const [q, w] of [[a, 1 - t], [b, t]]) if (q.rail) { o.hold += w / N; for (let j = 0; j < 3; j++) o.rail[j] += q.rail[j] * w / N; } } if (o.hold > 0) for (let j = 0; j < 3; j++) o.rail[j] /= o.hold; o.yaw = Math.atan2(o.s, o.c); return o; }
 
 export class Actor {
-  /** id: in src/people/head/looks.js; face: the function face() of src/people/face.js; seed: no two people do the same */
-  static async load(id, { face, seed = 3 }) { const one = face(id, { copy: true }); await one.ready; const a = new Actor(one, seed); a.forget = () => face.forget(id); return a; }
-  constructor(one, seed) {
+  /** id: in src/people/head/looks.js; face: the function face() of src/people/face.js; seed: no two people do the same; mood: what the script says of them */
+  static async load(id, { face, seed = 3, mood = '' }) { const one = face(id, { copy: true }); await one.ready; const a = new Actor(one, seed, mood); a.forget = () => face.forget(id); return a; }
+  constructor(one, seed, mood) {
     this.one = one; this.seed = seed; this.person = one.person; this.root = new THREE.Group(); this.root.add(one); one.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-    const { drive } = this.person; this.life = new Acting(drive, this.root, seed); this.M = drive.M; this.J = drive.body.J; this.H = drive.body.H; this.eye = drive.score.eyes[1];
+    const { drive } = this.person; this.life = new Acting(drive, this.root, seed, mood); this.M = drive.M; this.J = drive.body.J; this.H = drive.body.H; this.eye = drive.score.eyes[1];
     this.hands = [0, 1].map(() => { const h = new THREE.Group(); h.matrixAutoUpdate = false; this.root.add(h); return h; }); this.walkway = { ph: 0, v: 0, go: 0, lean: 0, own: null, at: null, feet: null, drop: 0 }; this.yaw = 0; this.sit = 0; this.path = null; this.stair = null; this.step = null;
   }
   /** Whom they look at: a point of the world, a function that gives one, or null for straight ahead. */

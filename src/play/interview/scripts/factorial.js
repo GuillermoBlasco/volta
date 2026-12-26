@@ -3,11 +3,11 @@ export default {
   company: 'factorial', name: 'Factorial', also: ['FactorialHR'], color: '#ff355e',
   role: { title: 'Head of Sales UK&I', team: 'Sales, United Kingdom and Ireland', url: 'https://careers.factorial.com/job_posting/head-of-sales-uk-i-298802', seen: '2026-12-25' }, room: 'loft',
   people: {
-    jordi: { cast: 'fac-jordi', stand: 'marc', name: 'Jordi Romero', title: 'Co-founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'listens first, then quick' } },
-    bernat: { cast: 'fac-bernat', stand: 'roger', name: 'Bernat Farrero', title: 'Co-founder', voice: { gender: 'm', age: 42, accent: 'neutral European', mood: 'playful, restless' } },
-    nuria: { cast: 'nuria', name: 'Núria Casals', title: 'Runs sales', invented: true, voice: { gender: 'f', age: 39, accent: 'Catalan', mood: 'loud, generous' } },
+    jordi: { person: 'mm2b', stand: 'marc', name: 'Jordi Romero', title: 'Co-founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'listens first, then quick' } },
+    bernat: { person: 'sm4b', stand: 'roger', name: 'Bernat Farrero', title: 'Co-founder', voice: { gender: 'm', age: 42, accent: 'neutral European', mood: 'playful, restless' } },
+    nuria: { person: 'nuria', name: 'Núria Casals', title: 'Runs sales', invented: true, voice: { gender: 'f', age: 39, accent: 'Catalan', mood: 'loud, generous' } },
   },
-  receptionist: { cast: 'berta', name: 'Berta' },
+  receptionist: { person: 'berta', name: 'Berta' },
   posters: ['We own it', 'We learn and teach', 'Nobody loves a spreadsheet'], boardTitle: 'Leeds, 7:05',
   goals: [{ text: 'Sell without giving a discount before they ask', flag: '!discount' }, { text: 'Let Jordi finish a silence', flag: 'silence' }, { text: 'Find out who tames the headless chicken', flag: 'chicken' }],
   hints: [

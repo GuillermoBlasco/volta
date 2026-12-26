@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Quim Sabater",
    "title": "Runs the small-business floor",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "seq-ines",
    "name": "Mariona Tarragó",
    "title": "Answers for the invoices",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Pol"
  },
  "posters": [

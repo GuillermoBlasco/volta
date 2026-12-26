@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Andreu Bassols",
    "title": "Runs the student side",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Beatrice Allegri",
    "title": "Looks after the universities",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "shopper_woman",
+  "gender": "f",
   "name": "Nati"
  },
  "posters": [

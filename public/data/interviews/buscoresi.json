@@ -17,7 +17,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Ramon Subirats",
    "title": "Runs the search",
    "voice": {
@@ -28,7 +27,6 @@
    }
   },
   "b": {
-   "cast": "mum",
    "name": "Lourdes Vilaró",
    "title": "Rings the halls",
    "voice": {
@@ -40,7 +38,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Assumpta"
  },
  "posters": [

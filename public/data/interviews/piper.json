@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_f",
    "name": "Clara Leal",
    "title": "Runs product and memory",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Moussa Keita",
    "title": "Sold for ten years",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "office_woman",
+  "gender": "f",
   "name": "Fina"
  },
  "posters": [

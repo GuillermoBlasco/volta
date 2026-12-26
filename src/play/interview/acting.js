@@ -9,11 +9,17 @@ const BUSY = new Set(['point', 'board', 'coffee', 'phone', 'write', 'shake', 'ty
 const TALKING = ['open', 'present', 'open', 'openHands', 'present', 'open', 'heart', 'point'];
 const FOLDED = ['tableCalm', 'folded'];
 const here = new THREE.Vector3();
+const WARM = /warm|cheer|friend|playful|amused|kind|generous|laugh|smil|hearty|bright|motherly|enthusias|charm|funny|humo|open|easy|courteous/g, COOL = /dry|exact|sceptic|ironic|strict|serious|stern|merciless|suspicious|sharp|blunt|unsparing|demanding|few words/g, QUICK = /fast|quick|loud|lively|restless|energetic|enthusias|impatient|brisk|hungry|awake|playful|selling/g, SLOW = /calm|slow|quiet|soft|unhurried|patient|gentle|thoughtful|few words|round/g;
+/** What sort of person this is, from the words of the script ("loud, generous"): how ready to smile and how lively, -1 to 1 each. */
+export function temper(words = '') {
+  const count = kind => (words.toLowerCase().match(kind) || []).length;
+  return { warm: clamp((count(WARM) - count(COOL)) * .6 + .15, -1), lively: clamp((count(QUICK) - count(SLOW)) * .6, -1) };
+}
 
 export class Acting {
-  /** drive: of a LibraryPerson; root: what stands in the room; seed: no two people do the same */
-  constructor(drive, root, seed = 1) {
-    this.drive = drive; this.root = root; this.seed = seed; this.t = 11 + seed * 3.7; this.count = 0; this.seat = 0; this.table = 0; this.doing = null; this.old = null;
+  /** drive: of a LibraryPerson; root: what stands in the room; seed: no two people do the same; mood: the words of the script for this person */
+  constructor(drive, root, seed = 1, mood = '') {
+    this.temper = temper(mood); this.drive = drive; this.root = root; this.seed = seed; this.t = 11 + seed * 3.7; this.count = 0; this.seat = 0; this.table = 0; this.doing = null; this.old = null;
     const eyes = drive.score.eyes; this.from = eyes[0].map((v, k) => (v + eyes[1][k]) / 2);
     this.places = { ahead: { at: [0, this.from[1], -2] }, paper: { at: [.05, .76, -.45] }, phone: { at: [.06, 1, -.32] }, board: { at: [.9, 1.5, -.8] } }; this.goals = {}; this.alias = { you: 'ahead' };
     this.score = { mood: [[0, 'listening']], do: [[0, 'upright']], look: [[0, 'ahead']], arms: [[0, 'hang']], laugh: [], say: [], blink: [] };
@@ -57,37 +63,39 @@ export class Acting {
   listen(seconds) { this.doing = null; const l = listen(seconds, { seed: this.seed * 17 + ++this.count, mate: !!this.alias.mate }); if (!this.table) delete l.arms; this.play(l); }
   feel(mood, much = 1) { this.play({ mood: [[0, mood, much]] }); }
   say(text, seconds, loud = null) {
-    const seed = this.seed + 13 * ++this.count, plan = speech(text, { seconds, seed }); this.score.say.push({ at: this.t + .02, text, seconds, seed, loud: loud && (() => loud()) });
-    this.play({ mood: feelings(plan, seed), ...(BUSY.has(this.doing) ? {} : { arms: gestures(plan, seed, this.table ? FOLDED : 'hang') }) });
+    const seed = this.seed + 13 * ++this.count, plan = speech(text, { seconds, seed }); this.score.say.push({ at: this.t + .02, text, seconds, seed, energy: 1 + .22 * this.temper.lively, loud: loud && (() => loud()) });
+    this.play({ mood: feelings(plan, seed, this.temper), ...(BUSY.has(this.doing) ? {} : { arms: gestures(plan, seed, this.table ? FOLDED : 'hang', this.temper) }) });
   }
   hush() { const n = this.score.say.length; this.score.say = this.score.say.filter(q => q.quiet); if (n !== this.score.say.length) this.compile(); }
   /** Out of breath: one deep one in, one out. */
   puff() { this.play({ mood: [[0, { tired: .7, surprise: .22 }, 1, .3], [1.5, 'politeSmile', .8, .8]], do: [[0, 'sigh', 1.5], [1.2, 'sigh']] }); }
+  /** What lies under every feeling of this person. */
+  nature(face, talk) { const { warm } = this.temper, k = Math.abs(warm) * (1 - .5 * talk); if (warm > 0) { face.mouthSmile_L += .20 * k; face.mouthSmile_R += .24 * k; face.cheekSquint_L += .12 * k; face.cheekSquint_R += .10 * k; face.browOuterUp_R += .06 * k; } else { face.browDown_L += .10 * k; face.mouthPress_R += .12 * k; face.eyeSquint_L += .08 * k; } }
   follow() { for (const key in this.goals) { const w = this.goals[key](); if (w) this.root.worldToLocal(here.copy(w)).toArray(this.places[key].at); } }
   /** body: { go 0..1 how much they walk, more: what solve() in pose.js takes besides, lean } */
   update(dt, { go = 0, more = {}, lean = 0 } = {}) {
-    this.t += dt; this.follow(); const M = this.drive.M, act = { at: t => { const n = this.now.at(t); n.pose.lean += lean; if (go) for (const a of n.pose.arms) a.own *= 1 - clamp(go * 1.6); return n; }, see: (n, M) => { const seen = this.now.see(n, M), k = dt > .03 || !this.old ? 1 : 1 - Math.exp(-dt * 42); if (this.old) for (const s in seen.face) seen.face[s] = (this.old[s] || 0) + (seen.face[s] - (this.old[s] || 0)) * k; this.old = seen.face; return seen; } };
+    this.t += dt; this.follow(); const M = this.drive.M, act = { at: t => { const n = this.now.at(t); n.pose.lean += lean; this.nature(n.face, n.talk); if (go) for (const a of n.pose.arms) a.own *= 1 - clamp(go * 1.6); return n; }, see: (n, M) => { const seen = this.now.see(n, M), k = dt > .03 || !this.old ? 1 : 1 - Math.exp(-dt * 42); if (this.old) for (const s in seen.face) seen.face[s] = (this.old[s] || 0) + (seen.face[s] - (this.old[s] || 0)) * k; this.old = seen.face; return seen; } };
     const { now } = this.drive.show(act, this.t, { seat: this.seat, table: go > .02 ? 0 : this.table, seed: this.seed, more }); this.holds = now.holds;
     const [a, b] = this.drive.score.eyes, k = this.settled ? 1 - Math.exp(-dt * 2) : 1; this.settled = true; for (let r = 0; r < 3; r++) { const o = 60 + r * 4, v = M[o] * (a[0] + b[0]) / 2 + M[o + 1] * (a[1] + b[1]) / 2 + M[o + 2] * (a[2] + b[2]) / 2 + M[o + 3]; this.from[r] += (v - this.from[r]) * k; }
   }
 }
 
 /** What passes over the face of whoever speaks: a call lights it up, a question lifts it, an unfinished sentence looks for its end. Between them the feeling that was there before. */
-function feelings(plan, seed) {
+function feelings(plan, seed, { warm }) {
   const pass = (at, what, much, stay) => [at, what, much, .28, stay, .7];
   return plan.phrases.flatMap((p, i) => {
     const long = p.to - p.from, at = Math.max(.02, p.main.from - .25);
-    if (p.mark === '!') return [pass(at, chance(seed, 90 + i) < .6 ? 'smile' : 'delight', .85, Math.max(.6, p.to - at))];
+    if (p.mark === '!') return [pass(at, chance(seed, 90 + i) < .6 ? 'smile' : 'delight', .8 + .2 * Math.max(0, warm), Math.max(.6, p.to - at))];
     if (p.mark === '?') return [pass(at, chance(seed, 90 + i) < .5 ? 'didYouSee' : 'oneBrow', .7, Math.max(.8, p.to - at + .5))];
     if (p.mark === '…') return [pass(p.to - .1, 'thinking', .8, .5)];
-    return long > 1.6 && chance(seed, 90 + i) < .4 ? [pass(at, ['politeSmile', 'didYouSee', 'heldSmile'][Math.floor(chance(seed, 95 + i) * 3)], .7, .7)] : [];
+    return long > 1.3 && chance(seed, 90 + i) < .45 + .3 * warm ? [pass(at, (warm > .3 ? ['smile', 'politeSmile', 'heldSmile'] : ['politeSmile', 'didYouSee', 'oneBrow'])[Math.floor(chance(seed, 95 + i) * 3)], .75, .8)] : [];
   });
 }
 /** Hands that say the main words along: they come up before the word and go back when nothing more is said for a while. */
-function gestures(plan, seed, back) {
+function gestures(plan, seed, back, { lively }) {
   const out = [[0, back, 'both', { from: 6 * chance(seed, 3) }]], open = [];
   plan.phrases.forEach((p, i) => {
-    if (p.to - p.from < .5 || chance(seed, 20 + i) < (i ? .35 : .2)) return;
+    if (p.to - p.from < .5 || chance(seed, 20 + i) < (i ? .35 : .2) - .15 * lively) return;
     const what = TALKING[Math.floor(chance(seed, 40 + i) * TALKING.length)], side = what === 'openHands' ? 'both' : chance(seed, 60 + i) < .72 ? 'R' : 'L'; open.push({ what, side, from: Math.max(.05, p.main.from - .42), to: Math.max(p.to + .2, p.main.from + .9) });
   });
   open.forEach((g, i) => { const next = open[i + 1]; out.push([g.from, g.what, g.side]); if (g.side !== 'both' && open[i - 1]?.side && open[i - 1].side !== g.side) out.push([g.from + .1, back, g.side === 'R' ? 'L' : 'R']); if (!next || next.from > g.to + .9) out.push([g.to, back, 'both', { from: 6 * chance(seed, 80 + i) }]); });

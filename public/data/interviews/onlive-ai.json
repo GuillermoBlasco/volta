@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Dídac Janer",
    "title": "Runs the live floor",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "hs-lena",
    "name": "Frida Jansen",
    "title": "Trains the people on camera",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Arcadi"
  },
  "posters": [

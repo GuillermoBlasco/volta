@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "hs-lena",
    "name": "Elisenda Boada",
    "title": "Runs the teams in Catalonia",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "perk-tom",
    "name": "Marc Ametller",
    "title": "Occupational therapist",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Jan"
  },
  "posters": [

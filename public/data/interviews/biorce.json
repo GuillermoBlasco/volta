@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "office_man",
    "name": "Martí Casals",
    "title": "Runs the clinical product",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "tit-marta",
    "name": "Júlia Deulofeu",
    "title": "Writes the study plans",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_m",
+  "gender": "m",
   "name": "Unai"
  },
  "posters": [

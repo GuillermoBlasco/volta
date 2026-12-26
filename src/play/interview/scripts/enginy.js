@@ -3,10 +3,10 @@ export default {
   company: 'enginy', name: 'Enginy', also: ['Genesy'], color: '#ff5a1f',
   role: { title: 'Senior Product Designer', team: 'Product', url: 'https://job-boards.eu.greenhouse.io/enginy/jobs/5040281101', seen: '2026-12-25' }, room: 'loft',
   people: {
-    kai: { cast: 'eng-kai', name: 'Kai Brandt', title: 'Co-founder and CEO', voice: { gender: 'm', age: 32, accent: 'neutral European', mood: 'fast, friendly, always selling' } },
-    pol: { cast: 'eng-pol', name: 'Pol Serrat', title: 'Tech lead', invented: true, voice: { gender: 'm', age: 32, accent: 'Barcelona', mood: 'slow, ironic' } },
+    kai: { person: 'm01k', name: 'Kai Brandt', title: 'Co-founder and CEO', voice: { gender: 'm', age: 32, accent: 'neutral European', mood: 'fast, friendly, always selling' } },
+    pol: { name: 'Pol Serrat', title: 'Tech lead', invented: true, voice: { gender: 'm', age: 32, accent: 'Barcelona', mood: 'slow, ironic' } },
   },
-  receptionist: { cast: 'student_f', name: 'Abril' },
+  receptionist: { gender: 'f', name: 'Abril' },
   posters: ['Problem', 'Prototype', 'Ship. Learn. Again.'], boardTitle: 'Screen one: empty',
   goals: [{ text: 'Keep a stranger on the telephone for thirty seconds', flag: 'call' }, { text: 'Do not open a slide deck', flag: '!deck' }, { text: 'Get Pol to put his mug down', flag: 'mug' }],
   hints: [

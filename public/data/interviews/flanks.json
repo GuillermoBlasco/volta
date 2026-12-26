@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng_man",
    "name": "Gerard Mir",
    "title": "Runs the data floor",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "qid-rosa",
    "name": "Elvira Montoliu",
    "title": "Reconciles the banks",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "suit_man",
+  "gender": "m",
   "name": "Bernat"
  },
  "posters": [

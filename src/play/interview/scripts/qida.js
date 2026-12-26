@@ -3,10 +3,10 @@ export default {
   company: 'qida', name: 'Qida', color: '#00a19a',
   role: { title: 'Home Care Services Coordinator', team: 'Social referents, Barcelona', url: 'https://qida.teamtailor.com/jobs/8813167-coordinador-a-de-servicios-de-atencion-domiciliaria', seen: '2026-12-25' }, room: 'garden',
   people: {
-    oriol: { cast: 'qid-oriol', name: 'Oriol Fuertes', title: 'Founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'warm, insistent' } },
-    rosa: { cast: 'qid-rosa', name: 'Rosa Vidal', title: 'Social referent, trains the coordinators', invented: true, voice: { gender: 'f', age: 58, accent: 'Catalan', mood: 'kind, unsparing' } },
+    oriol: { person: 'mm1g', name: 'Oriol Fuertes', title: 'Founder and CEO', voice: { gender: 'm', age: 40, accent: 'neutral European', mood: 'warm, insistent' } },
+    rosa: { name: 'Rosa Vidal', title: 'Social referent, trains the coordinators', invented: true, voice: { gender: 'f', age: 58, accent: 'Catalan', mood: 'kind, unsparing' } },
   },
-  receptionist: { cast: 'student_m', name: 'Jan' },
+  receptionist: { gender: 'm', name: 'Jan' },
   posters: ['More people', 'more years', 'better, at home'], boardTitle: 'Monday, 8:10',
   goals: [{ text: 'Get Rosa to tell you what she looks for first in a house', flag: 'fridge' }, { text: 'Do not promise a family something you cannot keep', flag: '!promise' }, { text: 'Find out why the last coordinator left', flag: 'why_left' }],
   hints: [

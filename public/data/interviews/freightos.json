@@ -19,7 +19,6 @@
  },
  "people": {
   "a": {
-   "cast": "student_f",
    "name": "Laia Adell",
    "title": "Runs the Barcelona team",
    "voice": {
@@ -30,7 +29,6 @@
    }
   },
   "b": {
-   "cast": "suit_man",
    "name": "Vicenç Zaragoza",
    "title": "Knows every port",
    "voice": {
@@ -42,7 +40,7 @@
   }
  },
  "receptionist": {
-  "cast": "dress_woman",
+  "gender": "f",
   "name": "Meritxell"
  },
  "posters": [

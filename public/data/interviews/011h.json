@@ -18,7 +18,6 @@
  },
  "people": {
   "a": {
-   "cast": "eng-pol",
    "name": "Roger Busquets",
    "title": "Runs the building projects",
    "voice": {
@@ -29,7 +28,6 @@
    }
   },
   "b": {
-   "cast": "ame-giulia",
    "name": "Francesca Barbieri",
    "title": "Architect, looks after the catalogue",
    "voice": {
@@ -41,7 +39,7 @@
   }
  },
  "receptionist": {
-  "cast": "old_man",
+  "gender": "m",
   "name": "Eusebi"
  },
  "posters": [

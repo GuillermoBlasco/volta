@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Quim Forcada",
    "title": "Runs the Spanish side",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "qid-rosa",
    "name": "Montse Galceran",
    "title": "Finds lost meters",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "linen_woman",
+  "gender": "f",
   "name": "Aude"
  },
  "posters": [

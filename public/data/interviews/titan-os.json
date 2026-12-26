@@ -20,7 +20,6 @@
  },
  "people": {
   "a": {
-   "cast": "chore_man",
    "name": "Edu Vilaplana",
    "title": "Runs the floor at Plaça de Catalunya",
    "voice": {
@@ -31,7 +30,6 @@
    }
   },
   "b": {
-   "cast": "sat-aina",
    "name": "Naima Toledano",
    "title": "Keeps thirty televisions awake",
    "voice": {
@@ -43,7 +41,7 @@
   }
  },
  "receptionist": {
-  "cast": "student_f",
+  "gender": "f",
   "name": "Laura"
  },
  "posters": [
