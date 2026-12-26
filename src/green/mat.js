@@ -14,7 +14,7 @@ export const WOOD = { a: 12, b: 38, c: 420, ahead: .52, film: 800, keep: .24 };
 export const DRY = 'vec3(.8, .69, 1.16)';
 /** Moonlight on the woods: leaves throw back a little more of it than their colour by day would say, and bluer, or a wooded hill is black paper. */
 export const MOONLIT = 'mix(vec3(1.), vec3(2.25, 2.45, 3.05), uNight)';
-export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 } }; // uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
+export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { value: null }, tTilt: { value: null }, tBark: { value: null }, uFull: { value: 1 }, uPart: { value: 0 }, uStill: { value: 0 } }; // uPart: 1 = leaves make way for the camera, for one who flies among them. uEye: rider x, z; how far the eye is above the street (riseOf in sticky.js); 0..1 = seen from high above. uFull: 1 at high quality, 0 below
 
 // ---------- pictures. A plain colour stands in until they have loaded
 const blank = (rgba, w = 1) => { const t = new THREE.DataTexture(new Uint8Array(w * w * 4).map((_, i) => rgba[i % 4]), w, w); t.needsUpdate = true; return t; };
@@ -41,18 +41,17 @@ G.tLeaf.value = blank([90, 110, 60, 255]); G.tTilt.value = blank([128, 128, 100,
 // ---------- light. Leaves wrap light round the crown, glow when the sun is behind them, and shine a little; the same sums light the far pictures
 export const LIGHT = `
   float gWild = 0.; // 1 in the woods: there the moon also reaches into the shade, thrown on from crown to crown, or whole trees would be black paper
+  vec3 gOut = vec3(0.);
   vec3 greenLight(vec3 alb, vec3 N, vec3 V, float thin, float sky, float gloss, vec3 P, vec3 F) { // F: the way the card really faces, towards the viewer
     vec3 o = vec3(0.); IncidentLight dl; float sh = 1.; bool lit = false;
     #if NUM_DIR_LIGHTS > 0
       getDirectionalLightInfo(directionalLights[0], dl); lit = true;
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-        DirectionalLightShadow ds = directionalLightShadows[0]; if (receiveShadow) sh = getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[0]);
+        DirectionalLightShadow ds = directionalLightShadows[0]; if (receiveShadow) sh =
         #if defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
-          { vec2 e = abs(vDirectionalShadowCoord[0].xy / vDirectionalShadowCoord[0].w - .5); float k = smoothstep(.86, .98, max(e.x, e.y) * 2.); 
-#ifndef WILD
- if (k > 0. && lQ.y > .5) sh = mix(sh, farShade(landEye + P * mat3(viewMatrix), vec3(0., 1., 0.), 1.3), k);
-#endif
- } // beyond the near map: the long shade of the houses
+          leafShade(directionalShadowMap[0], vDirectionalShadowCoord[0], ds.shadowBias, ds.shadowMapSize, landEye + P * mat3(viewMatrix) + gOut);
+        #else
+          getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[0]);
         #endif
       #endif
     #elif NUM_SUN_LIGHTS > 0
@@ -90,7 +89,7 @@ export const LIGHT = `
 export const TINT = `vec3 treeTint(float t) { return mix(vec3(.86, .94, 1.), vec3(1.08, 1.03, .86), t) * (.8 + .34 * fract(t * 157.6)) * mix(vec3(1.24, 1.08, .76), vec3(1.), step(.065, fract(t * 97.3))); }`;
 export const NOISE = `float gh(vec3 p) { p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`;
 const VERT = `
-  attribute vec3 aC; attribute vec4 aT, aG; varying vec4 vT; varying vec2 vB; varying float vFade; flat varying float vKind; flat varying float vWood; varying vec3 vL; uniform vec4 uEye; uniform float uTime, uWind, uFull, uPart, uNight;
+  attribute vec3 aC; attribute vec4 aT, aG; varying vec4 vT; varying vec2 vB; varying float vFade; flat varying float vKind; flat varying float vWood; varying vec3 vL; uniform vec4 uEye; uniform float uTime, uWind, uFull, uPart, uStill, uNight;
   #ifdef USE_INSTANCING
     attribute vec4 aI;
   #endif
@@ -99,7 +98,7 @@ const VERT = `
 const MOVE = shadow => `
   { float f = 1., hole = 1., ph = 0., d = 0., keep = 1.; vec2 o = vec2(0.); vFade = 1.;
     #ifdef USE_INSTANCING
-      o = instanceMatrix[3].xz; d = length(vec3(o - uEye.xy, uEye.z)); f = mix(mix(.56, 1., uFull), mix(${FAR.less.toFixed(2)}, ${FAR.keep.toFixed(2)}, uFull), smoothstep(16., ${FAR.a.toFixed(1)}, d)); ph = aI.w * 6.283; if (aI.z > .5) keep = mix(.7, 1., smoothstep(0., .4, fract(aI.x * 61.7))); if (aI.z > 1.5) { keep = 1.; f = mix(1., ${WOOD.keep.toFixed(2)}, smoothstep(5., ${WOOD.a.toFixed(1)}, d)); } // some crowns are thinner than others
+      o = instanceMatrix[3].xz; d = uStill > .5 ? (aI.z > .5 ? aI.y : 0.) : length(vec3(o - uEye.xy, uEye.z)); f = mix(mix(.56, 1., uFull), mix(${FAR.less.toFixed(2)}, ${FAR.keep.toFixed(2)}, uFull), smoothstep(16., ${FAR.a.toFixed(1)}, d)); ph = aI.w * 6.283; if (aI.z > .5) keep = mix(.7, 1., smoothstep(0., .4, fract(aI.x * 61.7))); if (aI.z > 1.5) { keep = 1.; f = mix(1., ${WOOD.keep.toFixed(2)}, smoothstep(5., ${WOOD.a.toFixed(1)}, d)); } // some crowns are thinner than others
        ${shadow ? `f = min(f, d > ${FAR.b.toFixed(1)} ? .1 : ${FAR.shade.toFixed(2)}); if (aI.z > .5) hole = .8; // flecks of sun on the road under a crown` : `if (aI.z > 1.5) vFade = 1. - smoothstep(${WOOD.b.toFixed(1)}, ${(WOOD.b + 8).toFixed(1)}, d); else if (aI.z > .5) vFade = 1. - smoothstep(${(FAR.b).toFixed(1)}, ${(FAR.b + FAR.band).toFixed(1)}, d); else { vFade = 1. - smoothstep(aI.y * .8, aI.y, d); if (aI.y < 45.) transformed.y *= 1. - .85 * smoothstep(aI.y * .35, aI.y, d); }`} // grass sinks into the painted lawn long before it ends
     #endif
     vec2 at = o + position.xz; float gust = .3 + .95 * smoothstep(-.7, 1.5, sin(dot(at, vec2(.043, .027)) - uTime * .62) + .6 * sin(dot(at, vec2(-.037, .081)) - uTime * .97 + 1.7)); // gusts cross the town, so that trees stir one after another

@@ -3,7 +3,7 @@
 //   brace()           somebody is in the air, on one wheel or about to jump: nothing is made until a moment after
 //   haste(scene)      behind a picture that covers everything: what this scene needs comes before all the rest, and without rests; haste(null) ends it
 //   the guard         what is new and has not come through ready() is left out of the picture and made ready, instead of holding it up
-import * as THREE from 'three'; import { L as LIGHT } from './light/chunks.js'; import { sunMap } from './lean.js';
+import * as THREE from 'three'; import { sunMap } from './lean.js';
 const LAYER = 7, KNOWN = Symbol('drawn before as'), sleep = ms => new Promise(ok => setTimeout(ok, ms)), frame = () => new Promise(ok => { let on = true; const go = () => { if (on) { on = false; ok(); } }; requestAnimationFrame(go); setTimeout(go, 80); });
 let hold = 0;
 export const brace = (ms = 450) => { hold = Math.max(hold, performance.now() + ms); };
@@ -32,11 +32,11 @@ export class Firsts {
   draw(scene, L, shade = false) {
     const { renderer: r } = this.G, t = r.getRenderTarget(), s = r.shadowMap, a = s.autoUpdate, n = s.needsUpdate, m = scene.matrixWorldAutoUpdate, was = L.map(o => [o.frustumCulled, o.visible, o.layers.mask, o.count, [].concat(o.material).map(q => q.visible)]), suns = []; if (!this.lit.has(scene)) { this.lit.add(scene); scene.traverse(o => o.isLight && o.layers.enable(LAYER)); }
     // a shadow map that was never drawn has no picture on the card, and then the card refuses to draw whoever reads it: nothing would be made ready
-    if (!this.shaded?.has(scene)) { (this.shaded ??= new Set()).add(scene); scene.traverse(o => o.isLight && o.shadow?.map && r.initRenderTarget(o.shadow.map)); } const far = LIGHT.lFar.value, late = !r.properties.get(far).__webglTexture && far !== this.pale; if (late) LIGHT.lFar.value = this.pale ??= Object.assign(new THREE.DepthTexture(1, 1, THREE.UnsignedShortType), { compareFunction: THREE.LessEqualCompare, needsUpdate: true });
+    if (!this.shaded?.has(scene)) { (this.shaded ??= new Set()).add(scene); scene.traverse(o => o.isLight && o.shadow?.map && r.initRenderTarget(o.shadow.map)); }
     for (const o of L) { o.frustumCulled = false; o.visible = true; o.layers.enable(LAYER); if (o.isInstancedMesh && !o.count) o.count = 1; for (const q of [].concat(o.material)) q.visible = true; }
     if (shade) scene.traverseVisible(o => { if (o.isDirectionalLight && o.castShadow && o.shadow.map) suns.push([o.shadow, o.shadow.map, o.shadow.mapSize.x, o.shadow.autoUpdate, o.shadow.needsUpdate]); }); for (const [q] of suns) { q.map = this.shadow ??= sunMap(16); q.mapSize.set(16, 16); q.autoUpdate = true; }
     s.autoUpdate = s.needsUpdate = suns.length > 0; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.spot); this.secret = true;
-    try { r.render(scene, this.cam); } finally { this.secret = false; if (late) LIGHT.lFar.value = far; r.setRenderTarget(t); for (const [q, map, size, au, nu] of suns) { q.map = map; q.mapSize.set(size, size); q.autoUpdate = au; q.needsUpdate = nu; } s.autoUpdate = a; s.needsUpdate = n; scene.matrixWorldAutoUpdate = m; L.forEach((o, i) => { let M; [o.frustumCulled, o.visible, o.layers.mask, o.count, M] = was[i]; if (!o.isInstancedMesh) delete o.count; [].concat(o.material).forEach((q, k) => { q.visible = M[k]; }); }); }
+    try { r.render(scene, this.cam); } finally { this.secret = false; r.setRenderTarget(t); for (const [q, map, size, au, nu] of suns) { q.map = map; q.mapSize.set(size, size); q.autoUpdate = au; q.needsUpdate = nu; } s.autoUpdate = a; s.needsUpdate = n; scene.matrixWorldAutoUpdate = m; L.forEach((o, i) => { let M; [o.frustumCulled, o.visible, o.layers.mask, o.count, M] = was[i]; if (!o.isInstancedMesh) delete o.count; [].concat(o.material).forEach((q, k) => { q.visible = M[k]; }); }); }
   }
   /** Resolves when all of o can be drawn without a stop. o need not be in the scene yet. */
   ready(o, scene) { const L = [], got = new Map(); o.traverse(q => { if (!(q.isMesh || q.isPoints || q.isLine || q.isSprite) || !q.geometry) return; for (const m of [].concat(q.material)) { const K = kind(q.geometry, q); if (!m || m[KNOWN]?.has(K) || got.get(m)?.has(K)) continue; got.set(m, (got.get(m) || new Set()).add(K)); L.push([q, m]); } }); return this.make(L, scene); }
