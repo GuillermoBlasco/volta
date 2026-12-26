@@ -1,7 +1,7 @@
 // Her clothes, bag and shoes, in the body's centimetres (src/hero/rig.js). Every garment is a solid with its hems hollowed out; what nobody can see is thrown away later.
 import { clamp, lerp, sstep, gau, smin, smax, cut, ell, cap, rbox, curve, near, spline, noise, fbm, hash } from './sdf.mjs'; import { LEFT as J, HAND, V3 } from '../../src/hero/rig.js';
 /** The same clothes in two cuts: hers, and with CUT=m in the environment a broader one with a flat chest. */
-const BROAD = globalThis.process?.env.CUT === 'm', cutOf = (hers, his) => BROAD ? his : hers;
+const BROAD = globalThis.process?.env.CUT === 'm'; export const cutOf = (hers, his) => BROAD ? his : hers;
 const ab = x => Math.sqrt(x * x + .01) - .05;
 // ---------- limbs as tubes: where along (s, cm), which way round (f, -pi..pi) and how far out (r)
 export const T = { s: 0, f: 0, r: 0 };
@@ -33,7 +33,7 @@ export const hoodAt = (X, y, z) => { const h = near(hood, Math.abs(X), y, z); re
 export function hoodS(X, y, z) { const x = ab(X); let h = near(hood, x, y, z); const t = h[1]; let e = (h[0] - hoodR(t) + (.22 * Math.sin(t * 21 + y * .8) + .1 * Math.sin(t * 47 - y * 1.7)) * t) * .9; e = smin(e, ell(x, y, z, 0, 145.8, -15.0, 10.2, 5.4, 3.3) + .16 * Math.sin((y - 143 + x * x * .035) * 1.7), 3.6); h = near(hoodIn, x, y, z); return cut(e, h[0] - lerp(1.0, 2.8, h[1]), 1.1) * .9; }
 const sleeve = (x, y, z) => { armT(x, y, z); const { s, r, f } = T, g = 6 * f, R = Rarm(s); let d = r - R * (1 + .05 * Math.cos(2 * f)) + slv(s, g) * sstep(1, 6, s); d -= .16 * sstep(49.0, 49.8, s) * (1 - sstep(52.2, 52.9, s)) ; // cuff
   d = smax(d * .9, Math.max(s - 53.6, -5 - s), .5); return s > 46 ? cut(d, Math.max(r - (Math.min(R, 4.9) - .62), 48 - s), .2) : d; };
-const colR = (y, a) => { const open = sstep(1.7, .5, a); return 6.95 + (y - 147) * (.05 + .3 * open) + .55 * open; }, colZ = y => -2.6 + (y - 148) * .28;
+const colR = (y, a) => { const open = sstep(1.7, .5, a); return cutOf(6.95, 7.6) + (y - 147) * (.05 + .3 * open) + .55 * open; }, colZ = y => -2.6 + (y - 148) * .28;
 let band = null; const bandAt = () => { if (band) return band; const Y = []; for (let y = ZIP - 1.2; y < 153.4; y += 1.33) Y.push(y); const pt = y => { const x = Math.max(.42, vw(y) + .42); let z = 20; for (let i = 0; i < 90; i++) z -= Math.max(.004, trunk(x, y, z) * .7); const r = colR(y, .8), zc = colZ(y) + Math.sqrt(Math.max(.1, r * r - x * x)); return [x, y, y > 150 || z < 0 ? zc : -smin(-z - .1, -zc, 1)]; }, P = Y.map(pt), N = P.map(([x, y, z]) => { const e = .3, g = V3.norm([trunk(x + e, y, z) - trunk(x - e, y, z), trunk(x, y + e, z) - trunk(x, y - e, z), trunk(x, y, z + e) - trunk(x, y, z - e)]), c = V3.norm([x, 0, z - colZ(y)]), k = sstep(141.5, 148.5, y); return V3.norm(g.map((v, i) => lerp(v, c[i], k))); }); return band = { P, N, n: P.length - 1 }; };
 /** place on the zip band: how far, along (cm), across (towards the arm +), out of the cloth */
 export const Z4 = { d: 0, s: 0, w: 0, n: 0 }; export const onBand = (X, y, z) => { const b = bandAt(), p = [Math.abs(X), y, z], h = near(b.P, ...p), u = h[1] * b.n, i = Math.min(b.n - 1, Math.floor(u)), t = u - i, m = (A, k) => lerp(A[i][k], A[i + 1][k], t), N = [m(b.N, 0), m(b.N, 1), m(b.N, 2)], tg = V3.norm(V3.sub(b.P[i + 1], b.P[i])), sd = V3.norm(V3.cross(tg, N)), v = [p[0] - m(b.P, 0), p[1] - m(b.P, 1), p[2] - m(b.P, 2)]; Z4.n = V3.dot(v, N); Z4.w = V3.dot(v, sd) * (sd[0] < 0 ? -1 : 1); Z4.s = u * 1.36; const over = V3.dot(v, tg); let e = Math.hypot(Math.max(Math.abs(Z4.w - .12) - .5, 0), Math.max(Math.abs(Z4.n) - .1, 0), Math.max(0, Math.abs(over) - .05)) - .17; e = Math.min(e, Math.hypot(Z4.w + .62, Z4.n - .06, Math.max(0, Math.abs(over) - .05)) - .16); return Z4.d = e; };
@@ -47,7 +47,7 @@ export function jacket(X, y, z) {
   if (z > 0 || y > 140) { // the open front, cut to the layer below
     const v = vw(y); if (y > ZIP - 3 && z > -4) { const o = Math.max(x - v - .35, ZIP - y, -z - 2), ins = -(trunk(X, y, z) + 1.5); d = cut(d, Math.max(o, ins), .2); }
     if (y < ZIP + 1 && z > 5) d -= (.2 * (1 - sstep(1.35, 1.55, x)) - .24 * (1 - sstep(.2, .42, x))) * sstep(ZIP + 1, ZIP - .2, y); }
-  if (y > 143) d = cut(d, Math.max(Math.hypot(x, z + 2.6 - (y - 148) * .28) - 6.75, 145.5 - y), .4); // the neck hole
+  if (y > 143) d = cut(d, Math.max(Math.hypot(x, z + 2.6 - (y - 148) * .28) - cutOf(6.75, 7.4), 145.5 - y), .4); // the neck hole
     { const h = 1 - sstep(HEM + 4, HEM + 6, y); if (h > 0) d = cut(d, form(x, Math.max(y, 92), z) + .75, .3); d = smax(d, HEM - y, .5); }
   return d * .9;
 }
@@ -56,7 +56,7 @@ export const pocket = (X, y, z) => { if (y > 112 || z < 0) return 9; const x = M
 /** seams as distance to the nearest line of stitching, for the paint and the fine relief */
 export const seamJ = (X, y, z) => { const x = Math.abs(X), g = Math.abs(round(X, y, z)); armT(x, y, z); const s = T.s, inArm = s > 1.4 && x > 14; let q = inArm ? Math.min(Math.abs(s - 49.2), Math.abs(Math.abs(T.f) - .25) * T.r + (s < 49 ? 0 : 9)) : Math.min(Math.abs(y - HEM - 3.1), z > 2 && y < 140 && y > 120 ? Math.abs(y - 135.5) : 9, z < 0 ? Math.abs(y - 134) : 9, Math.abs(g - 25.5) + (y > 128 ? 9 : 0)); return Math.min(q, x > 10 && y > 126 ? Math.abs(s - 1.4) : 9); };
 export function jumper(X, y, z) { // seen in the open front, round the neck and at the wrists
-  const x = ab(X), cz = -2.35 + (y - 148) * .24; let d = smax(trunk(X, y, z) + 1.05, 118 - y, .5) + .1 * noise(X * .3, y * .22, z * .3); d = smin(d, Math.max(Math.hypot(x, z - cz) - 5.95, y - 147.5, 138 - y), 1.6); d = cut(d, Math.max(Math.hypot(x, z - cz) - 4.3, 144 - y), .3); const rr = Math.hypot(x, (z - cz) * 1.0) - 5.05, yy = y - 148.1 - (z - cz) * -.05; d = smin(d, Math.hypot(Math.max(Math.abs(rr) - .2, 0), Math.max(Math.abs(yy) - .85, 0)) - .38, .25);
+  const x = ab(X), cz = -2.35 + (y - 148) * .24; let d = smax(trunk(X, y, z) + 1.05, 118 - y, .5) + .1 * noise(X * .3, y * .22, z * .3); d = smin(d, Math.max(Math.hypot(x, z - cz) - cutOf(5.95, 6.5), y - 147.5, 138 - y), 1.6); d = cut(d, Math.max(Math.hypot(x, z - cz) - cutOf(4.3, 4.85), 144 - y), .3); const rr = Math.hypot(x, (z - cz) * 1.0) - cutOf(5.05, 5.6), yy = y - 148.1 - (z - cz) * -.05; d = smin(d, Math.hypot(Math.max(Math.abs(rr) - .2, 0), Math.max(Math.abs(yy) - .85, 0)) - .38, .25);
   if (x > 25) { armT(x, y, z); d = Math.min(d, smax(Math.abs(T.r - 3.62) - .33, Math.max(T.s - 55.2, 47 - T.s), .4)); } return d * .9;
 }
 // ---------- jeans
