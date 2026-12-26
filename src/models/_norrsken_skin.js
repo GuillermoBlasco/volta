@@ -28,7 +28,7 @@ void nPane() {
   pane.line = 1. - (1. - nBand(dx, thin, pane.f.x)) * (1. - nBand(dy, thin * 1.25, pane.f.y));
   if (k == 6.) { vec2 q = vec2(abs(p.x - .5 * (vEdge.x + vEdge.y)), p.y - vEdge.z); pane.line = max(pane.line, 1. - (1. - nBand(q.x, .05, pane.f.x)) * (1. - nBand(q.y, .09, pane.f.y)) * (1. - nBand(dx, .09, pane.f.x)) * (1. - nBand(vEdge.w - p.y, .1, pane.f.y))); }
   float tone = .97 + .06 * nSeed(vec2(pane.seed, 3.));
-  pane.paint = k < 4.5 ? nRamp(k) * tone : k > 7.5 && k < 8.5 ? vec3(.030, .075, .095) * tone : k > 8.5 && k < 9.5 ? vec3(.075, .150, .185) * tone : k > 10.5 ? vec3(.014, .026, .070) : vec3(.010, .013, .014);
+  pane.paint = k < 4.5 ? nRamp(k) * tone : k > 7.5 && k < 8.5 ? vec3(.030, .075, .095) * tone : k > 8.5 && k < 9.5 ? vec3(.045, .100, .125) * tone : k > 10.5 ? vec3(.014, .026, .070) : vec3(.010, .013, .014);
   pane.f0 = k < 4.5 ? .06 : k == 7. ? .10 : k > 9.5 ? .04 : k > 7.5 ? .30 : .27;
   if (k > 10.5) { pane.f0 = .06; pane.line = max(pane.line, .35 * nBars(p.y, .26, .012, pane.f.y)); }
   vec3 steel = k == 6. || k > 10.5 ? vec3(.62, .64, .63) : k > 7.5 ? vec3(.20, .24, .26) : vec3(.33, .325, .30);
@@ -55,7 +55,7 @@ vec3 nRoom(vec2 p, vec3 d) {
   float lampOn = mix(.35, awake * (.62 + .5 * fract(id * 7.)), uNight);
   vec3 dir = vec3(d.xy, max(d.z, .06)); float t = far / dir.z; int hit = 0;
   if (dir.y > 1e-3) { float c = (lid - p.y) / dir.y; if (c < t) { t = c; hit = 1; } } else if (dir.y < -1e-3) { float c = (sill - p.y) / dir.y; if (c < t) { t = c; hit = 2; } }
-  vec3 q = vec3(p, 0.) + dir * t; float deep = q.z; vec3 fall = noon * (1.05 * exp(-deep * .34) + .10), lamp = warm * lampOn * mix(.30, 1.0, uNight);
+  vec3 q = vec3(p, 0.) + dir * t; float deep = q.z; vec3 fall = noon * (.72 * exp(-deep * .34) + .07), lamp = warm * lampOn * mix(.30, 1.0, uNight);
   vec3 c;
   if (hit == 1) { float g = nBars(q.x, 2.83, 1.25, max(pane.f.x * (1. + deep * .2), .02)) * nBars(q.z - 1.6, 2.3, .16, max(pane.f.y * 4., .03)); c = vec3(.62, .60, .56) * (fall * .55 + lamp * .55); c += mix(vec3(1., .95, .86) * 1.1, warm * 3.2, uNight) * lampOn * 1.6 * mix(.022, g, sharp); }
   else if (hit == 2) c = mix(vec3(.17, .155, .14), vec3(.26, .19, .12), step(.6, fract(id * 5.))) * (fall * 1.15 + lamp * .75);
@@ -68,7 +68,7 @@ vec3 nRoom(vec2 p, vec3 d) {
 /** Down the hall, through to the glass at its other end: galleries on one side, woven lamps, the white rods that carry the panes. side: 1 as seen from the city, -1 from the beach. */
 vec3 nHall(vec2 p, vec3 d, float side) {
   vec3 noon = lSky * (1. - .96 * uNight), warm = vec3(1., .70, .40), dir = vec3(d.xy, max(d.z, .05)), from; float mid = 1.0625 - 8.5 * side; dir.x *= side; from = vec3((p.x - mid) * side, p.y, 0.);
-  float glow = mix(.35, 1.15, uNight), far = 27., lid = 15.1, sill = 0., first = from.x + dir.x / dir.z; bool gallery = first < -1.1; vec3 c, rod = from + dir * (.42 / dir.z);
+  float glow = mix(.35, .80, uNight), far = 27., lid = 15.1, sill = 0., first = from.x + dir.x / dir.z; bool gallery = first < -1.1; vec3 c, rod = from + dir * (.42 / dir.z);
   if (gallery) { from += dir / dir.z; far = 9.; sill = from.y < 4.1 ? 0. : from.y < 7.9 ? 4.1 : from.y < 11.7 ? 7.9 : 11.7; lid = sill + 3.2; }
   float t = far / dir.z, edge = from.y - sill; int hit = 0;
   if (gallery && (edge > 3.2 || edge < .1 && sill > 1.)) { t = 0.; hit = 4; }
@@ -149,7 +149,7 @@ export function glazed(k) {
         '#include <opaque_fragment>',
         `#ifdef LIGHT_PARS
         if (pane.clear > .5) { vec3 in_ = -normalize(vViewPosition), up_ = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), al_ = normalize(cross(up_, faceN0)); vec3 d_ = vec3(dot(in_, al_), dot(in_, up_), -dot(in_, faceN0)); vec3 room = pane.kind > 6.5 && pane.kind < 7.5 ? nHall(vPane.xy, d_, step(0., vPane.w) * 2. - 1.) : pane.kind > 9.5 ? (lSky * .05 * (1. - uNight) + vec3(1., .7, .4) * uNight * .03) : nRoom(vPane.xy, d_);
-          float graze = pow(1. - clamp(d_.z, 0., 1.), 5.); outgoingLight += room * (pane.kind > 7.5 ? vec3(.36, .55, .62) : vec3(.80, .93, .92)) * (1. - pane.f0 - (1. - pane.f0) * graze) * (1. - pane.line); }
+          float graze = pow(1. - clamp(d_.z, 0., 1.), 5.); outgoingLight += room * mix(pane.kind > 7.5 ? vec3(.36, .55, .62) : vec3(.80, .93, .92), pane.kind > 7.5 ? vec3(.62, .60, .52) : vec3(.98, .92, .82), uNight) * (1. - pane.f0 - (1. - pane.f0) * graze) * (1. - pane.line); }
         #endif
         metalnessFactor = 1.; diffuseColor.rgb = vec3(mix(pane.f0, .1, pane.line));
         #include <opaque_fragment>`

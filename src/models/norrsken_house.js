@@ -285,6 +285,11 @@ export function build(k, detail) {
     [-90.2, 1.5],
     [[JOINT - 55 * M, 0.07], [JOINT - 52 * M, 0.07]]
   );
+  for (const [x, z] of [
+    [95.6, 2.7],
+    [93.4, 6.6],
+  ])
+    add('plain', cyl(0.3, 0.3, 3.6, CONCRETE, far ? 8 : 18, x, 17.4, z));
   /** The stairs in the open, in a gap at each end: landings, flights between them and rails. */
   const escape = (plan, [ax, az], [bx, bz], out) => {
     for (const y of [2, 4.1, 6, 7.9, 9.8, 11.7, 13.7, 15.6]) {

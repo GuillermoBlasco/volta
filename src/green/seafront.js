@@ -23,6 +23,8 @@ const FANS = `-82.1,-42.2 -84.5,-37.9 -75.2,-37.5 -78,-33.1 -66.9,-31.3 -82.4,-2
 /** The grove of date palms towards the harbour mouth. */
 const DATES = `-98.7,-16.5 130,38.6 135.7,38.6 141.4,40 127.9,44.3 133.6,45 140,45.7 144.3,44.3 116.4,50.7 122.1,52.1 128.6,52.1 135,52.1 141.4,52.1 112.9,57.1 118.6,57.9 124.3,58.6 130.7,58.6 137.1,59.3 142.9,60 110.7,63.6 116.4,64.3 122.1,65 128.6,65 107.9,70 114.3,70.7 120,71.4 107.9,75.7 99.3,84.3`;
 
+/** The lamps of the square behind the house, which the map lacks. */
+const LAMPS = '-27.5,34.8 -11.2,34.8 4.8,34.6 45.4,35 61.8,35.2 -17,42.8 -3.3,52.9';
 /** The palms that stand in rows before the house, as [x, z] in its own metres: its panes mirror them (src/models/_norrsken_skin.js). */
 export const ROWS = [
   [-8, -11],
@@ -35,6 +37,7 @@ export const ROWS = [
     .filter(([, z]) => z < a && z > b)
 );
 const places = s => s.trim().split(/\s+/).map(q => toWorld(...q.split(',').map(Number)));
+export const lamps = () => places(LAMPS).map(([x, z]) => ({ x, z, yaw: 2.66 }));
 /** The species groups of place.js for the two. */
 export const FAN = 16,
   DATE = 6;

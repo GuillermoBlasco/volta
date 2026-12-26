@@ -5,7 +5,7 @@ import { DEEP, WINDOW, revolve } from '../../src/norrsken/plan.js';
 /** What the light front draws in its own way: the rest is plain. */
 export const LOOKS = { plain: 0, planks: 1, mixed: 1, deck: 1, slats: 2, glow: 3, leaf: 4, sisal: 5 };
 const MOST = 6,
-  RAYS = 2.2e6,
+  RAYS = 4.4e6,
   STEP = 1 / 512,
   EDGE = 1.6,
   /** How many of those rays a face must catch to be worth its place: of a leaf, of a thing, of the house itself. */

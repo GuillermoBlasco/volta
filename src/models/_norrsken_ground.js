@@ -17,11 +17,6 @@ const DECK = { x0: 24, x1: 46.6, z0: -4.4, z1: -0.1, gap: [29.2, 33.6] },
     [-11, 1],
     [5, 17],
   ],
-  BENCHES = [
-    [-55, -23.2],
-    [-23.2, -23.2],
-    [8.8, -23.2],
-  ],
   HEDGE = [
     [30.4, 36.6],
     [39.8, 43.2],
@@ -45,7 +40,6 @@ const DECK = { x0: 24, x1: 46.6, z0: -4.4, z1: -0.1, gap: [29.2, 33.6] },
 /** What stops a bicycle or a walker round the house: outlines in metres of the house. */
 export const STANDING = [
   ...WALL.map(([a, b]) => oblong(a, -26.9, b, -26.4)),
-  ...BENCHES.map(([x, z]) => oblong(x - 1.5, z - 0.35, x + 1.5, z + 0.35)),
   oblong(DECK.x0, DECK.z0 - 0.2, DECK.gap[0], DECK.z0 + 0.3),
   oblong(DECK.gap[1], DECK.z0 - 0.2, DECK.x1, DECK.z0 + 0.3),
   ...TABLES.map(x => oblong(x - 0.5, -2.8, x + 0.5, -1.8)),
@@ -122,11 +116,6 @@ export function ground(k, { add, lay, far, cube }) {
   });
 
   for (const [a, b] of WALL) add('stone', box(b - a, 0.46, 0.5, 0xb7ae9e, (a + b) / 2, 0.23, -26.65), box(b - a + 0.06, 0.06, 0.58, 0xcac2b2, (a + b) / 2, 0.47, -26.65));
-  for (const [x, z] of BENCHES) {
-    for (let i = 0; i < 4; i++) add('timber', box(3, 0.045, 0.1, 0x6b4a33, x, 0.45, z - 0.2 + i * 0.13));
-    for (let i = 0; i < 3; i++) add('timber', box(3, 0.1, 0.04, 0x6b4a33, x, 0.6 + i * 0.13, z + 0.3));
-    for (const s of [-1.2, 1.2]) add('metal', box(0.06, 0.45, 0.5, 0x6d6f6e, x + s, 0.225, z), box(0.06, 0.5, 0.05, 0x6d6f6e, x + s, 0.65, z + 0.33));
-  }
 
   lay([HEDGE[0], HEDGE[1], HEDGE[2], [52, 62.4], cube[0]], 0.016, 0x7f6252);
   lay(Array.from({ length: 24 }, (_, i) => [ROUND.x + Math.cos((i / 24) * Math.PI * 2) * ROUND.r, ROUND.z + Math.sin((i / 24) * Math.PI * 2) * ROUND.r]), 0.018, 0x84604f);
