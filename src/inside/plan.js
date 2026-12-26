@@ -36,16 +36,6 @@ export function read(raw) {
 
 const ring = (x, z, r, n, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * 2 * Math.PI; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; });
 const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-/** The outline one can walk in, as a grid of 7.5 m gives it: nave of five aisles, transept of three, apse. */
-function outline() { const apse = Array.from({ length: 15 }, (_, i) => { const a = Math.PI / 2 + i / 14 * Math.PI; return [-15 + Math.cos(a) * 22, Math.sin(a) * 22]; }); return [[52, -22], [52, 22], [15, 22], [15, 30], [4.2, 30], [4.2, 36], [-4.2, 36], [-4.2, 30], [-15, 30], ...apse, [-15, -30], [-4.2, -30], [-4.2, -36], [4.2, -36], [4.2, -30], [15, -30], [15, -22]]; }
-/** A plan out of the measures alone, for as long as there is no public/data/inside/plan.json. */
-export function measured() {
-  const C = [], col = (x, z, kind, r, h) => C.push({ x, z, r, kind, h });
-  for (const s of [-1, 1]) { for (const x of [22.5, 30, 37.5, 45]) { col(x, 7.5 * s, 'granite', .7, 40); col(x, 15 * s, 'sandstone', .52, 27); } for (const x of [-15, 15]) for (const z of [15, 22.5]) col(x, z * s, 'sandstone', .52, 27); for (const x of [-7.5, 7.5]) { col(x, 7.5 * s, 'porphyry', 1.05, 52); for (const z of [15, 22.5]) col(x, z * s, 'granite', .7, 40); } col(15, 7.5 * s, 'basalt', .87, 45); col(-15, 7.5 * s, 'basalt', .87, 45); }
-  for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + (i + 1) / 8 * Math.PI; col(-15 + Math.cos(a) * 13, Math.sin(a) * 13, 'basalt', .75, 45); }
-  const B = []; for (let x = 19; x <= 42; x += 1.15) for (const s of [-1, 1]) B.push({ x, z: 3.55 * s, w: 5, d: .5, h: .45, yaw: -Math.PI / 2 });
-  return { outline: outline(), columns: C, benches: B.map(b => ({ seat: .45, ...b })), obstacles: [{ id: 'altar', ring: box(-15.2, -1.7, -13.8, 1.7), h: 1 }, { id: 'chair', ring: box(-22.6, -.7, -21.4, .7), h: 2.6 }], baldachin: { x: -14.5, z: 0, r: 2.6, y: 13, h: 1.3 }, vaults: [{ ring: box(15, -7.5, 52, 7.5), y: 45 }, { ring: box(15, -22, 52, -7.5), y: 30 }, { ring: box(15, 7.5, 52, 22), y: 30 }, { ring: box(-15, -30, 15, 30), y: 45 }, { ring: box(-40, -22, -15, 22), y: 60 }] };
-}
 /** Whether x, z lies in a ring of [x, z]. */
 export function within(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; }
 /** Four corners of a bench or any other box { x, z, w, d, yaw }: w along its back, d deep, yaw the way one looks who sits on it. */
