@@ -1,0 +1,1101 @@
+import { Bag, hash } from './kit.mjs';
+const PI = Math.PI,
+  OAK = '#c39a6b',
+  PALE = '#d9bd94',
+  WALNUT = '#7c4c2c',
+  TEAK = '#a55c2b',
+  CREAM = '#d9cfbd',
+  BLACK = '#1f2021',
+  RUST = '#9a4426';
+
+const legs = (b, w, d, h, r, finish, color, splay = 0) => {
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) b.rod([sx * (w / 2 + splay), 0, sz * (d / 2 + splay)], [(sx * w) / 2, h, (sz * d) / 2], r * 0.8, finish, { r2: r, color });
+};
+/** A curved back rest or shell: from angle a0 to a1 round the sitter (0 is behind), radius r, between two heights. */
+const shell = (b, r, a0, a1, y0, y1, thick, finish, color, lean = 0, rz = r) => {
+  const n = 9,
+    P = k =>
+      Array.from({ length: n + 1 }, (_, i) => {
+        const a = a0 + ((a1 - a0) * i) / n;
+        return [Math.sin(a) * (r + k), Math.cos(a) * (rz + k)];
+      }),
+    f = (L, flip) => {
+      for (let i = 0; i < n; i++) {
+        const [p, q] = flip ? [L[i + 1], L[i]] : [L[i], L[i + 1]];
+        b.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1] + lean], [p[0], y1, p[1] + lean], finish, { color });
+      }
+    },
+    I = P(0),
+    O = P(thick);
+  f(I, false);
+  f(O, true);
+  for (let i = 0; i < n; i++)
+    b.quad([I[i][0], y1, I[i][1] + lean], [I[i + 1][0], y1, I[i + 1][1] + lean], [O[i + 1][0], y1, O[i + 1][1] + lean], [O[i][0], y1, O[i][1] + lean], finish, { color });
+};
+const star = (b, r, y, color = BLACK) => {
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * PI * 2 + 0.3,
+      x = Math.sin(a) * r,
+      z = Math.cos(a) * r;
+    b.rod([0, y + 0.05, 0], [x, y, z], 0.022, 'black', { r2: 0.014, color });
+    b.ball(x, 0.03, z, 0.03, 'black', { sides: 8, rings: 4, color: BLACK });
+  }
+};
+const pot = (b, r, h, finish = 'ceramic', color = '#ded3bf', lip = 0.02) => {
+  b.lathe(
+    [
+      [r * 0.62, 0],
+      [r * 0.86, h * 0.25],
+      [r, h * 0.7],
+      [r * 0.93, h * 0.93],
+      [r * 0.93 + lip, h * 0.95],
+      [r * 0.93 + lip, h],
+      [r * 0.86, h],
+      [r * 0.84, h * 0.9],
+    ],
+    finish,
+    { color, sides: 20 }
+  );
+  b.disc(0, h * 0.9, 0, r * 0.85, 0.02, 'bark', { color: '#3a2b20' });
+};
+const green = (i, base = 0) => ['#3e6b34', '#4c7a3a', '#2f5a31', '#5b8742', '#416f3f'][Math.floor(hash(i, base) * 5)];
+/** Leaves out of one point, arching over. */
+const tuft = (b, y, n, l, w, up, droop, seed, tone) => {
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + hash(i, seed),
+      e = up * (0.35 + 0.9 * hash(i, seed + 1));
+    b.leaf(
+      [Math.sin(a) * 0.02, y, Math.cos(a) * 0.02],
+      [Math.sin(a), e, Math.cos(a)],
+      l * (0.7 + 0.5 * hash(i, seed + 2)),
+      w,
+      droop * (0.7 + 0.6 * hash(i, seed + 3)),
+      tone || green(i, seed)
+    );
+  }
+};
+const stem = (b, x, y, z, h, r, seed, fn) => {
+  let p = [x, y, z];
+  const n = 5;
+  for (let i = 1; i <= n; i++) {
+    const q = [x + (hash(i, seed) - 0.5) * 0.09 * i, y + (h * i) / n, z + (hash(i, seed + 5) - 0.5) * 0.09 * i];
+    b.rod(p, q, r * (1 - 0.1 * i), 'bark', { r2: r * (1 - 0.1 * (i + 1)) });
+    fn?.(q, i / n);
+    p = q;
+  }
+  return p;
+};
+const plate = (b, x, y, z, w, h, d, finish, o) => b.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, finish, o);
+
+export const THINGS = {
+  desk(b) {
+    for (const s of [-1, 1]) {
+      plate(b, 0, 0.715, s * 0.362, 1.1, 0.022, 0.7, 'white', { color: '#f3efe6' });
+      plate(b, 0, 0.7, s * 0.362, 1.08, 0.016, 0.68, 'wood', { color: PALE });
+    }
+    for (const x of [-0.5, 0.5]) {
+      b.rod([x * 1.02, 0, -0.62], [x * 0.96, 0.7, -0.5], 0.02, 'white', { r2: 0.026, color: '#eae4d8' });
+      b.rod([x * 1.02, 0, 0.62], [x * 0.96, 0.7, 0.5], 0.02, 'white', { r2: 0.026, color: '#eae4d8' });
+      plate(b, x * 0.96, 0.655, 0, 0.05, 0.045, 1.1, 'white', { color: '#eae4d8' });
+    }
+    plate(b, 0, 0.6, 0, 0.9, 0.06, 0.16, 'white');
+    plate(b, 0, 0.737, 0, 0.34, 0.006, 0.06, 'black', { color: '#55585a' });
+  },
+  deskone(b) {
+    plate(b, 0, 0.715, 0, 1.1, 0.022, 0.7, 'white', { color: '#f3efe6' });
+    plate(b, 0, 0.7, 0, 1.08, 0.016, 0.68, 'wood', { color: PALE });
+    legs(b, 0.96, 0.56, 0.7, 0.024, 'white', '#eae4d8', 0.02);
+  },
+  taskchair(b) {
+    star(b, 0.31, 0.055);
+    b.rod([0, 0.09, 0], [0, 0.42, 0], 0.025, 'black');
+    b.cushion(0, 0.42, -0.02, 0.49, 0.07, 0.47, 'fabric', { color: '#4a3b2e', r: 0.03, fine: 4 });
+    b.rod([0, 0.43, 0.16], [0, 0.56, 0.29], 0.022, 'black');
+    b.rod([0, 0.56, 0.29], [0, 0.98, 0.3], 0.016, 'black');
+    shell(b, 0.46, -0.5, 0.5, 0.56, 1.02, 0.012, 'net', '#26282a', 0.05, 0.27);
+    b.pipe(
+      [
+        [-0.22, 0.56, 0.24],
+        [-0.235, 0.8, 0.25],
+        [-0.2, 1.02, 0.29],
+        [0.2, 1.02, 0.29],
+        [0.235, 0.8, 0.25],
+        [0.22, 0.56, 0.24],
+        [-0.22, 0.56, 0.24],
+      ],
+      0.012,
+      'black'
+    );
+    for (const s of [-1, 1]) {
+      b.pipe(
+        [
+          [s * 0.2, 0.44, 0.06],
+          [s * 0.3, 0.5, 0.06],
+          [s * 0.3, 0.64, 0.02],
+        ],
+        0.014,
+        'black'
+      );
+      plate(b, s * 0.3, 0.64, -0.03, 0.07, 0.025, 0.24, 'black');
+    }
+  },
+  meetchair(b) {
+    star(b, 0.3, 0.06, '#b9b9b6');
+    b.rod([0, 0.1, 0], [0, 0.43, 0], 0.026, 'steel');
+    b.cushion(0, 0.42, -0.02, 0.5, 0.075, 0.48, 'fabric', { color: '#b7a88f', r: 0.035 });
+    shell(b, 0.3, -1, 1, 0.47, 0.86, 0.035, 'fabric', '#b7a88f', 0.06, 0.24);
+    for (const s of [-1, 1])
+      b.pipe(
+        [
+          [s * 0.24, 0.45, 0.05],
+          [s * 0.29, 0.62, 0.05],
+          [s * 0.29, 0.62, -0.18],
+        ],
+        0.012,
+        'steel'
+      );
+  },
+  laptop(b) {
+    plate(b, 0, 0, 0, 0.31, 0.012, 0.215, 'steel', { color: '#9da0a2' });
+    b.quad([-0.15, 0.014, 0.1], [0.15, 0.014, 0.1], [0.15, 0.2, 0.165], [-0.15, 0.2, 0.165], 'black');
+    b.quad([0.143, 0.025, 0.1035], [-0.143, 0.025, 0.1035], [-0.143, 0.193, 0.161], [0.143, 0.193, 0.161], 'glow', { color: '#8fa9c4' });
+    b.quad([-0.135, 0.013, 0.02], [0.135, 0.013, 0.02], [0.135, 0.013, -0.05], [-0.135, 0.013, -0.05], 'black', { color: '#2c2d2f' });
+  },
+  monitor(b) {
+    b.disc(0, 0.01, 0.09, 0.1, 0.01, 'black');
+    b.rod([0, 0.01, 0.1], [0, 0.3, 0.1], 0.016, 'black');
+    b.box(-0.3, 0.15, 0.06, 0.3, 0.5, 0.085, 'black');
+    b.quad([-0.29, 0.16, 0.0595], [-0.29, 0.49, 0.0595], [0.29, 0.49, 0.0595], [0.29, 0.16, 0.0595], 'glow', { color: '#7d95ad' });
+    plate(b, 0, 0, -0.16, 0.4, 0.014, 0.13, 'white', { color: '#d9d7d2' });
+  },
+  mug(b) {
+    b.lathe(
+      [
+        [1e-6, 0.004],
+        [0.036, 0],
+        [0.041, 0.02],
+        [0.041, 0.09],
+        [0.037, 0.09],
+        [0.036, 0.03],
+        [1e-6, 0.02],
+      ],
+      'ceramic',
+      { sides: 14 }
+    );
+    b.disc(0, 0.078, 0, 0.037, 0.002, 'wood', { color: '#4a2c18' });
+    b.pipe(
+      [
+        [0.04, 0.07, 0],
+        [0.066, 0.066, 0],
+        [0.066, 0.03, 0],
+        [0.04, 0.024, 0],
+      ],
+      0.006,
+      'ceramic',
+      { sides: 5 }
+    );
+  },
+  linelamp(b) {
+    b.box(-0.62, 0, -0.03, 0.62, 0.045, 0.03, 'white', { color: '#f2ede2' });
+    b.quad([-0.6, -0.001, -0.02], [0.6, -0.001, -0.02], [0.6, -0.001, 0.02], [-0.6, -0.001, 0.02], 'glow', { color: '#fff0d8' });
+    for (const x of [-0.5, 0.5]) b.rod([x, 0.045, 0], [x, 0.95, 0], 0.002, 'black', { sides: 3 });
+  },
+  spot(b) {
+    b.rod([0, 0, 0], [0, -0.07, 0], 0.012, 'white');
+    b.lathe(
+      [
+        [1e-6, -0.2],
+        [0.032, -0.2],
+        [0.036, -0.19],
+        [0.036, -0.07],
+        [1e-6, -0.065],
+      ],
+      'white',
+      { sides: 12 }
+    );
+    b.disc(0, -0.199, 0, 0.028, 0.003, 'glow', { color: '#ffe9cc' });
+  },
+  hedge(b) {
+    b.box(-0.68, 0, -0.14, 0.68, 0.82, 0.14, 'white', { color: '#e8e2d5' });
+    for (let i = 0; i < 34; i++) {
+      const x = -0.6 + 1.2 * hash(i, 1),
+        z = (hash(i, 2) - 0.5) * 0.16,
+        a = hash(i, 3) * 6.28;
+      b.leaf([x, 0.8, z], [Math.sin(a) * 0.3, 1, Math.cos(a) * 0.3], 0.34 + 0.28 * hash(i, 4), 0.055, 0.12, i % 3 ? '#466b3b' : '#6f8d4c');
+    }
+  },
+  trough(b) {
+    b.box(-0.24, 0, -0.24, 0.24, 0.8, 0.24, 'wood', { color: OAK });
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4;
+      b.leaf([Math.sin(a) * 0.1, 0.78, Math.cos(a) * 0.1], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], 0.5 + 0.3 * hash(i, 8), 0.06, 0.1, i % 2 ? '#4a6c3c' : '#7b9152');
+    }
+  },
+  booth(b) {
+    const W = 0.52,
+      D = 0.52,
+      H = 2.2;
+    b.box(-W, 0, D - 0.05, W, H, D, 'wood', { color: OAK });
+    for (const s of [-1, 1]) {
+      b.box(s * W - 0.03, 0, -D, s * W + 0.03, H, D, 'wood', { color: OAK });
+      b.quad(
+        [s * (W - 0.035), 0.08, s > 0 ? -D : D - 0.06],
+        [s * (W - 0.035), 0.08, s > 0 ? D - 0.06 : -D],
+        [s * (W - 0.035), H - 0.08, s > 0 ? D - 0.06 : -D],
+        [s * (W - 0.035), H - 0.08, s > 0 ? -D : D - 0.06],
+        'fabric',
+        { color: '#4c524f' }
+      );
+    }
+    b.box(-W, H - 0.07, -D, W, H, D, 'wood', { color: OAK });
+    b.box(-W, 0, -D, W, 0.06, D, 'wood', { color: OAK });
+    b.quad([W - 0.04, 0.08, D - 0.055], [-W + 0.04, 0.08, D - 0.055], [-W + 0.04, H - 0.08, D - 0.055], [W - 0.04, H - 0.08, D - 0.055], 'fabric', { color: '#59605c' });
+    b.box(-W + 0.04, 0.98, D - 0.4, W - 0.04, 1.01, D - 0.06, 'wood', { color: PALE });
+    b.box(-0.16, H - 0.085, -0.16, 0.16, H - 0.07, 0.16, 'glow', { color: '#fff0d6' });
+    b.box(W - 0.1, 1.0, -D - 0.04, W - 0.08, 1.32, -D - 0.02, 'wood', { color: PALE });
+  },
+  niche(b) {
+    const W = 0.93,
+      D = 0.62,
+      H = 2.25,
+      F = { color: '#4a5049' };
+    b.quad([W, 0, D], [-W, 0, D], [-W, H, D], [W, H, D], 'fabric', F);
+    b.quad([-W, 0, D], [-W, 0, -D], [-W, H, -D], [-W, H, D], 'fabric', F);
+    b.quad([W, 0, -D], [W, 0, D], [W, H, D], [W, H, -D], 'fabric', F);
+    b.quad([-W, H, -D], [W, H, -D], [W, H, D], [-W, H, D], 'fabric', { color: '#5b6159' });
+    for (const s of [-1, 1]) b.box(s * (W + 0.03) - 0.035, 0, -D - 0.03, s * (W + 0.03) + 0.035, H + 0.1, D, 'wood', { color: OAK });
+    b.box(-W - 0.06, H, -D - 0.03, W + 0.06, H + 0.1, D, 'wood', { color: OAK });
+    b.box(-W, 0, -D - 0.03, W, 0.05, D, 'wood', { color: OAK });
+    b.box(-0.5, 0.72, -0.24, 0.28, 0.75, D - 0.02, 'wood', { color: OAK });
+    b.rod([-0.1, 0.05, 0.15], [-0.1, 0.72, 0.15], 0.025, 'black');
+    b.box(0.42, 0.4, -0.4, 0.8, 0.45, 0.5, 'wood', { color: OAK });
+    for (const z of [-0.3, 0.4]) for (const x of [0.47, 0.75]) b.rod([x, 0.05, z], [x, 0.4, z], 0.018, 'wood', { color: OAK });
+    b.box(-0.3, H - 0.02, -0.1, 0.3, H - 0.005, 0.1, 'glow', { color: '#ffedcf' });
+    const fold = Array.from({ length: 25 }, (_, i) => [-W + 0.02 + i * 0.021, -D + 0.03 + Math.sin(i * 1.7) * 0.035]);
+    b.band(fold, 0.06, H - 0.02, 'fabric', { color: '#a99f8a' });
+    b.band(fold.slice().reverse(), 0.06, H - 0.02, 'fabric', { color: '#a99f8a' });
+  },
+  locker(b) {
+    b.box(-0.4, 0, -0.24, 0.4, 2.05, 0.24, 'dark', { color: '#4a5355' });
+    for (const x of [-0.4, 0])
+      for (const y of [0.06, 1.06]) {
+        b.box(x + 0.008, y, -0.252, x + 0.392, y + 0.97, -0.24, 'dark', { color: '#566063' });
+        b.ball(x + 0.33, y + 0.5, -0.262, 0.013, 'steel', { sides: 6, rings: 4 });
+      }
+  },
+  cabinet(b) {
+    b.box(-0.4, 0, -0.24, 0.4, 1.1, 0.24, 'wood', { color: OAK });
+    for (const x of [-0.4, 0]) b.box(x + 0.008, 0.05, -0.25, x + 0.392, 1.05, -0.24, 'wood', { color: PALE });
+  },
+  hanger(b) {
+    for (const x of [-0.7, 0.7]) {
+      b.rod([x, 0, -0.2], [x, 1.65, 0], 0.016, 'black');
+      b.rod([x, 0, 0.2], [x, 1.65, 0], 0.016, 'black');
+    }
+    b.rod([-0.8, 1.65, 0], [0.8, 1.65, 0], 0.016, 'wood', { color: OAK });
+    ['#39485c', '#a5937a', '#5c6149', '#2b2b2d'].forEach((c, i) => b.cushion(-0.45 + i * 0.27, 0.75, 0, 0.1, 0.84, 0.46, 'fabric', { color: c, r: 0.05, fine: 3 }));
+  },
+  printer(b) {
+    b.box(-0.32, 0, -0.3, 0.32, 0.55, 0.3, 'white', { color: '#d5d4cf' });
+    b.box(-0.32, 0.56, -0.3, 0.32, 0.95, 0.3, 'dark', { color: '#5a5e61' });
+    b.box(-0.3, 0.97, -0.28, 0.3, 1.08, 0.3, 'white', { color: '#dedcd6' });
+    b.box(-0.12, 0.96, -0.33, 0.12, 0.99, -0.3, 'glow', { color: '#7fa4c8' });
+  },
+
+  hallchair(b) {
+    legs(b, 0.4, 0.4, 0.43, 0.017, 'wood', PALE, 0.03);
+    b.cushion(0, 0.43, -0.01, 0.45, 0.05, 0.43, 'leather', { color: '#a5694e', r: 0.024 });
+    for (const s of [-1, 1])
+      b.pipe(
+        [
+          [s * 0.23, 0, -0.22],
+          [s * 0.235, 0.45, -0.2],
+          [s * 0.25, 0.66, -0.14],
+          [s * 0.27, 0.69, 0.02],
+          [s * 0.24, 0.71, 0.2],
+        ],
+        0.016,
+        'wood',
+        { color: PALE }
+      );
+    shell(b, 0.27, -1.1, 1.1, 0.64, 0.83, 0.02, 'wood', PALE, 0.03, 0.24);
+  },
+  barnchair(b) {
+    legs(b, 0.4, 0.38, 0.44, 0.018, 'wood', '#8f5b36', 0.02);
+    b.cushion(0, 0.44, 0, 0.46, 0.045, 0.42, 'leather', { color: '#9b5b41', r: 0.02 });
+    for (const s of [-1, 1]) b.rod([s * 0.2, 0.44, 0.19], [s * 0.2, 0.8, 0.24], 0.015, 'wood', { color: '#8f5b36' });
+    shell(b, 0.34, -0.75, 0.75, 0.68, 0.8, 0.022, 'wood', '#8f5b36', 0.01, 0.24);
+  },
+  rustchair(b) {
+    for (const s of [-1, 1]) {
+      b.rod([s * 0.2, 0, -0.22], [s * 0.18, 0.44, -0.16], 0.011, 'black');
+      b.rod([s * 0.21, 0, 0.24], [s * 0.18, 0.86, 0.22], 0.011, 'black');
+    }
+    b.cushion(0, 0.43, -0.01, 0.45, 0.07, 0.43, 'leather', { color: RUST, r: 0.035 });
+    b.at(0, 0.54, 0.2, 0, q => q.cushion(0, 0, 0, 0.43, 0.34, 0.06, 'leather', { color: RUST, r: 0.03 }));
+  },
+  loopchair(b, tube = '#7fb39a') {
+    for (const s of [-1, 1])
+      b.pipe(
+        [
+          [s * 0.21, 0.43, 0.2],
+          [s * 0.22, 0.43, -0.2],
+          [s * 0.22, 0.02, -0.22],
+          [s * 0.22, 0.012, 0.22],
+        ],
+        0.012,
+        'gloss',
+        { color: tube }
+      );
+    b.rod([-0.22, 0.012, 0.22], [0.22, 0.012, 0.22], 0.012, 'gloss', { color: tube });
+    b.cushion(0, 0.43, -0.01, 0.44, 0.022, 0.42, 'wood', { color: '#d29a58', r: 0.01, puff: 0 });
+    for (const s of [-1, 1]) b.rod([s * 0.21, 0.43, 0.2], [s * 0.2, 0.74, 0.25], 0.011, 'gloss', { color: tube });
+    shell(b, 0.33, -0.72, 0.72, 0.62, 0.8, 0.014, 'wood', '#d29a58', 0.02, 0.23);
+  },
+  salmonchair(b) {
+    THINGS.loopchair(b, '#d98d74');
+  },
+  bluechair(b) {
+    THINGS.loopchair(b, '#39a5cf');
+  },
+  stool(b) {
+    legs(b, 0.3, 0.3, 0.74, 0.016, 'wood', OAK, 0.06);
+    b.cushion(0, 0.74, 0, 0.4, 0.035, 0.36, 'wood', { color: OAK, r: 0.015, puff: 0.1 });
+    for (const [a, c] of [
+      [
+        [-0.2, 0.26, -0.2],
+        [0.2, 0.26, -0.2],
+      ],
+      [
+        [-0.2, 0.32, 0.2],
+        [0.2, 0.32, 0.2],
+      ],
+      [
+        [-0.2, 0.29, -0.2],
+        [-0.2, 0.29, 0.2],
+      ],
+      [
+        [0.2, 0.29, -0.2],
+        [0.2, 0.29, 0.2],
+      ],
+    ])
+      b.rod(a, c, 0.011, 'wood', { color: OAK });
+    for (const s of [-1, 1]) b.rod([s * 0.15, 0.75, 0.15], [s * 0.19, 1.0, 0.18], 0.014, 'wood', { color: OAK });
+    shell(b, 0.2, -1.35, 1.35, 0.96, 1.03, 0.025, 'wood', OAK, 0, 0.19);
+  },
+  pouf(b) {
+    b.lathe(
+      [
+        [1e-6, 0],
+        [0.2, 0],
+        [0.225, 0.03],
+        [0.23, 0.4],
+        [0.2, 0.45],
+        [1e-6, 0.46],
+      ],
+      'velvet',
+      { color: '#24375c', sides: 20 }
+    );
+  },
+  lady(b) {
+    legs(b, 0.52, 0.46, 0.16, 0.013, 'black', BLACK, 0.03);
+    b.cushion(0, 0.16, -0.03, 0.62, 0.26, 0.66, 'fabric', { color: CREAM, r: 0.1 });
+    b.at(0, 0.36, 0.28, 0, q => q.cushion(0, 0, 0, 0.62, 0.5, 0.2, 'fabric', { color: CREAM, r: 0.09, puff: 0.9 }));
+    for (const s of [-1, 1]) b.cushion(s * 0.37, 0.2, -0.06, 0.19, 0.4, 0.78, 'fabric', { color: CREAM, r: 0.09, puff: 0.9 });
+  },
+  armchair(b) {
+    legs(b, 0.5, 0.46, 0.16, 0.016, 'wood', WALNUT, 0.02);
+    b.cushion(0, 0.16, 0, 0.72, 0.24, 0.7, 'fabric', { color: '#b9ae9b', r: 0.08 });
+    shell(b, 0.33, -1.75, 1.75, 0.3, 0.74, 0.1, 'fabric', '#b9ae9b', 0.03, 0.3);
+  },
+  sofa(b) {
+    b.box(-1.2, 0.08, -0.42, 1.2, 0.2, 0.42, 'fabric', { color: '#bfb29d' });
+    for (const s of [-1, 1]) {
+      b.cushion(s * 0.53, 0.2, -0.06, 1.04, 0.24, 0.8, 'fabric', { color: CREAM, r: 0.09, puff: 0.9 });
+      b.cushion(s * 0.53, 0.42, 0.28, 1.02, 0.42, 0.24, 'fabric', { color: CREAM, r: 0.1, puff: 1 });
+      b.cushion(s * 1.14, 0.1, 0, 0.22, 0.52, 0.92, 'fabric', { color: CREAM, r: 0.08 });
+      b.at(s * 0.82, 0.46, 0.06, s * 0.3, q => q.cushion(0, 0, 0, 0.42, 0.4, 0.14, 'fabric', { color: '#e5dccb', r: 0.06, puff: 1 }));
+    }
+    b.cushion(0, 0.1, 0.44, 2.44, 0.56, 0.2, 'fabric', { color: CREAM, r: 0.08 });
+  },
+  greensofa(b) {
+    b.box(-0.95, 0.06, -0.4, 0.95, 0.18, 0.4, 'velvet', { color: '#4c5538' });
+    for (const s of [-1, 1]) {
+      b.cushion(s * 0.43, 0.18, -0.05, 0.84, 0.24, 0.78, 'velvet', { color: '#69734c', r: 0.07 });
+      b.cushion(s * 0.43, 0.4, 0.26, 0.84, 0.4, 0.22, 'velvet', { color: '#69734c', r: 0.09, puff: 1 });
+      b.cushion(s * 0.93, 0.08, 0, 0.18, 0.54, 0.88, 'velvet', { color: '#626c47', r: 0.06 });
+    }
+    b.cushion(0, 0.08, 0.42, 2.02, 0.56, 0.18, 'velvet', { color: '#626c47', r: 0.06 });
+  },
+  curvesofa(b) {
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.26;
+      b.at(Math.sin(a) * 1.6, 0, Math.cos(a) * 1.6 - 1.6, -a, q => {
+        q.cushion(0, 0.06, -0.1, 0.48, 0.36, 0.8, 'fabric', { color: '#d8b48d', r: 0.1 });
+        q.cushion(0, 0.3, 0.32, 0.48, 0.44, 0.28, 'fabric', { color: '#d8b48d', r: 0.13, puff: 1 });
+      });
+    }
+  },
+  leathersofa(b) {
+    b.box(-1.05, 0.1, -0.4, 1.05, 0.22, 0.4, 'wood', { color: WALNUT });
+    for (const s of [-1, 1]) {
+      b.cushion(s * 0.5, 0.22, -0.04, 0.98, 0.22, 0.78, 'leather', { color: '#b0713f', r: 0.06 });
+      b.cushion(s * 0.5, 0.42, 0.29, 0.98, 0.38, 0.18, 'leather', { color: '#b0713f', r: 0.08, puff: 0.9 });
+      b.cushion(s * 1.03, 0.12, 0.02, 0.16, 0.48, 0.84, 'leather', { color: '#a5683a', r: 0.06 });
+    }
+  },
+  woodchair(b) {
+    for (const s of [-1, 1]) {
+      b.rod([s * 0.31, 0, -0.3], [s * 0.3, 0.56, -0.32], 0.017, 'wood', { color: '#8d5630' });
+      b.rod([s * 0.31, 0, 0.34], [s * 0.29, 0.8, 0.3], 0.016, 'wood', { color: '#8d5630' });
+      b.pipe(
+        [
+          [s * 0.32, 0.56, -0.36],
+          [s * 0.33, 0.55, 0],
+          [s * 0.3, 0.52, 0.3],
+        ],
+        0.022,
+        'wood',
+        { color: '#8d5630' }
+      );
+    }
+    b.at(0, 0.3, 0, 0, q => q.cushion(0, 0, -0.02, 0.56, 0.1, 0.56, 'leather', { color: '#2a2523', r: 0.04 }));
+    b.at(0, 0.42, 0.27, 0, q => q.cushion(0, 0, 0, 0.56, 0.42, 0.09, 'leather', { color: '#2a2523', r: 0.04 }));
+  },
+  clubchair(b) {
+    legs(b, 0.4, 0.4, 0.42, 0.018, 'wood', '#a87447', 0.05);
+    b.cushion(0, 0.42, -0.01, 0.5, 0.07, 0.47, 'fabric', { color: '#e6ddcb', r: 0.035 });
+    shell(b, 0.27, -1.5, 1.5, 0.62, 0.77, 0.045, 'fabric', '#e6ddcb', 0.02, 0.25);
+    for (const s of [-1, 1]) b.rod([s * 0.22, 0.44, 0.16], [s * 0.25, 0.66, 0.14], 0.014, 'wood', { color: '#a87447' });
+  },
+
+  cafetable(b) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i * PI) / 2 + 0.78;
+      b.rod([0, 0.05, 0], [Math.sin(a) * 0.28, 0.012, Math.cos(a) * 0.28], 0.018, 'black', { r2: 0.012 });
+    }
+    b.rod([0, 0.03, 0], [0, 0.72, 0], 0.024, 'black');
+    b.disc(0, 0.74, 0, 0.36, 0.025, 'marble');
+  },
+  oaktable(b) {
+    for (let i = 0; i < 3; i++) {
+      const a = (i * PI * 2) / 3;
+      b.rod([Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42], [Math.sin(a) * 0.3, 0.7, Math.cos(a) * 0.3], 0.025, 'wood', { color: PALE });
+    }
+    b.disc(0, 0.74, 0, 0.6, 0.035, 'wood', { color: '#d6a467', sides: 36 });
+  },
+  oaklong(b) {
+    b.box(-1.25, 0.7, -0.45, 1.25, 0.74, 0.45, 'wood', { color: '#d6a467' });
+    legs(b, 2.2, 0.7, 0.7, 0.028, 'white', '#eee7d8', 0.03);
+  },
+  hugewhite(b) {
+    b.box(-2.6, 0.7, -0.42, 2.6, 0.76, 0.42, 'marble', { color: '#e7e0d3' });
+    for (const x of [-2, 0, 2]) b.box(x - 0.09, 0, -0.26, x + 0.09, 0.7, 0.26, 'cement', { color: '#ded7ca' });
+  },
+  meettable(b) {
+    b.box(-1.5, 0.71, -0.55, 1.5, 0.745, 0.55, 'wood', { color: '#d8bc93' });
+    for (const s of [-1, 1]) {
+      b.box(s * 1.0 - 0.03, 0, -0.35, s * 1.0 + 0.03, 0.71, 0.35, 'white', { color: '#e5dfd2' });
+    }
+    b.box(-0.2, 0.746, -0.06, 0.2, 0.752, 0.06, 'black', { color: '#4b4d4f' });
+  },
+  meetround(b) {
+    b.disc(0, 0.74, 0, 0.56, 0.03, 'white', { color: '#f0ece2', sides: 32 });
+    b.rod([0, 0.03, 0], [0, 0.71, 0], 0.045, 'white');
+    b.disc(0, 0.025, 0, 0.32, 0.025, 'white');
+  },
+  clubtable(b) {
+    b.at(
+      0,
+      0,
+      0,
+      0,
+      q =>
+        q.lathe(
+          [
+            [1e-6, 0.7],
+            [1, 0.7],
+            [1.02, 0.715],
+            [1.02, 0.74],
+            [1, 0.755],
+            [1e-6, 0.755],
+          ],
+          'wood',
+          { color: '#8a4f28', sides: 44 }
+        ),
+      [1.55, 1, 0.82]
+    );
+    b.at(
+      0,
+      0,
+      0,
+      0,
+      q =>
+        q.lathe(
+          [
+            [0.44, 0],
+            [0.44, 0.7],
+          ],
+          'slats',
+          { color: '#7c4826', sides: 28 }
+        ),
+      [1.5, 1, 0.8]
+    );
+  },
+  lowtable(b) {
+    b.box(-0.6, 0.3, -0.4, 0.6, 0.36, 0.4, 'wood', { color: '#c98d50' });
+    for (const x of [-0.53, 0.53]) for (const z of [-0.33, 0.33]) b.box(x - 0.035, 0, z - 0.035, x + 0.035, 0.3, z + 0.035, 'wood', { color: '#c98d50' });
+  },
+  lowround(b) {
+    legs(b, 0.5, 0.5, 0.34, 0.02, 'wood', WALNUT, 0.05);
+    b.disc(0, 0.38, 0, 0.45, 0.035, 'wood', { color: '#8d5630', sides: 32 });
+  },
+  sideboard(b) {
+    b.box(-0.9, 0.2, -0.23, 0.9, 0.78, 0.23, 'wood', { color: TEAK });
+    for (let i = 0; i < 4; i++) {
+      const y = 0.23 + i * 0.135;
+      b.box(-0.87, y, -0.245, -0.02, y + 0.125, -0.23, 'wood', { color: '#b0642f' });
+      b.quad([-0.2, y + 0.095, -0.262], [-0.7, y + 0.095, -0.262], [-0.62, y + 0.122, -0.246], [-0.28, y + 0.122, -0.246], 'wood', { color: '#8a4a20' });
+    }
+    b.box(0.02, 0.23, -0.245, 0.87, 0.75, -0.23, 'wood', { color: '#b0642f' });
+    for (const x of [-0.7, 0.7]) for (const z of [-0.15, 0.15]) b.rod([x, 0, z], [x * 1.0, 0.2, z], 0.02, 'wood', { r2: 0.035, color: '#a0561f' });
+  },
+  tablelamp(b) {
+    for (let i = 0; i < 3; i++) {
+      const a = (i * PI * 2) / 3;
+      b.rod([Math.sin(a) * 0.1, 0, Math.cos(a) * 0.1], [Math.sin(a) * 0.06, 0.42, Math.cos(a) * 0.06], 0.009, 'wood', { color: WALNUT });
+    }
+    b.lathe(
+      [
+        [0.07, 0.12],
+        [0.075, 0.2],
+        [0.075, 0.38],
+        [0.07, 0.42],
+      ],
+      'glow',
+      { color: '#ffe2b0', sides: 16 }
+    );
+  },
+
+  globe(b) {
+    b.lathe(
+      Array.from({ length: 13 }, (_, i) => {
+        const a = -PI * 0.44 + (i / 12) * PI * 0.94;
+        return [Math.max(0.02, Math.cos(a) * 0.46), Math.sin(a) * 0.44];
+      }),
+      'rattan',
+      { sides: 28 }
+    );
+    b.ball(0, -0.02, 0, 0.1, 'glow', { color: '#ffd9a0' });
+    b.rod([0, 0.43, 0], [0, 3.4, 0], 0.004, 'black', { sides: 3 });
+  },
+  dome(b) {
+    const R = 0.43;
+    b.lathe(
+      Array.from({ length: 8 }, (_, i) => {
+        const a = ((i / 7) * PI) / 2;
+        return [Math.max(0.03, Math.cos(a) * R), Math.sin(a) * R * 0.72];
+      }),
+      'velvet',
+      { color: '#2e3430', sides: 32, wave: a => 1 + 0.018 * Math.cos(a * 16) }
+    );
+    b.lathe(
+      Array.from({ length: 8 }, (_, i) => {
+        const a = PI / 2 - ((i / 7) * PI) / 2;
+        return [Math.max(0.02, Math.cos(a) * R * 0.97), Math.sin(a) * R * 0.7];
+      }),
+      'white',
+      { color: '#e8d7b6', sides: 32 }
+    );
+    b.ball(0, 0.08, 0, 0.07, 'glow', { color: '#ffe0b0' });
+    b.rod([0, 0.3, 0], [0, 2.4, 0], 0.004, 'black', { sides: 3 });
+  },
+  sagedome(b) {
+    b.lathe(
+      [
+        [0.34, 0],
+        [0.33, 0.12],
+        [0.26, 0.27],
+        [0.1, 0.33],
+        [0.02, 0.34],
+      ],
+      'gloss',
+      { color: '#8b957d', sides: 28 }
+    );
+    b.lathe(
+      [
+        [0.02, 0.32],
+        [0.24, 0.25],
+        [0.32, 0.1],
+        [0.33, 0],
+      ],
+      'white',
+      { color: '#f1e8d2', sides: 28 }
+    );
+    b.ball(0, 0.1, 0, 0.07, 'glow', { color: '#ffe2b8' });
+    b.rod([0, 0.34, 0], [0, 2, 0], 0.004, 'black', { sides: 3 });
+  },
+  amber(b) {
+    b.ball(0, 0, 0, 0.15, 'glow', { color: '#ff9b3e', sides: 18, rings: 12 });
+    b.lathe(
+      [
+        [0.152, 0.0],
+        [0.14, 0.06],
+        [0.09, 0.125],
+        [0.03, 0.152],
+      ],
+      'brass',
+      { sides: 18, color: '#7a3a1c' }
+    );
+    b.rod([0, 0.15, 0], [0, 1.6, 0], 0.004, 'black', { sides: 3 });
+  },
+  cone(b) {
+    b.lathe(
+      [
+        [0.62, 0],
+        [0.12, 0.36],
+        [0.02, 0.37],
+      ],
+      'fabric',
+      { color: '#ead9b4', sides: 32 }
+    );
+    b.lathe(
+      [
+        [0.02, 0.355],
+        [0.11, 0.35],
+        [0.6, 0],
+      ],
+      'glow',
+      { color: '#ffdfa6', sides: 32 }
+    );
+    b.rod([0, 0.37, 0], [0, 1.6, 0], 0.004, 'black', { sides: 3 });
+  },
+  bulb(b) {
+    b.ball(0, 0, 0, 0.055, 'glow', { color: '#ffd9a0', sides: 10, rings: 6 });
+    b.rod([0, 0.04, 0], [0, 0.12, 0], 0.02, 'black', { sides: 6 });
+  },
+
+  ficus(b) {
+    pot(b, 0.3, 0.46, 'ceramic', '#d8cdb8');
+    stem(b, 0, 0.4, 0, 1.6, 0.028, 3, (q, t) => {
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4 + t * 9,
+          e = 0.35 + 0.5 * hash(i, (t * 50) | 0);
+        if (t < 0.35) continue;
+        b.leaf(q, [Math.sin(a), e, Math.cos(a)], 0.36 + 0.12 * hash(i, 7), 0.24, 0.5, i % 4 ? '#3f6b33' : '#5b863f');
+      }
+    });
+    stem(b, 0.06, 0.4, 0.04, 1.25, 0.022, 11, (q, t) => {
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.4 + t * 5;
+        if (t > 0.3) b.leaf(q, [Math.sin(a), 0.4, Math.cos(a)], 0.36, 0.22, 0.55, i % 3 ? '#3a6430' : '#527d3b');
+      }
+    });
+  },
+  dracaena(b) {
+    pot(b, 0.26, 0.42, 'ceramic', '#b9785a');
+    for (const [x, z, h, s] of [
+      [0, 0, 1.15, 2],
+      [0.08, 0.05, 0.8, 7],
+      [-0.07, 0.03, 0.5, 5],
+    ]) {
+      const q = stem(b, x, 0.38, z, h, 0.02, s);
+      b.at(q[0], q[1], q[2], 0, k => tuft(k, 0, 24, 0.52, 0.045, 0.9, 0.75, s));
+    }
+  },
+  fern(b) {
+    pot(b, 0.22, 0.34, 'ceramic', '#e4dccb');
+    tuft(b, 0.32, 46, 0.56, 0.07, 0.9, 1.1, 21);
+  },
+  philo(b) {
+    pot(b, 0.24, 0.36, 'ceramic', '#e9e1d0');
+    tuft(b, 0.34, 18, 0.46, 0.2, 1.1, 0.6, 33, '#4c7436');
+    tuft(b, 0.34, 6, 0.34, 0.17, 1.2, 0.4, 35, '#8c5a45');
+  },
+  snake(b) {
+    pot(b, 0.2, 0.32, 'ceramic', '#c98f6d');
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4;
+      b.leaf(
+        [Math.sin(a) * 0.08, 0.3, Math.cos(a) * 0.08],
+        [Math.sin(a) * 0.16, 1, Math.cos(a) * 0.16],
+        0.5 + 0.4 * hash(i, 2),
+        0.07,
+        0.04,
+        i % 2 ? '#54713f' : '#87995a'
+      );
+    }
+  },
+  cactus(b) {
+    pot(b, 0.32, 0.4, 'ceramic', '#c1552f');
+    for (const [x, z, h, a] of [
+      [0, 0, 2.0, 0],
+      [0.14, 0.02, 1.5, 1],
+      [-0.13, 0.05, 1.7, 2],
+      [0.02, -0.13, 1.25, 3],
+      [-0.06, 0.15, 0.9, 4],
+    ])
+      b.at(x, 0.34, z, a, q =>
+        q.lathe(
+          [
+            [0.05, 0],
+            [0.07, h * 0.3],
+            [0.075, h * 0.8],
+            [0.055, h * 0.96],
+            [1e-6, h],
+          ],
+          'leaf',
+          { color: '#567a48', sides: 20, wave: g => 1 + 0.16 * Math.cos(g * 5) }
+        )
+      );
+  },
+  vine(b) {
+    for (let k = 0; k < 4; k++) {
+      let p = [(k - 1.5) * 0.16, 0, 0];
+      for (let i = 0; i < 9 + k * 2; i++) {
+        const q = [p[0] + (hash(i, k) - 0.5) * 0.05, p[1] - 0.13, p[2] + (hash(i, k + 9) - 0.5) * 0.05];
+        b.rod(p, q, 0.004, 'bark', { sides: 3 });
+        b.leaf(q, [hash(i, k + 3) - 0.5, -0.35, hash(i, k + 4) - 0.5], 0.12, 0.085, 0.5, hash(i, k + 5) > 0.72 ? '#a8703c' : '#5c7d3c');
+        p = q;
+      }
+    }
+  },
+  ledgefern(b) {
+    tuft(b, 0, 34, 0.5, 0.075, 0.7, 1.35, 41, null);
+  },
+  tree(b) {
+    for (const [x, z, h, s] of [
+      [0, 0, 3.4, 13],
+      [0.35, 0.2, 2.9, 17],
+      [-0.32, 0.15, 3.1, 19],
+      [0.05, -0.36, 2.6, 23],
+    ])
+      stem(b, x, 0, z, h, 0.05, s, (q, t) => {
+        if (t < 0.35) return;
+        for (let i = 0; i < 15; i++) {
+          const a = i * 2.4 + t * 7 + s,
+            r = 0.5 + 0.6 * hash(i, s),
+            d = [Math.sin(a), 0.25 + 0.5 * hash(i, s + 1), Math.cos(a)],
+            e = [q[0] + d[0] * r, q[1] + d[1] * r * 0.6, q[2] + d[2] * r];
+          b.rod(q, e, 0.008, 'bark', { sides: 3 });
+          for (let j = 0; j < 9; j++) {
+            const g = j / 8,
+              w = a + (j % 2 ? 1 : -1) * 1.1;
+            b.leaf(
+              [q[0] + (e[0] - q[0]) * g, q[1] + (e[1] - q[1]) * g, q[2] + (e[2] - q[2]) * g],
+              [Math.sin(w), -0.1, Math.cos(w)],
+              0.2,
+              0.055,
+              0.9,
+              j % 3 ? '#38602f' : '#4e7a3c'
+            );
+          }
+        }
+      });
+  },
+  bushes(b) {
+    for (let k = 0; k < 7; k++)
+      b.at((hash(k, 1) - 0.5) * 1.1, 0, (hash(k, 2) - 0.5) * 0.6, k, q => tuft(q, 0, 16, 0.4, k % 3 ? 0.1 : 0.16, 1, 0.9, k * 7, k % 4 === 1 ? '#6b4a4e' : null));
+  },
+  olive(b) {
+    b.lathe(
+      [
+        [0.2, 0],
+        [0.26, 0.12],
+        [0.29, 0.34],
+        [0.24, 0.48],
+        [0.27, 0.52],
+        [0.23, 0.52],
+        [0.22, 0.46],
+      ],
+      'ceramic',
+      { color: ['#c79a72', '#365044'][0], sides: 20 }
+    );
+    stem(b, 0, 0.46, 0, 0.7, 0.022, 51, (q, t) => {
+      for (let i = 0; i < 16; i++) {
+        const a = i * 2.4 + t * 9;
+        b.rod(q, [q[0] + Math.sin(a) * 0.26, q[1] + 0.2, q[2] + Math.cos(a) * 0.26], 0.004, 'bark', { sides: 3 });
+        for (let j = 1; j < 4; j++)
+          b.leaf([q[0] + Math.sin(a) * 0.09 * j, q[1] + 0.07 * j, q[2] + Math.cos(a) * 0.09 * j], [Math.sin(a + j), 0.6, Math.cos(a + j)], 0.1, 0.022, 0.2, '#7f9070');
+      }
+    });
+  },
+
+  espresso(b) {
+    b.box(-0.5, 0, -0.28, 0.5, 0.1, 0.28, 'steel');
+    b.box(-0.5, 0.1, 0.02, 0.5, 0.46, 0.28, 'gloss');
+    b.box(-0.52, 0.4, -0.24, 0.52, 0.5, 0.28, 'gloss');
+    for (const x of [-0.3, 0, 0.3]) {
+      b.rod([x, 0.4, -0.13], [x, 0.32, -0.13], 0.036, 'steel', { sides: 12, caps: true });
+      b.rod([x, 0.335, -0.13], [x, 0.325, -0.33], 0.014, 'black');
+    }
+    for (const s of [-1, 1])
+      b.pipe(
+        [
+          [s * 0.46, 0.4, -0.2],
+          [s * 0.48, 0.22, -0.24],
+          [s * 0.46, 0.14, -0.24],
+        ],
+        0.008,
+        'steel'
+      );
+    for (let i = 0; i < 9; i++)
+      for (const z of [-0.1, 0, 0.1])
+        b.at(-0.42 + i * 0.105, 0.5, z, 0, q =>
+          q.lathe(
+            [
+              [0.026, 0],
+              [0.038, 0.06],
+              [0.034, 0.06],
+              [0.024, 0.01],
+            ],
+            'ceramic',
+            { sides: 10 }
+          )
+        );
+  },
+  grinder(b) {
+    b.box(-0.09, 0, -0.14, 0.09, 0.4, 0.1, 'gloss');
+    b.lathe(
+      [
+        [0.05, 0.4],
+        [0.09, 0.6],
+        [0.085, 0.62],
+        [1e-6, 0.62],
+      ],
+      'gloss',
+      { color: '#4a3a2c', sides: 16 }
+    );
+    b.box(-0.05, 0.3, -0.15, 0.05, 0.37, -0.14, 'glow', { color: '#bfe0ff' });
+  },
+  till(b) {
+    b.box(-0.1, 0, -0.08, 0.1, 0.02, 0.08, 'black');
+    b.rod([0, 0.02, 0], [0, 0.2, 0.02], 0.014, 'black');
+    b.quad([-0.14, 0.16, -0.03], [-0.14, 0.34, 0.05], [0.14, 0.34, 0.05], [0.14, 0.16, -0.03], 'black');
+    b.quad([0.13, 0.17, -0.035], [-0.13, 0.17, -0.035], [-0.13, 0.33, 0.036], [0.13, 0.33, 0.036], 'glow', { color: '#a9c4d8' });
+  },
+  cups(b) {
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 2; k++)
+        b.at(-0.15 + i * 0.1, 0, k * 0.1, 0, q =>
+          q.lathe(
+            [
+              [0.03, 0],
+              [0.042, 0.11],
+              [0.045, 0.11],
+              [0.045, 0.32 - 0.04 * ((i + k) % 3)],
+              [1e-6, 0.32 - 0.04 * ((i + k) % 3)],
+            ],
+            'ceramic',
+            { color: i % 2 ? '#ece6da' : '#b08a62', sides: 12 }
+          )
+        );
+  },
+  croissant(b) {
+    for (let i = -4; i <= 4; i++) {
+      const a = i * 0.3,
+        r = 0.042 * (1 - Math.abs(i) * 0.16);
+      b.ball(Math.sin(a) * 0.085, r * 0.9, Math.cos(a) * 0.085 - 0.085, [r * 0.8, r, r], 'wood', { color: i % 2 ? '#c07a34' : '#d8974c', sides: 8, rings: 5 });
+    }
+  },
+  bun(b) {
+    b.ball(0, 0.025, 0, [0.05, 0.032, 0.05], 'wood', { color: '#cf9148', sides: 10, rings: 5 });
+  },
+
+  gate(b) {
+    b.cushion(0, 0, 0, 0.16, 1.0, 1.35, 'steel', { r: 0.06, puff: 0, fine: 3 });
+    b.box(-0.082, 0.98, -0.62, 0.082, 1.004, 0.62, 'gloss');
+    b.disc(0, 1.012, -0.45, 0.05, 0.008, 'glow', { color: '#9fd0ff' });
+  },
+
+  rack(b) {
+    for (const x of [-0.6, 0.6]) for (const z of [-0.55, 0.55]) b.box(x - 0.035, 0, z - 0.035, x + 0.035, 2.4, z + 0.035, 'black');
+    for (const z of [-0.55, 0.55]) b.box(-0.6, 2.34, z - 0.03, 0.6, 2.4, z + 0.03, 'black');
+    for (const x of [-0.6, 0.6]) {
+      b.box(x - 0.03, 2.34, -0.55, x + 0.03, 2.4, 0.55, 'black');
+      b.box(x - 0.03, 0.02, -0.55, x + 0.03, 0.08, 0.55, 'black');
+    }
+    b.rod([-1.08, 1.32, -0.62], [1.08, 1.32, -0.62], 0.015, 'steel');
+    for (const s of [-1, 1]) {
+      for (const [k, r] of [
+        [0.86, 0.225],
+        [0.92, 0.225],
+        [0.98, 0.17],
+      ])
+        b.rod([s * k, 1.32, -0.62], [s * (k + 0.035), 1.32, -0.62], r, 'rubber', { sides: 24, caps: true, color: '#1e1f20' });
+      b.box(s * 0.6 - 0.04, 1.26, -0.68, s * 0.6 + 0.04, 1.31, -0.55, 'brass', { color: '#b0b0b0' });
+      for (let i = 0; i < 3; i++)
+        b.rod([s * 0.64, 0.5 + i * 0.5, 0.55], [s * 0.74, 0.5 + i * 0.5, 0.55], 0.2 - i * 0.03, 'rubber', { sides: 20, caps: true, color: '#242526' });
+    }
+  },
+  bench(b) {
+    b.box(-0.03, 0.06, -0.55, 0.03, 0.34, 0.55, 'black');
+    for (const z of [-0.5, 0.5]) b.box(-0.26, 0, z - 0.03, 0.26, 0.06, z + 0.03, 'black');
+    b.cushion(0, 0.34, 0, 0.28, 0.09, 1.2, 'leather', { color: '#26272a', r: 0.03 });
+  },
+  dumbbells(b) {
+    for (const [y, z] of [
+      [0.28, -0.14],
+      [0.62, 0],
+      [0.96, 0.14],
+    ]) {
+      b.box(-1.1, y - 0.03, z - 0.13, 1.1, y, z + 0.13, 'black');
+      for (let i = 0; i < 8; i++) {
+        const x = -0.96 + i * 0.275,
+          r = 0.05 + (0.96 - y) * 0.035 + i * 0.002;
+        for (const k of [-0.1, 0.1]) b.rod([x, y + r, z + k - 0.035], [x, y + r, z + k + 0.035], r, 'rubber', { sides: 6, caps: true, color: '#232425' });
+        b.rod([x, y + r, z - 0.08], [x, y + r, z + 0.08], 0.015, 'steel', { sides: 6 });
+      }
+    }
+    for (const s of [-1, 1]) b.box(s * 1.06 - 0.03, 0, -0.2, s * 1.06 + 0.03, 1.05, 0.28, 'black');
+  },
+  treadmill(b) {
+    b.box(-0.4, 0.06, -0.75, 0.4, 0.2, 0.95, 'black');
+    b.quad([-0.28, 0.205, 0.9], [0.28, 0.205, 0.9], [0.28, 0.205, -0.6], [-0.28, 0.205, -0.6], 'rubber');
+    for (const s of [-1, 1]) {
+      b.rod([s * 0.38, 0.2, -0.62], [s * 0.36, 1.25, -0.8], 0.035, 'black');
+      b.rod([s * 0.37, 0.95, -0.72], [s * 0.37, 0.93, -0.2], 0.02, 'black');
+    }
+    b.box(-0.4, 1.12, -0.86, 0.4, 1.4, -0.8, 'black');
+    b.quad([0.3, 1.16, -0.795], [-0.3, 1.16, -0.795], [-0.3, 1.37, -0.795], [0.3, 1.37, -0.795], 'glow', { color: '#5a7f9e' });
+  },
+  spinbike(b) {
+    for (const z of [-0.5, 0.5]) b.box(-0.26, 0, z - 0.04, 0.26, 0.06, z + 0.04, 'black');
+    b.rod([0, 0.06, -0.5], [0, 0.55, -0.12], 0.04, 'black');
+    b.rod([0, 0.06, 0.5], [0, 0.55, -0.12], 0.04, 'black');
+    b.rod([-0.03, 0.34, -0.42], [0.03, 0.34, -0.42], 0.24, 'steel', { sides: 28, caps: true, color: '#70757a' });
+    b.rod([0, 0.5, 0.1], [0, 0.95, 0.22], 0.024, 'steel');
+    b.cushion(0, 0.94, 0.24, 0.17, 0.07, 0.27, 'leather', { color: '#1c1c1e', r: 0.03 });
+    b.rod([0, 0.5, -0.25], [0, 1.0, -0.42], 0.024, 'steel');
+    b.pipe(
+      [
+        [-0.22, 1.06, -0.6],
+        [-0.22, 1.03, -0.42],
+        [0.22, 1.03, -0.42],
+        [0.22, 1.06, -0.6],
+      ],
+      0.016,
+      'black'
+    );
+    b.box(-0.09, 1.06, -0.5, 0.09, 1.17, -0.48, 'glow', { color: '#7fb0ff' });
+    for (const s of [-1, 1]) {
+      b.rod([s * 0.05, 0.34, -0.02], [s * 0.1, 0.34 + s * 0.16, -0.02], 0.012, 'steel');
+      b.box(s * 0.16 - 0.05, 0.33 + s * 0.16, -0.07, s * 0.16 + 0.05, 0.35 + s * 0.16, 0.05, 'black');
+    }
+  },
+  kettlebell(b) {
+    b.ball(0, 0.11, 0, 0.1, 'rubber', { sides: 12, color: '#232426' });
+    b.pipe(
+      [
+        [-0.055, 0.17, 0],
+        [-0.06, 0.25, 0],
+        [0.06, 0.25, 0],
+        [0.055, 0.17, 0],
+      ],
+      0.015,
+      'steel'
+    );
+  },
+  gymball(b) {
+    b.ball(0, 0.18, 0, 0.18, 'rubber', { color: '#2c2d2f', sides: 18, rings: 12 });
+  },
+  mat(b) {
+    b.box(-0.31, 0, -0.9, 0.31, 0.012, 0.9, 'rubber', { color: '#5d6d66' });
+  },
+  cable(b) {
+    for (const s of [-1, 1]) {
+      b.box(s * 1.2 - 0.25, 0, -0.25, s * 1.2 + 0.25, 2.25, 0.25, 'black', { skip: 'zZ' });
+      for (let i = 0; i < 12; i++) b.box(s * 1.2 - 0.14, 0.12 + i * 0.075, -0.07, s * 1.2 + 0.14, 0.185 + i * 0.075, 0.07, 'steel', { color: '#5a5d60' });
+      b.rod([s * 1.2, 0.1, -0.2], [s * 1.2, 2.2, -0.2], 0.018, 'steel');
+    }
+    b.box(-1.2, 2.18, -0.05, 1.2, 2.28, 0.05, 'black');
+  },
+  lounger(b) {
+    b.cushion(0, 0.3, 0.1, 0.62, 0.1, 1.4, 'fabric', { color: '#8d7c68', r: 0.04 });
+    b.at(0, 0.34, 0.92, 0, q => q.cushion(0, 0, 0, 0.62, 0.52, 0.1, 'fabric', { color: '#8d7c68', r: 0.04 }));
+    b.box(-0.3, 0.1, -0.55, 0.3, 0.3, 0.85, 'cement', { color: '#6a6157' });
+    b.cushion(0, 0.4, -0.35, 0.4, 0.08, 0.26, 'fabric', { color: '#ece6da', r: 0.035 });
+  },
+  towels(b) {
+    for (let i = 0; i < 4; i++)
+      b.rod([-0.2, 0.06 + (i > 2 ? 0.1 : 0), i > 2 ? 0 : (i - 1) * 0.12], [0.2, 0.06 + (i > 2 ? 0.1 : 0), i > 2 ? 0 : (i - 1) * 0.12], 0.058, 'fabric', {
+        sides: 12,
+        caps: true,
+        color: '#e6dfd1',
+      });
+  },
+  stones(b) {
+    b.box(-0.35, 0, -0.25, 0.35, 0.75, 0.25, 'black');
+    for (let i = 0; i < 26; i++)
+      b.ball(-0.28 + 0.56 * hash(i, 1), 0.78 + 0.06 * hash(i, 3), -0.18 + 0.36 * hash(i, 2), 0.06 + 0.03 * hash(i, 4), 'cement', {
+        color: '#5a5550',
+        sides: 7,
+        rings: 5,
+      });
+  },
+
+  redchair(b) {
+    for (const s of [-1, 1]) {
+      b.pipe(
+        [
+          [s * 0.25, 0, -0.23],
+          [s * 0.25, 0.64, -0.22],
+          [s * 0.25, 0.64, 0.2],
+          [s * 0.24, 0, 0.26],
+        ],
+        0.012,
+        'gloss',
+        { color: '#c2301f' }
+      );
+    }
+    b.box(-0.24, 0.43, -0.22, 0.24, 0.45, 0.22, 'gloss', { color: '#c8331f' });
+    for (let i = 0; i < 9; i++) b.rod([-0.22 + i * 0.055, 0.45, 0.21], [-0.24 + i * 0.06, 0.8, 0.27], 0.006, 'gloss', { color: '#c2301f', sides: 4 });
+    b.rod([-0.25, 0.81, 0.27], [0.25, 0.81, 0.27], 0.013, 'gloss', { color: '#c2301f' });
+  },
+  wicker(b) {
+    legs(b, 0.42, 0.42, 0.42, 0.018, 'rattan', '#b98148', 0.05);
+    b.disc(0, 0.45, 0, 0.26, 0.04, 'rattan', { color: '#c08a50' });
+    shell(b, 0.27, -1.75, 1.75, 0.45, 0.78, 0.02, 'rattan', '#b98148', 0.04, 0.27);
+  },
+  roofsofa(b) {
+    b.box(-1.1, 0.16, -0.4, 1.1, 0.24, 0.4, 'wood', { color: '#8d7a62' });
+    legs(b, 2, 0.66, 0.16, 0.02, 'wood', '#8d7a62');
+    for (const s of [-1, 1]) {
+      b.cushion(s * 0.5, 0.24, -0.03, 0.98, 0.16, 0.74, 'fabric', { color: '#8c9a68', r: 0.06 });
+      b.cushion(s * 0.5, 0.4, 0.27, 0.96, 0.34, 0.18, 'fabric', { color: '#8c9a68', r: 0.08, puff: 1 });
+      b.box(s * 1.08 - 0.03, 0.24, -0.4, s * 1.08 + 0.03, 0.58, 0.4, 'rattan', { color: '#a08a6a' });
+    }
+    b.box(-1.1, 0.24, 0.37, 1.1, 0.66, 0.41, 'rattan', { color: '#a08a6a' });
+  },
+  parasol(b) {
+    b.disc(0, 0.08, 0, 0.3, 0.08, 'black');
+    b.rod([0, 0.08, 0], [0, 2.5, 0], 0.025, 'wood', { color: '#6e3b26' });
+    const n = 8,
+      R = 1.7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * PI * 2,
+        c = ((i + 1) / n) * PI * 2,
+        P = q => [Math.sin(q) * R, 2.2, Math.cos(q) * R],
+        T = [0, 2.75, 0];
+      b.quad(P(a), P(c), T, T, 'fabric', { color: '#1d2522', lit: false });
+      b.quad(P(c), P(a), T, T, 'fabric', { color: '#29332f', lit: false });
+      b.quad([P(a)[0], 2.02, P(a)[2]], [P(c)[0], 2.02, P(c)[2]], P(c), P(a), 'fabric', { color: '#1d2522', lit: false });
+    }
+  },
+  mosaictable(b) {
+    b.box(-0.35, 0.72, -0.35, 0.35, 0.75, 0.35, 'terrazzo', { color: '#b9a08c' });
+    legs(b, 0.5, 0.5, 0.72, 0.02, 'white', '#e9e3d6');
+  },
+};
+
+/** Builds every thing once: { name: Bag }. */
+export function library() {
+  const L = {};
+  for (const [name, make] of Object.entries(THINGS)) {
+    const b = new Bag();
+    make(b);
+    L[name] = b;
+  }
+  return L;
+}
