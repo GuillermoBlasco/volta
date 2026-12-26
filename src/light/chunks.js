@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import '../land.js'; // the lie of the land goes into the same text blocks. lW is the place on the flat town, vLand what the ground lifts it
 
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
-const dark = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType); dark.compareFunction = THREE.LessEqualCompare; dark.needsUpdate = true;
-/** Uniforms that every lit or hazy material shares. The town map (lTown) has five layers: sky seen at 1.5 m, sky seen at 14 m, bounced sun + shade height, lamps, walls (colour and height). lAir: haze height, night, wet. Keep every loop here a fixed length: one that ends at a uniform costs 7 to 10 ms a frame on Apple chips. */
+/** Uniforms that every lit or hazy material shares. lKept: the kept shadow pictures (kept.js), one over the other; lNow and lWas say how the present ones lie and those that are fading out: M turns the world to the sun, a column of B (middle x, y, top, which picture) and of S (one over the width, one over the depth, depth before the middle, width of a dot) for each of near, middle and far. The last column of lNowB: share of the old ones, -, -, share of the kept shadows as a whole. The town map (lTown) has five layers: sky seen at 1.5 m, sky seen at 14 m, bounced sun + shade height, lamps, walls (colour and height). lAir: haze height, night, wet. Keep every loop here a fixed length: one that ends at a uniform costs 7 to 10 ms a frame on Apple chips. */
 export const L = {
   lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
-  lFar: { value: dark }, lFarM: { value: new THREE.Matrix4().makeTranslation(-9, -9, 0) }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
+  lKept: { value: new THREE.Texture() }, lNowM: { value: new THREE.Matrix4() }, lNowB: { value: new THREE.Matrix4().multiplyScalar(0) }, lNowS: { value: new THREE.Matrix4() }, lWasM: { value: new THREE.Matrix4() }, lWasB: { value: new THREE.Matrix4() }, lWasS: { value: new THREE.Matrix4() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const WALL_H = 200; // the tallest height the map can hold; stored as a square root, so low walls stay exact
 
@@ -26,7 +25,7 @@ float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = 
 C.fog_pars_fragment = `
 #ifndef LIGHT_PARS
 #define LIGHT_PARS
-uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform mat4 lFarM;
+uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lNowM, lNowB, lNowS, lWasM, lWasB, lWasS;
 ${HAZE}
 vec3 lUv(vec2 p, float k) { return vec3((p - lMap.xy) * lMap.zw, k); }
 // how much of the sky a surface sees over the roofs around it: 1 in an open square, about .3 at the foot of a narrow street
@@ -45,19 +44,42 @@ C.fog_fragment = `#ifdef USE_FOG
   { vec3 hv = vHz * mat3(viewMatrix); float hd = hazeDepth(hv, cameraPosition.y, fogDensity, max(lAir.x, 1.)); gl_FragColor.rgb = mix(hazeAt(normalize(hv), fogColor, lSun.xyz, lGlow), gl_FragColor.rgb, exp(-hd)); }
 #endif`;
 
-// ---- the sun's shadows: crisp at the foot, softer the further the shade has travelled, and a second wide map for the far streets
+// ---- the sun's shadows: crisp at the foot, softer the further the shade has travelled. What stands still has its shadow in kept pictures (near, middle, far; see kept.js), what moves in a small one that is drawn every frame.
+// From high up (and in the film) the small one holds everything, and only the far one is kept
+const ring = (name, map, c, at) => n => `float ${name}${n}(${map} m, ${c} c, float r, float phi) { float s = 0.; vec2 o = vec2(cos(phi), sin(phi)); for (int i = 0; i < ${n}; i++) { vec2 p = c.xy + o * (r * sqrt((float(i) + .5) / ${n}.)); s += texture(m, ${at}); o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374); } return s / ${n}.; }`;
 C.shadowmap_pars_fragment += /* glsl */`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
-uniform sampler2DShadow lFar;
+uniform highp sampler2DArrayShadow lKept;
 // soft samples on a turning spiral
-${[3, 4, 5, 7].map(n => `float ring${n}(sampler2DShadow m, vec3 c, float r, float phi) { float s = 0.; vec2 o = vec2(cos(phi), sin(phi)); for (int i = 0; i < ${n}; i++) { s += texture(m, vec3(c.xy + o * (r * sqrt((float(i) + .5) / ${n}.)), c.z)); o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374); } return s / ${n}.; }`).join('\n')}
-float farShade(vec3 w, vec3 n, float phi) { vec3 c = (lFarM * vec4(w + n * .9 + vec3(0., vLand, 0.), 1.)).xyz; vec2 e = abs(c.xy - .5); if (max(e.x, e.y) > .495) return smoothstep(-1.5, 1.5, w.y - 1.2 + n.y - texture(lTown, lUv(w.xz + n.xz * 2.5, 2.)).a * 80.); return ring4(lFar, c, lSh.w, phi); }
+${[3, 5, 7].map(ring('ring', 'sampler2DShadow', 'vec3', 'vec3(p, c.z)')).join('\n')}
+${[3, 4, 5, 7].map(ring('kept', 'highp sampler2DArrayShadow', 'vec4', 'vec4(p, c.zw)')).join('\n')}
+// c: the place in the directions of the light, in metres. b, s: a column of lNowB and lNowS
+vec4 keptAt(vec3 c, vec4 b, vec4 s, float bias) { return vec4((c.xy - b.xy) * s.x + .5, b.w, (b.z - c.z - bias) * s.y); }
+float keptRim(vec3 c, vec4 b, vec4 s) { vec3 o = c - vec3(b.xy, b.z - s.z); vec2 q = abs(o.xy); return max(max(q.x, q.y), length(o) * .75) * 2. * s.x; }
+float keptIn(vec3 c, vec4 b, vec4 s, float steep, float phi) {
+  float r = s.w * 1.2; if (lQ.x > 1.5) { vec4 q = keptAt(c, b, s, 1.5); float way = (1. - kept3(lKept, q, .2 * s.x, phi)) * 15. + (1. - kept3(lKept, q - vec4(0., 0., 0., 7.5 * s.y), .2 * s.x, phi)) * 54.; r = max(s.w * .7, .014 + way * .0024); }
+  vec4 q = keptAt(c, b, s, .03 + s.w * .5 + r * steep); return lQ.x > 1.5 ? kept7(lKept, q, r * s.x, phi) : kept5(lKept, q, r * s.x, phi); }
+// past the far picture the map of the town knows how high the shade reaches
+float farIn(vec3 c, vec4 b, vec4 s, vec3 w, vec3 n, float phi) { vec4 q = keptAt(c, b, s, 0.); vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .495) return smoothstep(-1.5, 1.5, w.y - 1.2 + n.y - texture(lTown, lUv(w.xz + n.xz * 2.5, 2.)).a * 80.); return kept4(lKept, q, 1.3 * s.w * s.x, phi); }
+float farShade(vec3 w, vec3 n, float phi) { return farIn(mat3(lNowM) * (w + n * .9 + vec3(0., vLand, 0.)), lNowB[2], lNowS[2], w, n, phi); }
+float keptShade(mat4 M, mat4 B, mat4 S, vec3 w, vec3 n, float phi) {
+  mat3 m = mat3(M); vec3 p = w + vec3(0., vLand, 0.), c = m * p, d = m * n; float nl = max(d.z, .2), steep = sqrt(max(0., 1. - nl * nl)) / nl, a = smoothstep(.86, .97, keptRim(c, B[0], S[0])), s = 1.;
+  if (a < 1.) s = keptIn(c + d * S[0].w * 1.3, B[0], S[0], steep, phi);
+  if (a > 0.) { float b = smoothstep(.86, .98, keptRim(c, B[1], S[1])), f = 1.; if (b < 1.) f = keptIn(c + d * S[1].w * 1.3, B[1], S[1], steep, phi); if (b > 0. && lQ.y > .5) f = mix(f, farIn(c + d * .9, B[2], S[2], w, n, phi), b); s = mix(s, f, a); } return s; }
+float keptShade(vec3 w, vec3 n, float phi) { float s = keptShade(lNowM, lNowB, lNowS, w, n, phi), k = lNowB[3].x; return k > 0. ? mix(s, keptShade(lWasM, lWasB, lWasS, w, n, phi), k) : s; }
 float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n) {
-  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, s = 1.; if (e < 1. && c.z <= 1.) {
-    float r = 2.2 / size.x; if (lQ.x > 1.5) { float b = (1. - ring3(m, c - vec3(0., 0., 1.5 * lSh.y), .2 * lSh.x, phi)) * 15. + (1. - ring3(m, c - vec3(0., 0., 9. * lSh.y), .2 * lSh.x, phi)) * 54.; r = (.028 + b * .0024) * lSh.x; }
-    s = lQ.x > 1.5 ? ring7(m, c, r, phi) : ring5(m, c, r, phi); }
-  float k = smoothstep(.86, .98, e); if (k > 0. && lQ.y > .5) s = mix(s, farShade(w, n, phi), k);
+  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, s = 1., on = lNowB[3].w;
+  if (on < 1.) { if (e < 1. && c.z <= 1.) { float r = 2.2 / size.x; if (lQ.x > 1.5) { float b = (1. - ring3(m, c - vec3(0., 0., 1.5 * lSh.y), .2 * lSh.x, phi)) * 15. + (1. - ring3(m, c - vec3(0., 0., 9. * lSh.y), .2 * lSh.x, phi)) * 54.; r = (.028 + b * .0024) * lSh.x; } s = lQ.x > 1.5 ? ring7(m, c, r, phi) : ring5(m, c, r, phi); }
+    float k = smoothstep(.86, .98, e); if (k > 0. && lQ.y > .5) s = mix(s, farShade(w, n, phi), k); }
+  if (on > 0.) { float t = keptShade(w, n, phi); if (t > 0. && e < 1. && c.z <= 1.) t = min(t, ring5(m, c, max(.034 * lSh.x, 1.1 / size.x), phi)); s = mix(s, t, on); }
   vec2 o = 1. - 2. * floor(fract(gl_FragCoord.xy * .5) * 2.); float sx = s + dFdx(s) * o.x * .5; return clamp(sx + dFdy(sx) * o.y * .5, 0., 1.); } // each block of four pixels shares its findings, so that the scatter does not show as a weave
+// for leaves and grass, which have their own rules of light: moving is what the small picture says, sc its place there, w the place on the flat town
+float leafKept(mat4 M, mat4 B, mat4 S, vec3 w, float phi) {
+  vec3 c = mat3(M) * (w + vec3(0., vLand, 0.)); float a = keptRim(c, B[0], S[0]) * 1.04, b = keptRim(c, B[1], S[1]) * 1.03, s = 1.; if (a < 1.) return kept5(lKept, keptAt(c, B[0], S[0], .16), .06 * S[0].x, phi);
+  if (b < 1.) s = kept4(lKept, keptAt(c, B[1], S[1], .2), 1.1 * S[1].w * S[1].x, phi); float f = lQ.y > .5 ? smoothstep(.9, 1., b) : 0.; return f > 0. ? mix(s, farIn(c + mat3(M)[1] * .9, B[2], S[2], w, vec3(0., 1., 0.), phi), f) : s; }
+float leafShade(float moving, vec4 sc, vec3 w) {
+  float on = lNowB[3].w, s = moving; vec2 e = abs(sc.xy / sc.w - .5); float k = smoothstep(.86, .98, max(e.x, e.y) * 2.); if (on < 1. && k > 0. && lQ.y > .5) s = mix(s, farShade(w, vec3(0., 1., 0.), 1.3), k);
+  if (on > 0.) { float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, t = leafKept(lNowM, lNowB, lNowS, w, phi), f = lNowB[3].x; if (f > 0.) t = mix(t, leafKept(lWasM, lWasB, lWasS, w, phi), f); s = mix(s, min(moving, t), on); } return s; }
 #endif`;
 { const at = C.lights_fragment_begin, a = at.indexOf('getShadow( directionalShadowMap'), b = at.indexOf(': 1.0;', a); if (a < 0) throw new Error('light: three.js changed the sun'); C.lights_fragment_begin = at.slice(0, a) + 'sunShade( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias, directionalLightShadow.shadowMapSize, lW, lN ) ' + at.slice(b); }
 C.lights_fragment_begin = `vec3 lW = cameraPosition - vViewPosition * mat3( viewMatrix ) - vec3( 0., vLand, 0. ), lN = normal * mat3( viewMatrix ); float lV = 1.;\n` + C.lights_fragment_begin;

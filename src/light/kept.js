@@ -1,0 +1,111 @@
+// The shadows of everything that stands still. They are drawn once and kept, in three pictures round the rider: near (dots of 2 cm), middle (6 cm) and far (plain walls only). A picture is drawn again, a few shapes a frame and unseen, when the rider has moved on,
+// when something has come or gone, or when the sun has moved on, and takes the place of the old one when it is whole: at once if only the place has changed (then both are the same, dot for dot), softly otherwise. What to draw comes from casters.js, how it is read stands in chunks.js.
+import * as THREE from 'three';
+import { L } from './chunks.js'; import { U } from '../data.js'; import { H } from '../land.js'; import { G } from '../green/mat.js';
+
+const NEAR = 0, FAR = 2, SLOTS = 7, SOFT = .6, TURN = 4; // seconds: something came or went; the sun moved on
+const LEVELS = [{ half: 38, go: .2, lead: .6 }, { half: 132, go: .22, lead: 2 }, { half: 620, go: .21, lead: 0 }]; // half the width in metres; how far the rider may go from the middle, as a share of it; seconds by which the middle runs ahead
+const CLIMB = [[14, 1], [34, 2], [75, 4], [1e9, 6]]; // up to this height of the eye the near and the middle one are so many times as wide
+const TRIS = 14e4, DRAWS = 22; // of one frame
+
+const column = (m, i, a) => { for (let k = 0; k < 4; k++) m.elements[i * 4 + k] = a[k]; };
+/** Not taken away in the meantime. */
+const stands = o => { while (o.parent) o = o.parent; return !!o.isScene; };
+/** What stands in for the kept pictures until there are any: one dot of sunshine. Every renderer that draws lit things with shadows needs it once. */
+export function shadeless(r) { const { tex, fbs } = stack(r, 1, 1); wipe(r, fbs[0]); r.properties.get(L.lKept.value).__webglTexture = tex; }
+function stack(r, size, n) {
+  const g = r.getContext(), s = r.state, tex = g.createTexture(), T = g.TEXTURE_2D_ARRAY; s.bindTexture(T, tex); g.texStorage3D(T, 1, g.DEPTH_COMPONENT16, size, size, n);
+  for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE'], ['COMPARE_FUNC', 'LEQUAL']]) g.texParameteri(T, g['TEXTURE_' + k], g[v]);
+  const fbs = Array.from({ length: n }, (_, i) => { const f = g.createFramebuffer(); s.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTextureLayer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, tex, 0, i); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); return f; }); s.bindFramebuffer(g.FRAMEBUFFER, null); return { tex, fbs };
+}
+function wipe(r, fb) { const g = r.getContext(); r.state.bindFramebuffer(g.FRAMEBUFFER, fb); r.state.setScissorTest(false); r.state.buffers.depth.setMask(true); r.state.buffers.depth.setClear(1); g.clear(g.DEPTH_BUFFER_BIT); r.state.bindFramebuffer(g.FRAMEBUFFER, null); }
+
+/** The part of the town that one picture shows, seen from the sun. dir: towards the sun. */
+class View {
+  constructor(dir, x, y, z, half, size, top = 450 + 1.2 * half, far = top + 1.5 * half) {
+    Object.assign(this, { x, y, z, half, top, far, size }); this.d = dir; this.r = new THREE.Vector3(0, 1, 0).cross(dir).normalize(); this.u = new THREE.Vector3().crossVectors(dir, this.r); const p = new THREE.Vector3(x, y, z), dot = this.dot = 2 * half / size;
+    this.cx = Math.round(p.dot(this.r) / dot) * dot; this.cy = Math.round(p.dot(this.u) / dot) * dot; this.cz = Math.round(p.dot(dir) / 16) * 16; this.at = new THREE.Vector3().addScaledVector(this.r, this.cx).addScaledVector(this.u, this.cy).addScaledVector(dir, this.cz);
+    const l = Math.hypot(dir.x, dir.z) || 1; this.hx = dir.x / l; this.hz = dir.z / l; this.up = dir.y; this.flat = l;
+  }
+  /** How far a place is from the middle, as a share of half the width: 1 is the rim. */
+  off(x, y, z) { const { at: c, r, u } = this, a = x - c.x, b = y - c.y, d = z - c.z; return Math.max(Math.abs(a * r.x + b * r.y + d * r.z), Math.abs(a * u.x + b * u.y + d * u.z), Math.hypot(a, b, d) * .75) / this.half; }
+  /** Where to look for things up to `high` metres tall that may throw their shadow into it: a circle [x, z, radius]. */
+  round(high) { const e = Math.min(this.top * this.flat, (high + 12 + this.half * .1) * this.flat / Math.max(this.up, .03)), R = this.half * 1.42; return [this.at.x + this.hx * e / 2, this.at.z + this.hz * e / 2, R + e / 2]; }
+  /** Does a thing of radius rad and height high, standing at x, y, z, throw its shadow into it? */
+  holds(x, y, z, rad, high) {
+    const { at: c, r, u, d, half } = this, a = x - c.x, b = y + high / 2 - c.y, e = z - c.z, R = half + Math.hypot(rad, high / 2); if (Math.abs(a * r.x + e * r.z) > R || Math.abs(a * u.x + b * u.y + e * u.z) > R) return false;
+    const t = a * d.x + b * d.y + e * d.z; return t > -1.4 * R && t < this.top + R && y + high - Math.max(0, t - 1.4 * half) * d.y > c.y - 14 - half * .1;
+  }
+}
+
+export class Kept {
+  /** casters: see casters.js. walls: the scene of plain walls for the far picture. whole: only that one is kept (the film). */
+  constructor(r, scene, sun, casters, walls, whole = false) {
+    Object.assign(this, { r, scene, sun, casters, walls, whole, size: 0, on: 0, now: null, was: null, next: null, job: null, fade: 0, tick: 0, climb: 1, dir: new THREE.Vector3(0, 1, 0), stats: { calls: 0, tris: 0, jobs: 0, soft: 0, all: 0 } });
+    const lamp = this.lamp = new THREE.DirectionalLight(); lamp.castShadow = true; lamp.shadow.camera.layers.enableAll(); lamp.shadow.camera.near = 0; lamp.matrixAutoUpdate = false; this.root = { visible: true, layers: { test: () => false }, children: [] };
+    const S = r.shadowMap, draw = this.draw = S.render; this.own = sun.shadow.map; S.render = (lights, sc, cam) => { L.lNowB.value.elements[15] = sc === scene ? this.on : 0; if (sc !== scene || !lights.length) return draw.call(S, lights, sc, cam); if (!S.autoUpdate && !S.needsUpdate) return; if (this.whole && this.due) { this.cam = cam; this.due = false; this.begin(FAR, 'now', false); this.finish(); } if (cam.layers.mask !== 1 || this.whole) return draw.call(S, lights, sc, cam); this.frame(lights, cam); };
+  }
+  /** The pictures in a new size. Whatever was kept is lost. */
+  resize(size) {
+    if (size === this.size) return; const g = this.r.getContext(), P = this.r.properties.get(L.lKept.value); if (this.size) { g.deleteTexture(P.__webglTexture); for (const t of this.rts) g.deleteFramebuffer(this.r.properties.get(t).__webglFramebuffer); }
+    const { tex, fbs } = stack(this.r, size, this.whole ? 2 : SLOTS); P.__webglTexture = tex; this.size = size; this.rts = fbs.map(f => { const t = new THREE.WebGLRenderTarget(size, size); this.r.setRenderTargetFramebuffer(t, f); wipe(this.r, f); return t; }); this.now = this.was = this.next = this.job = null; this.on = this.fade = 0; this.lay();
+  }
+  /** A picture nobody looks at and nobody is drawing. */
+  free() { const S = new Set([this.now, this.was, this.next].flatMap(q => q ? q.map(v => v?.slot) : [])); if (this.job) S.add(this.job.slot); return this.rts.findIndex((_, i) => !S.has(i)); }
+  /** Tells the shaders where everything lies. */
+  lay() {
+    for (const [q, M, B, S] of [[this.now, L.lNowM, L.lNowB, L.lNowS], [this.was, L.lWasM, L.lWasB, L.lWasS]]) { const v = q?.find(Boolean); if (!v) continue; M.value.set(v.r.x, v.r.y, v.r.z, 0, v.u.x, v.u.y, v.u.z, 0, v.d.x, v.d.y, v.d.z, 0, 0, 0, 0, 1); q.forEach((w, i) => { if (!w) return; column(B.value, i, [w.cx, w.cy, w.cz + w.top, w.slot]); column(S.value, i, [.5 / w.half, 1 / w.far, w.top, w.dot]); }); }
+    L.lNowB.value.elements[12] = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0;
+  }
+  view(i, dir = this.dir) {
+    const { p, v } = this, q = LEVELS[i], half = i === FAR ? q.half : q.half * this.climb, l = Math.hypot(v.x, v.z) * q.lead, k = l ? Math.min(l, half * .2) / l * q.lead : 0, x = p.x + v.x * k + (i === FAR ? this.ahead.x * 200 : 0), z = p.z + v.z * k + (i === FAR ? this.ahead.z * 200 : 0); return i === FAR ? new View(dir, x, H(x, z), z, half, this.size, 1200, 2400) : new View(dir, x, H(x, z), z, half, this.size);
+  }
+  /** Begins a picture. to: 'now', or 'next' for a new sun. */
+  begin(i, to, soft) { const view = this.view(i, to === 'next' ? this.next.dir : this.now?.[0]?.d || this.dir), got = i === FAR ? { list: this.walls.children.map(o => ({ o, n: o.geometry.index.count / 3 })), key: this.walls.userData.turn } : this.casters.list(view, i); view.slot = this.free(); view.key = got.key; this.job = { i, to, soft, view, slot: view.slot, list: got.list, at: 0 }; this.stats.jobs++; }
+  /** Draws some of it; true when it is whole. tris, draws: how much. */
+  work(tris, draws) {
+    const J = this.job, { view: v, list } = J, first = !J.at, part = this.root.children = [], back = []; while (J.at < list.length && tris > 0 && draws > 0) { const e = list[J.at++]; if (e.ready && !e.ready()) continue; const o = e.o; if (!e.ready && !stands(o)) continue; part.push(o); back.push([o, o.visible, o.castShadow, e.done]); o.visible = o.castShadow = true; tris -= e.n; draws--; this.stats.tris += e.n; this.stats.calls++; }
+    if (part.length || first) {
+      const { r, lamp } = this, sh = lamp.shadow, c = sh.camera, clear = r.clear, wind = U.uWind?.value; sh.map = this.rts[J.slot]; sh.mapSize.set(this.size, this.size); if (c.right !== v.half || c.far !== v.far) { c.left = c.bottom = -v.half; c.right = c.top = v.half; c.far = v.far; c.updateProjectionMatrix(); }
+      lamp.matrixWorld.makeTranslation(v.at.x + v.d.x * v.top, v.at.y + v.d.y * v.top, v.at.z + v.d.z * v.top); lamp.target.matrixWorld.makeTranslation(v.at.x, v.at.y, v.at.z); if (!first) r.clear = () => {}; if (U.uWind) U.uWind.value = 0; G.uStill.value = 1;
+      try { this.draw.call(r.shadowMap, [lamp], this.root, this.cam); } finally { r.clear = clear; if (U.uWind) U.uWind.value = wind; G.uStill.value = 0; for (const [o, vis, cast, done] of back) { o.visible = vis; o.castShadow = cast; done?.(); } }
+    }
+    return J.at >= list.length;
+  }
+  /** The picture is whole. */
+  land() {
+    const { i, to, soft, view } = this.job; this.job = null; if (to === 'next') { this.next[i] = view; return; } if (soft && this.now[i] && !this.was) { this.was = [...this.now]; this.fade = 1; this.over = SOFT; this.stats.soft++; } this.now[i] = view; this.lay();
+  }
+  finish() { while (this.job && !this.work(1e9, 1e9)); if (this.job) this.land(); }
+  /** Everything at once, for this sun: a new place, a sudden light, the first picture. */
+  all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; const old = this.now; this.now = old && old[0].d.equals(this.dir) ? old : [null, null, null]; for (const i of [0, 1, 2]) { this.begin(i, 'now', false); this.finish(); } }
+  /** The sun will stand there: the pictures for it are drawn beside the old ones. dark: they are not to come in by themselves, see swap(). */
+  turn(dir, dark = false) { if (this.job?.to === 'next') this.job = null; this.next = Object.assign([null, null, null], { dir: dir.clone(), dark }); }
+  get ready() { return !this.next || this.next.every(Boolean); }
+  /** The new sun is up: from now on its pictures count. soft: over some seconds. */
+  swap(soft) { const n = this.next; if (!n) return; this.next = null; if (this.job && this.job.to === 'now') this.job = null; this.was = soft ? this.now : null; this.fade = soft ? 1 : 0; this.over = TURN; this.now = [...n]; this.dir = n.dir; this.lay(); }
+  /** From 0 to 1 how far the sun has got on its way to the new place; 1 when it is there. */
+  get turned() { return this.next ? 0 : this.was && this.over === TURN ? 1 - this.fade : 1; }
+  /** Once a frame, before the picture. p: the eye, or the spot it looks at, on the flat town; ahead: which way it looks; high: how high above the street. dir: where the sun stands now. */
+  follow(p, ahead, high, dir, size) {
+    const t = performance.now(), dt = Math.min(.1, (t - (this.last || t)) / 1000); this.last = t; this.ahead = ahead; if (this.p && dt) { const x = (p.x - this.p.x) / dt, z = (p.z - this.p.z) / dt, fast = Math.hypot(x, z) > 60, k = 1 - Math.exp(-dt * 4); this.v.x = fast ? 0 : this.v.x + (x - this.v.x) * k; this.v.z = fast ? 0 : this.v.z + (z - this.v.z) * k; } else this.v ??= { x: 0, z: 0 }; this.p = { x: p.x, z: p.z }; this.high = high; this.resize(size);
+    for (const [y, k] of CLIMB) if (high < y * (k < this.climb ? .8 : 1)) { this.climb = k; break; } if (!this.next && !this.was && dir.dot(this.now?.[0]?.d || dir) < .99996) { this.dir = dir.clone(); if (this.now) this.stale = true; } else if (!this.now) this.dir = dir.clone();
+    if (this.was) { this.fade = Math.max(0, this.fade - dt / this.over); if (!this.fade) this.was = null; } const want = high > 150 ? 0 : 1; if (this.now) this.on = want > this.on ? Math.min(1, this.on + dt / SOFT) : Math.max(0, this.on - dt / SOFT); this.lay();
+  }
+  /** For the film, which keeps the far picture only: round x, z, for this sun. */
+  update(x, z, dir) { const v = this.now?.[FAR]; if (v && Math.hypot(v.x - x, v.z - z) < 130 && v.d.equals(dir) && v.key === this.walls.userData.turn) return; this.resize(3072); this.p = { x, z }; this.v = this.ahead = { x: 0, z: 0 }; this.dir = dir.clone(); this.now = [null, null, null]; this.due = true; }
+  /** What is most in need of being drawn again: [level, soft], or null. */
+  wanted() {
+    const y = H(this.p.x, this.p.z); let best = null, worst = 1; for (const i of [0, 1, 2]) { const v = this.now[i], q = LEVELS[i], off = i === FAR ? v.off(this.p.x + this.ahead.x * 200, y, this.p.z + this.ahead.z * 200) : v.off(this.p.x + this.v.x * .2, y, this.p.z + this.v.z * .2), wide = i !== FAR && Math.abs(v.half - q.half * this.climb) > 1, k = Math.max(off / q.go, wide ? 1.2 : 0, i === FAR && v.key !== this.walls.userData.turn ? 1.1 : 0); if (k > worst) { worst = k; best = [i, wide, k]; } }
+    if (!best && ++this.tick % 12 === 0) { const i = this.tick / 12 & 1, v = this.now[i]; if (this.casters.list(v, i).key !== v.key) best = [i, true, 1]; } return best;
+  }
+  /** Inside the drawing of the town: first some of what is due, then what moves. */
+  frame(lights, cam) {
+    this.cam = cam; const s = this.stats; s.tris = s.calls = 0; if (this.p) {
+      const lost = this.now && this.high <= 150 && this.now[NEAR].off(this.p.x, H(this.p.x, this.p.z), this.p.z) > 3; if (!this.now || this.stale || lost) { this.stale = false; this.all(); this.lay(); } else {
+        if (!this.job) { const n = this.next, k = n ? [2, 1, 0].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && !(w[1] && this.was)) { this.begin(w[0], 'now', w[1]); this.haste = w[2]; } } }
+        if (this.job) { const h = this.job.to === 'next' ? 1.6 : 1 + 4 * Math.max(0, (this.haste || 1) - 1.3); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
+    const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
+    this.root.children = this.casters.moving(); this.draw.call(S, lights, this.root, cam);
+  }
+}

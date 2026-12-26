@@ -2,10 +2,10 @@
 // Made on the graphics card from the houses as cells-worker.js draws them, one cell of the window at a time; the sunny part again (a slice each frame) when the hour changes.
 // The picture is as wide as the window and wraps round: a cell always lies on the same dots, whichever way the window moves, and overwrites the one five cells away.
 import * as THREE from 'three';
-import { shed, phone, plainColour } from '../lean.js';
+import { shed } from '../lean.js';
 import { hash } from '../data.js';
 import { CELL } from '../pack.js';
-import { L, WALL_H } from './chunks.js'; import { H, LAND, landUniforms } from '../land.js';
+import { L, WALL_H } from './chunks.js'; import { lies } from '../land.js';
 export const RES = 2.56, SUN_H = 80; const SIDE = typeof location !== 'undefined' && /[?&]film/.test(location.search) ? 16 : 5 /* the film sees more cells at once */, DOTS = CELL / RES, N = SIDE * DOTS, mod = v => ((v % SIDE) + SIDE) % SIDE; // cells across, dots a cell
 export const COL = { 0: [174, 148, 106], 1: [146, 74, 56], 2: [226, 220, 206], 3: [200, 192, 176], 4: [112, 132, 144], 5: [160, 156, 146], 6: [200, 190, 164], 7: [184, 190, 194], 8: [127, 139, 140] }, VS = 'varying vec2 u; uniform vec4 at; void main() { u = at.xy + (position.xy * .5 + .5) * at.zw; gl_Position = vec4(position.xy, 0., 1.); }';
 
@@ -53,7 +53,7 @@ export class Town {
   shown(c) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = this.cells.get((c.cx + i) + '_' + (c.cz + j)); if (!q || q.whole) continue; let ok = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (q.cx + a) + '_' + (q.cz + b); if (this.all.has(k) && this.cells.get(k)?.state !== 'ready') ok = false; } if (ok) { q.whole = true; this.todo.push(q); } } }
   *light(c) {
     this.keep(() => { this.mSky.uniforms.eye.value = 1.5; this.part(this.mSky, this.a, 0, c); this.draw(this.p.trees.near(c.x, c.z, CELL / 2 + 12), c, o => [(o.tall || 13) * .42, [0, 0, 0]], this.mCanopy); this.lay(this.a, 0, c); }); yield; this.keep(() => { this.mSky.uniforms.eye.value = 14; this.part(this.mSky, this.a, 0, c); this.lay(this.a, 1, c); }); yield;
-    if (this.sunny) this.keep(() => { this.part(this.mSun, this.b, 0, c); this.part(this.mBounce, this.a, 0, c); this.lay(this.a, 2, c); }); yield; yield* this.lampLight(c);
+    if (this.sunny) this.keep(() => { this.part(this.mSun, this.b, 0, c); this.part(this.mBounce, this.a, 0, c); this.lay(this.a, 2, c); if (this.soft) for (const t of [this.old, this.new]) { this.copy.uniforms.a.value = this.a.texture; this.part(this.copy, t, 0, c); } }); yield; yield* this.lampLight(c);
   }
   spots(list, f, mat, c0) { // soft round marks on the dots of one cell, all in one draw
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(list.length * 3), c = new Float32Array(list.length * 3); list.forEach((o, i) => { const q = f(o, i); a.set([(o.x - c0.cx * CELL) / CELL * 2 - 1, (o.z - c0.cz * CELL) / CELL * 2 - 1, q[0] / RES], i * 3); c.set(q[1], i * 3); }); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 3)); g.setAttribute('c', new THREE.InstancedBufferAttribute(c, 3)); g.instanceCount = list.length; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); return s;
@@ -69,24 +69,23 @@ export class Town {
     if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('c', new THREE.Float32BufferAttribute(q, 3)); this.mShop.uniforms.m.value.set(c.cx * CELL, c.cz * CELL, 1 / CELL, 1 / CELL); const m = new THREE.Mesh(g, this.mShop), s = new THREE.Scene(); m.frustumCulled = false; s.add(m); on(() => r.render(s, this.cam)); g.dispose(); }
     this.keep(() => this.part(this.mSum, this.rt, 3, c));
   }
+  /** The sun has moved on a little: shade and bounce are worked out beside the old ones and come in with ease(), k from 0 to 1. */
+  drift(dir) {
+    if (!this.old) { this.old = this.flat(); this.new = this.flat(); this.mNow = this.mat({ t: L.lTown }, 'uniform highp sampler2DArray t; void main() { gl_FragColor = texture(t, vec3(u, 2.)); }'); this.mEase = this.mat({ a: { value: this.old.texture }, b: { value: this.new.texture }, k: { value: 0 } }, 'uniform sampler2D a, b; uniform float k; void main() { gl_FragColor = mix(texture2D(a, u), texture2D(b, u), k); }'); }
+    this.sun(dir); this.soft = 1;
+  }
+  ease(k) { if (this.soft !== 2 || this.gen || k < 1 && ++this.beat % 3) return k >= 1 && !this.soft; this.keep(() => { this.mEase.uniforms.k.value = k; this.pass(this.mEase, this.rt, 2); }); if (k >= 1) this.soft = 0; return k >= 1; }
   /** The sun moved: work out shade and bounce again. now = all at once (loading), otherwise a slice per tick(). */
-  sun(dir, now) { this.sunny = true; const l = Math.hypot(dir.x, dir.z); this.mSun.uniforms.sun.value.set(dir.x / l, dir.y, dir.z / l, dir.y / l); this.job = 0; this.held = false; if (now) while (this.job !== null) this.tick(); }
+  sun(dir, now) { this.sunny = true; this.soft = 0; this.beat = 0; const l = Math.hypot(dir.x, dir.z); this.mSun.uniforms.sun.value.set(dir.x / l, dir.y, dir.z / l, dir.y / l); this.job = 0; this.held = false; if (now) while (this.job !== null) this.tick(); }
   /** Brings that work forward to this part of its way, 0 to 1. Before 1 it is not shown, however fast it was. */
   hurry(part) { this.held = part < 1; while (this.job !== null && (part >= 1 || this.job < 24 * part)) this.slice(); }
   tick() { if (this.gen || this.todo.length) { if (!this.gen) this.gen = this.light(this.at = this.todo.shift()); if (this.gen.next().done) this.gen = null; } if (this.job !== null) this.slice(); }
-  slice() { if (this.job === 24 && this.held) return; const N = 12, j = this.job++, k = j % N, y0 = Math.floor(this.H * k / N), y1 = Math.floor(this.H * (k + 1) / N); this.keep(() => { if (j < N) this.pass(this.mSun, this.b, 0, y0, y1); else if (j < N * 2) this.pass(this.mBounce, this.a, 0, y0, y1); else { this.put(this.a, 2); this.job = null; } }); }
+  slice() { if (this.job === 24 && this.held) return; const N = 12, j = this.job++, k = j % N, y0 = Math.floor(this.H * k / N), y1 = Math.floor(this.H * (k + 1) / N); this.keep(() => { if (j < N) this.pass(this.mSun, this.b, 0, y0, y1); else if (j < N * 2) this.pass(this.mBounce, this.a, 0, y0, y1); else { if (this.soft) { this.pass(this.mNow, this.old); this.copy.uniforms.a.value = this.a.texture; this.pass(this.copy, this.new); this.soft = 2; } else this.put(this.a, 2); this.job = null; } }); }
 }
 
-/** Shadows of buildings far from the rider: one wide map, drawn again only after a good stretch of road. */
-export class FarShade {
-  constructor(r, town, size = phone ? 1536 : 3072, half = 620) {
-    this.r = r; this.town = town; this.half = half; this.size = size; this.rt = plainColour(new THREE.WebGLRenderTarget(size, size)); const d = this.rt.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
-    this.cam = new THREE.OrthographicCamera(-half, half, half, -half, 1, 2400); this.sc = new THREE.Scene(); town.far = this; this.m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: landUniforms, vertexShader: LAND + 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0., landAt(position.xz), 0.), 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' }); this.at = null; for (const c of town.cells.values()) this.enter(c);
-  }
-  enter(c) { if (!c.shade) return; const m = c.shadeMesh = new THREE.Mesh(shed(c.shade), this.m); this.sc.add(m); if (this.at && Math.hypot(c.x - this.at[0], c.z - this.at[1]) < this.half + 400) this.at[0] = 1e9; }
+/** Plain walls of the cells that stand, for the shadows of buildings far from the rider (the far picture of kept.js). turn: counts the changes. */
+export class Walls {
+  constructor(town) { this.sc = new THREE.Scene(); this.sc.userData.turn = 0; this.dark = lies(new THREE.MeshDepthMaterial()); this.m = new THREE.MeshBasicMaterial(); this.m.shadowSide = THREE.DoubleSide; town.far = this; for (const c of town.cells.values()) this.enter(c); }
+  enter(c) { if (!c.shade) return; const m = c.shadeMesh = new THREE.Mesh(shed(c.shade), this.m); m.customDepthMaterial = this.dark; m.castShadow = true; this.sc.add(m); this.sc.userData.turn++; }
   leave(c) { if (c.shadeMesh) this.sc.remove(c.shadeMesh); c.shadeMesh = null; }
-  update(x, z, dir) {
-    if (this.at && Math.hypot(this.at[0] - x, this.at[1] - z) < 130 && this.at[2] === dir) return; this.at = [x, z, dir]; const c = this.cam; const y = H(x, z); c.position.set(x, y, z).addScaledVector(dir, 1200); c.lookAt(x, y, z); c.updateMatrixWorld(); this.town.keep(() => { this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(this.sc, c); });
-    L.lFar.value = this.rt.depthTexture; L.lFarM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); L.lSh.value.w = 1.3 / this.size;
-  }
 }

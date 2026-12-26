@@ -53,7 +53,7 @@ export class Clutter {
     this.fill(this.a, n, 'a'); this.fill(this.b, f, 'b'); this.fill(this.c, this.level ? [...n, ...f].filter(q => q.d < q.K.place.near * [0, 1.3, 2.6][this.level] && this.geo.get(q.K.id + q.v).c >= 0) : [], 'c');
   }
   fill(m, L, key) {
-    const n = Math.min(L.length, m === this.a ? NEAR : m === this.b ? FAR : INK); for (let i = 0; i < n; i++) { const q = L[i]; m.setGeometryIdAt(i, this.geo.get(q.K.id + q.v)[key]); m.setMatrixAt(i, M.fromArray(q.m ??= stand(q))); if (key !== 'c') m.setColorAt(i, q.color === undefined ? white : col.set(q.color)); if (i >= m.shown) m.setVisibleAt(i, true); } for (let i = n; i < m.shown; i++) m.setVisibleAt(i, false); m.shown = n; m.visible = n > 0; }
+    m.list = L; const n = Math.min(L.length, m === this.a ? NEAR : m === this.b ? FAR : INK); for (let i = 0; i < n; i++) { const q = L[i]; m.setGeometryIdAt(i, this.geo.get(q.K.id + q.v)[key]); m.setMatrixAt(i, M.fromArray(q.m ??= stand(q))); if (key !== 'c') m.setColorAt(i, q.color === undefined ? white : col.set(q.color)); if (i >= m.shown) m.setVisibleAt(i, true); } for (let i = n; i < m.shown; i++) m.setVisibleAt(i, false); m.shown = n; m.visible = n > 0; }
 }
 /** Turned by its compass yaw and leaning lx east, lz south for each metre of height. */
 const stand = q => { const c = Math.cos(q.yaw), s = Math.sin(q.yaw); return new Float32Array([c, 0, s, 0, q.lx, 1, q.lz, 0, -s, 0, c, 0, q.x, q.y ?? 0, q.z, 1]); };
