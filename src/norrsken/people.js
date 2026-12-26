@@ -4,11 +4,11 @@ import { FRAME, toOwn } from './entrance.js';
 import { say } from './people-lines.js';
 
 export const hosts = {
-  remotely: ['office_woman', 'Núria'],
-  enginy: ['polo_man', 'Roc'],
-  'alinia-ai': ['boss_woman', 'Ivet'],
+  remotely: ['mum', 'Núria'],
+  enginy: ['office_man', 'Roc'],
+  'alinia-ai': ['mum', 'Ivet'],
   cooltra: ['office_man', 'Dani'],
-  'delfos-energy': ['linen_woman', 'Bruna'],
+  'delfos-energy': ['mum', 'Bruna'],
 };
 
 const outings = {
@@ -17,8 +17,9 @@ const outings = {
   view: { label: 'See the sea from the roof', floor: 5, at: [59, 4.6], friend: [57.9, 3.8], line: 'roof' },
 };
 const bye = { text: 'See you later', quit: true };
-const sex = p => /woman|_f$/.test(p.id) ? 'f' : 'm';
-const nameOf = p => p.firm ? hosts[p.firm.id][1] : p.mark === 'spa' ? 'Inner Flow' : p.mark === 'bar' ? 'Club bar' : 'House member';
+const sex = p => p.id === 'mum' || /woman|_f$/.test(p.id) ? 'f' : 'm';
+const names = { f: ['Laia', 'Inés', 'Mar'], m: ['Pau', 'Leo', 'Toni'] };
+const nameOf = p => p.firm ? hosts[p.firm.id][1] : p.mark === 'spa' ? 'Inner Flow' : p.mark === 'bar' ? 'Club bar' : names[sex(p)][p.n % 3];
 const facing = ([x, z], [a, b]) => Math.atan2(a - x, z - b);
 
 function stretch(t) {
@@ -39,6 +40,7 @@ export function workplace(I, order) {
 
   function chat(p, id, options) {
     speaker = p;
+    I.members.focus(p);
     F.ask.show({ chat: true, who: nameOf(p), title: p.firm?.name, text: say(id), options: [...options, bye] });
   }
 
@@ -92,7 +94,7 @@ export function workplace(I, order) {
         view: { text: 'Practise a pitch together', go: () => pitch(person) },
       }[kind];
       const again = () => chat(person, `${line}.${sex(person)}`, [activity, back]);
-      outing = { person, floor, again, back };
+      outing = { person, floor, kind, again, back };
       again();
     });
   }
@@ -148,7 +150,7 @@ export function workplace(I, order) {
       score = rank;
       best = p;
     }
-    if (best) return [`Talk to ${best.firm ? `${nameOf(best)} · ${best.firm.name}` : best.mark ? nameOf(best) : 'a coworker'}`, () => talk(best)];
+    if (best) return [`Talk to ${best.firm ? `${nameOf(best)} · ${best.firm.name}` : best.mark || id >= 4 ? nameOf(best) : 'a coworker'}`, () => talk(best)];
   }
 
   function update() {
@@ -164,5 +166,5 @@ export function workplace(I, order) {
       outing = null;
     }
   }
-  return { nearby, update };
+  return { nearby, update, training: () => outing?.kind === 'gym' };
 }

@@ -4,23 +4,24 @@ import { toWorld, turned } from './entrance.js';
 import { FIRMS } from './plan.js';
 import { hosts } from './people.js';
 import { breaks } from './people-break.js';
+import { closeUp } from './people-close.js';
 
 const staff = [
-  ['reception', 'office_woman', -Math.PI / 2],
+  ['reception', 'mum', -Math.PI / 2],
   ['barista', 'waiter', 0],
-  ['barista2', 'student_f', 0],
+  ['barista2', 'mum', 0],
   ['studio', 'runner_woman', -Math.PI / 2],
   ['bar', 'waiter', Math.PI],
   ['spa', 'runner_woman', Math.PI],
 ];
-const members = ['student_f', 'office_man', 'polo_man', 'office_woman', 'student_m', 'boss_woman', 'linen_woman'];
+const members = ['mum', 'office_man', 'suit_man', 'mum', 'dad', 'runner_woman', 'office_man'];
 
 /** Borrow the existing crowd for one visit. Return the original people and all allocated animation rows on exit. */
 export function membersOf(house) {
   const people = house.G.traffic.people;
   if (!people.crowd || people.lent) return null;
   const street = people.p, visible = people.crowd.visible, last = people.last, seats = new Set();
-  const outfits = new Map();
+  const outfits = new Map(), close = closeUp(house);
   const { accompany, part, release, active } = breaks(house, people.free);
   const here = id => active(id, floor?.id === id ? people.p : []);
   let floor;
@@ -75,16 +76,18 @@ export function membersOf(house) {
     }
   }
   return {
-    seats, here, accompany, part,
+    seats, here, accompany, part, focus: close.focus,
     draw(id, camera, dt) {
       if (floor?.id !== id) populate(id);
       const all = people.p;
       people.cam = camera;
-      people.p = here(id).filter(p => Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .58);
+      const actor = close.draw(here(id), camera, dt);
+      people.p = here(id).filter(p => p !== actor && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > .58);
       try { people.draw(dt, house.foot.pos, people.clock || 0); }
       finally { people.p = all; }
     },
     leave() {
+      close.leave();
       part();
       clear();
       people.p = street;

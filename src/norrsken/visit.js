@@ -1,5 +1,6 @@
 import { FIRMS, GROUND, LEVELS, LIFTS, level, toWorld, turned } from './plan.js';
 import { workplace } from './people.js';
+import { sportswear } from './people-kit.js';
 import { say } from './people-lines.js';
 import { lounger, poolAction } from './spa.js';
 
@@ -58,7 +59,7 @@ function reception({ foot }) {
 /** Each visit starts with closed gates. A card tap opens only the selected lane. */
 export function visit(I) {
   const { foot: F, G, ui, floors, doors } = I;
-  const team = workplace(I, order);
+  const team = workplace(I, order), kit = sportswear(I);
   let seatFrom, journey;
   const near = (x, z, a, b, distance) => Math.hypot(x - a, z - b) < distance;
   const open = g => {
@@ -172,6 +173,8 @@ export function visit(I) {
 
   function update(dt) {
     team.update();
+    const training = team.training() || F.act?.name === 'stretch';
+    kit.update(training || (I.id === -1 && !!(F.sat || seatFrom || F.act?.name === 'wade' || F.y < I.y + level(-1).y - .1)), training || I.id === -1);
     if (F.sat && I.id === -1 && F.act?.t > 2) F.wind = 1;
     if (F.act?.name === 'sit' && (G.I.go || G.I.hop)) {
       F.sat = null;
@@ -206,7 +209,7 @@ export function visit(I) {
     if (journey?.lift) doors.open(journey.from, journey.lift, 0);
     doors.update();
   }
-  const current = { action, update, end };
+  const current = { action, update, end() { kit.leave(); end(); } };
   end();
   return current;
 }
