@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { H, HEIGHT_KIND, kind } from '../land.js';
 import { INDEX } from '../hero/rig.js';
-import { MIST } from './mirrors.js';
+import { MIST, PICTURES } from './mirrors.js';
 
 const GLASS = 1,
   BODY = 2,
   ORDER = 20,
   FULL = 6.8,
   GONE = 8.2,
+  FAR = 12,
+  CLEAR = 1.5,
   REACH = 0.85,
   TALL = 2.3,
   TURN = 1.2,
@@ -30,8 +32,8 @@ function layer(name, order, options) {
   return { material, order: ORDER + order };
 }
 
-/** The passes over the glasses of one wall, in the order they are drawn; the body comes between the second and the third. The mist is the house's own picture laid over the body, all of it when the body is out of reach and only its pale grey when the body is near. */
-function layers({ floor, picture }, feet, seen) {
+/** The passes over the glasses of one wall, in the order they are drawn; the body comes between the second and the third. The picture in the glass gets the depth of a wall at the far end of the room that it shows, not that of the glass: the memory of the pictures and the streaks then move it as a room behind the glass, and the glass lays no corner shade on the body. The mist is the house's own picture laid over the body, all of it when the body is out of reach and only its pale grey when the body is near. */
+function layers({ floor, picture }, { feet, seen, deep }) {
   return [
     layer('mark', 0, {
       ...BLEND,
@@ -56,7 +58,17 @@ function layers({ floor, picture }, feet, seen) {
       stencilFunc: THREE.EqualStencilFunc,
       vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w * .99999; }',
     }),
-    layer('glass', 3, { colorWrite: false, depthFunc: THREE.AlwaysDepth, stencilRef: GLASS, stencilFunc: THREE.EqualStencilFunc }),
+    layer('depth', 3, {
+      colorWrite: false,
+      depthFunc: THREE.AlwaysDepth,
+      stencilRef: GLASS,
+      stencilFunc: THREE.EqualStencilFunc,
+      uniforms: { uEye: picture.uniforms.uEye, deep },
+      vertexShader: `uniform vec3 uEye; uniform float deep; varying float near, far; flat varying vec2 lens;
+        void main() { vec4 q = modelViewMatrix * vec4(position, 1.); near = -q.z; far = abs(position.x - uEye.x); lens = vec2(projectionMatrix[2].z, projectionMatrix[3].z); gl_Position = projectionMatrix * q; }`,
+      fragmentShader: `uniform float deep; varying float near, far; flat varying vec2 lens;
+        void main() { gl_FragColor = vec4(0.); gl_FragDepth = .5 - .5 * (lens.x - lens.y / (near * (1. + deep / far))); }`,
+    }),
     layer('mist', 4, {
       ...BLEND,
       depthTest: false,
@@ -80,7 +92,7 @@ function walls(house) {
       const m = mesh.userData.mirror;
       if (!m) return;
       const key = `${id} ${m.x} ${m.side}`;
-      if (!found.has(key)) found.set(key, { id, x: m.x, side: m.side, floor: info.y, picture: mesh.material, group, glasses: [], shapes: [] });
+      if (!found.has(key)) found.set(key, { id, x: m.x, side: m.side, floor: info.y, picture: mesh.material, shows: m.picture, group, glasses: [], shapes: [] });
       found.get(key).glasses.push(m);
       found.get(key).shapes.push(mesh.geometry);
     });
@@ -96,6 +108,7 @@ export class Reflection {
     this.twins = new Map();
     this.feet = { value: new THREE.Vector3() };
     this.seen = { value: 0 };
+    this.deep = { value: 0 };
     this.body = new THREE.Group();
     this.body.name = 'reflection';
     house.scene.add(this.body);
@@ -104,16 +117,18 @@ export class Reflection {
       const shape = mergeGeometries(wall.shapes);
       wall.passes = new THREE.Group();
       wall.passes.visible = false;
-      for (const { material, order } of layers(wall, this.feet, this.seen)) {
+      for (const { material, order } of layers(wall, this)) {
         const mesh = new THREE.Mesh(shape, material);
         mesh.renderOrder = order;
         mesh.name = material.name;
         wall.passes.add(mesh);
       }
+      wall.mist = wall.passes.children.at(-1);
       wall.group.add(wall.passes);
     }
     this.box = new THREE.Box3();
     this.eye = new THREE.Vector3();
+    this.at = new THREE.Vector3();
     this.gaze = new THREE.Vector3();
     this.over = new THREE.Matrix4();
     this.true = new THREE.Matrix4();
@@ -122,52 +137,54 @@ export class Reflection {
     this.way = new THREE.Vector3();
   }
 
-  /** The materials of the passes, for whoever makes shaders ready. */
-  get passes() {
-    return this.walls.map(w => w.passes);
-  }
-
-  /** The wall in whose glass the player shows to this eye, or null. eye, at: places of the eye and of the player's feet in the house; view: what the camera sees, in the house. */
-  wall(id, eye, at, view) {
-    return this.walls.find(w => {
-      const before = w.side * (eye.x - w.x),
-        far = w.side * (at.x - w.x);
-      if (w.id !== id || before < 0.05 || far < 0.05 || far > GONE) return false;
-      const share = before / (before + far),
-        cross = (from, to) => from + (to - from) * share,
-        z = [cross(eye.z, at.z - REACH), cross(eye.z, at.z + REACH)],
-        y = [cross(eye.y, at.y), cross(eye.y, at.y + TALL)];
-      return w.glasses.some(g => {
-        const z0 = Math.max(z[0], g.z[0]),
-          z1 = Math.min(z[1], g.z[1]),
-          y0 = Math.max(y[0], g.y[0]),
-          y1 = Math.min(y[1], g.y[1]);
-        if (z0 >= z1 || y0 >= y1) return false;
-        this.box.min.set(w.x - 0.01, y0, z0);
-        this.box.max.set(w.x + 0.01, y1, z1);
-        return view.intersectsBox(this.box);
-      });
+  /** Whether some part of the glasses of this wall is before the eye: between these heights and lengths, when they are given. */
+  open(wall, view, [y0, y1] = [-1e3, 1e3], [z0, z1] = [-1e3, 1e3]) {
+    return wall.glasses.some(({ y, z }) => {
+      this.box.min.set(wall.x - 0.01, Math.max(y0, y[0]), Math.max(z0, z[0]));
+      this.box.max.set(wall.x + 0.01, Math.min(y1, y[1]), Math.min(z1, z[1]));
+      return !this.box.isEmpty() && view.intersectsBox(this.box);
     });
   }
 
-  /** Before each picture. Nothing shows while the player changes or showers (`private` on the act), whatever the camera sees. */
+  /** Whether the body shows in the glasses of this wall. at: the player's feet, in the house like the eye. The way from the eye to a point behind the glass goes through it where the two distances from the glass divide it. */
+  holds({ x, side }, eye, at) {
+    const before = side * (eye.x - x),
+      far = side * (at.x - x);
+    if (far < 0.05 || far > GONE) return null;
+    const cross = (from, to) => from + ((to - from) * before) / (before + far);
+    return [
+      [cross(eye.y, at.y), cross(eye.y, at.y + TALL)],
+      [cross(eye.z, at.z - REACH), cross(eye.z, at.z + REACH)],
+    ];
+  }
+
+  /** Before each picture. id: the storey of the player; view: what the camera sees, in the house. No body shows while the player changes or showers (`private` on the act), whatever the camera sees. */
   follow(id, camera, view) {
     const { house, hero } = this,
       { foot } = house,
       local = house.house.group,
       eye = local.worldToLocal(this.eye.copy(camera.position).setY(camera.position.y + (camera.userData.hold ?? 0))),
       [x, z] = house.own(),
-      at = this.gaze.set(x, foot.y - house.y, z),
-      hidden = foot.act?.private || !hero.ready,
-      wall = hidden ? null : this.wall(id, eye, at, view);
-    for (const w of this.walls) w.passes.visible = w === wall;
-    this.body.visible = !!wall;
-    if (!wall) return;
-    const far = wall.side * (x - wall.x);
+      at = this.at.set(x, foot.y - house.y, z),
+      alone = foot.act?.private || !hero.ready;
+    let mine = null;
+    for (const w of this.walls) {
+      const before = w.side * (eye.x - w.x),
+        near = w.id === id && before > 0.05 && before < FAR && this.open(w, view),
+        part = near && !mine && !alone && this.holds(w, eye, at);
+      w.passes.visible = near;
+      w.mist.visible = !!part && this.open(w, view, ...part);
+      if (w.mist.visible) mine = w;
+      if (near) this.deep.value = Math.max(PICTURES[w.shows].deep, w.side * (x - w.x) + CLEAR);
+    }
+    this.body.visible = !!mine;
+    this.seen.value = 0;
+    if (!mine) return;
+    const far = mine.side * (x - mine.x);
     this.seen.value = clamp((GONE - far) / (GONE - FULL), 0, 1);
-    this.feet.value.set(2 * wall.x - x, 0, z);
-    this.over.makeScale(-1, 1, 1).setPosition(2 * wall.x, 0, 0).premultiply(local.matrixWorld).multiply(this.back.copy(local.matrixWorld).invert());
-    if (!hero.on) this.face(camera, wall.side * (eye.x - wall.x) + far);
+    this.feet.value.set(2 * mine.x - x, 0, z);
+    this.over.makeScale(-1, 1, 1).setPosition(2 * mine.x, 0, 0).premultiply(local.matrixWorld).multiply(this.back.copy(local.matrixWorld).invert());
+    if (!hero.on) this.face(camera, mine.side * (eye.x - mine.x) + far);
     hero.root.updateMatrixWorld(true);
     this.dress(camera);
   }
