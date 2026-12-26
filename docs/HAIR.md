@@ -10,7 +10,7 @@ w.detail(.4);                              // from 3 m on: 40 of 100 cards, wide
 w.cost;                                    // calls, triangles, kB
 ```
 
-`wear` hides the library's cards, hangs the hair on `h.skull`, cuts the painted hair and the bed of the beard out of the person's own rounded skin and follows every change of the face by `h.after`. Nothing else is needed. The haircut belongs to the skull it was grown on: berta = Female_Adult_05, roger and oriol = Medical_Male_01, rosie = Female_Adult_01.
+`wear` hides the library's cards, hangs the hair on `h.skull`, cuts the painted hair and the bed of the beard out of the person's own rounded skin and follows every change of the face by `h.after`. Nothing else is needed. The haircut belongs to the skull it was grown on: berta = Female_Adult_05, roger and oriol = Medical_Male_01.
 
 Hair writes alpha below 0, the sign for `src/light/finish.js`. It wants a target with several samples a pixel; without them its edges are hard.
 

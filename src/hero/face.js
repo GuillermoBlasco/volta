@@ -81,6 +81,7 @@ export class Face {
     h.detail(far > NEAR ? 1 : 0);
     const smile = f.smile || 0, crook = f.crook ?? .07, part = soft(.76, 1.06, smile), open = Math.max(part, f.open || 0), brow = f.brow || 0, [right, up] = f.look || [0, 0], blink = f.blink || 0;
     h.set({ smileLeft: EASE.smile + smile * (1 + crook) * 1.05, smileRight: EASE.smile + smile * (1 - crook) * 1.05, cheekSquint: smile * .35, mouthUpperUp: open * .28, mouthLowerDown: open * .22, jawOpen: open * .07 + (f.open || 0) * .16, eyeBlinkLeft: blink, eyeBlinkRight: f.blinkR ?? blink, browInnerUp: brow * .5, browOuterUp: brow * .55, browDown: EASE.brows + (f.frown || 0) * .9, eyeSquint: (f.squint || 0) * .45, eyeWide: (EASE.eyes + (f.wide || 0) * .6) * (1 - blink) });
-    this.point.set(Math.sin(right) * 3, Math.sin(up) * 3, -Math.cos(right) * 3).applyMatrix4(h.skull.matrixWorld); h.look(this.point).tick();
+    if (f.at) hero.root.localToWorld(this.point.copy(f.at)); else this.point.set(Math.sin(right) * 3, Math.sin(up) * 3, -Math.cos(right) * 3).applyMatrix4(h.skull.matrixWorld);
+    h.look(this.point).tick();
   }
 }

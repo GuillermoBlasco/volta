@@ -1,8 +1,6 @@
 /** Who wears what. person: name in the Rocketbox library; fair: light hair; hide: parts of the skin picture that must not be drawn (a ponytail): [u, v, slope], to the right of u and below a line that begins at v and rises by slope; lengths in cm; colours at root and tip. Style `hull` lays locks over the haircut that the library models as one closed shape. */
-const pony = [[.47, .862, .56]];
 export const PEOPLE = {
   berta: { person: 'Female_Adult_05', seed: 71, hair: { style: 'hull', part: -1.5 }, brows: { long2: .6 }, bed: false, look: { root: 0x1c1410, tip: 0x2a1c15, face: { root: 0x20150f, tip: 0x3c281b, gloss: .3 } } },
   oriol: { person: 'Medical_Male_01', seed: 12, hair: { style: 'hull', way: 'swept', part: -3.9, long: { top: 7, side: 4.5, back: 5 }, gap: .72, width: 1, beyond: .9, brink: 1.3 }, brows: { long2: .8 }, bed: false, look: { root: 0x1c140e, tip: 0x33241a, gloss: .75, face: { root: 0x2a1c13, tip: 0x4a3425, gloss: .3 } } },
   roger: { person: 'Medical_Male_01', seed: 12, hair: { style: 'hull', way: 'swept', part: -3.9, long: { top: 7, side: 4.5, back: 5 }, gap: .92, width: 1.25, pieces: 6, beyond: .9, brink: 1.3 }, beard: { style: 'short', gap: .3, width: .78 }, brows: { long2: .8 }, bed: false, look: { root: 0x1c140e, tip: 0x33241a, gloss: .75, face: { root: 0x1d140e, tip: 0x3a291d, gloss: .3 } } },
-  rosie: { person: 'Female_Adult_01', fair: true, hide: pony, seed: 5, hair: { style: 'long', part: 1.2, line: { front: -1.1 }, lift: 1.0, gap: 1.12, pieces: 16, width: 1.6, wave: .5, waveLong: 13, baby: 160, wild: 26 }, brows: { long2: .6 }, bed: false, look: { root: 0x8d6c48, tip: 0xe2c08c, photo: .35, face: { root: 0x4a3420, tip: 0x7a5a3a, gloss: .3 } } }
 };

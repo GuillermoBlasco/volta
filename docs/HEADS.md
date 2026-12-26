@@ -21,7 +21,7 @@ h.dispose();
 
 **Parts** (`h.parts`): skin, mouth, body, hair (the library's cards; `hair.visible = false` when other hair takes their place), eyeLeft, eyeRight, lashes.
 
-**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, `node tools/people/scan/build.mjs berta=Female_Adult_05` makes the file. Lashes, age and eye colour by hand: `src/people/head/looks.js`.
+**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, `node tools/people/scan/build.mjs berta=Female_Adult_05` makes the file. Lashes, age and eye colour by hand: `src/people/head/looks.js`. Other clothes and small changes to one person (Rosie: lines of the face, skin, hair roots, hairline): `OUTFITS` in `tools/people/scan/dress.mjs`, `groom.mjs`.
 
 **The bench.** `node tools/people/scan/bench.mjs name '[{"id":"berta","az":0,"d":0.6,"light":"office","set":{"mouthSmile":0.3}}]'` photographs into `work/faces-lab/new/name.png`. Lights: `office`, `evening`, `street`. Other keys: `el`, `fov`, `up`, `side`, `turn`, `look`, `level`, `film` (the interviews' own film). `--cost` measures. For many rounds: `tools/people/scan/live.mjs`.
 

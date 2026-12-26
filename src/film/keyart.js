@@ -11,6 +11,7 @@ const E = ([x = 0, y = 0, z = 0]) => new THREE.Quaternion().setFromEuler(new THR
 export function strike(P, o, lens, look) {
   if (o.hip) P.hip.add(new THREE.Vector3(...o.hip)); if (o.hips) P.hips.multiply(E(o.hips)); if (o.chest) P.chest.multiply(E(o.chest));
   if (o.at) look(P, new THREE.Vector3(...o.at), o.k ?? 1, o.body ?? 0); else if (o.lens && lens) look(P, lens, o.lens, o.body ?? 0);
+  if (o.lens && lens) P.face.at = lens; // whatever the head does, both eyes stay on the lens
   if (o.head) P.head.multiply(E(o.head)); if (o.eyes) P.face.look = [P.face.look[0] + o.eyes[0], P.face.look[1] + o.eyes[1]];
   for (const s of ['L', 'R']) if (o.hands?.[s]?.by) P['hand' + s].p.add(new THREE.Vector3(...o.hands[s].by));
   for (const [s, m] of [['L', -1], ['R', 1]]) { const h = o.hands?.[s]; if (!h?.to) continue; const y = Math.atan2(-new THREE.Vector3(0, 0, -1).applyQuaternion(P.chest).x, -new THREE.Vector3(0, 0, -1).applyQuaternion(P.chest).z), v = a => new THREE.Vector3(a[0] * m, a[1], a[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), y); P['hand' + s] = { p: P.hip.clone().add(v(h.to)), q: null, pole: v(h.elbow ?? [.5, -1, .3]), grip: h.grip ?? P['hand' + s].grip, lift: h.lift ?? 0 }; }
