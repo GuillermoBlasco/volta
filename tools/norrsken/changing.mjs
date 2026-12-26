@@ -65,7 +65,7 @@ export function changing(L, r, door, id, name) {
     L.block(x, zed, 0.21, long / 2, y, y + 0.46);
     for (let i = -2; i <= 2; i++) for (const s of both ? [-1, 1] : [1]) L.seats.push({ x, z: r2(zed + i * 0.95), y: r2(y + 0.46), high: 0.46, yaw: (s * PI) / 2, name: 'bench', cabin: who });
   }
-  basins(L, r);
+  basins(L, r, id);
   const shower = cabins(L, r);
   for (let i = 0; i < 3; i++) {
     const z = r.z0 + 1.7 + i * 2.5;
@@ -137,8 +137,9 @@ function lockers(L, r, first) {
 }
 
 /** Basins in a long top of stone, a lit mirror over each, soap, tissues and a hair dryer in its holder. */
-function basins(L, r) {
+function basins(L, r, id) {
   const S = L.solid,
+    r3 = v => Math.round(v * 1000) / 1000,
     y = L.y,
     z0 = r.z0 + 1.9,
     z1 = r.z1 - FRONT - 1.5,
@@ -158,7 +159,8 @@ function basins(L, r) {
       q.disc(0, 0.02, 0, 0.02, 0.006, 'steel', { sides: 10 });
     });
     S.pipe([[x + 0.06, y + 0.86, z], [x + 0.06, y + 1.12, z], [x + 0.2, y + 1.12, z], [x + 0.2, y + 1.08, z]], 0.012, 'steel', { sides: 8 });
-    S.box(x + 0.012, y + 1.14, z - 0.36, x + 0.03, y + 2.06, z + 0.36, 'mirror', { lit: false });
+    S.box(x + 0.012, y + 1.14, z - 0.36, x + 0.03, y + 2.06, z + 0.36, 'steel', { color: '#9aa1a1', skip: 'X', lit: false });
+    (L.marks.mirrors ||= []).push({ name: `${id} ${i + 1}`, picture: 'basins', x: r3(x + 0.03), side: 1, z: [r3(z - 0.36), r3(z + 0.36)], y: [r3(y + 1.14), r3(y + 2.06)] });
     for (const s of [-1, 1]) S.box(x + 0.02, y + 1.14, z + s * 0.38 - 0.018, x + 0.05, y + 2.06, z + s * 0.38 + 0.018, 'glow', { color: '#fff4e4', lit: false });
     for (const s of [-0.38, 0.38]) L.lamps.push({ kind: 'ball', x: x + 0.12, y: y + 1.6, z: z + s, r: 0.1, power: 0.42, reach: 5, color: [1, 0.94, 0.85] });
     S.at(x + 0.12, y + 0.86, z + 0.3, 0, q => q.lathe([[0.03, 0], [0.03, 0.13], [0.01, 0.15], [0.01, 0.185], [1e-6, 0.187]], 'gloss', { color: '#5a4332', sides: 12 }));
