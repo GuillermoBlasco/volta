@@ -66,7 +66,7 @@ void main() {
   else if (kind == ${KIND.books}) { float k = vU.x / s.x, id = floor(k + h1(vec2(floor(k), 2.)) * .4), h = h1(vec2(id, floor(vU.y / .4))), g = h1(vec2(id, 9.)); vec3 a = h < .2 ? vec3(.55, .16, .10) : h < .4 ? vec3(.12, .20, .30) : h < .55 ? vec3(.62, .55, .42) : h < .7 ? vec3(.16, .26, .20) : h < .85 ? vec3(.70, .42, .14) : vec3(.72, .70, .66); c = a * (.6 + .5 * g) * mix(1., smoothstep(0., .12, min(fract(k), 1. - fract(k))) * .7 + .3, 1. - smoothstep(.2, .8, w.x / s.x)); }
   else if (kind == ${KIND.marble}) { float a = fb(vU * 2.2), t = abs(fb(vU * 1.4 + a * 1.9) - .48); c *= .92 + .1 * a; c = mix(c, c * vec3(.62, .60, .58), smoothstep(.035, .0, t) * .55); }
   else if (kind == ${KIND.mesh}) { vec2 q = fract(vU / s.x) - .5; float f = 1. - smoothstep(.15, .6, w.x / s.x); if (f > .15 && dot(q, q) < .075 * f) discard; if (f <= .15 && h1(gl_FragCoord.xy + lTick) > .74) discard; }
-  else if (kind == ${KIND.paving}) { vec2 q = vU / s; q.x += mod(floor(q.y), 2.) * .5; vec2 id = floor(q), e = min(fract(q), 1. - fract(q)) * s; float j = smoothstep(.004, .008 + w.x, min(e.x, e.y)); c *= (.82 + .3 * h1(id)) * (.85 + .3 * fb(vU * 5.)) * (.55 + .45 * j); }
+  else if (kind == ${KIND.paving}) { vec2 q = vU / s; if (vF == ${NAMES.indexOf('pooltile')}) { float deep = smoothstep(0., .45, ${(storey(-1).y - 0.12).toFixed(2)} - vP.y); vec2 o = vP.xz * 1.9 + vP.y; float t = uTime * .3; q += (vec2(ns(o * 1.3 + t * 1.6), ns(o * 1.5 + 7. - t * 1.6)) - .5) * vec2(.045, .09) * deep; c *= 1. + deep * .5 * (pow(1. - abs(fb(o * 1.1 + vec2(t, -t * .7)) - .47) * 2., 9.) - .25); } q.x += mod(floor(q.y), 2.) * .5; vec2 id = floor(q), e = min(fract(q), 1. - fract(q)) * s; float j = smoothstep(.004, .008 + w.x, min(e.x, e.y)); c *= (.82 + .3 * h1(id)) * (.85 + .3 * fb(vU * 5.)) * (.55 + .45 * j); }
   else if (kind == ${KIND.rock}) { vec2 q = vU * 13., e = vec2(.13, 0.); float f = 1. - smoothstep(.02, .12, w.y), a = fb(q), up = fb(q + e.yx * 3.) - a, side = fb(q + e.xy * 3.) - a; c *= mix(.62, clamp(.74 - up * 3.4, .2, 1.5) * (.6 + .7 * a), .35 + .65 * f); n = normalize(n - (tx * side + ty * up) * 3.2 * f); }
   else if (kind == ${KIND.lattice}) { vec2 q = vU / s, i = floor(q), g = fract(q); float f = 1. - smoothstep(.12, .45, max(w.x / s.x, w.y / s.y)), v = (g.y - .12) / .76, t = abs(abs(g.x * 2. - 1.) - v) * .5, bar = max(1. - smoothstep(.07, .10, min(g.y, 1. - g.y)), 1. - smoothstep(.10, .13, t)); if (bar < .5 && f > .3) { if (far < 15.) discard; c *= .16; } else c *= mix(.62, 1., f) * (.86 + .28 * h1(i)) * (.9 + .2 * fb(vU * 9.)); }
   else if (kind == ${KIND.green}) { c *= .55 + .9 * fb(vU * 9.); }
@@ -82,12 +82,14 @@ const PANE = `
 precision highp float; varying vec3 vP, vN, vC, vDay, vLamp; varying vec2 vU, vS; flat varying int vF; flat varying float vMap; varying float vSeed; ${NOISE} ${LIT}
 void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 0.) n = -n;
   if (vF == ${NAMES.indexOf('water')}) {
-    vec2 q = vP.xz * 1.7; float t = uTime * .45;
-    vec2 g = vec2(ns(q + vec2(t, t * .4)) - ns(q + vec2(t, t * .4) + vec2(.12, 0.)), ns(q * 1.1 - vec2(t * .6, t)) - ns(q * 1.1 - vec2(t * .6, t) + vec2(0., .12)));
-    n = normalize(n + vec3(g.x, 0., g.y) * .9); float nv = abs(dot(n, v)), foam = smoothstep(.6, .72, vC.r) * smoothstep(.34, .78, fb(q * 2.6 + vec2(t * 3.1, -t * 2.4)) * .6 + fb(q * 6.1 - t * 3.8) * .5);
-    vec3 light = (vLamp + vDay) * uLamp * uGain.y, E = vC * vC * (.17 + .13 * ns(q * 1.3 + t)) * (light + .06) + foam * .42 * light;
-    float f = .02 + .98 * pow(1. - nv, 5.); vec3 r = textureLod(tRoom, reflect(-v, n), 1.6).rgb * uRoom * clamp(dot(light, vec3(.6)), .05, 1.);
-    gl_FragColor = vec4(E + r * f * 1.4, clamp(.16 + .3 * (1. - nv) + .65 * foam + f * .5, 0., .92)); return;
+    vec2 q = vP.xz * 1.9; float t = uTime * .5;
+    vec2 g = vec2(fb(q + vec2(t, t * .4)) - fb(q + vec2(t + .09, t * .4)), fb(q * 1.13 + vec2(-t * .6, t)) - fb(q * 1.13 + vec2(-t * .6, t + .09)));
+    float calm = 1. / (1. + length(uEye - vP) * .16); n = normalize(n + vec3(g.x, 0., g.y) * 1.7 * calm); float nv = abs(dot(n, v));
+    float foam = smoothstep(.6, .72, vC.r) * (.3 + .7 * smoothstep(.2, .85, fb(q * 2.4 + vec2(t * 2.8, -t * 2.2)) * .6 + fb(q * 5.6 - t * 3.4) * .5));
+    vec3 light = (vLamp + vDay) * uLamp * uGain.y, r = reflect(-v, n); float f = .03 + .97 * pow(1. - nv, 4.), line = smoothstep(.0, .16, r.y) * smoothstep(.62, .16, r.y);
+    vec3 above = mix(vec3(.10, .12, .12), vec3(1.15, .88, .6), line) * (.12 + dot(light, vec3(.30))), glint = vec3(.9, 1., 1.) * pow(max(0., 1. - abs(g.x + g.y) * 26.), 6.) * .035 * calm;
+    vec3 E = vC * vC * .13 * (light + .08) + glint * light + foam * .4 * light; float a = clamp(.16 + .16 * (1. - nv) + .7 * foam + f * .25, 0., .94);
+    gl_FragColor = vec4(E + above * f * .9 * (1. - .85 * step(.6, vC.r)) / a, a); return;
   }
   if (vF == ${NAMES.indexOf('frost')} || vF == ${NAMES.indexOf('haze')}) {
     vec3 E = vC * (vDay * uDay * uGain.x + vLamp * uLamp * uGain.y); if (vF == ${NAMES.indexOf('frost')}) { gl_FragColor = vec4(E * .9 + .01, .9); return; }

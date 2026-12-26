@@ -361,7 +361,7 @@ function pool(L, { name, title, ring, beds, water, steps }) {
     for (let k = 0; k < lights; k++) {
       const [x, z] = at(((k + 0.5) * l) / lights),
         d = Math.hypot(cx - x, cz - z);
-      L.lamps.push({ kind: 'ball', x: x + ((cx - x) / d) * 0.2, y: y - 0.4, z: z + ((cz - z) / d) * 0.2, r: 0.08, power: 1.9, reach: 5, color: name === 'skylight' ? [0.62, 1, 0.84] : [0.74, 0.9, 1] });
+      L.lamps.push({ kind: 'ball', x: x + ((cx - x) / d) * 0.2, y: y - 0.4, z: z + ((cz - z) / d) * 0.2, r: 0.08, power: 1.9, reach: 5, color: name === 'skylight' ? [0.7, 1, 0.9] : [0.74, 0.9, 1] });
     }
   });
   L.marks.pools[name] = { ring, water: +(y - WATER).toFixed(2), floor: +low.toFixed(2), steps: ways };
@@ -553,12 +553,12 @@ function wet(L) {
   L.core({ x0: 68, z0: Z0, x1: X1, z1: 7.5 }, 'cement', { color: SEA });
   L.marks.rooms.jets = { at: [56.2, 4.3], yaw: PI / 2 };
 
-  L.wall([59.4, 7.4], [59.4, 10.3], { finish: 'cement', color: '#5c5a50', back: 'cement', backcolor: SEA });
-  L.wall([59.4, 11.7], [59.4, WET], { finish: 'cement', color: '#5c5a50', back: 'cement', backcolor: SEA });
+  L.wall([59.4, 7.4], [59.4, 10.3], { finish: 'cement', color: '#6a6157', back: 'cement', backcolor: SEA });
+  L.wall([59.4, 11.7], [59.4, WET], { finish: 'cement', color: '#6a6157', back: 'cement', backcolor: SEA });
   for (const s of [-1, 1]) S.wall(s > 0 ? [59.45, 10.3] : [59.35, 11.7], s > 0 ? [59.45, 11.7] : [59.35, 10.3], y + 2.3, L.top, 'cement', { color: SEA, lit: false });
-  S.wall([70.6, 7.46], [70.6, WET], y, L.top, 'cement', { color: '#5c5a50' });
-  L.core({ x0: 70.6, z0: 7.5, x1: X1, z1: WET }, 'cement', { color: '#5c5a50' });
-  L.wall([X1, WET], [61.4, WET], { finish: 'cement', color: SEA, back: 'cement', backcolor: '#5c5a50' });
+  S.wall([70.6, 7.46], [70.6, WET], y, L.top, 'cement', { color: '#6a6157' });
+  L.core({ x0: 70.6, z0: 7.5, x1: X1, z1: WET }, 'cement', { color: '#6a6157' });
+  L.wall([X1, WET], [61.4, WET], { finish: 'cement', color: SEA, back: 'cement', backcolor: '#6a6157' });
   glow(L, [70.55, 7.6], [70.55, 13.9], 0.5, { power: 0.9, seat: true, deep: 0.45 });
   L.block(70.32, 10.7, 0.24, 3.2, y, y + 0.5);
   for (const z of [8.8, 10, 12.6]) L.seats.push({ x: 70.2, z, y: y + 0.5, yaw: -PI / 2, name: 'bench' });
@@ -593,5 +593,5 @@ function skylight(L) {
     S.slab(R, up, 'white', { up: false, color: '#b9cdc3', holes: i < 3 ? [next] : [], lit: false });
     h = up;
   }
-  L.lamps.push({ kind: 'area', x: c[0], y: L.top - 0.02, z: c[1], w: 2.6, d: 1.6, power: 10, reach: 9, color: [0.6, 1, 0.92] });
+  L.lamps.push({ kind: 'area', x: c[0], y: L.top - 0.02, z: c[1], w: 2.6, d: 1.6, power: 10, reach: 9, color: [0.84, 1, 0.97] });
 }

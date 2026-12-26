@@ -29,6 +29,8 @@ export const VIEWS = {
   cycle: { from: [72.2, 1.6, 8.2], at: [81, 1, 4], fov: 76, levels: [0] },
   cycle2: { from: [82, 1.8, 7.6], at: [74, 1, 3.4], fov: 80, levels: [0] },
   zendo: { from: [56.4, 1.6, 23.4], at: [60.6, 1.7, 18.6], fov: 84, levels: [0] },
+  poolgame: { from: [42.4, -2.65, 6], at: [52, -3.6, 3.6], fov: 66, levels: [-1] },
+  poollow: { from: [47.6, -2.65, 8.4], at: [52, -4.3, 3], fov: 62, levels: [-1] },
   spadown: { from: [44.6, 1.6, 15.4], at: [48.6, 0.4, 20.4], fov: 74, levels: [-1, 0] },
   spalobby: { from: [31, -2.7, 11.6], at: [33.4, -2.9, 16.4], fov: 74, levels: [-1] },
   spaway: { from: [37, -2.7, 15.2], at: [56, -3, 15.3], fov: 66, levels: [-1, 0] },
