@@ -10,6 +10,18 @@ const NEXT_STOREY = 3.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const faceOf = p => (p.gym && cast[p.part].gym) || cast[p.part].face;
 
+/** Gives the graphics card the pictures of somebody one by one, a picture a frame: all of them at once would hold up the game. */
+async function upload(root, renderer) {
+  const pictures = new Set();
+  root.traverse(({ material }) => {
+    for (const m of [material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(u => u.value)]) if (v?.isTexture && v.image && !v.isRenderTargetTexture) pictures.add(v);
+  });
+  for (const picture of pictures) {
+    renderer.initTexture(picture);
+    await new Promise(resolve => setTimeout(resolve, 16));
+  }
+}
+
 function portrait(house, p, eye) {
   const F = house.foot, portrait = innerWidth < innerHeight, compact = innerWidth < 900 && innerHeight >= 500;
   const angle = ANGLES[p.firm?.id];
@@ -51,6 +63,7 @@ export function closeUp(house) {
       actor = await Actor.load(slot.id, { face, seed, mood: 'warm, quick' });
       actor.do('rest');
       actor.settle(.7);
+      await upload(actor.root, house.G.renderer);
       await house.G.firsts.ready(actor.root, house.scene);
       if (slot.gone) return;
       slot.actor = actor;
