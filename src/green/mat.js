@@ -47,9 +47,11 @@ export const LIGHT = `
     #if NUM_DIR_LIGHTS > 0
       getDirectionalLightInfo(directionalLights[0], dl); lit = true;
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-        DirectionalLightShadow ds = directionalLightShadows[0]; if (receiveShadow) sh = getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[0]);
+        DirectionalLightShadow ds = directionalLightShadows[0]; if (receiveShadow) sh =
         #if defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
-          if (receiveShadow) sh = leafShade(sh, vDirectionalShadowCoord[0], landEye + P * mat3(viewMatrix) + gOut);
+          leafShade(directionalShadowMap[0], vDirectionalShadowCoord[0], ds.shadowBias, ds.shadowMapSize, landEye + P * mat3(viewMatrix) + gOut);
+        #else
+          getShadow(directionalShadowMap[0], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[0]);
         #endif
       #endif
     #elif NUM_SUN_LIGHTS > 0

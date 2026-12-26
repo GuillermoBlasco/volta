@@ -55,7 +55,7 @@ export class Kept {
   /** Tells the shaders where everything lies. */
   lay() {
     for (const [q, M, B, S, F] of [[this.now, L.lNowM, L.lNowB, L.lNowS, L.lNowL], [this.was, L.lWasM, L.lWasB, L.lWasS, L.lWasL]]) { const v = q?.find(Boolean); if (!v) continue; M.value.set(v.r.x, v.r.y, v.r.z, 0, v.u.x, v.u.y, v.u.z, 0, v.d.x, v.d.y, v.d.z, 0, 0, 0, 0, 1); q.forEach((w, i) => { if (!w) return; const at = [w.cx, w.cy, w.cz + w.top, w.slot], size = [.5 / w.half, 1 / w.far, w.top, w.dot]; if (i === LEAVES) { column(F.value, 0, at); column(F.value, 1, size); } else { column(B.value, i, at); column(S.value, i, size); } }); }
-    L.lNowB.value.elements[12] = this.was ? this.fade * this.fade * (3 - 2 * this.fade) : 0; L.lNowB.value.elements[13] = U.uTime.value; L.lNowB.value.elements[14] = U.uWind.value;
+    L.lNowB.value.elements[12] = this.was ? this.fade * this.fade * (3 - 2 * this.fade) * (this.over === TURN ? 1 : -1) : 0; L.lNowB.value.elements[13] = U.uTime.value; L.lNowB.value.elements[14] = U.uWind.value;
   }
   view(i, dir = this.dir) {
     const { p, v } = this, q = LEVELS[i], half = i === FAR ? q.half : q.half * this.climb, l = Math.hypot(v.x, v.z) * q.lead, k = l ? Math.min(l, half * .2) / l * q.lead : 0, x = p.x + v.x * k + (i === FAR ? this.ahead.x * 200 : 0), z = p.z + v.z * k + (i === FAR ? this.ahead.z * 200 : 0); return i === FAR ? new View(dir, x, H(x, z), z, half, this.size, 1200, 2400) : new View(dir, x, H(x, z), z, half, this.size);
@@ -81,9 +81,9 @@ export class Kept {
   all(dir = this.dir) { this.stats.all++; this.dir = dir.clone(); this.job = this.next = this.was = null; this.fade = 0; const old = this.now; this.now = old && old[0].d.equals(this.dir) ? old : ALL.map(() => null); for (const i of ALL) { this.begin(i, 'now', false); this.finish(); } }
   /** The sun will stand there: the pictures for it are drawn beside the old ones. dark: they are not to come in by themselves, see swap(). */
   turn(dir, dark = false) { if (this.job?.to === 'next') this.job = null; this.next = Object.assign(ALL.map(() => null), { dir: dir.clone(), dark }); }
-  get ready() { return !this.next || this.next.every(Boolean); }
+  get ready() { return !this.next || this.next.every(Boolean) || performance.now() - this.drawn > 300; } // below the ground and in a room the town is not drawn: nobody need wait for its shadows
   /** The new sun is up: from now on its pictures count. soft: over some seconds. */
-  swap(soft) { const n = this.next; if (!n) return; this.next = null; if (this.job && this.job.to === 'now') this.job = null; this.was = soft ? this.now : null; this.fade = soft ? 1 : 0; this.over = TURN; this.now = [...n]; this.dir = n.dir; this.lay(); }
+  swap(soft) { const n = this.next; if (!n) return; this.next = null; if (!n.every(Boolean)) { this.dir = n.dir; this.stale = true; return; } if (this.job && this.job.to === 'now') this.job = null; this.was = soft ? this.now : null; this.fade = soft ? 1 : 0; this.over = TURN; this.now = [...n]; this.dir = n.dir; this.lay(); }
   /** From 0 to 1 how far the sun has got on its way to the new place; 1 when it is there. */
   get turned() { return this.next ? 0 : this.was && this.over === TURN ? 1 - this.fade : 1; }
   /** Once a frame, before the picture. p: the eye, or the spot it looks at, on the flat town; ahead: which way it looks; high: how high above the street. dir: where the sun stands now. */
@@ -101,7 +101,7 @@ export class Kept {
   }
   /** Inside the drawing of the town: first some of what is due, then what moves. */
   frame(lights, cam) {
-    this.cam = cam; const s = this.stats; s.tris = s.calls = 0; if (this.p) {
+    this.cam = cam; this.drawn = performance.now(); const s = this.stats; s.tris = s.calls = 0; if (this.p) {
       const lost = this.now && this.high <= 150 && this.now[NEAR].off(this.p.x, H(this.p.x, this.p.z), this.p.z) > 3; if (!this.now || this.stale || lost) { this.stale = false; this.all(); this.lay(); } else {
         if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [FAR, 1, LEAVES, NEAR].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
         if (this.job) { const h = this.job.to === 'next' ? 1.6 : Math.min(4, 1 + 4 * Math.max(0, this.haste - 1.3)); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
