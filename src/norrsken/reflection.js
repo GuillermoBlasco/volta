@@ -4,17 +4,22 @@ import { H, HEIGHT_KIND, kind } from '../land.js';
 import { INDEX } from '../hero/rig.js';
 import { MIST, PICTURES } from './mirrors.js';
 
+/** What the stencil says: glass, and body before the glass. */
 const GLASS = 1,
-  BODY = 2,
-  ORDER = 20,
-  FULL = 6.8,
-  GONE = 8.2,
-  FAR = 12,
-  CLEAR = 1.5,
-  REACH = 0.85,
-  TALL = 2.3,
-  TURN = 1.2,
+  BODY = 2;
+/** After everything solid of the house, before everything clear. */
+const ORDER = 20;
+/** Metres between the player and the glass: up to FULL the body shows whole, at GONE no more. */
+const FULL = 9.6,
+  GONE = 10.5;
+/** How far the arms reach to a side and up, so that no part of the body is missed. */
+const REACH = 0.85,
+  TALL = 2.3;
+/** How far a head turns and nods, in radians. */
+const TURN = 1.2,
   NOD = 0.7;
+/** The picture of the room lies at least so far behind the body. */
+const CLEAR = 1.5;
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const FLAT = 'varying vec3 at; void main() { at = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -84,7 +89,7 @@ function layers({ floor, picture }, { feet, seen, deep }) {
   ];
 }
 
-/** The walls with glasses: all glasses of a storey that lie in one plane count as one, for the body behind them is the same. */
+/** The walls with glasses: all glasses of a storey that lie in one plane count as one, for the body behind them is the same. reach: how far before it the player shows; no farther than the next such wall, which closes the room. */
 function walls(house) {
   const found = new Map();
   for (const [id, { group, info }] of house.levels)
@@ -96,7 +101,9 @@ function walls(house) {
       found.get(key).glasses.push(m);
       found.get(key).shapes.push(mesh.geometry);
     });
-  return [...found.values()];
+  const all = [...found.values()];
+  for (const w of all) w.reach = Math.min(GONE, ...all.filter(o => o.id === w.id && o.side === w.side).map(o => w.side * (o.x - w.x)).filter(d => d > 0));
+  return all;
 }
 
 /** The player in the mirrors of the house. The body the player has at that moment is drawn a second time, turned over behind the glass, only where the glass can be seen. */
@@ -147,10 +154,10 @@ export class Reflection {
   }
 
   /** Whether the body shows in the glasses of this wall. at: the player's feet, in the house like the eye. The way from the eye to a point behind the glass goes through it where the two distances from the glass divide it. */
-  holds({ x, side }, eye, at) {
+  holds({ x, side, reach }, eye, at) {
     const before = side * (eye.x - x),
       far = side * (at.x - x);
-    if (far < 0.05 || far > GONE) return null;
+    if (far < 0.05 || far > reach) return null;
     const cross = (from, to) => from + ((to - from) * before) / (before + far);
     return [
       [cross(eye.y, at.y), cross(eye.y, at.y + TALL)],
@@ -170,7 +177,7 @@ export class Reflection {
     let mine = null;
     for (const w of this.walls) {
       const before = w.side * (eye.x - w.x),
-        near = w.id === id && before > 0.05 && before < FAR && this.open(w, view),
+        near = w.id === id && before > 0.05 && Math.min(before, w.side * (x - w.x)) < w.reach && this.open(w, view),
         part = near && !mine && !alone && this.holds(w, eye, at);
       w.passes.visible = near;
       w.mist.visible = !!part && this.open(w, view, ...part);
