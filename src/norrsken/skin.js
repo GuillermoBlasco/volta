@@ -27,8 +27,8 @@ float fb(vec2 p) { return ns(p) * .5 + ns(p * 2.03 + 7.1) * .28 + ns(p * 4.1 + 3
 
 const LIT = `
 uniform vec3 uEye, uDay, uSun, uSunC; uniform vec2 uGain; uniform float uLamp, uTime, uGlow; uniform samplerCube tRoom; uniform float uRoom; uniform highp sampler2D tShade; uniform mat4 uShade; uniform float uShadeOn; uniform vec4 uBody[8];
-/** What is left of the sun at p: the walls between it and here, with a soft edge. */
-float sunAt(vec3 p, vec3 n) { if (uShadeOn < .5) return 0.; vec3 q = (uShade * vec4(p + n * .05, 1.)).xyz; vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .497) return 0.; vec2 m = vec2(textureSize(tShade, 0)), c = q.xy * m - .5, f = fract(c); ivec2 b = ivec2(floor(c)); float s = 0., z = q.z - .0009; for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 k = vec2(x < 0 ? 1. - f.x : x > 1 ? f.x : 1., y < 0 ? 1. - f.y : y > 1 ? f.y : 1.); s += k.x * k.y * step(z, texelFetch(tShade, b + ivec2(x, y), 0).r); } return s / 9.; }
+/** What is left of the sun at p: the walls between it and here, with a soft edge. Nothing under the ground, for the earth beside the house is not in the picture of its shadows. */
+float sunAt(vec3 p, vec3 n) { if (uShadeOn < .5 || p.y < -.05) return 0.; vec3 q = (uShade * vec4(p + n * .05, 1.)).xyz; vec2 e = abs(q.xy - .5); if (max(e.x, e.y) > .497) return 0.; vec2 m = vec2(textureSize(tShade, 0)), c = q.xy * m - .5, f = fract(c); ivec2 b = ivec2(floor(c)); float s = 0., z = q.z - .0009; for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 k = vec2(x < 0 ? 1. - f.x : x > 1 ? f.x : 1., y < 0 ? 1. - f.y : y > 1 ? f.y : 1.); s += k.x * k.y * step(z, texelFetch(tShade, b + ivec2(x, y), 0).r); } return s / 9.; }
 /** Soft shade under those who stand about. */
 float under(vec3 p, vec3 n) { float s = 1.; if (n.y < .5) return s; for (int i = 0; i < 8; i++) { vec4 b = uBody[i]; if (b.w < .1 || abs(p.y - b.y) > .3) continue; s *= 1. - .55 * exp(-dot(p.xz - b.xz, p.xz - b.xz) * 9.); } return s; }`;
 
