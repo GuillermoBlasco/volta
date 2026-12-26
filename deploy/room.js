@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { BYTES, RATE, VERSION, sound } from '../src/together/wire.js';
+import { BYTES, RATE, VERSION, sound, withoutCars } from '../src/together/wire.js';
 import { nameFor } from '../src/together/names.js';
 import { unpackLook } from '../src/together/people.js';
 
@@ -37,21 +37,22 @@ export class Room extends DurableObject {
     const now = Date.now(), s = this.speed.get(ws) || { left: BURST, at: now, over: 0 }; s.left = Math.min(BURST, s.left + (now - s.at) * .015); s.at = now; this.speed.set(ws, s);
     if (s.left >= 1) { s.left--; s.over = Math.max(0, s.over - .5); return true; } if (++s.over > PATIENCE) this.end(ws, 1008, 'too fast'); return false;
   }
-  /** The first words: { v, key, name, look }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
+  /** The first words: { v, key, name, look, cars? }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
   async hello(ws, a, text) {
     let h; try { h = text.length <= HELLO && JSON.parse(text); } catch {} if (!h || h.v !== VERSION || typeof h.key !== 'string' || h.key.length < 16) return this.end(ws, 1008, 'not understood');
     const id = a.rider?.id ?? (await digest(h.key)).getUint32(0), was = a.rider?.name, name = was && String(h.name) === was ? was : nameFor(h.name);
     const rider = { slot: a.slot, id, name, look: unpackLook(h.look) ? h.look : 'AAAA' }, fresh = !a.rider;
     for (const [other, b] of this.lines()) if (fresh && b.rider?.id === id && other !== ws) this.end(other, 4000, 'here again');
-    ws.serializeAttachment({ ...a, rider }); if (fresh) ws.send(JSON.stringify({ you: a.slot, name, all: this.lines().filter(([o, b]) => o !== ws && b.rider).map(([, b]) => b.rider) }));
+    const cars = h.cars === true;
+    ws.serializeAttachment({ ...a, rider, cars }); if (fresh) ws.send(JSON.stringify({ you: a.slot, cars, now: Date.now(), name, all: this.lines().filter(([o, b]) => o !== ws && b.rider).map(([, b]) => b.rider) }));
     this.shout(JSON.stringify({ in: rider }), ws);
   }
-  /** One packet with the news of everybody, the same for all: 1, how many, and for each the slot and 18 bytes. */
+  /** A batch starts with 1 and the count, then a slot and 18 bytes per player. Older pages share one copy with drivers hidden. */
   tell() {
     this.timer = null; this.told = Date.now(); if (!this.news.size) return; const out = new Uint8Array(2 + this.news.size * (1 + BYTES)); out[0] = 1; out[1] = this.news.size; let at = 2;
-    for (const [slot, bytes] of this.news) { out[at] = slot; out.set(new Uint8Array(bytes), at + 1); at += 1 + BYTES; } this.news.clear(); this.shout(out);
+    for (const [slot, bytes] of this.news) { out[at] = slot; out.set(new Uint8Array(bytes), at + 1); at += 1 + BYTES; } this.news.clear(); this.shout(out, undefined, withoutCars(out, 3));
   }
-  shout(what, but) { for (const [ws, a] of this.lines()) if (a.rider && ws !== but) try { ws.send(what); } catch {} }
+  shout(what, but, legacy = what) { for (const [ws, a] of this.lines()) if (a.rider && ws !== but) try { ws.send(a.cars ? what : legacy); } catch {} }
   end(ws, code, why) { this.gone(ws); try { ws.close(code, why); } catch {} }
   /** Tells the others, once. */
   gone(ws) { const a = ws.deserializeAttachment(); this.speed.delete(ws); if (!a) return; ws.serializeAttachment(null); this.news.delete(a.slot); if (a.rider) this.shout(JSON.stringify({ out: a.slot }), ws); }
