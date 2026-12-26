@@ -1,4 +1,3 @@
-// Her stride in numbers, no browser: node tools/motion/check.mjs. For each speed: millimetres her hips must come down to reach the ground, and how far the left knee is bent, sixteen times in a stride from the moment the foot comes down.
 import { Body } from '../../src/hero/body.js'; import { solve } from '../../src/hero/acts.js'; import { gait } from '../../src/play/gait.js';
 const B = new Body(), at = n => B.P(n).clone();
 for (const cut of ['', 'm']) for (const v of [.6, 1, 1.4, 1.7, 2.3, 3.4, 4.5, 6.1, -.95]) {

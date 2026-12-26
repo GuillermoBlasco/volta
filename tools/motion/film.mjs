@@ -1,6 +1,3 @@
-// Films her on foot in the game's own light, picture by picture, so that every film runs at true speed whatever the computer does.
-//   node tools/motion/film.mjs NAME scene.js [seconds] [view] [slow]     view: side front back three-quarter; slow: 1 true speed, .25 a quarter
-// scene.js exports make({ THREE, gait, moves }): a function of time that returns { pose, x, y, z, yaw }. Films go to work/motion-lab/out/.
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { serve, ROOT } from '../serve.mjs'; import { open } from '../chrome.mjs';
 const [, , name, scene, seconds = 4, view = 'side', slow = 1, W = 480, H = 600] = process.argv, OUT = path.join(ROOT, 'work/motion-lab/out'); fs.mkdirSync(OUT, { recursive: true });
 const s = await serve(), g = await open('about:blank', { w: 600, h: 600 }), { p, errors } = g;

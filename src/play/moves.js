@@ -1,4 +1,3 @@
-// What she does on foot besides walking (src/play/gait.js): poses for solve() of src/hero/acts.js, in her own frame (metres, facing -z, y up from the ground she stands on).
 import * as THREE from 'three';
 import { REST, RELAX, FIST, mixGrip } from '../hero/body.js'; import { INDEX } from '../hero/rig.js'; import { ACTS, carry, mix } from '../hero/acts.js'; import { gait } from './gait.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, S = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

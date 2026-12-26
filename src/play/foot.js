@@ -13,7 +13,7 @@ const NEVER = 'Back in the saddle', ease = u => { u = clamp(u, 0, 1); return u *
 export class Foot {
   /** o: scene bike streets game ui sound traffic people props street camera, mode(name?) reads or sets the mode of src/main.js, I its keys, gps() the map's signs if there are any */
   constructor(o) {
-    this.gps = () => window.LDN?.gps; Object.assign(this, o); this.s = o.streets; this.on = false; this.yaw = 0; this.v = this.y = this.vy = this.air = this.dip = this.far = this.turning = this.t = this.gain = this.bend = this.spin = this.rest = this.hit = 0; this.landed = 9; this.short = 1; this.feet = new Feet(); this.eye = new THREE.Vector3(); this.wind = 1; this.view = 1; this.left = null; this.act = null; this.shot = null; this.meter = true; this.V = new THREE.Vector3(); this.Q = new THREE.Quaternion();
+    this.gps = () => window.LDN?.gps; Object.assign(this, o); this.s = o.streets; this.on = false; this.yaw = 0; this.v = this.y = this.vy = this.air = this.dip = this.far = this.turning = this.t = this.gain = this.bend = this.spin = this.rest = this.hit = 0; this.landed = 9; this.startMetres = 1; this.short = 1; this.pushLean = 0; this.feet = new Feet(); this.eye = new THREE.Vector3(); this.wind = 1; this.view = 1; this.left = null; this.act = null; this.shot = null; this.meter = true; this.V = new THREE.Vector3(); this.Q = new THREE.Quaternion();
     this.floor = this.car = this.at = this.way = this.sat = null; this.cars = new Set(); this.before = new Set(); this.more = []; // carriers near by; what must move before she does; others who know a key and a hint: { key(k), hint() }
     this.ask = new Ask(o.ui.root); this.loss = new BikeLoss(this); this.hook();
   }
@@ -99,29 +99,51 @@ export class Foot {
     const B = this.bike; this.t += dt; for (const f of this.before) f(dt); this.carry(); this.doorway(); if (this.left) this.left.t += dt; if (this.act) { this.v = 0; this.tick(dt); this.y = damp(this.y, this.ground(), 16, dt); this.keepAt(); if (this.on) { this.tell(); if (this.h) this.ui.hint(this.h = ''); } return; } const still = !!this.shot; if (I.go && this.ask.open && !still) this.ask.close();
     const run = I.sprint && I.go && !still && !this.loss.indoors, tired = this.wind < .02 ? this.puffed = true : this.wind > .35 ? this.puffed = false : this.puffed, top = tired ? PACE.jog : lerp(PACE.jog + .8, PACE.run, clamp(this.wind * 3, 0, 1)), want = still || this.loss.indoors ? 0 : I.go ? run ? top : PACE.walk : I.brake ? -.95 : 0;
     this.wind = clamp(this.wind + dt * (run ? tired ? .012 : -1 / 15 : 1 / 8), 0, 1); const v0 = this.v; this.v = damp(this.v, want, want ? run ? 3.2 : 5 : 7, dt); this.turning = damp(this.turning, still ? 0 : I.steer, 9, dt); this.yaw += this.turning * lerp(3, 1.9, clamp(Math.abs(this.v) / 6, 0, 1)) * dt;
-    this.belt(dt); const gone = this.push(this.v * dt); if (Math.abs(this.v) > .3 && gone < Math.abs(this.v) * dt * .3) this.v = damp(this.v, 0, 12, dt); this.stride(gone, dt); this.gain = damp(this.gain, dt > 0 ? clamp((this.v - v0) / dt, -40, 40) : 0, 9, Math.max(0, dt));
+    this.belt(dt); const gone = this.push(this.v * dt); if (Math.abs(this.v) > .3 && gone < Math.abs(this.v) * dt * .3) this.v = damp(this.v, 0, 12, dt); this.stride(gone, dt); this.gain = damp(this.gain, dt > 0 ? clamp((this.v - v0) / dt, -18, 18) : 0, 9, dt);
     const g = this.ground(); if (this.away && !this.air && this.y - g > .5) { this.vy = this.dip = 0; this.air = .001; this.fell = true; this.leaps = false; } if (I.hop && !this.air && !this.dip && !still) this.gather(); this.spring(dt); if (this.air) { this.air += dt; this.vy -= G * dt; this.y += this.vy * dt; if (this.y <= g && this.vy < 0) { this.hit = -this.vy; this.landed = 0; if (this.leaps) this.far = this.f1; this.y = g; this.air = 0; this.sound.thud(.12); } } else { this.landed += dt; this.y = damp(this.y, g, 16, dt); }
     this.keepAt(); this.tell(); if (!this.away) this.crowd(); this.stand(dt); this.hints();
   }
   /** How far through her stride she is: so many metres further on the ground, straight to the last push of a foot before a jump, slowly on in the air. She sets off with a foot that is just leaving the ground. */
   stride(gone, dt) {
-    if (this.leaps && (this.dip || this.air)) { this.far = this.dip ? lerp(this.f0, this.f1, Math.min(1, (this.dip + dt) / GATHER)) : lerp(this.f0, this.f1, flight(this.vy)); return; } if (this.air) return;
-    if (Math.abs(this.v) < .12) { this.rest += dt; return; } if (this.rest > .12) { this.lead = !this.lead; this.far = Math.floor(this.far) + (this.v > 0 ? dutyOf(0, this.cut) - .02 : .98) + (this.lead ? .5 : 0); } this.rest = 0;
-    const half = Math.floor(this.far * 2); this.far += gone * Math.sign(this.v) / strideOf(this.v) / this.short; if (Math.floor(this.far * 2) !== half) this.step(half);
+    if (this.air) {
+      if (this.leaps) this.far = lerp(this.f0, this.f1, flight(this.vy));
+      return;
+    }
+    if (Math.abs(this.v) < .12) { this.rest += dt; return; }
+    if (this.rest > .12) {
+      this.lead = !this.lead;
+      this.far = Math.floor(this.far) + (this.v > 0 ? dutyOf(0, this.cut) - .02 : .98) + (this.lead ? .5 : 0);
+      this.startMetres = 0;
+    }
+    this.rest = 0;
+    this.startMetres = Math.min(1, this.startMetres + gone);
+    const half = Math.floor(this.far * 2);
+    this.far += gone * Math.sign(this.v) / strideOf(this.v) / this.stepScale;
+    if (Math.floor(this.far * 2) !== half) this.step(half);
   }
-  /** The key for a jump: down a little, and off with the foot that is next to leave the ground, or with both. */
-  gather() { this.dip = 1e-4; this.fell = false; this.leaps = this.v > .6; const d = dutyOf(this.v, this.cut), c = ((this.far % 1) + 1) % 1, l = (d - c + 1) % 1, r = (d + .5 - c + 1) % 1; this.off = l < r ? 'L' : 'R'; this.f0 = this.far; this.f1 = this.far + Math.min(l, r); }
-  spring(dt) { if (!this.dip) return; this.dip += dt; if (this.dip < GATHER) return; this.dip = 0; this.vy = SPRING; this.air = .001; if (this.leaps) { this.far = this.f0 = this.f1; this.f1 = this.f0 + .5 - dutyOf(this.v, this.cut); } }
+  get stepScale() { return this.short * lerp(.55, 1, ease(this.startMetres)); }
+  gather() { this.dip = 1e-4; this.fell = false; this.leaps = this.v > .6; }
+  spring(dt) {
+    if (!this.dip) return;
+    this.dip += dt;
+    if (this.dip < GATHER) return;
+    this.dip = 0; this.vy = SPRING; this.air = .001;
+    if (this.leaps) {
+      const push = Math.round((this.far - dutyOf(this.v, this.cut)) * 2);
+      this.off = push % 2 ? 'R' : 'L';
+      this.f0 = this.far; this.f1 = (push + 1) / 2;
+    }
+  }
   /** A dock whose cell was away has other slots now: hers is the one at the same place, and her bike still stands in it. */
   keep() { const L = this.left, S = L?.dock?.slots; if (!S?.length || S.includes(L.slot)) return; let b = null, bd = 1.5; for (const q of S) { const r = Math.hypot(q.b.x - L.x, q.b.z - L.z); if (r < bd) { bd = r; b = q; } } if (!b) return; L.slot = b; b.b.gone = true; b.p.state.light = 3; }
   tell() { this.keep(); const B = this.bike; B.yaw = this.yaw; B.v = this.v; B.y = this.y - this.lift; B.steer = B.lean = 0; B.kmh = Math.round(Math.abs(this.v) * 3.6); this.ask.wind(this.wind); }
   /** Which of the two bodies: broader or not (src/together/people.js). */
   get cut() { return this.bike.hero.cut ? 'm' : ''; }
   /** Everything her way of moving is made from; src/play/gait.js needs no more. */
-  now() { return { t: this.t, cycle: this.far, v: this.v, cut: this.cut, short: this.short, turn: this.turning, dip: this.dip, air: this.air, vy: this.vy, fell: this.fell, off: this.off, land: this.landed, hit: this.hit, push: this.gain, bend: this.bend, puff: 1 - clamp(this.wind * 1.25 - .05, 0, 1) }; }
+  now() { return { t: this.t, cycle: this.far, v: this.v, cut: this.cut, short: this.stepScale, turn: this.turning, dip: this.dip, air: this.air, vy: this.vy, fell: this.fell, off: this.off, land: this.landed, hit: this.hit, push: this.pushLean, bend: this.bend, puff: 1 - clamp(this.wind * 1.25 - .05, 0, 1) }; }
   stand(dt = 0) {
-    dt = Math.max(0, dt); const p = this.pos, spin = dt ? angleTo(this.yaw0 ?? this.yaw, this.yaw) / dt : 0, up = this.away ? 0 : H(p.x, p.z); this.yaw0 = this.yaw; this.spin = damp(this.spin, clamp(spin, -6, 6), 14, dt); this.bend = damp(this.bend, this.v * this.spin, 7, dt); this.short = damp(this.short, 1 - .32 * clamp(Math.abs(this.feet.rise) / Math.max(1, Math.abs(this.v)) / .5, 0, 1), 5, dt); // shorter steps on stairs and hills
-    const q = this.now(), D = this.feet.settle(draft(q), { x: p.x, z: p.z, yaw: this.yaw, y: this.y + up, level: this.y, v: this.v, spin: this.spin, ground: this.away ? (x, z) => this.ground(x, z) : (x, z) => this.s.height(x, z) + H(x, z) }, dt), P = finish(D, q), low = P.hip.y - (this.hipY = damp(this.hipY ?? P.hip.y, P.hip.y, 1.5, dt)); this.eye.set(D.body[0] * .3, clamp(low * .45, -.075, .035), 0); this.bike.hero.stir(dt, this.v, this.gain); this.draw(P); this.set();
+    this.pushLean = damp(this.pushLean, clamp(this.gain, -5, 7), 12, dt); const p = this.pos, spin = dt ? angleTo(this.yaw0 ?? this.yaw, this.yaw) / dt : 0, up = this.away ? 0 : H(p.x, p.z); this.yaw0 = this.yaw; this.spin = damp(this.spin, clamp(spin, -6, 6), 14, dt); this.bend = damp(this.bend, this.v * this.spin, 7, dt); this.short = damp(this.short, 1 - .32 * clamp(Math.abs(this.feet.rise) / Math.max(1, Math.abs(this.v)) / .5, 0, 1), 5, dt);
+    const q = this.now(), D = this.feet.settle(draft(q), { x: p.x, z: p.z, yaw: this.yaw, y: this.y + up, v: this.v, spin: this.spin, ground: this.away ? (x, z) => this.ground(x, z) : (x, z) => this.s.height(x, z) + H(x, z) }, dt), P = finish(D, q), low = P.hip.y - (this.hipY = damp(this.hipY ?? P.hip.y, P.hip.y, 1.5, dt)); this.eye.set(D.body[0] * .3, clamp(low * .45, -.075, .035), 0); this.bike.hero.stir(dt, this.v, this.gain); this.draw(P); this.set();
   }
   /** People ahead of a runner step aside, look, and mind being touched. */
   crowd() { const D = this.street?.bodies; if (!D || this.v < 2.2) return; const f = [Math.sin(this.yaw), -Math.cos(this.yaw)]; for (const p of this.people.p) { if (p.ctl || p.fallen || p.sit) continue; const dx = p.x - this.pos.x, dz = p.z - this.pos.z, a = dx * f[0] + dz * f[1], s = dz * f[0] - dx * f[1]; if (a > .2 && a < 1 + this.v * .5 && Math.abs(s) < .8) { D.look(p, 2.4); if (a < this.v * .5) D.start(p, Math.sign(s) || 1, f); } } }
@@ -135,9 +157,9 @@ export class Foot {
   get lift() { return this.deep ? H(this.pos.x, this.pos.z) : 0; }
   unhold() { if (this.held) { this.held = false; delete this.camera.userData.hold; } }
   /** Another ground under her feet: the place stays the same, only the way heights are counted may change. */
-  swap(f) { const a = this.lift; f(); const b = this.lift, d = b - a; this.y += d; if (this.feet.body !== null) this.feet.body += d; if (this.eyeY !== undefined) this.eyeY += d; }
+  swap(f) { const a = this.lift; f(); const b = this.lift, d = b - a; this.y += d; if (this.feet.body !== null) this.feet.body = this.y + (this.away ? 0 : H(this.pos.x, this.pos.z)); if (this.eyeY !== undefined) this.eyeY += d; }
   /** Stands her on a floor. Without x she stays where she is; null is the street. */
-  land(floor, x, z, y, yaw) { this.swap(() => { this.floor = floor || null; this.car = this.at = this.sat = null; }); if (floor) floor.place(x ?? this.pos.x, z ?? this.pos.z, y ?? this.y); if (x !== undefined) { this.pos.set(x, 0, z); this.y = this.eyeY = y ?? this.ground(); this.v = this.air = this.dip = 0; this.act = this.arm = null; this.feet.reset(); if (yaw !== undefined) this.yaw = this.bike.camYaw = yaw; if (!floor) { this.y = this.eyeY = this.s.height(x, z); } } this.tell(); }
+  land(floor, x, z, y, yaw) { this.swap(() => { this.floor = floor || null; this.car = this.at = this.sat = null; }); if (floor) floor.place(x ?? this.pos.x, z ?? this.pos.z, y ?? this.y); if (x !== undefined) { this.pos.set(x, 0, z); this.y = this.eyeY = y ?? this.ground(); this.v = this.air = this.dip = 0; this.act = this.arm = null; this.feet.reset(); this.short = 1; this.rest = 1; this.pushLean = this.gain = this.spin = this.bend = 0; this.join = this.drawn = null; if (yaw !== undefined) this.yaw = this.bike.camYaw = yaw; this.yaw0 = this.yaw; if (!floor) { this.y = this.eyeY = this.s.height(x, z); } } this.tell(); }
   board(car) { this.swap(() => { this.from = this.floor; this.car = car; }); this.at = { x: 0, y: 0, z: 0, yaw: 0 }; this.keepAt(); emit('board', { car }); }
   alight(floor = this.from) { const car = this.car; if (!car) return; this.swap(() => { this.car = this.at = this.sat = null; this.floor = floor || null; }); this.floor?.place(this.pos.x, this.pos.z, this.y); emit('alight', { car }); }
   /** A place of the world in a carrier's frame, and the way it points. */

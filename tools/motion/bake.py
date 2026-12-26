@@ -9,10 +9,11 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from person import Person, log
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'work/motion-lab/src')
-LEG, ANKLE, HALF = .8597, .096, .088  # hers: hip to ankle, ankle over the sole, half the way from hip joint to hip joint (src/hero/rig.js)
-BODY, STAND, SWING = 32, 13, 17       # samples of the body in a stride, of a foot on the ground, of a foot in the air
-BALL = np.array([0, -.096, -.111]); HEEL = np.array([0, -.096, .069])  # from her ankle to the sole under the ball and under the heel
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.join(ROOT, 'work/motion-lab/src')
+LEG, ANKLE, HALF = .8597, .096, .088
+BODY, STAND, SWING = 32, 13, 17
+BALL = np.array([0, -.096, -.111]); HEEL = np.array([0, -.096, .069])
 STILL = {'Female1': 'accad/Female1_bvh/Female1_A01_Stand.bvh', 'Male1': 'accad/Male1_bvh/Male1_A1_Stand.bvh', 'Male2': 'accad/Male2_bvh/Male2_A1_Stand.bvh'}
 stills = {}
 
@@ -28,7 +29,7 @@ def pitch_x(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, 
 
 def tilt(p, s, flat):
     """How far the heel is lifted (+) or the toes are (-), radians, and how far the foot points outwards."""
-    d = p.P['toe' + s] - p.P['foot' + s]; return flat - np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2])), np.arctan2(d[:, 0] * (-1 if s == 'L' else 1), -d[:, 2])
+    d = p.P['toe' + s] - p.P['foot' + s]; return flat - np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2])), np.arctan2(d[:, 0] * (-1 if s == 'L' else 1), np.linalg.norm(d, axis=1)).clip(-.25, .25)
 
 
 def straight(p, reach):
@@ -47,7 +48,7 @@ def frames(p, reach=.994):
         o['lift' + s] = lift; o['out' + s] = out; o['on' + s] = on
         o['leg' + s] = (p.P['foot' + s] - joint) * k; o['joint' + s] = m
     o['mid'][:, 1] = (mid[:, 1] - np.mean(low)) * k + ANKLE
-    for s in 'LR':  # the sole under the ball of her foot, if her leg is bent like that of the recorded person
+    for s in 'LR':
         gap = np.stack([np.full(len(p.t), HALF * o['joint' + s]), np.zeros(len(p.t)), np.zeros(len(p.t))], 1); ankle = o['mid'] + np.einsum('nij,nj->ni', p.Q['hips'], gap) + o['leg' + s]; sole = np.zeros_like(ankle)
         for i, a in enumerate(o['lift' + s]): R = pitch_x(-a); sole[i] = ankle[i] + (R @ HEEL + BALL - HEEL if a < 0 else R @ BALL)
         o['sole' + s] = sole; o['ankle' + s] = ankle
@@ -145,6 +146,7 @@ CASTS = {
 }
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1: SRC = sys.argv[1]
     casts = {}
     for who, C in CASTS.items(): print(who); casts[who] = {k: f() for k, f in C.items()}
     data = {'CASTS': casts, 'QUIET': quiet('style100/Neutral_ID.bvh', 655, 1555, 12), 'JUMP': leap('cmu/13_42.bvh', 1.52, 2.11, .5, .8, keep=True), 'LEAP': leap('cmu/49_05.bvh', .42, .88, .2, .3)}
