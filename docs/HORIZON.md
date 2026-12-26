@@ -2,7 +2,7 @@
 
 The whole city as boxes, its surroundings to about 13 km, then bare land and hills to 60 km. Seen from the air, from the map view (M), and at the ends of streets near the rim.
 
-**Files.** `src/horizon.js` draws. `src/horizon-worker.js` lays everything out beside the game. `src/horizon-marks.js` holds landmarks that boxes cannot say (Battersea, the dome, Wembley, stadiums, masts, suspension bridges) and the red lights on towers. Data: `public/data/hz-near.json` (buildings and trees to 3 km, and east to Greenwich), `hz-far.json` (buildings beyond), `hz-map.json` (roads, railways, parks, water, hills).
+**Files.** `src/horizon.js` draws. `src/horizon-worker.js` lays everything out beside the game. `src/hills.js` draws the land in two shapes, cut by `src/hill-mesh.js`; `src/far-town.js` gathers roofs and trees for the street; `src/far-ground.js` lets far cells do without their own ground. `src/horizon-marks.js` holds landmarks that boxes cannot say (Battersea, the dome, Wembley, stadiums, masts, suspension bridges) and the red lights on towers. Data: `public/data/hz-near.json` (buildings and trees to 3 km, and east to Greenwich), `hz-far.json` (buildings beyond), `hz-map.json` (roads, railways, parks, water, hills).
 
 **Make the data again** (needs the OpenStreetMap extract of Catalonia, the Cadastre and the city's lists of trees; the first step takes three minutes, the last one twenty seconds):
 
@@ -32,7 +32,15 @@ No plain box stands where a landmark does: `main.js` hands over `footprints()` o
 
 **The woods on the hills** are not here: `src/green/woods.js` draws one canopy over them, inside the cells and beyond (`docs/GREEN.md`). `horizon-worker.js` plants no tree where `woods.json` has ground of its own, the ground shader takes its colours from `groundOf()`, and `update()` passes the camera on to the canopy.
 
-**How it stays cheap.** One worker builds; the game only uploads, 4 ms a frame, and shows each piece once with nothing in it so that it is on the graphics card before it is needed. Roofs are instanced boxes in tiles, biggest first, so far tiles draw only the start of their list. Ground colour comes from two maps: 3 m a dot near by, 9 m beyond. One 4096 shadow picture serves the whole ring and is taken again only when the sun moves.
+**From the street** (eye under 20 m) the horizon is about 35 shapes in the picture, not 40 to 170:
+
+- *Land.* All pieces lie in two `BatchedMesh`. Each piece has its full cut and up to four coarser ones, with a known error in metres. `Hills.choose()` takes the coarsest whose error is under half a dot at that distance (a dot for the hills beyond the city). The light comes from a map of slopes (`tSlope`, `tSlopeB`), so a coarser cut does not change the shading. From the air the error stays under 60 cm in the city, or trees would sink into the ground. Every piece has a hem hanging from its rim, so no gap opens between two cuts.
+- *Roofs and trees.* `FarTown` lays them out once for each place of the window, in ten wedges of the compass, and swaps the shapes when the window moves. What stands in the window's own cells is kept apart and drawn only while a cell is missing. Of a box only the walls turned to the eye are drawn (`side` in `mRoof`), and a flat roof above the eye not at all; of a far tree only its near half.
+- *Ground of far cells.* From 350 m on, and where one looks down on it by less than one in 22, a square of 256 m hides its road, paving, kerbs and earth. `COVER` then says that the horizon's own ground shows there. From a hill or from the air nothing changes.
+
+The tiles (`H.tiles`) are still what is drawn from the air.
+
+**How it stays cheap.** One worker builds; the game only uploads, 4 ms a frame, and shows each piece once with nothing in it so that it is on the graphics card before it is needed. Roofs are instanced boxes in tiles, biggest first, so far tiles draw only the start of their list. Ground colour comes from two maps: 3 m a dot near by (`road`, the distance to the edge of the road, kept exact; `fine`, what grows and flows where, packed), 9 m beyond. One 4096 shadow picture serves the whole ring and is taken again only when the sun moves.
 
 **Shared parts it touches.** Three's shader pieces for fog and lights get cloud shadows, blue haze and night spill (all off at street level). Changing that text makes every shader in the game compile afresh: about a minute, once. Above 60 m `reach()` widens the game's directional sun shadow; it leaves any other kind of sun alone. `balance()` moves some light from sky to sun by day, `dusk()` tints the haze at night; both start from whatever the sky last set.
 

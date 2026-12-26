@@ -9,7 +9,7 @@ A style does two things for each street wall (a **front**):
 1. `layout(f, h)` says what the wall is: material, colours, storeys, bays, window sizes, doors, shops. The wall shader draws that at every distance: brick, holes, reveals, glass, curtains, rooms, shop interiors, dirt.
 2. `dress(f, h)` lays real mouldings over it for riders who are near: sills, cornices, door cases, railings. They are placed by the same numbers, so they fit the picture exactly.
 
-At a distance (over about 185 m) only the layout is seen. **It must look right alone.**
+At a distance (over about 185 m) only the layout is seen. **It must look right alone.** Between the end of the small mouldings and there, each part shows its simple version (`detail` 1). It must have the colour, the outline and the pattern of the fine one, or it changes under the rider's eyes: compare both with `relief.near0 = 30` and `= 100` from the same place. Railings, slats and louvres are paint there (`src/facade/rail.js`): one sheet with the bars drawn on it. What hangs on a front and is larger than a hand is in `LARGE` (`relief.js`) and always stays.
 
 ## Try it
 
@@ -134,7 +134,7 @@ What you can call:
 - `f.shopfront({ kind: 'old' | 'plain', blinds: .2, signs: .4 })` real joinery for every shop, with names, some blinds, hanging signs and alarms.
 - `f.hangsign(x, y, f.name(0), paint)`, `f.sign(x, y, w, h, f.name(0), paint)`, `f.pit(x, w, d)` the dark area in front of a basement.
 
-Use `far: true` for what shapes the silhouette or the big shadows (cornices, pilasters, balconies, door cases, shopfronts, dormers). Leave it off for sills, keystones, pipes and alarms: they sink into the wall beyond 55 to 75 m, where the shader has already drawn them. Only `far` things cast shadows.
+Use `far: true` for what shapes the silhouette or the big shadows (cornices, pilasters, balconies, door cases, shopfronts, dormers). Leave it off for sills, keystones, pipes and alarms: they sink into the wall where they are smaller than about a dot and a half: at 28 to 39 m on a plain screen of 810 rows, 41 to 58 m at one and a half times the dots, never beyond 78 m. The shader has already drawn them there. Only `far` things cast shadows.
 
 ### Shared parts
 

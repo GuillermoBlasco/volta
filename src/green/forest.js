@@ -33,7 +33,7 @@ class Kind {
 }
 
 // ---------- the pictures. Colour is kept multiplied by its cover, so that small versions average correctly; the shader divides it again
-const pic = { tC: { value: null }, tN: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) } };
+export const pic = { tC: { value: null }, tN: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) } };
 const bakeMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { mode: { value: 0 }, tLeaf: G.tLeaf, tTilt: G.tTilt, tBark: G.tBark },
   vertexShader: 'in vec3 aC; in vec4 aT, aG; out vec2 vU, vB; out vec3 vN, vP; out vec4 vT; flat out float vK; void main() { vU = uv; vB = aC.xy; vN = normal; vT = vec4(aT.rgb * aT.rgb * 2., aT.a); vK = aG.x; vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }',
   fragmentShader: `precision highp sampler2DArray; in vec2 vU, vB; in vec3 vN, vP; in vec4 vT; flat in float vK; out vec4 o; uniform float mode; uniform sampler2D tLeaf, tTilt; uniform sampler2DArray tBark;
@@ -92,7 +92,7 @@ export class Forest {
     const H = this.scene.userData.horizon; if (!H?.done || !pic.tC.value) return; const E = this.edge ??= new Map();
     let made = 0; if (moved) for (const o of H.tiles) { const q = o.userData; if (q.kind !== 'tree' || q.far) continue; const on = !high && Math.max(0, Math.hypot(q.x - x, q.z - z) - q.r) < 500; let m = E.get(o); if (on && !m) { if (made++) { this.wait = 59; continue; } m = this.lumps(o); E.set(o, m); } /* one square a frame, or the ride would hitch */ if (m) m.visible = on; }
     if (moved) for (const [o, m] of E) if (m && Math.hypot(o.userData.x - x, o.userData.z - z) > 3000) { this.scene.remove(m); m.geometry.dispose(); E.delete(o); } // far behind: made anew when it is wanted
-    if (!high) for (const [o, m] of E) if (m.visible) o.visible = false;
+    if (!high) for (const [o, m] of E) if (m.visible) { o.visible = false; if (o.twin) o.twin.visible = false; }
   }
   lumps(o) {
     const a = o.geometry.attributes.iA.array, q = o.userData, by = id => this.by.get(id) || [], K = ['plane_tree', 'stone_pine', 'nettle_tree', 'stone_pine', 'holm_oak', 'tipuana', 'cypress'].map(id => by(id)[0]).filter(Boolean), P = [], Q = [], R = [];

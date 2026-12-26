@@ -5,6 +5,8 @@ import { CELL, cellOf } from './pack.js';
 export const RIDE = [...project(NORTH, WEST), ...project(SOUTH, EAST)];
 /** The part of the horizon that is drawn in detail, x0, z0, x1, z1, and how many dots its map is wide. FINE in tools/horizon.py must say the same. */
 export const FINE = [-10400, -9700, 7000, 8300], FINE_W = 5120;
+/** How many rows a map of that box has when it is w dots wide: by fours, as packed pictures want it (squeeze.js), so the last rows reach a little past the box. */
+export const rowsOf = (box, w) => Math.ceil((box[3] - box[1]) * w / (box[2] - box[0]) / 4) * 4;
 /** One byte for each cell from -32 to 31 both ways: 255 where it stands. The shaders of the horizon read the same bytes. */
 export const SPAN = 64, READY = new Uint8Array(SPAN * SPAN), slot = (cx, cz) => (cz + SPAN / 2) * SPAN + cx + SPAN / 2;
 export const isReady = (x, z) => { const cx = cellOf(x), cz = cellOf(z); return cx >= -SPAN / 2 && cz >= -SPAN / 2 && cx < SPAN / 2 && cz < SPAN / 2 && READY[slot(cx, cz)] > 0; };

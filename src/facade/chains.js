@@ -56,7 +56,7 @@ export const CHAINS = {
   logo(x, y, w, h, cell, style, color, q = {}) { if (this.gaps?.some(g => y < (g[2] ?? 5.9) && x > g[0] - .05 && x < g[1] + .05)) return; this.list.push({ z: .1, far: true, ...q, id: 1, slot: 'logo', x, y: y - h / 2, w, h, index: cell + 512 * style, color }); },
   /** The lit sign that stands out from the wall, seen by those who come along the pavement; a chemist's is a cross. */
   blade(b, x, y) {
-    if (x < .3) x = .3; if (x > this.W - .3) x = this.W - .3; if (b.x.x) { this.put('greencross', x, y + .12, { far: true, stay: true, o: {} }); if (!this.simple) this.list.push({ id: 1, slot: 'cross', x, y: y + .12, w: .86, h: .86, z: .14 + .47, turn: Math.PI / 2, off: .062, both: true, far: true, stay: true, color: 0xffffff }); return; }
+    if (x < .3) x = .3; if (x > this.W - .3) x = this.W - .3; if (b.x.x) { this.put('greencross', x, y + .12, { far: true, stay: true, o: {} }); this.list.push({ id: 1, slot: 'cross', x, y: y + .12, w: .86, h: .86, z: .14 + .47, turn: Math.PI / 2, off: .062, both: true, far: true, stay: true, color: 0xffffff }); return; }
     const c = wording(b)[0], tall = c.a < 1.6, w = tall ? .66 : .9, h = tall ? .66 : .42; this.put('bladebox', x, y, { color: b.x.k, far: true, stay: true, o: { w, h } }); const lw = Math.min(w * .82, h * .74 * c.a), lh = lw / c.a; this.logo(x, y + h / 2, lw, lh, c.cell, 0, b.x.k, { z: .16 + w / 2, turn: Math.PI / 2, off: .066, both: true, stay: true });
   },
 };

@@ -17,7 +17,7 @@ export class Town {
   constructor(L) {
     this.L = L; this.c = { x: 0, z: 0 }; this.reach = 120; const { traffic: T, life: F, props: P, world: W, sky: S } = L, me = this;
     { const p = L.pigeon, h0 = p?.hold.bind(p), C = L.camera; if (p) p.hold = dt => { const k = C.userData.hold, h = h0(dt); if (C.userData.hold === undefined) C.userData.hold = k; return h; }; } // the film's camera says itself how high the land lies under it
-    { const T = L.city, u0 = T.update.bind(T); T.relief.k = 1.7; T.relief.stores.keep = true; T.update = () => { while (u0(me.c.x, me.c.z, 0, 200)); }; } // mouldings of every house round the film's centre are there before the picture is drawn, however high the camera flies
+    { const T = L.city, u0 = T.update.bind(T); T.relief.k = 1.7; T.relief.near0 = 78; T.relief.stores.keep = true; T.update = () => { while (u0(me.c.x, me.c.z, 0, 200)); }; } // mouldings of every house round the film's centre are there before the picture is drawn, however high the camera flies
     // everyone lives round the film's own centre, not round the camera, so nothing changes when the camera climbs
     const t0 = T.update.bind(T), l0 = F.update.bind(F), p0 = P.update.bind(P), w0 = W.update.bind(W); T.update = (dt, B, t) => t0(dt, me.c, t, true); F.update = (dt, x, z, t, high, v) => l0(dt, me.c.x, me.c.z, t, false, v); P.update = (x, z, t) => p0(me.c.x, me.c.z, t, 0); W.update = (x, z, t, rise, s) => w0(me.c.x, me.c.z, t, 0, s);
     const y0 = F.stray?.bind(F); if (y0) F.stray = (list, ...a) => { if (me.nofox && list === F.fox || me.nodog && list === F.dogs) list.length = 0; else y0(list, ...a); }; // one fox is enough, and dogs stay out of some shots
