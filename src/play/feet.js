@@ -54,7 +54,14 @@ export class Feet {
       const w = v < 0 ? 1 - g.w : g.w, k = D.air ? 1 - S(0, .12, D.air) : 1 - S(0, .8, w);
       if (f.held && !D.air) { f.ox = f.x - wx; f.oz = f.z - wz; f.oy = angleTo(way, f.yaw); }
       f.held = false; f.px = wx + f.ox * k; f.pz = wz + f.oz * k; f.pyaw = way + f.oy * k; f.lift = g.lift;
-      if (D.air) { f.y = g.y; f.h = 0; } else { const [tx, tz] = world(g.x, g.next ?? g.z), to = under(tx, tz), from = f.h ?? 0, rise = to > from ? S(0, .5, w) : S(.35, .95, w), base = lerp(from, to, rise); f.down = to * S(.45, .97, w); f.y = Math.max(base + g.y, under(f.px, f.pz) + Math.min(g.y, .015)); tilt = w > .7 ? this.slope(tx, tz, yaw, under) : 0; }
+      if (D.air) { f.y = g.y; f.h = 0; } else {
+        const [tx, tz] = world(g.x, g.next ?? g.z), to = under(tx, tz), from = f.h ?? 0, floor = under(f.px, f.pz);
+        const rise = to > from ? S(0, .5, w) : S(.35, .95, w), base = lerp(from, to, rise);
+        const above = Math.max(.2, g.y);
+        f.down = to * S(.45, .97, w);
+        f.y = clamp(base + g.y, floor + Math.min(g.y, .015), floor + above);
+        tilt = w > .7 ? this.slope(tx, tz, yaw, under) : 0;
+      }
     }
     f.slope = damp(f.slope, tilt, 16, dt);
   }
