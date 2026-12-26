@@ -1,6 +1,8 @@
 // The street's own pigeons, up to eight of them, who come along when you fly through their midst, and do as you do.
 import { hash, damp, angleTo, clamp } from '../data.js'; import { Fleet } from '../world.js';
-export const MOST = 8, SLOT = i => { const k = (i >> 1) + 1, s = i & 1 ? 1 : -1; return [s * (.6 * k + .75), .3 * (hash(i, 5) - .35) * k, -.7 * k - .35 - .4 * hash(i, 6)]; }; // to the side, up, behind: they fly ahead, in the picture; behind they came through the lens as dark giants
+export const MOST = 8;
+/** Where the i-th bird flies: beside and ahead of one's own, in the picture. Behind it they came through the lens as dark giants. */
+export const SLOT = i => { const k = (i >> 1) + 1, s = i & 1 ? 1 : -1; return [s * (.6 * k + .75), .3 * (hash(i, 5) - .35) * k, -.7 * k - .35 - .4 * hash(i, 6)]; };
 const CLEAR = .85;
 export class Flock {
   /** o: { scene, camera, life, floor(x, z, y) } */
