@@ -6,7 +6,7 @@ import '../land.js'; // the lie of the land goes into the same text blocks. lW i
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
 export const L = {
   lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
-  lKept: { value: new THREE.Texture() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
+  lKept: { value: new THREE.Texture() }, lWas: { value: new THREE.Matrix4() }, lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const WALL_H = 200; // the tallest height the map can hold; stored as a square root, so low walls stay exact
 
@@ -15,17 +15,42 @@ const C = THREE.ShaderChunk, swap = (k, a, b) => { if (!C[k].includes(a)) throw 
 const clone = THREE.UniformsUtils.clone; THREE.UniformsUtils.clone = s => { const d = clone(s); if (s.fogColor) for (const k in L) if (!d[k]) d[k] = L[k]; return d; };
 
 // ---- haze: thicker near the ground, brighter towards the sun, the same colour as the bottom of the sky
-swap('fog_pars_vertex', 'varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vHz;');
-swap('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z; vHz = mvPosition.xyz;');
-swap('fog_pars_fragment', 'varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vHz;');
+swap('fog_pars_vertex', 'varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vHz; varying highp vec3 vGo; attribute vec4 lGoA, lGoB;');
+swap('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z; vHz = mvPosition.xyz;\n#ifndef GO_SET\nvGo = vec3(0.);\n#endif');
+swap('fog_pars_fragment', 'varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vHz; varying highp vec3 vGo;');
+C.project_vertex += /* glsl */`
+#ifdef USE_FOG
+#define GO_SET
+#ifdef MOVE_OWN
+vGo = moveOwn;
+#else
+{ vec3 goArm = transformed;
+  #ifdef USE_INSTANCING
+  goArm = mat3(instanceMatrix) * goArm;
+  #endif
+  vGo = lGoA.xyz + cross(lGoB.xyz, mat3(modelMatrix) * goArm);
+  #ifdef USE_SKINNING
+  if (lGoA.w > 1.5) { mat4 goBones = getBoneMatrix(skinIndex.x + lGoA.w) * skinWeight.x + getBoneMatrix(skinIndex.y + lGoA.w) * skinWeight.y + getBoneMatrix(skinIndex.z + lGoA.w) * skinWeight.z + getBoneMatrix(skinIndex.w + lGoA.w) * skinWeight.w; vGo += mat3(modelMatrix) * ((bindMatrixInverse * skinned).xyz - (goBones * skinVertex).xyz); }
+  #endif
+}
+#endif
+#endif`;
+/** octa, unocta: a direction as two numbers from 0 to 1 and back. envShare: the share of its surroundings that a surface with this mirror strength at right angles (f0) and roughness sends to the eye (after Lazarov and Karis). */
+export const FACE = /* glsl */`
+vec2 octa(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 p = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return p * .5 + .5; }
+vec3 unocta(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.x += n.x >= 0. ? -t : t; n.y += n.y >= 0. ? -t : t; return normalize(n); }
+float envShare(float f0, float rough, float nv) { vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a + r.zw; return clamp(f0 * ab.x + ab.y, 0., 1.); }`;
 export const HAZE = /* glsl */`
 vec3 hazeAt(vec3 d, vec3 base, vec3 sun, vec4 glow) { float s = max(dot(d, sun), 0.); return base + glow.rgb * (pow(s, 5.) * .3 + pow(s, 40.) * .5) * smoothstep(-.35, .1, d.y); }
-float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = max(eye, 0.) / h, b = v.y / h; return k * l * exp(-min(a, 20.)) * (abs(b) < .01 ? 1. - b * .5 : (1. - exp(-clamp(b, -20., 20.))) / clamp(b, -20., 20.)); }`;
+float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = max(eye, 0.) / h, b = v.y / h; return k * (l + 900. * (1. - exp(-l / 600.))) * exp(-min(a, 20.)) * (abs(b) < .01 ? 1. - b * .5 : (1. - exp(-clamp(b, -20., 20.))) / clamp(b, -20., 20.)); }`;
 C.fog_pars_fragment = `
 #ifndef LIGHT_PARS
 #define LIGHT_PARS
-uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky;
+uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lWas;
+#define lDot (gl_FragCoord.xy + lAir.w)
+float lGrain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 ${HAZE}
+${FACE}
 vec3 lUv(vec2 p, float k) { return vec3((p - lMap.xy) * lMap.zw, k); }
 // how much of the sky a surface sees over the roofs around it: 1 in an open square, about .3 at the foot of a narrow street
 float skySeen(vec3 p, vec3 n) { vec3 q = lUv(p.xz + n.xz * 3.2, 0.); vec4 a = texture(lTown, q), b = texture(lTown, vec3(q.xy, 1.)); float t = (p.y + n.y - 1.5) / 12.5; a = mix(a, b, clamp(t, 0., 1.)); float side = clamp(a.g + dot(n.xz, a.ba * 2. - 1.) * 1.15, 0., 1.), v = mix(side, a.r, clamp(n.y * n.y + .12, 0., 1.)); return 1. - (1. - v) * exp(-max(t - 1., 0.) * 1.15); }
@@ -74,7 +99,7 @@ float keptOne(int at, vec3 w, vec3 n, float phi, bool all) {
   if (f > 0. && lQ.y > .5) s += (all ? a : 1.) * f * (farIn(c + d * .9, lKeep[at + 7], lKeep[at + 8], w, n, phi) - 1.); return s; }
 float keptShade(vec3 w, vec3 n, float phi, bool all) { float k = lKeep[0].x, s = 1.; for (int i = 0; i < 2; i++) { float t = keptOne(i == 1 || phi < -k * PI2 ? 12 : 1, w, n, phi, all); if (i == 0) s = t; else s = mix(s, t, k); if (k <= 0.) break; } return s; }
 float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n) {
-  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, s = 1., t = 1., on = lKeep[0].w, k = smoothstep(.86, .98, e); bool kept_ = on > 0.;
+  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(lDot) * PI2, s = 1., t = 1., on = lKeep[0].w, k = smoothstep(.86, .98, e); bool kept_ = on > 0.;
   if (kept_ || k > 0. && lQ.y > .5) t = keptShade(w, n, phi, kept_);
   if (e < 1. && c.z <= 1.) { if (on < 1.) s = ring(m, c, vec4(lSh.x, lSh.y, lQ.x > 1.5 ? .028 : 2.2 / (size.x * lSh.x), 0.), lQ.x > 1.5, true, phi); else if (t > 0.) { vec3 o = vec3(cos(phi), sin(phi), 0.) * max(.03 * lSh.x, 1. / size.x); s = (texture(m, c) + texture(m, c + o) + texture(m, c - o)) / 3.; } }
   s = mix(s, kept_ ? min(s, t) : t, max(on, k));
@@ -88,7 +113,7 @@ float leafOne(int at, vec3 w, float phi, bool all) {
   vec3 c = sunward(at, w + vec3(0., vLand, 0.)); float a = all ? max(keptRim(c, lKeep[at + 3], lKeep[at + 4]), keptRim(c, lKeep[at + 9], lKeep[at + 10])) + phi * .012 : 1.; int j = at + 5; if (a >= 1. && (!all || keptRim(c, lKeep[j], lKeep[j + 1]) + phi * .015 >= 1.)) { vec3 up = vec3(0., 1., 0.); return lQ.y * FAR_TOO > .5 ? farIn(c + sunward(at, up) * .9, lKeep[at + 7], lKeep[at + 8], w, up, phi) : 1.; }
   if (a < 1.) { if (texture(lKept, keptAt(c, lKeep[at + 3], lKeep[at + 4], .16)) <= 0.) return 0.; j = at + 9; } vec4 e = lKeep[j + 1]; return kept4(keptAt(c, lKeep[j], e, .16), max(.08, 1.1 * e.w) * e.x, phi); }
 float leafShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w) {
-  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, s = 1., t = 1., on = lKeep[0].w, k = smoothstep(.86, .98, e) * step(.5, lQ.y * FAR_TOO);
+  vec3 c = sc.xyz / sc.w; c.z += bias; vec2 q = abs(c.xy - .5); float e = max(q.x, q.y) * 2., phi = interleavedGradientNoise(lDot) * PI2, s = 1., t = 1., on = lKeep[0].w, k = smoothstep(.86, .98, e) * step(.5, lQ.y * FAR_TOO);
   if (on > 0. || k > 0.) { float f = lKeep[0].x; for (int i = 0; i < 2; i++) { float u = leafOne(i == 1 || phi < -f * PI2 ? 12 : 1, w, phi, on > 0.); if (i == 0) t = u; else t = mix(t, u, f); if (f <= 0.) break; } }
   if (e < 1. && c.z <= 1. && (on < 1. || t > 0.)) { if (on < 1.) s = ring(m, c, vec4(1., 1., 2.2 / size.x, 0.), false, false, phi); else s = texture(m, c); }
   return mix(s, on > 0. ? min(s, t) : t, max(on, k)); }
@@ -135,4 +160,20 @@ C.opaque_fragment += /* glsl */`
 #if defined(OPAQUE) && defined(STANDARD) && defined(LIGHT_PARS)
   { const vec3 lum = vec3(.3, .59, .11); float all = dot(outgoingLight, lum) + 1e-4; gl_FragColor.a = clamp(dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, lum) / all, 0., 1.);
     if (lAir.z > .3) { float f = clamp(dot(material.specularColor, vec3(.333)) * material.dfg.x + material.dfg.y, 0., 1.); gl_FragColor.a = 1. - (lN.y > .85 && lW.y < .6 ? f * (1. - smoothstep(.1, .62, material.roughness) * .55) : 0.); } }
+#endif`;
+C.opaque_fragment += /* glsl */`
+#ifdef LIGHT_PARS
+#ifdef ALPHA_TO_COVERAGE
+  if (lAir.w > 0.) { if (gl_FragColor.a < lGrain(lDot + 17.)) discard; gl_FragColor.a = 1.; }
+#endif
+#if defined(MANY_OUT) && defined(USE_FOG) && (defined(OPAQUE) || defined(ALPHA_TO_COVERAGE))
+  #ifdef STANDARD
+  { vec3 faceN = normal; float faceR = roughnessFactor, face0 = mix(.04, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), metalnessFactor), faceK = envShare(face0, faceR, abs(dot(faceN, normalize(vViewPosition))));
+  #ifdef USE_CLEARCOAT
+    float coatK = material.clearcoat * envShare(.04, material.clearcoatRoughness, abs(dot(clearcoatNormal, normalize(vViewPosition)))); if (coatK > faceK * .5) { faceN = clearcoatNormal; faceR = material.clearcoatRoughness; faceK = coatK; }
+  #endif
+    pc_face = vec4(octa(normalize(faceN)), max(faceR, .01), faceK); }
+  #endif
+  if (dot(vGo, vGo) > 1e-11) { vec3 goAt = vHz * mat3(viewMatrix); vec4 goA = lWas * vec4(goAt, 1.), goB = lWas * vec4(goAt - vGo, 1.); if (min(goA.w, goB.w) > .01) pc_go.xy = (goA.xy / goA.w - goB.xy / goB.w) * .5; }
+#endif
 #endif`;
