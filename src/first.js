@@ -84,7 +84,7 @@ export default [
  "hero-far.json",
  "hero-play.webp",
  "hero-play-n.webp",
- "hero-hair.webp",
+ "heads/rosie.bin",
  "voices/index.json",
  "sky-morning.webp",
  "cells/-1_0.json",
