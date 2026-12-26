@@ -7,6 +7,7 @@ export const DEEDS = ['', 'bell', 'finger', 'trick', 'hop'];
 /** Bits: off the ground, pedalling, on one wheel, walking the bike, sitting, running. */
 export const FLAGS = { air: 1, pedal: 2, wheel: 4, push: 8, sit: 16, run: 32 };
 export const CAR_FLAGS = { brake: 1, flash: 2, slide: 4 };
+const CAR = WAYS.indexOf('car'), INSIDE = WAYS.indexOf('inside');
 const speedScale = way => way === 'car' ? 2 : 4;
 const TURN = Math.PI * 2, clamp = (v, a, b) => v > a ? v < b ? v : b : a, whole = (v, a, b) => Math.round(clamp(v, a, b));
 export const patchOf = (x, z) => [Math.floor(x / PATCH), Math.floor(z / PATCH)];
@@ -24,5 +25,17 @@ export function get(d, at, cx, cz) {
   const deed = d.getUint8(at + 17), way = WAYS[d.getUint8(at + 15)];
   return { t: d.getUint16(at, true), x: d.getUint16(at + 2, true) / 50 - OVER + cx * PATCH, z: d.getUint16(at + 4, true) / 50 - OVER + cz * PATCH, y: d.getUint16(at + 6, true) / 80 - 60, yaw: d.getUint16(at + 8, true) / 65536 * TURN, v: d.getInt8(at + 10) / speedScale(way), lean: d.getInt8(at + 11) / 100, steer: d.getInt8(at + 12) / 100, pitch: d.getInt8(at + 13) / 60, crank: d.getUint8(at + 14) / 256 * TURN, way, flags: d.getUint8(at + 16), deed: DEEDS[deed & 7] || '', count: deed >> 3 };
 }
-/** Is this what put() could have written? For the server, which passes the bytes on unread. */
+/** Returns the same Uint8Array unless a car needs hiding from a v2 peer. The first rider starts at 0 in a single update or 3 after the batch header and slot. */
+export function withoutCars(bytes, at) {
+  let out = bytes;
+  for (; at < bytes.length; at += BYTES + 1) {
+    if (bytes[at + 15] !== CAR) continue;
+    if (out === bytes) out = bytes.slice();
+    out.fill(0, at + 10, at + 17);
+    out[at + 15] = INSIDE;
+    out[at + 17] &= 0xf8;
+  }
+  return out;
+}
+/** Is this what put() could have written? */
 export const sound = (d, at) => d.getUint8(at + 15) < WAYS.length && d.getUint8(at + 16) < 64 && (d.getUint8(at + 17) & 7) < DEEDS.length;
