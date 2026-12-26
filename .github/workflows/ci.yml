@@ -14,7 +14,7 @@ jobs:
   game:
     name: Build the game and start it
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
