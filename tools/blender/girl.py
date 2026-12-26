@@ -16,8 +16,8 @@
 #   girl.glint(scene, G) puts the small window with the man into her eyes; girl.blind(lamp, things) keeps a lamp off things.
 #
 #   Blender -b -P tools/blender/girl.py -- still out.png [--size 1920x1080] [--samples 256] [--crop x0,y0,x1,y1] [--clay]     one picture of her, to look at
-#   Blender -b -P tools/blender/girl.py -- eyes folder [--size 1920x1080] [--samples 128] [--frames 1-144/2,2-144/2]        the shot `eyes`; frames already there are left alone
-#   Her head is Female_Child_01 of the Microsoft Rocketbox avatar library (MIT), fetched into work/faces-lab/src/rbx/child. --beside: folder of window.py when it is not beside this file.
+#   Blender -b -P tools/blender/girl.py -- eyes folder [--size 1920x1080] [--samples 128] [--frames 1-216/2,2-216/2]        the shot `eyes`; frames already there are left alone
+#   Her head is Female_Child_01 of the Microsoft Rocketbox avatar library (MIT), fetched into work/faces-lab/src/rbx/child.
 import bpy, json, math, os, sys, time, numpy as np
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
@@ -128,13 +128,25 @@ def younger(Q, half):
     Q = np.array(Q, float); x, y, z = Q.T; face = 1 - ss(.35, .75, y)
     for sd in (1, -1): d = Q - [sd * half, -.08, 0]; Q += d * [1, .5, 1] * (.115 * bell(np.linalg.norm(d, axis=1), .27) * (y < .3))[:, None]
     d = Q - [0, -.17, -.20]; Q += -d * [.13, .22, .10] * bell(np.linalg.norm(Q - [0, -.36, -.24], axis=1), .17)[:, None]; Q[:, 2] += face * .085 * ss(-.28, -.92, z) * (1 - ss(-1.0, -1.5, z)); Q[:, 0] *= 1 + face * (.055 * bell(z + .36, .20) * ss(.18, .45, np.abs(x)) - .07 * bell(z + .86, .24)); slim = 1 - .13 * ss(-.98, -1.30, z); Q[:, 0] *= slim; Q[:, 1] = .82 + (Q[:, 1] - .82) * slim; return Q
+PULL = dict(MouthCorner=(7.6, 8.4, 5.0), Upperlip=(3.4, 3.0, 1.4), Caninus=(2.6, 3.8, .4), MouthBottom=(4.8, 2.0, 1.6), Cheek=(2.0, 5.6, -2.8), Masseter=(1.5, .8, 0), EyeBlinkBottom=(0, 1.2, -.2)); MIDDLE = dict(MUpperLip=(0, 1.0, 1.3), MBottomLip=(0, .4, 1.5))
+def grin(P, hold):
+    """A smile that comes from the corners of the mouth and lifts the cheeks, for each side: millimetres each bone of the mouth goes outwards, up and back, by how much it holds of each point."""
+    out = {}
+    for sd, name in ((1, 'Left'), (-1, 'Right')):
+        D = np.zeros_like(P); half = np.clip(.5 + sd * P[:, 0] / .24, 0, 1)
+        for k, d in [*((name[0] + k, d) for k, d in PULL.items()), *MIDDLE.items()]: D += np.outer(hold[k] * (half if k in MIDDLE else 1), np.array([sd * d[0], d[2], d[1]]) / 100)
+        out['Grin' + name] = D
+    return out
 class Head:
     """Points in decimetres of the scene, the middle of the eyes at `to`; movements by the names of her AK_ keys, such as JawOpen."""
     def __init__(s, sc, folder, to):
         old = set(bpy.data.objects); bpy.context.window.scene = sc; bpy.ops.import_scene.fbx(filepath=folder + '/01.fbx'); new = [o for o in bpy.data.objects if o not in old]; o = next(o for o in new if o.type == 'MESH'); me = o.data; n = len(me.vertices); M = np.array(o.matrix_world)
         def read(k): v = np.zeros(n * 3, np.float32); k.data.foreach_get('co', v); return v.reshape(-1, 3).astype(float) @ M[:3, :3].T * 10
         keys = me.shape_keys.key_blocks; raw = read(keys[0]); T = np.array([list(p.vertices) for p in me.polygons]); mat = np.array([p.material_index for p in me.polygons]); uv = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2).astype(float); ball = (uv[:, :, 0].min(1) > .2) & (uv[:, :, 0].max(1) < .36) & (uv[:, :, 1].max(1) < .15) & (raw[T][:, :, 1].max(1) < -.2) & (raw[T][:, :, 2].min(1) > 13)
-        caps = [np.unique(T[ball & (raw[T[:, 0], 0] * sd > 0)]) for sd in (1, -1)]; middle = lambda A: [np.array([(A[c, 0].min() + A[c, 0].max()) / 2, A[c, 1].max(), (A[c, 2].min() + A[c, 2].max()) / 2]) for c in caps]; mid = middle(raw); young = lambda A: younger(A - (mid[0] + mid[1]) / 2, abs(mid[0][0] - mid[1][0]) / 2); P = young(raw); s.moves = {k.name.split('_', 2)[2]: young(read(k)) - P for k in keys if k.name.startswith('AK_')}; mid = middle(P)
+        name = {g.index: g.name.replace('Bip01 ', '') for g in o.vertex_groups}; hold = {k: np.zeros(n) for k in name.values()}
+        for v in me.vertices:
+            for g in v.groups: hold[name[g.group]][v.index] = g.weight
+        caps = [np.unique(T[ball & (raw[T[:, 0], 0] * sd > 0)]) for sd in (1, -1)]; middle = lambda A: [np.array([(A[c, 0].min() + A[c, 0].max()) / 2, A[c, 1].max(), (A[c, 2].min() + A[c, 2].max()) / 2]) for c in caps]; mid = middle(raw); young = lambda A: younger(A - (mid[0] + mid[1]) / 2, abs(mid[0][0] - mid[1][0]) / 2); P = young(raw); s.moves = {k.name.split('_', 2)[2]: young(read(k)) - P for k in keys if k.name.startswith('AK_')}; mid = middle(P); s.moves.update(grin(P, hold))
         s.r = float(P[caps[0], 0].max() - P[caps[0], 0].min()) / 2; s.shift = np.asarray(to, float) - (mid[0] + mid[1]) / 2; s.to = np.asarray(to, float); s.P = P + s.shift; s.eyes = [m + s.shift for m in mid]; tail = (uv[:, :, 0].min(1) > .52) & (uv[:, :, 1].max(1) < .38); keep = (mat == 1) & ~ball & ~tail; s.T, s.UV = T[keep], uv[keep]
         import bmesh
         bm = bmesh.new(); vs = [bm.verts.new(p) for p in s.P]; lay = bm.loops.layers.uv.new('uv')
@@ -399,31 +411,35 @@ def lamps(sc, G):
 def still(out, opt, clay):
     """One picture of her: the head and the shoulders, to judge the face."""
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = girl(sc, None, opt('data', DATA), opt('child', CHILD), clay=clay, hairs=float(opt('hairs', 1))); E = (G.eyes[0] + G.eyes[1]) / 2; him = E + np.array([float(opt('gx', -4)), -17, float(opt('gz', 4))]); turn = G.look(him)
-    G.set(turn=(turn[0] + float(opt('yaw', 0)), turn[1], float(opt('roll', -2))), gaze=him, blink=float(opt('blink', 0)), brows=float(opt('brows', .35)), smile=float(opt('smile', .08)), jaw=float(opt('jaw', 0))); tell(G); surroundings(sc, opt)
+    G.set(turn=(turn[0] + float(opt('yaw', 0)), turn[1], float(opt('roll', -2))), gaze=him, blink=float(opt('blink', 0)), brows=float(opt('brows', .35)), smile=float(opt('smile', .08)), jaw=float(opt('jaw', 0))); tell(G); surroundings(sc)
     if not clay: lamps(sc, G)
     cam = camera(sc, float(opt('mm', 100)), None if clay else 3.2); to = E + np.array([float(opt('cx', .2)), 0, float(opt('cz', -.25))]); aim(cam, to + np.array([.35, -13.2, .4]), to, G.front()); renderer(sc, tuple(map(int, opt('size', '1920x1080').split('x'))), int(opt('samples', 256)))
     if opt('crop', None): crop(sc, map(float, opt('crop', '').split(',')))
     sc.render.filepath = os.path.abspath(out); t = time.time(); bpy.ops.render.render(write_still=True); print('drawn', round(time.time() - t, 1), 's', out)
-def surroundings(sc, opt):
-    """The car and the grandmother asleep beside her, the very same as in the next shot."""
-    here = os.path.dirname(os.path.abspath(__file__)); sys.path += [opt('beside', here), here]; import window; window.iaia(sc); window.car(car := Stage(sc, 'car')); [window.ball(car, (x, 33, 11.6 + z), (.55, .55, .55), window.glow(f'far{x}', col, k)) for x, z, k, col in ((-15, 2.6, 5, (1., .62, .26)), (-11, 1.2, 3, (1., .50, .16)), (-6, 3.4, 4, (1., .70, .36)), (3, 2.2, 4, (1., .58, .22)), (9, 3.6, 3, (.75, .85, 1.)), (14, 1.6, 5, (1., .62, .26)), (21, 3., 4, (1., .52, .18)))]; area(sc, 'carlight', (3, 11, 20.3), (30, 6), 2400, (1., .85, .64), (3, 13, 3))
+def surroundings(sc):
+    """The car, her grandmother asleep beside her and the grown-ups with their phones."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import car; car.iaia(sc); car.commuters(sc); car.interior(st := Stage(sc, 'car')); [car.ball(st, (x, 33, 11.6 + z), (.55, .55, .55), car.glow(f'far{x}', col, k)) for x, z, k, col in ((-15, 2.6, 5, (1., .62, .26)), (-11, 1.2, 3, (1., .50, .16)), (-6, 3.4, 4, (1., .70, .36)), (3, 2.2, 4, (1., .58, .22)), (9, 3.6, 3, (.75, .85, 1.)), (14, 1.6, 5, (1., .62, .26)), (21, 3., 4, (1., .52, .18)))]; area(sc, 'carlight', (3, 11, 20.3), (30, 6), 2400, (1., .85, .64), (3, 13, 3))
 
-# ---------- shot `eyes`: she sits lost in thought; somebody gets on; her eyes go up first, then her head
-FPS, UP_AT, BLINK_AT, IN_AT, END = 60, .30, 1.20, 1.80, 2.40  # the cues of tools/score2.cut.json in seconds
+# ---------- shot `eyes`: she sits lost in thought; somebody gets on; she looks up, looks again, and knows him. One look at her grandmother: nobody else has seen it. Then only joy
+FPS, END = 60, 3.60; UP_AT, KNOWS, ASIDE, BACK = .30, 1.02, 2.04, 2.58  # the cues of tools/score2.cut.json in seconds
 def eyes_pose(t, E):
-    s = lambda a, b: float(ss(a, b, t)); jerk = lambda a, b: (lambda u: u ** 3 * (10 - 15 * u + 6 * u * u))(min(1., max(0., (t - a) / (b - a)))); dart, walk = s(UP_AT, UP_AT + .07), jerk(1.15, 2.35); rise = jerk(UP_AT + .06, UP_AT + .66) + (.030 * math.exp(-6 * (t - .90)) * math.sin(9 * (t - .90)) if t > .90 else 0); lag = jerk(1.32, 2.5)
-    yaw, pitch, far = (a + (b - a) * dart for a, b in ((4., -3. - 5. * walk), (-37. + 1.5 * s(0, .25), 20.5), (6., 20.))); blink = .30 * s(UP_AT - .03, UP_AT + .02) * (1 - s(UP_AT + .03, UP_AT + .13)) + s(BLINK_AT - .08, BLINK_AT - .01) * (1 - s(BLINK_AT + .03, BLINK_AT + .22))
-    return dict(turn=(3.5 - 6.5 * rise - 3.6 * lag + .25 * math.sin(t * 2.1), -14.5 + 1.0 * s(0, .3) + 24.5 * rise - .6 * blink * rise + .25 * math.sin(t * 1.7 + 1), 4.5 - 6.0 * rise + 1.4 * lag), gaze=E + direction(yaw, pitch) * far, blink=blink, brows=.62 * jerk(.55, 1.05) - .14 * s(1.8, 2.4), smile=.06 + .26 * jerk(1.55, 2.35), jaw=.006 + .036 * jerk(.75, 1.25) - .010 * s(1.9, 2.4), breath=.15 + .85 * jerk(.80, 1.45) - .25 * s(1.9, 2.4), pupil=.38 + .05 * s(.5, 1.3))
+    s = lambda a, b: float(ss(a, b, t)); jerk = lambda a, b: (lambda u: u ** 3 * (10 - 15 * u + 6 * u * u))(min(1., max(0., (t - a) / (b - a)))); spring = lambda a, T, over=.06: (lambda u: 0. if u <= 0 else 1 - math.exp(-4.2 * u) * (math.cos(3.6 * u * (1 + over)) + 4.2 / 3.6 * math.sin(3.6 * u * (1 + over))))(max(0., (t - a) / T)); wink = lambda a, k=1.: k * s(a - .08, a - .01) * (1 - s(a + .03, a + .20))
+    dart, aside = s(UP_AT, UP_AT + .07), s(ASIDE, ASIDE + .07) * (1 - s(BACK, BACK + .07)); rise = jerk(UP_AT + .06, UP_AT + .62); away = jerk(ASIDE + .05, ASIDE + .42) * (1 - jerk(BACK + .02, BACK + .42)); gasp = spring(KNOWS + .10, .34) * (1 - .62 * s(KNOWS + .42, KNOWS + .95)); joy = jerk(KNOWS + .34, KNOWS + .95); beam = jerk(BACK + .05, BACK + .55); held = away * joy
+    him = lambda: E + direction(-5. - 3. * s(1.0, 3.), 20.5) * 20.; gaze = E + direction(4., -37. + 1.5 * s(0, .25)) * 6.; gaze = gaze + (him() - gaze) * dart; gran = E + np.array([4.4, 3.2, .45]); gaze = gaze + (gran - gaze) * aside
+    turn = (3.5 - 8.0 * rise - 25. * away - 1.5 * beam + .25 * math.sin(t * 2.1), -14.5 + s(0, .3) + 25.0 * rise + 2.0 * gasp - 7.5 * away - 4.5 * beam + .5 * beam * math.sin((t - BACK) * 11.) * (1 - s(3.0, 3.5)), 4.5 - 6.0 * rise - 2.5 * away + 5.5 * beam)
+    grin = 1.15 * joy * (1 - .20 * held) + .22 * beam; blink = min(1., wink(UP_AT, .30) + wink(KNOWS) + wink(BACK + .02, .85))
+    return dict(turn=turn, gaze=gaze, blink=blink, brows=.45 * jerk(.45, .85) * (1 - .75 * joy) + 1.00 * gasp * (1 - .55 * joy), smile=.05 + .20 * joy, jaw=.006 + .030 * jerk(.6, 1.0) + .36 * gasp + .10 * joy * (1 - held) - .05 * held + .06 * beam, breath=.15 + .85 * spring(KNOWS + .06, .40) - .30 * s(2.0, 2.6) + .30 * beam, pupil=.40 + .10 * s(.4, 1.3),
+        more=dict(BrowOuterUpLeft=.42 * joy, BrowOuterUpRight=.38 * joy, GrinLeft=grin, GrinRight=.94 * grin, EyeWideLeft=1.5 * gasp, EyeWideRight=1.5 * gasp, CheekSquintLeft=.75 * joy, CheekSquintRight=.70 * joy, EyeSquintLeft=.35 * joy, EyeSquintRight=.35 * joy, MouthUpperUpLeft=.28 * joy * (1 - held), MouthUpperUpRight=.26 * joy * (1 - held), MouthPressLeft=.30 * held, MouthPressRight=.30 * held))
 def eyes(folder, opt, clay):
-    """144 frames, 2.4 seconds: head and shoulders in the car, from beat 3 nearer to her face."""
-    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = girl(sc, None, opt('data', DATA), opt('child', CHILD), clay=clay); G.snug, G.reach = .06, 13; E = (G.eyes[0] + G.eyes[1]) / 2; G.pose_at = lambda t: eyes_pose(t, E); surroundings(sc, opt); key = lamps(sc, G); bright = key.data.energy; cam = camera(sc, 72, 3.8); renderer(sc, tuple(map(int, opt('size', '1920x1080').split('x'))), int(opt('samples', 128))); sc.render.use_persistent_data = True
-    todo = [n for part in opt('frames', '1-144/2,2-144/2').split(',') for a, b, step in [(part.partition('/')[0].partition('-')[0], part.partition('/')[0].partition('-')[2], part.partition('/')[2])] for n in range(int(a), int(b or a) + 1, int(step or 1))]; os.makedirs(folder, exist_ok=True)
+    """216 frames, 3.6 seconds: she among the others in the car, then nearer and nearer to her face."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = girl(sc, None, opt('data', DATA), opt('child', CHILD), clay=clay, iris=.50, white=.84); G.snug, G.reach = .06, 13; E = (G.eyes[0] + G.eyes[1]) / 2; G.pose_at = lambda t: eyes_pose(t, E); surroundings(sc); key = lamps(sc, G); bright = key.data.energy; cam = camera(sc, 72, 3.4); renderer(sc, tuple(map(int, opt('size', '1920x1080').split('x'))), int(opt('samples', 128))); sc.render.use_persistent_data = True
+    todo = [n for part in opt('frames', '1-216/2,2-216/2').split(',') for a, b, step in [(part.partition('/')[0].partition('-')[0], part.partition('/')[0].partition('-')[2], part.partition('/')[2])] for n in range(int(a), int(b or a) + 1, int(step or 1))]; os.makedirs(folder, exist_ok=True)
     if opt('crop', None): crop(sc, map(float, opt('crop', '').split(',')))
     for n in todo:
         out = os.path.abspath(f'{folder}/{n:04d}.png')
         if os.path.exists(out): continue
-        t = (n - 1) / FPS; t0 = time.time(); G.at(t); s = lambda a, b: float(ss(a, b, t)); key.data.energy = bright * (.80 + .20 * s(.05, .55)); u = max(0., (t - IN_AT + .12) / (END - IN_AT + .12)); near = .10 * t / END + .90 * u * u * (1.7 - .7 * u); dist, wide = 13.5 - 4.6 * near, 5.9 - 2.45 * near; rise = s(.36, 1.0)
-        to = E + np.array([.85 - .70 * near, 0, -.72 + .18 * rise + .38 * near]); at = to + direction(13 - 3 * near, 3 + 3.5 * near) * dist; cam.data.lens = 36 * dist / wide; aim(cam, at, to, G.front()); tmp = out[:-4] + '.part.png'; sc.render.filepath = tmp; t1 = time.time(); bpy.ops.render.render(write_still=True); os.replace(tmp, out); print('frame', n, 'pose', round(t1 - t0, 1), 'drawn', round(time.time() - t1, 1), 's', flush=True)
+        t = (n - 1) / FPS; t0 = time.time(); G.at(t); s = lambda a, b: float(ss(a, b, t)); key.data.energy = bright * (.80 + .20 * s(.05, .55)); u = t / END; near = .30 * u + .70 * s(.55, 1.75) * (1 - .18 * s(1.75, 3.6)) + .126 * s(1.75, 3.6) * u; dist, wide = 14.6 - 4.6 * near, 7.9 - 4.0 * near; rise = s(.36, 1.0)
+        to = E + np.array([.18 + .10 * near, 0, -.62 + .16 * rise + .26 * near]); at = to + direction(9 - 3 * near, 3 + 1.5 * near) * dist; cam.data.lens = 36 * dist / wide; aim(cam, at, to, G.front()); tmp = out[:-4] + '.part.png'; sc.render.filepath = tmp; t1 = time.time(); bpy.ops.render.render(write_still=True); os.replace(tmp, out); print('frame', n, 'pose', round(t1 - t0, 1), 'drawn', round(time.time() - t1, 1), 's', flush=True)
         if n % 24 == 1: tell(G)
 
 if __name__ == '__main__' and '--' in sys.argv:

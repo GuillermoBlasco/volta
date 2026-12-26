@@ -17,7 +17,7 @@ import { PROPS } from './film/props.js';
 import { H as ground } from './land.js';
 import { FILM as TEMPLE } from './models/sagrada_familia.js';
 /** Stages of their own, away from the city: a shot names one with `set`. */
-const SETS = { office: async (...a) => (await import('./film/office.js')).office(...a), metro: async (...a) => (await import('./film/metro.js')).metro(...a), cafe: async (...a) => (await import('./film/cafe.js')).cafe(...a),
+const SETS = { office: async (...a) => (await import('./film/office.js')).office(...a), metro: async (...a) => (await import('./film/metro.js')).metro(...a), temple: async (...a) => (await import('./film/temple.js')).temple(...a), cafe: async (...a) => (await import('./film/cafe.js')).cafe(...a),
   panel: async (...a) => (await import('./film/bell_panel.js')).panel(...a), well: async (...a) => (await import('./film/bell_well.js')).well(...a), phone: async (...a) => (await import('./film/bell_phone.js')).phone(...a),
   offices: async (...a) => (await import('./film/offices.js')).offices(...a), plates: async (...a) => (await import('./film/plates.js')).plates(...a) };
 
@@ -69,7 +69,7 @@ export class Film {
   }
   /** The film lamp, held beside the camera: key: { p: [right, up, ahead of her], or off: [east, up, south of her], however she turns, k: strength or [[t, k], ...], c: colour, at: height or place it aims at (p and at may be tracks), angle, reach }. */
   light(q, t) { const K = this.S.key, l = this.lamp; l.intensity = K && q ? Math.max(0, this.keyT(t)) : 0; if (!l.intensity) return; l.color.set(K.c ?? 0xffe2bd); if (K.off) { const o = q.out([0, 0, 0]); l.position.set(o[0] + K.off[0], o[1] + K.off[1], o[2] + K.off[2]); } else l.position.set(...q.out(this.keyP(t))); l.angle = K.angle ?? .3; l.distance = K.reach ?? 11; { const at = this.keyAt(t); l.target.position.set(...q.out(Array.isArray(at) ? at : [0, at, 0])); } l.target.updateMatrixWorld(); }
-  expose(t) { if (this.set) return 2 ** this.expT(t); const h = this.L.camera.position.y; return this.L.sky.exposure * 2 ** this.expT(t) * (1 + .4 * smooth((h - 100) / 600)); }
+  expose(t) { if (this.set) return (this.set.open ?? 1) * 2 ** this.expT(t); const h = this.L.camera.position.y; return this.L.sky.exposure * 2 ** this.expT(t) * (1 + .4 * smooth((h - 100) / 600)); }
   /** Draws frame f at `fps`. subs: slivers of time; the shutter is open for half of each frame. */
   draw(f, { fps = 60, subs = 1, w = 960, h = 540, ss = 1, msaa = 4, dof = true } = {}) {
     const t = f / fps, S = this.S; if (subs > 1) subs = Math.round(subs * (this.eye.cam(t).fine ?? 1)); /* a wide open lens close up needs more slivers, or lamps far behind fall apart into dots */ this.print.size(w, h, ss, msaa); this.multi = subs > 1; while (!this.set && this.n / 60 <= t + 1e-6) this.tick(); const fs = this.eye.cam(t).f; // the game runs one step ahead, so every sliver lies between two known steps
