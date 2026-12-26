@@ -6,12 +6,12 @@ export default {
     b: { person: 'm06r', name: 'Kristian Gosvig', title: 'AI Engineer', voice: { gender: 'm', age: 29, mood: 'curious, dry, enjoys breaking his own demo' } },
   },
   receptionist: { gender: 'f', name: 'Neus' },
-  posters: ['Ask about the range', 'One dozen, please', 'Who has the keys?'], boardTitle: 'Breakfast for 12',
+  posters: ['Drafts only', 'Ask about the range', 'Who has the keys?'], boardTitle: 'Breakfast for 12',
   goals: [{ text: 'Get Lucía the full pay range', flag: 'range' }, { text: 'Find the extra 132 croissants', flag: 'dozen' }, { text: 'Let the team run the fix', flag: 'keys' }],
   hints: [
     { id: 'offer', where: 'desk', text: 'Neus hands you two envelopes. “This one is the engineer’s offer. That one is our fee. Different envelopes for a reason.”' },
     { id: 'units', where: 'demo', text: 'You type “one dozen” into the demo. The preview says 12. The kitchen printer keeps going until it runs out of paper.' },
-    { id: 'switch', where: 'poster', text: 'A red button on the bakery wall says “Drafts only”. Someone has taped a croissant above it like a little emergency hammer.' },
+    { id: 'switch', where: 'poster', text: 'The bakery has a red “Drafts only” button. Taped above it: a croissant. In case of emergency, break pastry.' },
   ],
   start: 'hello', pass: { total: 62, floor: 36 },
   nodes: {
