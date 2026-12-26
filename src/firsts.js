@@ -27,7 +27,7 @@ export class Firsts {
   /** Something new in the picture itself: it is drawn at once if its shader stands and nobody is in the air, or else made ready and left out until then. */
   may(scene, g, m, o) { const P = this.G.renderer.properties.get(m).currentProgram; if (P?.isReady() && !tense()) return true; const K = kind(g, o); let S = this.asked.get(m); if (!S) this.asked.set(m, S = new Set()); if (!S.has(K)) { S.add(K); setTimeout(() => this.make([[o, m]], scene, true).then(() => S.delete(K))); } return false; }
   /** A small picture like the one the world is drawn into. */
-  get spot() { const f = this.G.finish.rt; if (this.small?.samples !== f.samples) { this.small?.dispose(); this.small = new THREE.WebGLRenderTarget(4, 4, { type: f.texture.type, samples: f.samples, depthBuffer: true, stencilBuffer: true }); this.small.depthTexture = new THREE.DepthTexture(4, 4, f.depthTexture.type); this.small.depthTexture.format = f.depthTexture.format; } return this.small; }
+  get spot() { const { finish } = this.G; if (this.small?.samples !== finish.rt.samples) { this.small?.dispose(); this.small = finish.alike(4, 4); } return this.small; }
   /** Draws these objects of a scene once in secret, and nothing else of it. shade: their shadows too, into a map of their own. */
   draw(scene, L, shade = false) {
     const { renderer: r } = this.G, t = r.getRenderTarget(), s = r.shadowMap, a = s.autoUpdate, n = s.needsUpdate, m = scene.matrixWorldAutoUpdate, was = L.map(o => [o.frustumCulled, o.visible, o.layers.mask, o.count, [].concat(o.material).map(q => q.visible)]), suns = []; if (!this.lit.has(scene)) { this.lit.add(scene); scene.traverse(o => o.isLight && o.layers.enable(LAYER)); }
