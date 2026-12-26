@@ -34,4 +34,4 @@ A stage of its own (an interview) calls `asleep(true)`: flat ground for everythi
 
 **Houses** stand level on the height of the street at the front door. Below 3.4 m their walls and mouldings are drawn out or pressed together so that doors and shops meet the pavement all along (`settle()` in `src/facade/shader.js`), and the wall goes down into the ground on the low side.
 
-**The bike.** `CRUISE`, `SPRINT`, `POWER`, `DRAG` in `src/bike.js`: 20 km/h on the flat, 12 up 10 in 100, brakes needed downhill. Gold times in `src/game.js` (`PAR`) go by that speed.
+**The bike.** `CRUISE`, `SPRINT`, `POWER`, `MOTOR`, `DRAG` in `src/bike.js`: 20 km/h on the flat, 12 up 10 in 100, brakes needed downhill. With Shift the electric motor helps with all it has: 40 km/h on the flat after about ten seconds, 27 up 10 in 100. Gold times in `src/game.js` (`PAR`) go by that speed.
