@@ -98,7 +98,7 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 
 measures how loud each line is, sixty times a second, for the lips (`public/data/film-voices.json`). Put a recording at `work/film2/voices/<id>.wav` and run it again: until then the Mac's own voice stands in. A shot's page must not import anything of the game: `tools/film.mjs` reads it outside a browser.
 
-Invented faces: `film-marta`, `film-oriol`, `film-calb`, `film-avi`, `film-lladre` in `tools/people/cast`.
+Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-oriol2`, `film-churro`, `film-lladre` in `tools/people/cast`; their heads come from the library.
 
 ## The new pieces of the cut
 
@@ -114,7 +114,8 @@ Invented faces: `film-marta`, `film-oriol`, `film-calb`, `film-avi`, `film-lladr
 - **The doorbell (`panel`, `phone`).** Sets `panel` and `phone` are stages of their own; panel, door phone and hand come from `src/play/interview`. The phone's screen is a second scene, filmed live through a fish eye. The hand is the MakeHuman base mesh (CC0), exported by `tools/film/bell_hand.mjs`.
 - **The stairs.** `set: 'well'` is the round stairwell of `src/play/interview/stairwell.js`, lit by `bell_well.js`. `PACE` in the shot's page gives footfalls a second; his steps, coat and the camera follow from it. Sun through the windows is a spot lamp that carries the picture of the glass; his clothes take only its brightness, because orange on navy turns crimson.
 - **Marta and Oriol.** `crown()` in `src/people/rocket.js` seats a head of the library (`src/people/head/`, docs/HEADS.md: `berta` and `oriol`) on a person of the fine grade, whose body, jacket, hands and poses stay. `HEADS` in `src/film/office.js` says how: `calm` lets the lids sink a little, `lock` takes away a strand that hangs into the face.
-- **Small parts.** `Resident` (`src/film/resident.js`) seats or stands a whole person of the library and plays a score of docs/HEAD-MOTION.md: the interviewers of `offices`, those who wait in `metro`. `head` in a `players` entry puts a library head on a person of the fine grade: the woman with the churros.
+- **Small parts.** `Resident` (`src/film/resident.js`) seats or stands a whole person of the library and plays a score of docs/HEAD-MOTION.md, words included (`lines`): the interviewers of `offices`, those who wait in `metro`, and with `cast` in a `players` entry the old man of `rambla` and the bald man of `pigeon`. `head` there puts only a library head on a person of the fine grade.
+- **Hair against the sky.** `tresses()` (`src/film/tresses.js`) rounds the library's flat hair cards and lays single strands along the outline: Marta and Oriol.
 - **The wild hill.** `['clearing', [[x, z, radius], ...]]` takes high grass, shrubs and large stones away for one shot; `TRACK` and `HILLTOP` in `17_carmel.js` say where he rides, stops and lifts off.
 - **The snap (`coat`).** At cue `snap` his thumb and middle finger snap, sparks burst (`burst`), the helmet is gone and the red cap is there; the string of presents wakes with it.
 

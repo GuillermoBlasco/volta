@@ -34,5 +34,5 @@ export async function crown(face, id, o = {}) {
   face.apply = () => {
     apply(); seat(); const W = {}, add = (k, v) => W[k] = (W[k] || 0) + v; moves.forEach((word, i) => { const v = face.weights[i]; if (v) for (const [m, k] of names[word] || []) add(m, v * k); }); for (const [k, v] of Object.entries(face.more || {})) add(k[0].toLowerCase() + k.slice(1), v); if (o.calm) for (const s of ['Left', 'Right']) add('eyeBlink' + s, o.calm * (1 - cl(W['eyeBlink' + s] || 0)));
     for (const k in W) W[k] = cl(W[k], 0, k.startsWith('eyeBlink') ? 1 : 1.4); h.set(null); h.set(W); if (face.meet) aim.copy(face.meet); else { const n = face.now, y = (n.lookX + face.dart[0]) * .5, x = (n.lookY + face.dart[1]) * .36; aim.set(Math.sin(y) * Math.cos(x), Math.sin(x), -Math.cos(y) * Math.cos(x)).multiplyScalar(3).applyMatrix4(h.skull.matrixWorld); } h.look(aim); h.tick();
-  }; face.apply(); return face;
+  }; const dispose = face.dispose.bind(face); face.dispose = () => { h.dispose(); dispose(); }; face.apply(); return face;
 }
