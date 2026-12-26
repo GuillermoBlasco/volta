@@ -9,7 +9,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function portrait(house, p, eye) {
   const F = house.foot, portrait = innerWidth < innerHeight, compact = innerWidth < 900 && innerHeight >= 500;
-  const yaw = p.firm?.id === 'enginy' ? turned(-.81) : Math.atan2(p.x - F.pos.x, F.pos.z - p.z);
+  const angle = { enginy: -.81, 'delfos-energy': Math.PI / 12 }[p.firm?.id];
+  const yaw = angle == null ? Math.atan2(p.x - F.pos.x, F.pos.z - p.z) : turned(angle);
   const sx = Math.sin(yaw), sz = -Math.cos(yaw), y = house.y + house.house.levels.get(house.id).info.y + eye;
   const d = Math.min(1.04, house.floors.room(p.x, y, p.z, -sx, -sz, 1.12) - .035);
   if (d < .5) return;
@@ -24,7 +25,7 @@ function portrait(house, p, eye) {
 
 /** A single actor replaces a crowd row, never the row's owner. A late load cannot attach to a later visit. */
 export function closeUp(house) {
-  const F = house.foot, eye = new Vector3();
+  const F = house.foot, eye = new Vector3(), screen = new Vector3();
   let slot, speaker, shot, line, ended = false;
 
   function clear() {
@@ -77,9 +78,9 @@ export function closeUp(house) {
     if (speaker && (!F.ask.now?.chat || !here.includes(speaker))) clear();
     if (!speaker) {
       const old = slot?.person;
-      if (old && (!here.includes(old) || distance(old, F.pos) > 8)) choose(null);
+      if (old && (!here.includes(old) || distance(old, F.pos) > 14)) choose(null);
       if (!slot) {
-        const near = here.find(p => p.firm && distance(p, F.pos) < 6);
+        const near = here.find(p => p.firm && distance(p, F.pos) < 11);
         if (near) choose(near);
       }
     }
@@ -87,7 +88,9 @@ export function closeUp(house) {
     if (!actor) return;
     const talking = speaker === p, d = distance(p, F.pos);
     if (slot.shown !== p) {
-      if (d < 3.5 && !house.busy && slot.ready !== p) {
+      screen.set(p.x, house.y + house.house.levels.get(house.id).info.y + 1, p.z).project(camera);
+      const inView = screen.z < 1 && Math.abs(screen.x) < 1.25;
+      if ((d < 3.5 || inView) && !house.busy && slot.ready !== p) {
         actor.root.visible = false;
         if (talking) reveal(slot);
         return;
