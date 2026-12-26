@@ -13,7 +13,7 @@ export class Hero {
   /** Puts new pictures on the clothes and lets go of the old ones. */
   clothe(cloth) { const m = looks().body; for (const k in cloth) { if (this.ready) m[k]?.dispose(); m[k] = cloth[k]; } }
   /** The colours of jacket, helmet and hands. A helmet won in the game (src/play/hats.js) goes over the chosen one, a cap leaves none. */
-  dye() { const { coat, helmet } = this.look, hat = this.capOn ? null : this.won ?? helmet, tone = this.face.h.d.meta.tone.map(v => new THREE.Color().setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
+  dye() { const { coat, helmet } = this.look, hat = this.capOn ? null : this.won ?? helmet, { skin } = personOf(this.look.person), [r, g, b] = this.face.h.d.meta.tone, tone = (skin ? new THREE.Color(skin) : new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)).toArray(); DYE.uCoat.value.set(coat ?? HERO.sleeve); DYE.uSkin.value.setRGB(...tone.map((v, i) => v / TONE[i])); this.hat.material.color.set(hat ?? 0xffffff); this.helmet(hat != null); }
   /** Turns into somebody else, or wears other colours; all at once, when everything is there. look: { person: a name in src/together/people.js, coat, helmet: colours, helmet null: none }. prepare(meshes): called before they are shown, to make them ready on the graphics card. */
   become(look, prepare) {
     this.look = { ...this.look, ...look }; const { person } = this.look; if (this.face.id === person) { this.coming = null; this.dye(); return Promise.resolve(this); }
