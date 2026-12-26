@@ -37,7 +37,7 @@ export class Drive {
     this.foot.more.push({ key: k => k === 'use' && this.offer(true), hint: () => this.offer(false) });
     addEventListener('keydown', e => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || this.mode() !== 'ride' || this.busy()) return;
-      if (e.code === 'KeyN') { e.preventDefault(); this.walk.go(this.on ? 'walk' : 'car'); }
+      if (e.code === 'KeyN' && !bird.on) { e.preventDefault(); this.walk.go(this.on ? 'walk' : 'car'); }
       if (e.code === 'Tab' && this.on) { e.preventDefault(); e.stopImmediatePropagation(); this.walk.go('pigeon'); }
       if (e.code === 'KeyF' && this.on) { e.preventDefault(); this.flash(); }
     }, true);
@@ -94,9 +94,10 @@ export class Drive {
   // ---------- keys
   key(k) {
     if (k === 'time' || k === 'drop') return false; const c = this.body;
-    if (k === 'use') { if (c.speed > 2.5) this.ui.toast('Stop first', 'Then press E to get out.', '', 1800); else this.leave(); }
+    if (k === 'use') { if (c.speed > 11) this.ui.toast('Slow down first', 'Then press E to get out.', '', 1800); else this.leaving = true; }
     if (k === 'view') { this.view.inside = !this.view.inside; this.hud.inside(this.view.inside); }
     if (k === 'bell') { this.motor.horn(); this.traffic.people.bell(c.x, c.z); }
+    if (k === 'finger') this.flash();
     if (k === 'recover') { const g = this.spot(c.x, c.z, c.yaw); if (g) { this.glide(.5); this.stand(g.x, g.z, g.yaw); } }
     return true;
   }
@@ -114,6 +115,7 @@ export class Drive {
     if (Math.hypot(P.x - c.x, P.z - c.z) > .002) { c.x = P.x; c.z = P.z; c.vx *= .4; c.vz *= .4; }
     if ((this.scan = (this.scan || 0) - dt) < 0) { this.scan = .1; this.limit = clamp((this.road() - 60) / 2.4, 8, OWN.top); }
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
+    if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
     const kind = this.streets.surface(c.x, c.z), world = { ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
     for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, (blow, t, what) => { if (blow > worst) worst = blow; if (blow > .4) this.struck(blow, t, what); }); }
     if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);

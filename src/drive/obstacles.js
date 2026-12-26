@@ -1,7 +1,7 @@
 import { LooseBody } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
 
-const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, SLIP = .13;
+const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13;
 const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
 
 /** Everything solid the car can drive into. Walls, posts and parked cars stay where they are; a vehicle that is hit hard leaves its lane and slides until its tyres stop it (`traffic.loose`). Scooters and cargo bikes are never hit: they are moved aside. */
@@ -52,9 +52,9 @@ export class Obstacles {
     }
   }
 
-  /** A corner that catches by less than a forearm slips past and scrapes, instead of stopping the car dead: the touch turned sideways. */
+  /** A corner that catches by less than a forearm slips past and scrapes, instead of stopping the car dead: the touch turned sideways. A thin post has to be met with the middle of the bonnet to stop it. */
   glance(body, t) {
-    const wide = Math.abs(t.side); if (!wide || wide > CORNER || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75 || body.speed < .1) return t;
+    const wide = Math.abs(t.side); if (!wide || wide > (t.thin ? POLE : CORNER) || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75 || body.speed < .1) return t;
     const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: Math.min(wide, SLIP) };
   }
 
@@ -70,7 +70,8 @@ export class Obstacles {
       tell(body.hit(t, hard ? this.loosen(v) : this.asFixed(v)), t, v);
     }
     for (const v of T.loose) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) tell(body.hit(this.glance(body, t), v.loose), t, v); }
-    for (const t of this.still(body)) tell(body.hit(this.glance(body, t)), t, 'wall');
+    const slid = []; for (const t of this.still(body)) { const g = this.glance(body, t); tell(body.hit(g), t, 'wall'); if (g !== t) slid.push(g); }
+    if (slid.length && [...this.still(body)].some(q => slid.some(g => q.nx * g.nx + q.nz * g.nz < -.4))) for (let i = 0; i < 3; i++) for (const t of this.still(body)) body.hit(t, null, 0); /* something else stands where it would slip to: then it is stopped after all */
   }
 
   /** One step for everything that was knocked loose. Whoever has come to rest is towed away as soon as nobody looks. */

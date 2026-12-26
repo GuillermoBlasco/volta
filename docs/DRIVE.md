@@ -1,0 +1,35 @@
+# Driving
+
+A fourth way to be in the city, beside bike, walk and pigeon: an electric car. `N`, the car button at the bottom right, or `E` beside a charging point. The car comes to the nearest street; whoever gets out leaves it standing there and can get in again.
+
+While one drives, `bike.pos` is where the car is, as it is where she is on foot. So maps, cells, light and traffic follow it without knowing of cars. The bike and the person are sunk 80 m below the street, not hidden: the lamp of the bike is one of the scene's lights, and it is lent to the car as its headlamps.
+
+| File in `src/drive/` | What |
+|---|---|
+| `index.js` | `Drive`: in and out, keys, one step of the world, what the rest of the game is told. Wraps `bike.update`, `bike.camera`, `bike.place`, `foot.key`, `traffic.update` |
+| `body.js` | How the car moves: motor, brakes, tyres, the handbrake, blows. No three.js. `OWN` holds the measures: top 50 m/s, 0 to 100 km/h in under 4 s. `GROUND`: what each surface holds |
+| `touch.js` | Where the outline of a car touches a wall, a post, another vehicle. No three.js |
+| `obstacles.js` | What is solid. A vehicle hit at more than 6 km/h leaves its lane and slides (`traffic.loose`) until it stands; it is towed away when nobody looks. Scooters and cargo bikes are moved aside, never hit |
+| `leap.js` | Nobody is run over: walkers in the way leap aside in time. If a wall stops them the car brakes |
+| `look.js` | The drawn car: kerbs, slopes, body roll, wheels, headlamps |
+| `view.js` | From behind (as fast as 180 km/h it hangs back and opens up), and from the driver's seat |
+| `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
+| `hud.js`, `motor.js` | The speed limit beside the speed, buttons for fingers; sounds |
+
+**The model** is `car_own`: the body of `car_electric`, drawn finer, with a glass roof, front wheels that turn and an inside (`tools/cars/cockpit.mjs`). `node tools/cars/bake.mjs car_own`. No badge and no name on it: see CONTRIBUTING. It is fetched when somebody first drives, not at the start.
+
+**A corner that only just catches** (45 cm, or 80 cm at a thin post) slips past and scrapes; everything else stops the car.
+
+**The city keeps up.** `Drive.road()` measures how far the finished city reaches ahead; below about 180 m the car may not go at full speed. On a fast computer this never happens (`tools/drive/speed.mjs`).
+
+**Traffic.** `traffic.riders[0]` is the car's outline while one drives, `traffic.bike` otherwise. Vehicles then start only where the driver cannot see them (`Traffic.shows`).
+
+**The way.** `ways.js` knows the mode `car`: one-way streets count, ring roads are liked, streets for walkers are left out.
+
+**Other players** hear of a car (`way: 'car'` in `src/together/wire.js`) but do not draw it yet.
+
+## Checks
+
+    node --test tools/drive/body.test.mjs                   # how it drives and what it touches, without the game
+    node tools/drive/tour.mjs <url> [minutes] [wild|calm]   # drives by itself from goal to goal; ends with 1 if anybody was under the car or anything was driven through
+    node tools/drive/speed.mjs <url> diagonal 180 time      # does the city keep up at a given speed

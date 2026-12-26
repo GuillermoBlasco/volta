@@ -1,5 +1,5 @@
-/** Where the outline of a car touches a wall, a post or another vehicle. An outline is { x, z, fx, fz, hl, hw }: centre, unit forward vector, half length and half width in metres. Every function gives null, or { nx, nz: the way out for the outline, depth: metres, x, z: the point of contact, side: how far it would have to move to its right to be clear, below nought to its left }. No three.js. */
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/** Where the outline of a car touches a wall, a post or another vehicle. An outline is { x, z, fx, fz, hl, hw }: centre, unit forward vector, half length and half width in metres. Every function gives null, or { nx, nz: the way out for the outline, depth: metres, x, z: the point of contact, side: how far it would have to move to its right to be clear, below nought to its left, thin: a sign or a lamp post }. No three.js. */
+const THIN = .25, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /** A wall from x1, z1 to x2, z2. The outline is pushed back to the side its middle is on. */
 export function wallTouch(o, x1, z1, x2, z2) {
@@ -31,7 +31,7 @@ export function postTouch(o, x, z, r) {
   if (d > 1e-6) { if (d >= r) return null; nu = du / d; nv = dv / d; depth = r - d; }
   else if (hl - Math.abs(u) < hw - Math.abs(v)) { nu = u > 0 ? -1 : 1; nv = 0; depth = hl - Math.abs(u) + r; }
   else { nu = 0; nv = v > 0 ? -1 : 1; depth = hw - Math.abs(v) + r; }
-  return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, side: (v > 0 ? -1 : 1) * (hw + r - Math.abs(v)), x: o.x + pu * fx - pv * fz, z: o.z + pu * fz + pv * fx };
+  return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, thin: r < THIN, side: (v > 0 ? -1 : 1) * (hw + r - Math.abs(v)), x: o.x + pu * fx - pv * fz, z: o.z + pu * fz + pv * fx };
 }
 
 const corners = o => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [o.x + o.fx * o.hl * a - o.fz * o.hw * b, o.z + o.fz * o.hl * a + o.fx * o.hw * b]);

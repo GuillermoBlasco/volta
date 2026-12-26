@@ -1,6 +1,6 @@
 # Volta
 
-**Fes una volta per Barcelona.** The whole city as a game in your browser: by bike, on foot, by metro and bus, or as a pigeon.
+**Fes una volta per Barcelona.** The whole city as a game in your browser: by bike, on foot, by metro and bus, in an electric car, or as a pigeon.
 
 Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.dev)
 
@@ -10,6 +10,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 - **By bike:** tricks, runs and dares, errands, Bicing fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
+- **In an electric car:** up to 180 km/h, with a live map on its screen. Walkers leap aside; lamp posts do not.
 - **Companies that are hiring:** find them on the map, ring the bell, go up and try the job interview. It is a game: the talk is made up, the adverts were real on the day given in each.
 - **The light of the moment:** Barcelona's own time and sun, or morning, midday, golden hour and night, dry or in the rain.
 
@@ -17,7 +18,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 |---|---|
 | `W` `A` `S` `D` | ride, walk, steer |
 | `Space`, `K`, `L`, `J` | hop, wheelie, grind, bar spin |
-| `Z`, `Tab` | on foot, pigeon |
+| `Z`, `Tab`, `N` | on foot, pigeon, car |
 | `E` | use what is nearest: door, bell, bench, bus |
 | `M`, `V`, `T`, `P` | map, view, time of day, camera |
 
@@ -52,7 +53,7 @@ The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `C
 
 | Where | What |
 |---|---|
-| `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/` |
+| `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/`, `drive/` |
 | `src/together/` | who one is, and the others who ride along: [TOGETHER](docs/TOGETHER.md) |
 | `src/play/interview/` | doors, bells, offices and interviews |
 | `src/film/` | the launch film, loaded only with `?film` |
