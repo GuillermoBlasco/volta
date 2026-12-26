@@ -1,5 +1,7 @@
 // Other clothes for a person of the library: another person's body under the same head (all men share one skeleton, all women another), and colours woven into the clothes' own picture, so that its folds stay as light and shade.
 import { normals } from './measure.mjs'; import { shape, evenSkin, frayRoots } from './groom.mjs';
+import { m06r, sm4r } from './portraits.mjs';
+import { comb } from './locks.mjs';
 const soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lum = (r, g, b) => r * .3 + g * .59 + b * .11, hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 /** Paints anew what `mask(r, g, b, u, v)` (0..1) picks; pattern(x, y) gives the colour, x and y in parts of the picture; depth: how strongly the light and shade of the old cloth stay. */
 const repaint = (mask, pattern, depth = 1.25) => p => { const { w, h, n, data } = p, at = (x, y) => { const o = (y * w + x) * n; return mask(data[o], data[o + 1], data[o + 2], x / w, y / h); }; let s = 0, c = 0; for (let i = 0; i < w * h; i += 7) { const o = i * n; if (at(i % w, Math.floor(i / w)) > .9) { s += lum(data[o], data[o + 1], data[o + 2]); c++; } } const mean = s / (c || 1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * n, m = at(x, y); if (!m) continue; const q = pattern(x / w, y / h, x, y), l = (lum(data[o], data[o + 1], data[o + 2]) / mean) ** depth; for (let k = 0; k < 3; k++) data[o + k] = Math.max(0, Math.min(255, data[o + k] * (1 - m) + q[k] * l * m)); } return p; };
@@ -24,48 +26,15 @@ export function graft(p, q, much = 1) {
 }
 /** Face, ears and neck of Female_Adult_13 as they lie in her picture, seen from the parting round her left ear, the neck and her right ear, in 2048ths. */
 const ROSIE_SKIN = [[1135, 302], [1275, 315], [1295, 380], [1340, 470], [1390, 580], [1415, 650], [1435, 740], [1470, 740], [1495, 660], [1540, 635], [1600, 640], [1655, 670], [1660, 720], [1630, 790], [1580, 890], [1620, 936], [2048, 936], [2048, 1300], [0, 1300], [0, 936], [370, 936], [400, 890], [390, 790], [430, 670], [460, 660], [550, 695], [590, 695], [630, 630], [645, 590], [670, 535], [700, 480], [715, 410], [740, 330], [770, 300], [820, 280], [905, 240], [1020, 215], [1060, 218]];
-function shortQuiff(S) {
-  const eye = S.bones.find(b => b.name.endsWith(' LEye')).m, P = S.P.slice();
-  for (let i = 0; i < P.length; i += 3) {
-    const x = P[i], y = P[i + 1] - eye[11], z = P[i + 2] - eye[7];
-    const front = soft(.1, .01, z), hair = front * soft(.054, .112, y), jaw = front * soft(-.045, -.095, y) * soft(-.155, -.12, y);
-    P[i] = x * (1 + .09 * jaw) - .009 * hair;
-    P[i + 1] += .014 * hair - .005 * jaw;
-    P[i + 2] -= .009 * hair + .005 * jaw;
-  }
-  return P;
-}
-function bareNeck({ data, w, h, n }) {
-  for (let x = Math.ceil(w * .14); x < w * .86; x++) {
-    const edge = Math.floor(h * (.65 - .53 * (x / w - .5) ** 2));
-    for (let y = edge; y < edge + h * .08; y++) {
-      const from = ((edge - Math.round((y - edge) * .3)) * w + x) * n;
-      data.copyWithin((y * w + x) * n, from, from + n);
-    }
-  }
-  return { data, w, h, n };
-}
-function sweptCrop(S) {
-  const eye = S.bones.find(b => b.name.endsWith(' LEye')).m, P = S.P.slice();
-  for (let i = 0; i < P.length; i += 3) {
-    const x = P[i], y = P[i + 1] - eye[11], z = P[i + 2] - eye[7];
-    if (y < -.15) continue;
-    const ear = soft(.035, 0, y), side = soft(.035 + .065 * ear, .105 + .025 * ear, z) * soft(-.15, -.08, y) * soft(.11, .04, y), top = soft(.065, .13, y) * soft(.17, .05, z);
-    const jaw = soft(.075, .005, z) * soft(-.025, -.095, y) * soft(-.15, -.12, y);
-    P[i] = x * (1 - .26 * side + .09 * top - .08 * jaw) + .004 * top;
-    P[i + 1] += .02 * top + .033 * side * soft(.12, .17, z) * soft(-.025, -.10, y) - .006 * jaw;
-    P[i + 2] -= .02 * top + .022 * side * soft(.12, .20, z);
-  }
-  return P;
-}
 const plain = colour => repaint(BLUE, () => hex(colour));
+const undershirt = repaint((r, g, b, u, v) => v > .89 && Math.abs(u - .5) < .077 && r > 110 ? 1 : 0, () => hex(0x191b1d));
 export const OUTFITS = {
   roger: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0xb04a2e, dark: 0x2a1815, line: 0xd8b48a })) },
   rosie: { body: 'Female_Adult_04', paint: p => repaint(LEGS, () => hex(0x2c3b58), .9)(repaint(JACKET, () => hex(0xc9820f), .55)(p)), ownEars: true, shape, skin: evenSkin(), cards: frayRoots, bareSkin: ROSIE_SKIN },
   f03: { body: 'Female_Adult_17' }, fp1: { body: 'Female_Adult_15' }, sf1: { body: 'Female_Adult_07' }, sf2: { body: 'Female_Adult_08' }, mf3: { body: 'Medical_Female_02' },
   mm2: { body: 'Medical_Male_01' }, sm1: { body: 'Male_Adult_08', paint: plain(0x5f6f58) }, sm2: { body: 'Male_Adult_16', paint: plain(0x3f4a52) }, sm3: { body: 'Male_Adult_04' }, pm6: { body: 'Male_Adult_13' }, sm4: { body: 'Male_Adult_08', paint: plain(0xd9d4ca) }, m16: { paint: plain(0x8c3f36) }, f15: { paint: plain(0x5a6a72) },
-  sm4r: { body: 'Male_Adult_08', paint: plain(0x33403d), beard: ['Police_Male_07', 1.06], shape: shortQuiff },
-  m06r: { body: 'Male_Adult_16', paint: plain(0x1c1c22), shape: sweptCrop, skin: bareNeck, cards: frayRoots },
+  sm4r: { body: 'Male_Adult_16', paint: plain(0x32353c), ...sm4r },
+  m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(p)), ...m06r },
   mm2b: { body: 'Male_Adult_16', paint: plain(0x33383c), beard: ['Police_Male_07', 1] }, sm4b: { body: 'Male_Adult_02', beard: ['Police_Male_07', .85] }, m02b: { body: 'Male_Adult_08', paint: plain(0x6f7f8c), beard: ['Police_Male_07', .45] }, m06b: { beard: ['Male_Adult_04', .4] },
   pm6b: { body: 'Male_Adult_08', paint: plain(0xe2e0da), beard: ['Male_Adult_04', .45] }, sm1b: { body: 'Male_Adult_07', beard: ['Police_Male_07', .8] }, bm3b: { body: 'Male_Adult_09', beard: ['Police_Male_07', 1] }, bm4b: { beard: ['Male_Adult_05', .5] }, bm1w: { body: 'Male_Adult_08', paint: plain(0xf0eee8) }, bm5b: { beard: ['Male_Adult_04', .8] },
   sm2p: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0x5a3f78, dark: 0x2a2038, line: 0xe0b84a, size: .04 })) }, mm2g: { body: 'Male_Adult_08', paint: plain(0x9fb0bc) }, mm1g: { body: 'Male_Adult_02' }, m01k: { body: 'Male_Adult_10' }, m05p: { body: 'Male_Adult_08', paint: plain(0x54606a) }, m03g: { body: 'Business_Male_03' },
@@ -101,7 +70,10 @@ function longer(S, rings = 4, step = .026) {
 const unringed = B => { const top = B.bones.find(b => b.name.endsWith(' Head')).m[11] - .035, keep = [...B.mat.keys()].filter(t => ![0, 1, 2].every(k => B.P[B.loop[t * 3 + k] * 3 + 1] > top)), pick = (A, n) => { const q = new A.constructor(keep.length * n); keep.forEach((t, i) => { for (let k = 0; k < n; k++) q[i * n + k] = A[t * n + k]; }); return q; }; return { ...B, loop: pick(B.loop, 3), uv: pick(B.uv, 6), mat: pick(B.mat, 1) }; };
 /** S: what build.mjs read of a person; read: the same for another one. */
 export function dressed(S, id, read) {
-  const o = OUTFITS[id]; if (!o) return S; if (o.shape) S = { ...S, P: o.shape(S) }; const more = { paint: o.paint, skinPaint: o.skin, cards: o.cards, bareSkin: o.bareSkin, beard: o.beard && [read(o.beard[0]).dir, o.beard[1]] }; if (!o.body) return { ...S, ...more }; S = longer(S); const B = o.ownEars ? unringed(read(o.body)) : read(o.body), V = S.P.length / 3, b = S.slots.indexOf('body'), bb = B.slots.indexOf('body'), keep = [...S.mat.keys()].filter(i => S.mat[i] !== b), add = [...B.mat.keys()].filter(i => B.mat[i] === bb), same = B.bones.map(q => S.bones.findIndex(x => x.name === q.name)); if (same.includes(-1)) throw new Error('another skeleton: ' + o.body); const far = Math.max(...B.bones.map((q, i) => Math.hypot(...[3, 7, 11].map(k => q.m[k] - S.bones[same[i]].m[k])))); if (far > .004) console.log(id, 'and the body of', o.body, 'differ by', (far * 1000).toFixed(1), 'mm at a joint');
+  const o = OUTFITS[id]; if (!o) return S;
+  if (o.shape) S = { ...S, P: o.shape(S) };
+  if (o.locks) S = comb(S, o.locks);
+  const more = { paint: o.paint, skinPaint: o.skin, cards: o.cards, bareSkin: o.bareSkin, beard: o.beard && [read(o.beard[0]).dir, o.beard[1]] }; if (!o.body) return { ...S, ...more }; S = longer(S); const B = o.ownEars ? unringed(read(o.body)) : read(o.body), V = S.P.length / 3, b = S.slots.indexOf('body'), bb = B.slots.indexOf('body'), keep = [...S.mat.keys()].filter(i => S.mat[i] !== b), add = [...B.mat.keys()].filter(i => B.mat[i] === bb), same = B.bones.map(q => S.bones.findIndex(x => x.name === q.name)); if (same.includes(-1)) throw new Error('another skeleton: ' + o.body); const far = Math.max(...B.bones.map((q, i) => Math.hypot(...[3, 7, 11].map(k => q.m[k] - S.bones[same[i]].m[k])))); if (far > .004) console.log(id, 'and the body of', o.body, 'differ by', (far * 1000).toFixed(1), 'mm at a joint');
   const join = (A, C) => { const q = new A.constructor(A.length + C.length); q.set(A); q.set(C, A.length); return q; }, pick = (A, L, n) => { const q = new A.constructor(L.length * n); L.forEach((t, i) => { for (let k = 0; k < n; k++) q[i * n + k] = A[t * n + k]; }); return q; }, skin = B.skin.slice(); for (let i = 0; i < skin.length; i += 8) for (let k = 0; k < 4; k++) skin[i + k] = same[skin[i + k]];
   const P = join(S.P, B.P), of = (L, loop, more) => L.flatMap(t => [0, 1, 2].map(k => loop[t * 3 + k] + more)), hd = S.slots.indexOf('head'); tuck(P, of(keep.filter(t => S.mat[t] === hd), S.loop, 0), of(add, B.loop, V));
   return { ...S, P, skin: join(S.skin, skin), loop: join(pick(S.loop, keep, 3), pick(B.loop, add, 3).map(v => v + V)), uv: join(pick(S.uv, keep, 6), pick(B.uv, add, 6)), mat: join(pick(S.mat, keep, 1), pick(B.mat, add, 1).fill(b)), keys: S.keys.map(([k, d]) => [k, join(d, new d.constructor(B.P.length))]), bodyDir: B.dir, ...more };
