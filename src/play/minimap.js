@@ -18,21 +18,21 @@ export class MiniMap {
   }
   update(dt, p, yaw, speed, foot) {
     this.wait += dt; this.odd = !this.odd; if (this.odd && dt < .03 && this.at) return; dt = this.wait; this.wait = 0;
-    const G = this.gps, T = G.tiles, d = this.d, night = G.night; this.t += dt; this.age += dt; this.p = p; const want = foot ? 1.5 : Math.max(.5, 1.2 - Math.abs(speed) * .055); this.k += (want - this.k) * Math.min(1, dt * .9); this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.st = Math.sin(TILT); this.ct = Math.cos(TILT);
+    const G = this.gps, T = G.tiles, d = this.d, night = G.night; this.t += dt; this.age += dt; this.p = p; const room = G.inside?.on ? G.inside.plan2d : null; /* under a roof its plan takes the place of the streets */ if (this.room !== room) { this.room = room; this.names = []; this.age = 9; this.at = null; this.k = room ? 2.3 : 1.5; } const want = room ? 2.3 : foot ? 1.5 : Math.max(.5, 1.2 - Math.abs(speed) * .055); this.k += (want - this.k) * Math.min(1, dt * .9); this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.st = Math.sin(TILT); this.ct = Math.cos(TILT);
     // the sheet
     const A = this.at, off = A ? Math.hypot(p.x - A.x, p.z - A.z) * this.k : 1e9, zoom = A ? this.k / A.k : 1; if (this.age > .24 && (off > 24 || zoom > 1.06 || zoom < .94 || night !== A?.night || A?.way !== G.way || A?.version !== T.version || G.way && this.age > 1) || off > 90) { this.copy(p, night); this.age = 0; }
     // the signs
     const g = this.s, X = W / 2 * d, Y = FOOT * d; g.setTransform(1, 0, 0, 1, 0, 0); this.tilt(g, yaw, p); this.write(g, X, Y, night);
-    const L = []; for (const b of G.blips.all.values()) { if (!G.shown(b)) continue; const q = G.blips.at(b); if (!q) continue; if (!b.edge && Math.hypot(q.x - p.x, q.z - p.z) * this.k > R) continue; L.push(b); } L.sort((a, b) => G.top(a) - G.top(b)); const r = Math.round(9.5 * d);
+    const L = []; if (!room) for (const b of G.blips.all.values()) { if (!G.shown(b)) continue; const q = G.blips.at(b); if (!q) continue; if (!b.edge && Math.hypot(q.x - p.x, q.z - p.z) * this.k > R) continue; L.push(b); } L.sort((a, b) => G.top(a) - G.top(b)); const r = Math.round(9.5 * d);
     for (const b of L) { let [x, y, w] = this.place(b.x, b.z); const behind = !(w > 0) || w > 3; if (behind) { const l = Math.hypot(b.x - p.x, b.z - p.z) || 1, a = b.x - p.x, c = b.z - p.z; x = (a * this.c + c * this.n) / l * 999; y = (-a * this.n + c * this.c) / l * 999; } const cy = (H / 2 - FOOT), e = rimOf(x, y - cy, W / 2 - 14, H / 2 - 14); if (e && !b.edge) continue; const [sx, sy] = e ? [e[0], e[1] + cy] : [x, y]; G.blips.draw(g, b, X + sx * d, Y + sy * d, r, { rim: !!e, turn: Math.atan2(sx, -(sy - cy)), night, t: this.t }); }
     // the rider, and north on the rim
     g.setTransform(d, 0, 0, d, X, Y); g.fillStyle = G.foot ? '#1a6fd6' : '#c8102e'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3.4); g.lineTo(-7, 7); g.closePath(); g.stroke(); g.fill();
     const e = rimOf(-this.n * 999, -this.c * 999, W / 2 - 11, H / 2 - 11); g.setTransform(d, 0, 0, d, X + e[0] * d, Y + (e[1] + H / 2 - FOOT) * d); g.fillStyle = '#14161acc'; g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px Cabin, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, .6);
   }
   copy(p, night) {
-    const G = this.gps, g = this.g, d = this.d, k = this.k * d, c = R * d; g.setTransform(1, 0, 0, 1, 0, 0); G.tiles.draw(g, p.x, p.z, k, c, c, c * 2, c * 2, night); this.at = { x: p.x, z: p.z, k: this.k, night, way: G.way, version: G.tiles.version };
-    if (G.way) { g.setTransform(k, 0, 0, k, c - p.x * k, c - p.z * k); road(g, G.way, G.done, 6.5 * d / k, G.color); }
-    if (performance.now() - this.asked > 1400) { this.asked = performance.now(); const r = 210 / this.k; G.tiles.ask('names', { box: [p.x - r, p.z - r, p.x + r, p.z + r], k, most: 7, big: 5 }).then(L => this.names = L); }
+    const G = this.gps, g = this.g, d = this.d, k = this.k * d, c = R * d; g.setTransform(1, 0, 0, 1, 0, 0); (this.room || G.tiles).draw(g, p.x, p.z, k, c, c, c * 2, c * 2, night); this.at = { x: p.x, z: p.z, k: this.k, night, way: G.way, version: G.tiles.version };
+    if (G.way && !this.room) { g.setTransform(k, 0, 0, k, c - p.x * k, c - p.z * k); road(g, G.way, G.done, 6.5 * d / k, G.color); }
+    if (!this.room && performance.now() - this.asked > 1400) { this.asked = performance.now(); const r = 210 / this.k; G.tiles.ask('names', { box: [p.x - r, p.z - r, p.x + r, p.z + r], k, most: 7, big: 5 }).then(L => this.names = L); }
   }
   /** Names lie on the streets, but always the right way up. */
   write(g, X, Y, night) {

@@ -2,7 +2,7 @@
 import { Below } from './below.js'; import { Card } from './card.js'; import { Lifts } from './lifts.js'; import { Riders } from './riders.js';
 import { Trains } from './trains.js'; import { Echo } from './echo.js';
 import { buses } from './buses.js';
-import { Air } from './live-air.js';
+import { Air } from './live-air.js'; import { Inside } from '../inside/index.js';
 
 export async function start(G) {
   const below = G.below = new Below(G);
@@ -10,6 +10,7 @@ export async function start(G) {
   below.riders = below.use(new Riders(below)); below.echo = below.use(new Echo(below));
   import('./special/urquinaona/street.js').then(m => m.stand(below.street, G)).catch(e => console.error('street of Urquinaona', e));
   await buses(G);
+  below.temple = below.use(new Inside(below)); // the inside of the Sagrada Família: docs/INSIDE.md
   below.use(below.air = await new Air(G).start());
   return below;
 }
