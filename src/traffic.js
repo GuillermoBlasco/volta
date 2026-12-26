@@ -25,6 +25,7 @@ export class Traffic {
   constructor(scene, streets) {
     this.bike = { x: 0, z: 0, fx: 0, fz: -1, hl: .9, hw: .35, v: 0 };
     this.riders = [this.bike];
+    this.loose = [];
     this.s = streets; this.scene = scene; this.v = []; this.density = 1;
     this.types = KINDS.map(k => ({ ...k, n: 0, items: [] })); this.sig = 0; this.k = 1; this.at = {}; this.outs = new Map(); this.halve = new Map(); this.rings = new Map(); this.halts = new Map(); this.people = new People(scene, streets);
     this.people.riders = [];
@@ -35,8 +36,9 @@ export class Traffic {
   stops(L, gone) { const S = this.s; for (const o of L) { if (o.gone) continue; const g = S.nearest(o.x, o.z, 30, 6); if (!g) continue; const right = (o.z - g.z) * g.dx - (o.x - g.x) * g.dz > 0, d = S.one[g.e] || right === SIDE > 0 ? 1 : -1, A = (this.halts.get(g.e) || []).filter(q => q.o !== o); if (!gone) A.push({ o, s: g.s, d }); this.halts.set(g.e, A); } }
   rnd() { return hash(this.k++, 991); }
   clear() { this.v.length = 0; this.people.clear(); for (const t of this.types) t.n = 0; }
-  spawnCar(x, z, near) {
-    const a = this.rnd() * 6.283, r = near + this.rnd() * (230 - near), q = this.s.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r, 40, 5); if (!q) return; const S = this.s, e = q.e, rk = S.rank[e]; let R = this.rnd() * TOTAL, ti = 0; while (ti < KINDS.length - 1 && (R -= KINDS[ti].p) > 0) ti++; let t = this.types[ti]; if ((t.top && rk > t.top) || !t.fleet) { ti = 4 + Math.floor(this.rnd() * 3); t = this.types[ti]; } if (t.n >= 24 || (!t.slow && S.parking?.tight(e)) || S.len[e] < t.L + 2 || Math.hypot(q.x - x, q.z - z) < near) return; const bus = t.top === 3 && this.lines;
+  /** eye: the car of the player, if there is one. It is fast enough to see where vehicles come from: they start round a corner, behind it, or where they are too far off to be drawn. */
+  spawnCar(x, z, near, eye = null) {
+    const a = this.rnd() * 6.283, r = near + this.rnd() * ((eye ? 330 : 230) - near), q = this.s.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r, 40, 5); if (!q) return; const S = this.s, e = q.e, rk = S.rank[e]; let R = this.rnd() * TOTAL, ti = 0; while (ti < KINDS.length - 1 && (R -= KINDS[ti].p) > 0) ti++; let t = this.types[ti]; if ((t.top && rk > t.top) || !t.fleet) { ti = 4 + Math.floor(this.rnd() * 3); t = this.types[ti]; } if (t.n >= 24 || (!t.slow && S.parking?.tight(e)) || S.len[e] < t.L + 2 || Math.hypot(q.x - x, q.z - z) < near || eye && this.shows(q, eye)) return; const bus = t.top === 3 && this.lines;
     const only = t.slow ? 0 : S.parking?.only(e), dir = only || (S.one[e] || this.rnd() < .5 ? 1 : -1); if (bus && !this.lines.has(e * 2 + (dir > 0 ? 1 : 0))) return; if (!this.open(e * 2 + (dir > 0 ? 1 : 0))) return; for (const k of S.sig.get(e) || []) { const m = (k.s - q.s) * dir - t.L / 2; if (m > -1 && m < 4) return; } /* not on top of a stop line */ const v = this.fresh(ti, e, dir > 0 ? q.s : S.len[e] - q.s, dir, q); v.color = t.c[Math.floor(v.hue * t.c.length)]; if (t.grime) v.dirt = t.grime + v.lane * (1 - t.grime); else if (t.id === 'taxi_bcn') v.dirt = v.lane * .5; /* cabs are washed most nights */ if (t.siren && this.rnd() < t.siren) v.state.siren = 1; this.plan(v, t); this.pose(v, 1); const me = this.box(v); for (const o of this.v) { if (Math.hypot(o.x - v.x, o.z - v.z) < 8 + (t.L + this.types[o.t].L) / 3 || meet(me, this.box(o), .4, 2) > 0) return; } t.n++; this.v.push(v);
   }
   /** A vehicle of kind ti on street e, s metres along it in its own direction; q: that point and the direction of the street. */
@@ -72,6 +74,8 @@ export class Traffic {
   }
   sit(v) { const p = this.at; v.fx = p.fx; v.fz = p.fz; v.rx = p.rx; v.rz = p.rz; v.x = p.x; v.z = p.z; v.yaw = p.yaw; }
   box(v) { const T = this.types[v.t]; return [v.x, v.z, Math.sin(v.yaw), -Math.cos(v.yaw), T.L / 2, T.w]; }
+  /** Could whoever drives see a vehicle at q? Fleets are drawn up to 300 m. */
+  shows(q, eye) { const dx = q.x - eye.x, dz = q.z - eye.z, d = Math.hypot(dx, dz); return d < 296 && dx * eye.fx + dz * eye.fz > d * .5 && this.s.clear(eye.x, eye.z, q.x, q.z); }
   unseen(v, B) { const x = v.x - B.x, z = v.z - B.z, d = Math.hypot(x, z); return d > 95 || (d > 12 && this.bf && x * this.bf[0] + z * this.bf[1] < -.35 * d); }
   /** Is v in a ring of drivers who all wait for one another? */
   ring(v) { let o = v; for (let i = 0; i < 12; i++) { o = o.stay; if (!o || o.gone || o.v > .3) return false; if (o === v) return true; } return false; }
@@ -120,7 +124,7 @@ export class Traffic {
     bike.x = B.x; bike.z = B.z; bike.fx = this.bf?.[0] ?? 0; bike.fz = this.bf?.[1] ?? -1; bike.v = this.bv || 0;
     this.rest = Math.abs(this.riders[0].v) < .6 ? (this.rest || 0) + dt : 0;
     const S = this.s, cells = new Map(), ck = (x, z) => Math.floor(x / 24) * 9973 + Math.floor(z / 24), V = this.v, walk = this.people.walkingOver;
-    for (let i = V.length - 1; i >= 0; i--) if (Math.hypot(V[i].x - C.x, V[i].z - C.z) > 290) this.drop(i); for (const v of V) { const k = ck(v.x, v.z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v); v.B = this.box(v); }
+    for (let i = V.length - 1; i >= 0; i--) if (Math.hypot(V[i].x - C.x, V[i].z - C.z) > (this.eye ? 350 : 290)) this.drop(i); for (const v of V) { const k = ck(v.x, v.z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v); v.B = this.box(v); }
     // what each driver sees: lights, then the way as far as it takes to stop
     for (const v of V) {
       const T = this.types[v.t], L = S.len[v.e], H = T.L / 2; this.plan(v, T); v.held = v.kept = 0; v.bo = v.bd < 60 ? v.bo : null; v.bar = 99; v.body = v.bd; v.bv = v.bs; v.bd = 60; v.bs = 0; v.gap = 60; v.gv = 0; v.by = null; if (v.halt < 58) { v.gap = Math.max(0, v.halt) + 1.5; v.held = 1; } v.cut = v.v < 3 ? .45 : .22; let at0 = 0, n = v.e * 2 + (v.dir > 0 ? 1 : 0); for (let i = -1; i < v.way.length; i++) { if (i >= 0) { at0 += S.len[n >> 1]; n = v.way[i]; } if (at0 - v.s > 48) break; if (T.top === 3 && !v.run) for (const q of this.halts.get(n >> 1) || []) { const raw = at0 + (n & 1 ? q.s : S.len[n >> 1] - q.s) - v.s - H; if (q === v.called || (q.d > 0) !== !!(n & 1) || raw < -1.5 || raw > 48) continue; if (raw < 1 && v.v < .3 && (v.dwell = (v.dwell || 0) + dt) > 7 + v.hue * 6) { v.called = q; v.dwell = 0; continue; } if (Math.max(0, raw) < v.gap - 1.5) { v.gap = Math.max(0, raw) + 1.5; v.held = 1; } } for (const q of S.sig.get(n >> 1) || []) { const raw = at0 + (n & 1 ? q.s : S.len[n >> 1] - q.s) - v.s - H, ds = raw * v.k; if (raw < -.1 || raw > 48) continue; const st = lightState(q.g, t); let stop = st !== 2, full = 0; if (st === 1) { const left = 16 - (t + q.g * 17) % 34; if (ds < v.v * left * .7 && ds < v.v * v.v / 7) stop = false; } else if (st === 2 && v.bv < 1 && v.body - ds < T.L + 3 && v.body > ds && ds < 20 && !(v.idle > 40)) stop = full = 1; /* no room on the far side: keep the crossing clear */ if (stop && ds - 2.4 < v.gap - 1.5) { v.gap = Math.max(0, ds - 2.4) + 1.5; if (full) v.kept = 1; else if (ds < 42) v.held = 1; } if (stop && st !== 1 && v.v < 3.5) v.bar = Math.min(v.bar, Math.max(0, raw - .03)); /* the line itself, whatever happens */ } }
@@ -153,11 +157,11 @@ export class Traffic {
     }
   }
   update(dt, B, t, on) {
-    const wantV = on ? Math.round(74 * this.density) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120); const P = this.people;
+    const wantV = on ? Math.round(74 * this.density) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120, !cold && this.eye); const P = this.people;
     P.riders.length = 0;
     for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
     P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
-    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of this.buses ? [...this.v, ...this.buses.rails] : this.v) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) T.items.push(v); }
+    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) T.items.push(v); }
     for (const T of this.types) if (T.fleet) { T.fleet.list = T.items; T.fleet.place(B.x, B.z, !on); T.fleet.draw(t); } if (on) P.draw(dt, B, t);
   }
   hit(B, v) { for (const o of this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }

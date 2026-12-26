@@ -1,0 +1,88 @@
+import { LooseBody } from './body.js';
+import { wallTouch, postTouch, carTouch } from './touch.js';
+
+const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, SLIP = .13;
+const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
+
+/** Everything solid the car can drive into. Walls, posts and parked cars stay where they are; a vehicle that is hit hard leaves its lane and slides until its tyres stop it (`traffic.loose`). Scooters and cargo bikes are never hit: they are moved aside. */
+export class Obstacles {
+  constructor({ streets, traffic }) { this.streets = streets; this.traffic = traffic; this.fixed = new LooseBody(1e7, 1, 1); }
+
+  outline(v) { const T = this.traffic.types[v.t]; return { x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: T.L / 2, hw: T.w }; }
+
+  /** Calls fn(touch) for every wall, post and parked car that o is in. Walls come last, so that nothing ends up inside a house. */
+  *still(o) {
+    const S = this.streets, reach = Math.max(AROUND, o.hl + .3);
+    for (const [bx, bz, dx, dz, hl, hw] of S.parking?.boxes.near(o.x, o.z, reach) || []) { const t = carTouch(o, { x: bx, z: bz, fx: dx, fz: dz, hl, hw }); if (t) yield t; }
+    for (const [x, z, r] of S.posts.near(o.x, o.z, reach)) { const t = postTouch(o, x, z, r); if (t) yield t; }
+    for (const i of S.solid.near(o.x, o.z, reach)) { const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) yield t; }
+  }
+
+  /** Is there room for outline o, with nobody standing or driving there? */
+  free(o) {
+    if (!this.still(o).next().done) return false;
+    for (const v of this.traffic.v) if (!v.gone && carTouch(o, this.outline(v))) return false;
+    return !this.traffic.loose.some(v => carTouch(o, v.loose)) && !this.traffic.people.p.some(p => !p.gone && postTouch(o, p.x, p.z, .35));
+  }
+
+  /** Takes a vehicle out of the traffic; from now on it is a body with nobody at the wheel. */
+  loosen(v) {
+    const T = this.traffic.types[v.t], b = v.loose = new LooseBody(massOf(T), T.L / 2, T.w), i = this.traffic.v.indexOf(v);
+    b.place(v.x, v.z, v.yaw); b.vx = b.fx * v.v; b.vz = b.fz * v.v; v.gone = 1; v.rest = 0; v.state.siren = 0;
+    if (i >= 0) this.traffic.v.splice(i, 1);
+    this.traffic.loose.push(v); return b;
+  }
+  asFixed(v) { const f = this.fixed, o = this.outline(v); f.place(o.x, o.z, v.yaw); f.vx = o.fx * v.v; f.vz = o.fz * v.v; f.hl = o.hl; f.hw = o.hw; return f; }
+  /** How fast the two come together at touch t, metres a second. */
+  approach(body, t, v) { const [ax, az] = body.at(t.x, t.z); return -((ax - Math.sin(v.yaw) * v.v) * t.nx + (az + Math.cos(v.yaw) * v.v) * t.nz); }
+
+  /** Moves a scooter or a cargo bike d metres to its right without its rider falling. */
+  shift(v, d) { const c = Math.cos(v.yaw) * d, s = Math.sin(v.yaw) * d; for (const k of ['x', 'fx', 'rx']) v[k] += c; for (const k of ['z', 'fz', 'rz']) v[k] += s; v.side += d; v.pull = v.side; }
+  /** Riders on two wheels see the car coming and are out of its way in time; whoever is not is lifted clear. */
+  dodge(car, dt) {
+    const speed = car.speed; if (speed < 1) return;
+    const dx = car.vx / speed, dz = car.vz / speed;
+    for (const v of this.traffic.v) {
+      const T = this.traffic.types[v.t]; if (!T.slow || v.gone) continue;
+      const x = v.x - car.x, z = v.z - car.z, ahead = x * dx + z * dz - car.hl - T.L / 2, across = z * dx - x * dz, need = car.hw + T.L * .25 + .7 - Math.abs(across), eta = ahead / speed;
+      if (ahead < -car.hl * 2 || eta > 1.3 || need <= 0) continue;
+      const away = (across < 0 ? -1 : 1) * (Math.cos(v.yaw) * -dz + Math.sin(v.yaw) * dx < 0 ? -1 : 1);
+      this.shift(v, away * Math.min(need, Math.max(3.2, need / Math.max(eta, .12)) * dt));
+      v.v = Math.min(v.v, 4);
+    }
+  }
+
+  /** A corner that catches by less than a forearm slips past and scrapes, instead of stopping the car dead: the touch turned sideways. */
+  glance(body, t) {
+    const wide = Math.abs(t.side); if (!wide || wide > CORNER || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75 || body.speed < .1) return t;
+    const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: Math.min(wide, SLIP) };
+  }
+
+  /** Frees body from all it is in. tell(blow, touch, what) hears of every knock: metres a second, the touch, and 'wall' or the vehicle. */
+  settle(body, tell) {
+    const T = this.traffic;
+    for (const v of [...T.v]) {
+      if (v.gone || v === T.aboard || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
+      let t = carTouch(body, this.outline(v)); if (!t) continue;
+      const type = T.types[v.t];
+      if (type.slow) { const right = t.nx * Math.cos(v.yaw) + t.nz * Math.sin(v.yaw); this.shift(v, -(Math.sign(right) || 1) * (t.depth + .25)); continue; }
+      t = this.glance(body, t); const hard = this.approach(body, t, v) > SHOVED && type.L < 7 && T.loose.length < MOST;
+      tell(body.hit(t, hard ? this.loosen(v) : this.asFixed(v)), t, v);
+    }
+    for (const v of T.loose) { if (v.loose === body) continue; const t = carTouch(body, v.loose); if (t) tell(body.hit(this.glance(body, t), v.loose), t, v); }
+    for (const t of this.still(body)) tell(body.hit(this.glance(body, t)), t, 'wall');
+  }
+
+  /** One step for everything that was knocked loose. Whoever has come to rest is towed away as soon as nobody looks. */
+  coast(dt, eye) {
+    const T = this.traffic;
+    for (let i = T.loose.length - 1; i >= 0; i--) {
+      const v = T.loose[i], b = v.loose, moving = b.speed > .05 || Math.abs(b.spin) > .02;
+      if (moving) { const n = Math.max(1, Math.ceil(b.speed * dt / .4)); for (let k = 0; k < n; k++) { b.coast(dt / n); this.settle(b, () => {}); } }
+      v.rest = moving ? 0 : v.rest + dt; v.x = b.x; v.z = b.z; v.yaw = b.yaw; v.v = b.v; v.brake = 1;
+      const far = Math.hypot(v.x - eye.x, v.z - eye.z);
+      if (far > 290 || v.rest > 4 && T.unseen(v, eye)) { T.types[v.t].n--; T.loose.splice(i, 1); v.loose = null; }
+    }
+  }
+  clear() { for (const v of this.traffic.loose) this.traffic.types[v.t].n--; this.traffic.loose.length = 0; }
+}
