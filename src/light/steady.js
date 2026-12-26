@@ -8,6 +8,7 @@ export const BEFORE = `uniform sampler2D tGo; uniform highp sampler2D tD; unifor
 /**
  * The picture that remembers: every picture is drawn a part of a dot to the side, and here they are laid over one another along the way each thing has moved. That smooths edges, stills what glitters, evens out every scattered shadow and mirror, and brings a smaller picture up to the size of the screen.
  * A shader that writes -1 as its roughness (pc_face.b) draws something that is gone in the next picture, a drop of rain or a spark: it is taken as it is.
+ * One that writes 2 there draws part of something thinner than a dot (a bar, a strand), scattered over the pictures: its colour counts for the memory if it is seen anywhere within two dots, or bars would fade away and break up.
  * What the memory holds must look like something near by in the new picture, or it is bent towards it; that keeps ghosts away. Writes light, and in a whether it is sky.
  */
 export const steady = () => pass({ tC: v(null), tF: v(null), tH: v(null), tGo: v(null), tD: v(null), was: v(new THREE.Matrix4()), inner: v4(), outer: v4(), jit: v2(), fresh: v(1) }, `uniform sampler2D tC, tF, tH; uniform vec4 outer; uniform float fresh; ${BEFORE}
@@ -21,16 +22,18 @@ export const steady = () => pass({ tC: v(null), tF: v(null), tH: v(null), tGo: v
     vec4 s = texture2D(tH, vec2(b.x, a.y)) * (w.x * w0.y) + texture2D(tH, vec2(a.x, b.y)) * (w0.x * w.y) + texture2D(tH, b) * (w.x * w.y) + texture2D(tH, vec2(d.x, b.y)) * (w3.x * w.y) + texture2D(tH, vec2(b.x, d.y)) * (w.x * w3.y);
     return max(s / (w.x * w0.y + w0.x * w.y + w.x * w.y + w3.x * w.y + w.x * w3.y), 0.);
   }
+  const ivec2 RING[8] = ivec2[8](ivec2(-2, 0), ivec2(2, 0), ivec2(0, -2), ivec2(0, 2), ivec2(-2, -2), ivec2(2, -2), ivec2(-2, 2), ivec2(2, 2));
   void main() {
     vec2 p = u * inner.xy + jit; ivec2 m = ivec2(inner.xy) - 1, c = ivec2(floor(p)), near = clamp(c, ivec2(0), m); float deep = 1., w = 0., sky = 0., open = 0., shut = 1., best = 0., brief = 0., big = outer.x * inner.z;
-    vec3 s = vec3(0.), a = vec3(0.), b = vec3(0.), lo = vec3(1e9), hi = vec3(-1e9);
+    vec3 s = vec3(0.), a = vec3(0.), b = vec3(0.), lo = vec3(1e9), hi = vec3(-1e9), low = lo, high = hi;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
       ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); vec3 l = dot_(q); float d = texelFetch(tD, q, 0).r; vec2 o = (vec2(c + ivec2(x, y)) + .5 - p) * mix(1., big, .6); float k = exp(-2.29 * dot(o, o));
-      s += l * k; w += k; sky += step(.99999, d) * k; open = max(open, step(.99999, d)); shut = min(shut, step(.99999, d)); best = max(best, k); brief = max(brief, -texelFetch(tF, q, 0).b * k); a += l; b += l * l; lo = min(lo, l); hi = max(hi, l); if (d < deep) { deep = d; near = q; }
+      s += l * k; w += k; sky += step(.99999, d) * k; open = max(open, step(.99999, d)); shut = min(shut, step(.99999, d)); best = max(best, k); float f = texelFetch(tF, q, 0).b; brief = max(brief, -f * k); if (f > 1.5) { low = min(low, l); high = max(high, l); } a += l; b += l * l; lo = min(lo, l); hi = max(hi, l); if (d < deep) { deep = d; near = q; }
     }
+    for (int i = 0; i < 8; i++) { ivec2 q = clamp(c + RING[i], ivec2(0), m); if (texelFetch(tF, q, 0).b > 1.5) { vec3 l = dot_(q); low = min(low, l); high = max(high, l); } }
     s /= w; sky /= w; vec2 go = moved(near, deep), from = u - go;
     if (fresh > .5 || min(from.x, from.y) < 0. || max(from.x, from.y) > 1.) { gl_FragColor = vec4(wild(rgb(s)), sky); return; }
-    vec4 h = memory(from); vec3 old = ycc(tame(h.rgb)); float speed = length(go * outer.xy); a /= 9.; vec3 sd = sqrt(max(b / 9. - a * a, 0.)) * mix(1.35, .95, clamp(speed * .12, 0., 1.)) + .002; lo = max(min(lo, s), a - sd); hi = min(max(hi, s), a + sd);
+    vec4 h = memory(from); vec3 old = ycc(tame(h.rgb)); float speed = length(go * outer.xy); a /= 9.; vec3 sd = sqrt(max(b / 9. - a * a, 0.)) * mix(1.35, .95, clamp(speed * .12, 0., 1.)) + .002; lo = max(min(lo, s), a - sd); hi = min(max(hi, s), a + sd); lo = min(lo, low); hi = max(hi, high);
     vec3 mid = (lo + hi) * .5, half_ = max((hi - lo) * .5, 1e-4), off = (old - mid) / half_; float out_ = max(abs(off.x), max(abs(off.y), abs(off.z))); if (out_ > 1.) old = mid + (old - mid) / out_;
     float k = mix(.07, .14, clamp(speed * .15, 0., 1.)) * mix(.35, 1., best); k = mix(k, min(1., k * 1.6), clamp((out_ - 1.) * .5, 0., 1.));
     k = max(k, brief * .7);
