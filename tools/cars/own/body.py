@@ -9,6 +9,7 @@ import body_form as B
 import body_wheel as W
 from body_skin import Skin, both, either
 from body_lamps import lamps
+from badges import badges
 from body_trim import inlet, mirror, surround, wipers
 from body_make import Pile, box_line, drawn, grid, join, lid
 
@@ -33,7 +34,7 @@ class Shell:
     def __init__(self, car, fine):
         self.car, self.fine = car, fine
         self.skin = surface(.050 if fine else .12)
-        self.skin.refine(bend=1.35 if fine else 5, off=.00032 if fine else .0035, most=.085 if fine else .18)
+        self.skin.refine(bend=1.6 if fine else 6.5, off=.0004 if fine else .004, least=.005 if fine else .0135, most=.085 if fine else .18)
         if fine:
             self.skin.refine(most=.016, where=lambda p: either(B.grip_r(p), B.grip_f(p), B.reflex(p)) < .023)
         self.inner = surface(.095) if fine else self.skin
@@ -55,16 +56,16 @@ class Shell:
         fr, side = B.front_part, B.dlo
         if self.fine:
             panels = [cut(hood, fr, no(top)),
-                      cut(B.nose_part, no(hood), no(B.lamp), no(B.arch), no(B.floor), no(B.intake), no(B.duct)),
+                      cut(B.nose_part, no(hood), no(B.lamp), no(B.arch), no(B.floor), no(B.intake)),
                       cut(fr, no(B.door_f), no(hood), no(B.nose_part), no(B.lamp), no(B.arch), above, no(top)),
                       cut(B.door_f, no(side), no(top), no(B.grip_f)),
                       cut(B.door_r, no(side), no(top), no(B.grip_r)),
-                      cut(no(fr), no(B.door_f), no(B.door_r), no(side), no(top), no(B.arch), no(B.boot), no(B.tail_part), no(B.tail_lamp), no(B.flap), above),
-                      B.flap, cut(B.boot, no(B.tail_lamp)),
+                      cut(no(fr), no(B.door_f), no(B.door_r), no(side), no(top), no(B.arch), no(B.boot), no(B.tail_part), no(B.tail_lamp), above),
+                      cut(B.boot, no(B.tail_lamp)),
                       cut(B.tail_part, no(B.arch), no(B.floor), no(B.diffuser), no(B.reflex)),
                       cut(B.sill_line, no(B.floor), no(B.arch), lambda p: np.abs(p[:, 2]) - 1.2)]
             for g in panels: self.panel('paint', g)
-            for grip in (B.grip_f, B.grip_r): self.panel('satin', grip, .003, .0014, .009, .0005)
+            for grip in (B.grip_f, B.grip_r): self.panel('plastic_smooth', grip, .003, .0014, .009, .0005)
         else:
             self.panel('paint', cut(no(top), no(side), no(B.arch), no(B.floor), no(cut(B.lamp, no(hood))), no(B.tail_lamp), no(B.diffuser), no(B.intake)), 0)
         self.panel('plastic_grain', cut(B.floor, no(B.arch)), 0, 0, coarse=True)
@@ -73,10 +74,10 @@ class Shell:
         self.panel('gap', clear, 0, 0, lift=-.017, coarse=True)
         for axle in B.AXLES:
             a = np.linspace(-.45, np.pi + .45, 53 if self.fine else 19)
-            yz = np.c_[B.HUB + .383 * np.sin(a), axle + .383 * np.cos(a)]
+            yz = np.c_[B.HUB + (B.ARCH + .001) * np.sin(a), axle + (B.ARCH + .001) * np.cos(a)]
             rim = B.wide(*yz.T) - .009 - np.maximum(0, .225 - yz[:, 0]) * 2.4
             slices = [np.c_[x, yz] for x in (rim, np.full(len(a), .419))]
-            self.pair('liner', grid(slices), lid(slices[1], (1, 0, 0)))
+            self.pair('plastic_grain', grid(slices), lid(slices[1], (1, 0, 0)))
 
     def windows(self):
         roof = region(B.top_glass, .72, 2)
@@ -101,7 +102,7 @@ class Shell:
 
 
 def plates(car):
-    for name, y, z, sign, slope in [('front', .528, -2.354, -1, -.065), ('rear', .72, 2.291, 1, -.217)]:
+    for name, y, z, sign, slope in [('front', .518, -2.36, -1, .17), ('rear', .72, 2.287, 1, -.32)]:
         normal = np.array([0, -slope * sign, sign]); normal /= np.linalg.norm(normal)
         centre = np.array([0, y, z]); up = np.array([0, sign * normal[2], -sign * normal[1]])
         car.node('plate_' + name, parent='body')
@@ -119,7 +120,7 @@ def plate_uv(V):
 
 
 def wheels(car, fine):
-    spin = {'alloy': join(W.rim(fine), W.fittings(fine)), 'disc': W.disc(fine), 'tyre': W.tyre(fine)}
+    spin = {'alloy': W.rim(fine), 'alloy_dark': W.vanes(fine), 'disc': W.disc(fine), 'tyre': W.tyre(fine)}
     if fine: spin['tyre'] = join(spin['tyre'], W.valve(), W.raised_ribs())
     brake = W.caliper(fine)
     same = {}
@@ -127,7 +128,7 @@ def wheels(car, fine):
         for side in (-1, 1):
             key = 'fr'[i] + ('l' if side < 0 else 'r')
             hub, rotor = 'hub_' + key, 'spin_' + key
-            car.node(hub, (side * .79, B.HUB, axle))
+            car.node(hub, (side * .792, B.HUB, axle))
             car.node(rotor, parent=hub)
             car.add(hub, 'caliper', W.facing(W.leaning(brake, side * (1.35 if i == 0 else -1.35)), side))
             if i: same[rotor] = 'spin_f' + key[1]
@@ -145,7 +146,9 @@ def build(path, fine):
     shell.windows()
     shell.lamps()
     mirror(shell)
-    if fine: inlet(shell)
+    if fine:
+        inlet(shell)
+        badges(car)
     plates(car)
     same = wheels(car, fine)
     totals = car.count()

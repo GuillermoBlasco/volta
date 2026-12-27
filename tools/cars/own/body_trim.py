@@ -11,9 +11,9 @@ def mirror(shell):
     angle = np.arange(n) * 2 * np.pi / n
     def oval(v): return np.sign(v) * np.abs(v) ** .68
     x, y = oval(np.cos(angle)), oval(np.sin(angle))
-    centre, axis = (.997, 1.036, -.516), (-.34, .055, 1)
+    centre, axis = (.944, 1.024, -.542), (-.34, .055, 1)
     def ring(scale, d):
-        u = .111 * x * scale
+        u = .095 * x * scale
         return np.c_[u, .061 * y * scale * (1 - .13 * x) + .086 * u, np.full(n, d)]
     def cap(section):
         return placed(grid([ring(s, z) for s, z in section], around=True, flip=True, sharp=50), centre, axis)
@@ -28,23 +28,22 @@ def mirror(shell):
     shell.pair('plastic_smooth', drawn(neck, box_line(.084, .041, .019, 3 if shell.fine else 1), size=[1.29, 1.12, .91, .94, 1.11]))
     if shell.fine:
         shell.pair('rubber', drawn(neck[:2], box_line(.12, .059, .027)))
-        path = [[1.016, 1.046, -.637], [1.052, 1.049, -.627], [1.082, 1.050, -.608], [1.099, 1.05, -.587], [1.107, 1.049, -.562], [1.110, 1.047, -.534], [1.107, 1.045, -.507]]
-        shell.pair('lamp_housing', drawn(path, box_line(.012, .015, .003), size=[.3, .7, .96, 1, 1, .95, .6]))
-        turn(shell, drawn(path, box_line(.016, .007, .003), size=[.18, .69, .96, 1, 1, .9, .51]))
+        z = np.linspace(-1.129, -.941, 12)
+        y = .816 + (z + 1.129) * .17
+        path = np.c_[B.wide(y, z) + .002, y, z]
+        shell.pair('plastic_smooth', drawn(path, box_line(.021, .055, .007), size=[.64, .98, 1, .91, .8, .68, .56, .46, .36, .26, .17, .08]))
+        turn(shell, drawn(path[1:-2] + [.011, .004, 0], box_line(.005, .006, .001), size=np.linspace(1, .18, 9)))
 
 
 def inlet(shell):
-    x = np.linspace(0, .508, 23)
-    for y, stop in ((.279, .445), (.304, .464), (.329, .477), (.354, .457), (.379, .394)):
+    x = np.linspace(0, .62, 28)
+    for y, stop in ((.281, .564), (.298, .557), (.315, .539), (.334, .514)):
         path = end(x[x <= stop], y, -1, .009)
         shell.pair('plastic_smooth', drawn(path, box_line(.009, .0045), caps=False))
-    for x in np.arange(.009, .470, .018):
-        lo = .266 + max(0, x - .415) * 1.32
-        hi = .389 - max(0, x - .367) * .43
+    for x in np.arange(.009, .583, .018):
+        lo = .272 + max(0, x - .546) * .65
+        hi = .349 - max(0, x - .514) * .93
         if hi > lo: shell.pair('plastic_grain', drawn(end(x, np.linspace(lo, hi, 4), -1, .012), box_line(.003, .007), (0, 0, 1)))
-    for z in np.linspace(.331, .433, 4):
-        path = end(np.linspace(.683 + (z - .331) * .13, .740, 6), z, -1, .011)
-        shell.pair('plastic_smooth', drawn(path, box_line(.012, .006)))
     for x in (.238, .444, .637):
         path = end(x, np.linspace(.219, .339 if x < .444 else .302, 8), 1, -.006)
         shell.pair('plastic_smooth', drawn(path, box_line(.013, .020, .003, 1), (0, 0, 1), size=[.35, 1, 1, 1, 1, 1, .8, .15]))
@@ -56,7 +55,7 @@ def surround(shell):
     for _ in range(10): p[:, 0] -= B.body(p) / .93
     n = shell.skin.normal(p)
     shell.pair('rubber', drawn(p - .0025 * n, box_line(.015, .009, .003, 1), up=n, closed=True))
-    shell.pair('satin', drawn(p + .002 * n, box_line(.008, .003), up=n, closed=True))
+    shell.pair('plastic_smooth', drawn(p + .002 * n, box_line(.008, .003), up=n, closed=True))
 
 
 def wipers(shell):

@@ -11,7 +11,7 @@ export const VIEWS = ['behind', 'seat', 'bonnet', 'wheel'];
 /** at: where the eye is in the car, metres to the right, up and back; tip: how far it looks down; lens at rest and at full speed, degrees; into: how much it looks into a corner; steady: how much of the car's rocking the neck takes out; felt: how much of a jolt arrives, as a place and as a nod. */
 const ABOARD = {
   bonnet: { at: [0, 1.14, -1.08], tip: .085, lens: [56, 72], into: .5, steady: .25, felt: [.5, .7] },
-  seat: { at: [-.365, 1.155, .17], tip: .075, lens: [64, 75], into: 1, steady: .5, felt: [.55, .8] },
+  seat: { at: [-.332, 1.147, .235], tip: .075, lens: [64, 75], into: 1, steady: .5, felt: [.55, .8] },
   wheel: { at: [-1.56, .6, .62], tip: .02, lens: [50, 60], into: .12, turn: .17, steady: .1, felt: [.8, .5] },
 };
 const BEHIND = { far: [6.25, 5.55], high: [1.78, 1.5], lens: [51, 68], horizon: .2, aside: .42, felt: [1, 1] }, FAST = [4, 44], LAUNCH = 1.3, SLIDES = .62, NARROW = 1.15, NECK = .24;

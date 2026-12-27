@@ -9,7 +9,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | File in `src/drive/` | What |
 |---|---|
 | `index.js` | `Drive`: in and out, keys, one step of the world, what the rest of the game is told. Wraps `bike.update`, `bike.camera`, `bike.place`, `foot.key`, `traffic.update` |
-| `body.js` | Four wheels with their own speed, grip and springs. Motor, brakes, handbrake and blows. No three.js. `OWN` holds the measures: top 50 m/s, 0 to 100 km/h in 3.5 to 4.5 s. `GROUND`: what each surface holds |
+| `body.js` | Four wheels with their own speed, grip and springs. Motor, brakes, handbrake and blows. No three.js. `OWN` holds the measures: 201 km/h maximum, 0 to 100 km/h in 4.4 s. `GROUND`: what each surface holds |
 | `under.js`, `rough.js` | Height and surface under each wheel, including kerbs, dropped kerbs and setts |
 | `touch.js` | Where the outline of a car touches a wall, a post, another vehicle. No three.js |
 | `obstacles.js` | What is solid. A vehicle hit at more than 6 km/h leaves its lane and slides (`traffic.loose`) until it stands; it is towed away when nobody looks. Scooters and cargo bikes are moved aside, never hit |
@@ -18,16 +18,29 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `view.js`, `room.js`, `spring.js`, `jolts.js` | `V` cycles through chase, seat, bonnet and wheel views. The game remembers the choice. With little room next to the wheel, the bonnet view takes over. |
 | `shots.js` | Skippable shots on the grid and after the finish. A key or tap returns control to the player. Reduced motion skips the shots. |
 | `extras.js`, `trail.js`, `smoke.js`, `tracks.js`, `bits.js` | Load and slip at each wheel drive smoke, spray, dust and tracks. A scrape throws sparks and paint flakes. |
-| `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
+| `car.js`, `paint.js`, `finishes.js`, `reflect.js` | The packed body and wheels, paint and glass, lamps and reflected streets |
+| `cabin.js`, `screen.js` | Live mirrors, steering wheel, centre display with speed, limit, power, map and next turn |
 | `others.js` | The cars of the other players |
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
 | `motor.js`, `gauge.js`, `synth.js`, `speaker.js`, `worklet.js` | `gauge.js` reads the wheels, springs and pedals. `speaker.js` runs the same `synth.js` on the audio thread or, on plain HTTP without AudioWorklet, in a worker. `motor.js` connects it to the mixer and holds `CHARACTER`: `calm`, `sport` or `race` |
 
 **The player's car** is the 2024 Tesla Model 3 Long Range AWD. Match the shape and markings of the real car. The detailed body, wheels and cabin come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
 
+**Calibration.** [European Long Range AWD specifications](https://www.auto-data.net/en/tesla-model-3-highland-facelift-2023-long-range-79-kwh-440hp-dual-motor-awd-49903): 1,828 kg, 2.875 m wheelbase, 1.584 m track, 235/40 R19 tyres and a drag coefficient of 0.219. Projecting the complete model, including mirrors, onto a vertical plane gives 2.34 m². This is a mesh estimate, not a wind-tunnel measurement. The force opposing travel is `½ × 1.225 kg/m³ × Cd × area × speed²`. `push` (m/s²) and `power` (W/kg at the wheels) fit the elapsed time from rest on a dry level road. The front/rear split, grip and lift-off regeneration are game tuning, not Tesla controller data.
+
+**Build the detailed car** with Blender 5.3 from the repository root. The packer writes three files under `public/data/m/`. No external model or image is needed.
+
+```sh
+mkdir -p work/car
+blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/body.py -- work/car/body.glb
+blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/body.py -- work/car/mid.glb --mid
+blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/cabin.py -- work/car/cabin.glb
+node tools/cars/own/pack.mjs work/car/body.glb work/car/mid.glb work/car/cabin.glb
+```
+
 **A corner that only just catches** (45 cm, or 80 cm at a thin post) slips past and scrapes; everything else stops the car.
 
-**The city keeps up.** `Drive.road()` measures how far the finished city reaches ahead; below about 180 m the car may not go at full speed. On a fast computer this never happens (`tools/drive/speed.mjs`).
+**The city keeps up.** `Drive.road()` measures how far the finished city reaches ahead; below about 194 m the car may not go at full speed. Check this with the streaming tool (`tools/drive/speed.mjs`).
 
 **Traffic.** `traffic.riders[0]` is the car's outline while one drives, `traffic.bike` otherwise. Vehicles then start only where the driver cannot see them (`Traffic.shows`).
 
@@ -43,4 +56,4 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
     node tools/drive/listen.mjs work/car-sound              # how it sounds: drives as WAV files with a page to compare the three characters
     node tools/drive/tour.mjs <url> [minutes] [wild|calm]   # drives by itself from goal to goal; ends with 1 if anybody was under the car or anything was driven through
     node tools/drive/others.mjs <folder> [9]                # two browsers in one street, one drives; then robots in cars all round
-    node tools/drive/speed.mjs <url> diagonal 180 time      # does the city keep up at a given speed
+    node tools/drive/speed.mjs <url> diagonal 201 time      # does the city keep up at a given speed

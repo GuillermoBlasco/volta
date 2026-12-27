@@ -1,7 +1,7 @@
 const W = 1024, H = 580, LEFT = 302, BLACK = '#0c141b', WHITE = '#f6f7ee', DIM = '#acc1c7', MINT = '#4be4bd', GOLD = '#ffbd62';
 let made;
 
-/** One canvas for both displays, the key symbols and the strip of light. The old car's plane takes only the top 580 rows. GLTFLoader gives the new panel top-down UVs. */
+/** One canvas for the centre display, the key symbols and the strip of light. The old car's plane takes only the top 580 rows. GLTFLoader gives the new panel top-down UVs. */
 export function screen(k) {
   if (made) return made;
   const T = k.THREE, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = 768;
@@ -36,11 +36,9 @@ function limit(g, x, y, n) {
   if (!n) return;
   g.beginPath(); g.arc(x, y, 52, 0, Math.PI * 2); g.fillStyle = WHITE; g.fill(); g.strokeStyle = '#ed3943'; g.lineWidth = 12; g.stroke(); text(g, n, x, y + 3, 62, BLACK, 77);
 }
-function instruments(g, { kmh, gear, limit: max }, power) {
-  g.fillStyle = '#060b0f'; g.fillRect(0, H, 616, 188); limit(g, 103, 664, max);
-  text(g, kmh, 305, 664, 130, WHITE, 196); text(g, 'km/h', 453, 685, 31, DIM, 85); text(g, gear, 535, 665, 85, MINT, 63);
-  g.fillStyle = '#354951'; g.fillRect(58, 736, 498, 12); g.fillStyle = power < 0 ? MINT : GOLD; g.fillRect(215, 734, power * (power < 0 ? 157 : 341), 16);
-  g.fillStyle = WHITE; g.fillRect(212, 730, 6, 24);
+function powerBar(g, power) {
+  g.fillStyle = '#354951'; g.fillRect(31, 551, 240, 6);
+  g.fillStyle = power < 0 ? MINT : WHITE; g.fillRect(111, 550, power * (power < 0 ? 80 : 160), 8);
 }
 function progress(g, race) {
   const order = race.order(), t = Math.floor(race.time * 10), sec = String(Math.floor(t / 10) % 60).padStart(2, '0');
@@ -74,6 +72,7 @@ export function drawScreen(map, data, drive) {
   else {
     text(g, hour, 151, 62, 54, DIM, 254); text(g, kmh, 151, 206, 166, WHITE, 254); text(g, 'km/h', 151, 308, 42, DIM, 160);
     limit(g, 110, 452, max); text(g, gear, max ? 225 : 151, 453, 93, MINT, 90);
+    powerBar(g, power);
   }
-  streets(g, map, data); instruments(g, data, power); made.dirty();
+  streets(g, map, data); made.dirty();
 }

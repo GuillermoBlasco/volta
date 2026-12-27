@@ -1,12 +1,12 @@
 /** How a heavy electric car moves: a body on four springs, four tyres that load up and let go little by little, two motors, brakes, and what a blow does to it. Metres, seconds, radians, kilograms. Yaw is a compass bearing, so a positive spin turns right. No three.js, no page. */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const GRAVITY = 9.81, STEP = 1 / 240;
+const GRAVITY = 9.81, STEP = 1 / 240, AIR_KG_M3 = 1.225;
 /** The player's car. push: strongest acceleration, power: watts a kilo, top: metres a second, brake: what the pedal asks for, grip: of a tyre that carries its share of the car at rest. */
-export const OWN = { mass: 1850, hl: 2.35, hw: .925, front: 1.4, back: 1.475, push: 7.9, power: 190, top: 50, brake: 11.4, grip: 1.16, lock: .58, reverse: 9 };
+export const OWN = { mass: 1828, hl: 2.36, hw: .925, track: 1.584, front: 1.4, back: 1.475, cd: .219, frontalArea: 2.34, push: 7.42, power: 142, top: 201 / 3.6, brake: 11.4, grip: 1.16, lock: .58, reverse: 9 };
 /** How much a tyre holds on each surface of streets.surface(), and how much the ground slows it: road, pavement, grass, gravel, sand; the last is for where nothing is known. */
 export const GROUND = [[1, 0], [.97, .1], [.5, 1.3], [.68, .9], [.52, 2.6]];
 /** Metres from the hub to the road. */
-export const RADIUS = .345;
+export const RADIUS = .3353;
 /** Springs, newtons and metres, front and rear: in and out are the dampers, bar ties left to right, roll is how much of a side force goes past the springs. high: the centre of mass, hub: kilos of a wheel, tyre: its own spring, anti: how much of a dive the arms hold back. */
 const RIDE = { high: .5, spring: [27000, 31000], in: [1700, 1900], out: [3000, 3300], bar: [15000, 8000], roll: [.2, .28], hub: 42, tyre: 235000, soft: 1700, anti: .2, bump: .07, stop: 180000, droop: .1, pitch: 1.5, lean: .36 };
 /** Tyres. along, across: the slip at which one holds most, forwards and sideways (front, rear); lag: metres rolled until a side force has built up; heavy: grip lost when the load doubles; round: kg m2 of a wheel. */
@@ -22,7 +22,7 @@ export class CarBody {
     Object.assign(this, spec); this.spec = spec; this.length = this.front + this.back; this.inertia = this.mass * (this.hl * this.hl + this.hw * this.hw) / 3 * .88;
     this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.turn();
     this.pitch = this.lean = this.heave = this.slip = this.scrub = 0; this.ride = { y: 0, pitch: 0, lean: 0 }; this.y = this.vy = this.nose = this.vnose = this.tip = this.vtip = 0;
-    this.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => ({ a: a > 0 ? this.front : -this.back, b: b * this.hw * .86, steer: 0, turn: 0, rate: 0, load: 1, slip: 0, ground: 0, up: 0, y: 0, vy: 0, n: 0, rest: this.mass * GRAVITY * (a > 0 ? this.back : this.front) / this.length / 2, side: 0, along: 0, far: 0 })); this.fresh = true;
+    this.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => ({ a: a > 0 ? this.front : -this.back, b: b * this.track / 2, steer: 0, turn: 0, rate: 0, load: 1, slip: 0, ground: 0, up: 0, y: 0, vy: 0, n: 0, rest: this.mass * GRAVITY * (a > 0 ? this.back : this.front) / this.length / 2, side: 0, along: 0, far: 0 })); this.fresh = true;
   }
   /**
    * What the wheels and the springs do, for everything that draws, sounds or smokes. `wheels` are front left, front right, rear left, rear right, each with
@@ -76,7 +76,7 @@ export class CarBody {
     this.held = hold ? 1 : Math.max(0, this.held - h / .35); this.gas += clamp(go - this.gas, -h * 14, h * 9); this.pedal += clamp(brake - this.pedal, -h * 14, h * 10);
     const wish = this.wheel(h, steer, stick, u, s - this.spin * this.back, most), backwards = brake > 0 && !go && u < .4, onward = go > 0 && u > -.4;
     let ask = 0, slow = 0;
-    if (onward) ask = this.gas * Math.min(this.push, this.power / Math.max(fast, 1)) * (1 - ease(limit - .25, limit, u)); else if (go > 0) slow = go * this.brake;
+    if (onward) ask = this.gas * Math.min(this.push, this.power / Math.max(fast, 1)) * (1 - ease(limit - .05, limit, u)); else if (go > 0) slow = go * this.brake;
     if (backwards) ask = -brake * 4.2 * (1 - ease(this.reverse - 2, this.reverse, -u)); else if (brake > 0) slow = this.pedal * this.brake;
     if (!go && !brake) ask = -Math.sign(u) * LIFT * ease(.4, 5, fast);
     if (u > limit) slow = Math.max(slow, clamp((u - limit) * 2.5, 0, this.brake * .8)); if (hold) ask = Math.min(ask, 0);
@@ -102,7 +102,8 @@ export class CarBody {
     }
     const sprung = mass - 4 * RIDE.hub; this.vy += up / sprung * h; this.vnose += (nod + X * RIDE.high) / (mass * RIDE.pitch) * h; this.vtip += (rock - Y * RIDE.high) / (mass * RIDE.lean) * h; this.y += this.vy * h; this.nose += this.vnose * h; this.tip += this.vtip * h;
     this.spin += (M / this.inertia + this.steady(u, s, wish, most, stick) * down) * h;
-    const along = X / mass - .00042 * u * fast - GRAVITY * climb * (fast < .5 && !go && !backwards ? 0 : 1), across = Y / mass; this.vx += (fx * along - fz * across) * h; this.vz += (fz * along + fx * across) * h;
+    const airDrag = .5 * AIR_KG_M3 * this.cd * this.frontalArea * u * fast;
+    const along = (X - airDrag) / mass - GRAVITY * climb * (fast < .5 && !go && !backwards ? 0 : 1), across = Y / mass; this.vx += (fx * along - fz * across) * h; this.vz += (fz * along + fx * across) * h;
     if (!go && !backwards && this.speed < .12 && (brake || hold || Math.abs(climb) < .3)) { this.vx = this.vz = this.spin = 0; for (const w of W) w.rate = 0; }
     this.push2 += (along - this.push2) * Math.min(1, h * 9); this.side2 += (across - this.side2) * Math.min(1, h * 9);
     this.roll(h);

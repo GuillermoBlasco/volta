@@ -1,4 +1,5 @@
 /** What the synthesiser hears about: sixty times a second one row of numbers, and now and then a blow. No three.js, no page, no sound. */
+import { RADIUS } from './body.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const OWN = ['on', 'inside', 'speed', 'pull', 'regen', 'revs', 'wet', 'left', 'right', 'scrape', 'side'], EACH = ['rate', 'load', 'slip', 'ground'], FAR = ['gain', 'low', 'pan', 'pitch', 'speed', 'pull', 'slip'];
 /** Where each number stands in the row: AT.speed; AT.wheel + 4 * i + W.slip; AT.rival + 7 * i + R.gain. */
@@ -34,6 +35,6 @@ export class Gauge {
   side(car, t) { return clamp(((t.z - car.z) * car.fx - (t.x - car.x) * car.fz) / car.hw, -1, 1); }
   rival(i, { gain, low, pan, pitch }, body) {
     const q = this.row, k = AT.rival + 7 * i; q[k + R.gain] = gain; if (!(gain > 0)) return; let slip = 0, rate = 0; for (const w of body.wheels) { slip = Math.max(slip, w.slip * (w.ground < 2 ? 1 : 0)); rate = Math.max(rate, Math.abs(w.rate)); }
-    q[k + R.low] = low; q[k + R.pan] = pan; q[k + R.pitch] = pitch; q[k + R.speed] = Math.min(rate * .345, 60); q[k + R.pull] = clamp(body.push2 / 7.8, -.6, 1); q[k + R.slip] = slip * (1 - .85 * q[AT.wet]);
+    q[k + R.low] = low; q[k + R.pan] = pan; q[k + R.pitch] = pitch; q[k + R.speed] = Math.min(rate * RADIUS, 60); q[k + R.pull] = clamp(body.push2 / 7.8, -.6, 1); q[k + R.slip] = slip * (1 - .85 * q[AT.wet]);
   }
 }

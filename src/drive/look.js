@@ -17,7 +17,10 @@ export class CarLook {
     const c = await model('car_own', 0, false); if (!c || c === 'later') throw new Error('the model car_own did not load');
     const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
     m.add(this.shell); this.fit(m); await prepare?.(m); this.root.add(m);
-    import('./car.js').then(q => q.equip(this, window.LDN, prepare)).catch(e => console.warn('Keeping the stand-in car', e));
+    try {
+      const { equip } = await import('./car.js');
+      await equip(this, window.LDN, prepare);
+    } catch (e) { console.warn('Keeping the stand-in car', e); }
     return this;
   }
   /** Finds what goes up and down with each wheel: `hub_fl` with `spin_fl` in it, or the rims and tyres of car_own with one shaft for both rear wheels. */

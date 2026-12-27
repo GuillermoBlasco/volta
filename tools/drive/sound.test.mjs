@@ -1,10 +1,10 @@
 // What the car sounds like, without a speaker: node --test tools/drive/sound.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { CarBody } from '../../src/drive/body.js'; import { Gauge, AT, W, SETTS } from '../../src/drive/gauge.js'; import { CarSynth, CHARACTERS } from '../../src/drive/synth.js'; import { tape, SCENES, RATE } from './listen.mjs';
+import { CarBody, RADIUS } from '../../src/drive/body.js'; import { Gauge, AT, W, SETTS } from '../../src/drive/gauge.js'; import { CarSynth, CHARACTERS } from '../../src/drive/synth.js'; import { tape, SCENES, RATE } from './listen.mjs';
 const loud = (d, a = 0, b = d.length / RATE) => { let s = 0; const q = d.subarray(a * RATE, b * RATE); for (const v of q) s += v * v; return 10 * Math.log10(s / q.length + 1e-12); };
 /** Seconds of sound for a row that stays as set(row, t) leaves it. */
 const hold = (sec, set, { every = 1 / 60, before } = {}) => { const s = new CarSynth(RATE), row = new Float32Array(new Gauge().row.length), a = new Float32Array(128), b = new Float32Array(128), L = new Float32Array(sec * RATE); let next = 0; row[AT.on] = 1; for (let i = 0; i < 4; i++) row[AT.wheel + 4 * i + W.load] = 1; before?.(s); for (let i = 0; i + 128 <= L.length; i += 128) { const t = i / RATE; if (t >= next) { next += every; if (set(row, t, s) !== false) s.tell(row); } s.render(a, b); L.set(a, i); } return L; };
-const roll = (row, v, slip = 0) => { row[AT.speed] = v; for (let i = 0; i < 4; i++) { row[AT.wheel + 4 * i + W.rate] = v / .345; row[AT.wheel + 4 * i + W.slip] = slip; } };
+const roll = (row, v, slip = 0) => { row[AT.speed] = v; for (let i = 0; i < 4; i++) { row[AT.wheel + 4 * i + W.rate] = v / RADIUS; row[AT.wheel + 4 * i + W.slip] = slip; } };
 
 test('every drive in every character: whole numbers, never clipped, silent at the end', () => { for (const n of Object.keys(SCENES)) for (const k of Object.keys(CHARACTERS)) { const { ch } = tape(n, k, { rate: 24000 }); for (const d of ch) { let most = 0; for (const v of d) { assert.ok(Number.isFinite(v), `${n} ${k}`); most = Math.max(most, Math.abs(v)); } assert.ok(most < .93 && most > .01, `${n} ${k}: ${most}`); } } });
 test('nothing is heard before one gets in, and nothing after: no work is done either', () => { const d = hold(3, (r, t) => { r[AT.on] = t > .5 && t < 1.5 ? 1 : 0; roll(r, 14); }); assert.equal(Math.max(...d.subarray(0, .4 * RATE)), 0); assert.ok(loud(d, 1, 1.4) > -45); assert.equal(Math.max(...d.subarray(2.8 * RATE)), 0); });

@@ -1,12 +1,12 @@
-"""The dashboard with its outlet and strip of wood, the two screens, the steering wheel, the console between the seats, floor and pedals."""
+"""The dashboard with its outlet and woven strip, the centre screen, the steering wheel, the console between the seats, floor and pedals."""
 import numpy as np
 import cabin_skin as skin
 from cabin_kit import *
 from cabin_trim import glow, icon
+from badges import letters, WORD
 
 HELM, TILT = np.array([-.37, .872, -.355]), -.4
-SCREEN = dict(at=(.069, .928, -.548), rot=(-.16, -.12, 0), w=.372, h=.2107)
-DIALS = dict(at=(-.37, .912, -.583), rot=(-.3, 0, 0), w=.262, h=.0802)
+SCREEN = dict(at=(0, .919, -.548), rot=(-.16, 0, 0), w=.341, h=.1932)
 END = .868
 
 
@@ -28,7 +28,7 @@ def board(k):
     run('gap', [(zl - .026, .8945), (zl - .062, .893), (zl - .07, .878), (zl - .062, .863), (zl - .012, .8615)], 1)
     x = np.linspace(-.815, .815, 61); k.solid('satin', tube(np.stack([x, np.full(61, .8775), lip(x) - .021], 1), oval(.009, .0016, 10))); V = [put(box(.0014, .029, .03, n=0), (q, .878, lip(q) - .046), (0, .0, 0)) for q in np.arange(-.79, .80, .0205)]; k.solid('plastic_smooth', merge(*V))
     for q in (-.66, -.12, .27, .66): k.solid('satin', put(box(.016, .0075, .016, .002, 1), (q, .8775, lip(q) - .014)))
-    run('wood', [(zl - .014, .8612), (zl - .004, .8595), (zl + .0015, .851), (zl + .003, .832), (zl + .0012, .811), (zl - .004, .8045), (zl - .012, .8035)], 3)
+    run('fabric', [(zl - .014, .8612), (zl - .004, .8595), (zl + .0015, .851), (zl + .003, .832), (zl + .0012, .811), (zl - .004, .8045), (zl - .012, .8035)], 3)
     x = X[np.abs(X) < .826]; k.solid('satin', tube(np.stack([x, np.full(len(x), .8002), lip(x) - .0015], 1), oval(.004, .0026, 10))); glow(k, np.stack([x, np.full(len(x), .7945), lip(x) + .0025], 1), (0, -.25, 1))
     low = run('dash_soft', [(zl - .022, .7955), (zl - .012, .7885), (zl - .0095, .772), (zl - .022, .735), (zl - .055, .672), (zl - .105, .60), (zl - .16, .545), (zl - .21, .52), (zl - .25, .518)], 5)
     k.sheet('plastic_grain', np.stack([np.stack([X, full(y), full(z)], 1) for z, y in ((zl - .24, .519), (zl - .36, .50), (-1.06 + .16 * skin.ss(.58, .70, np.abs(X)), .55), (-1.08 + .17 * skin.ss(.58, .70, np.abs(X)), .80))]), to=(0, .3, -.6))
@@ -39,12 +39,19 @@ def board(k):
     g = face(.49, 9); k.solid('satin', put(box(.10, .008, .008, .003), g + (0, 0, .003)))
 
 
-def displays(k):
-    for S, r, t, uv in ((SCREEN, .010, .0085, (0, 0, 1024, 580)), (DIALS, .012, .0075, (0, 580, 614, 768))):
-        w, h, on = S['w'], S['h'], lambda V: put(V, S['at'], S['rot']); Q = even(oblong(w + .011, h + .011, r, 7), 96, True)
-        k.solid('plastic_smooth', on(put(slab(Q, t, .0022, 3), (0, 0, -t)))); k.solid('satin', on(put(slab(Q * (1 + .0016 / w, 1 + .0016 / h), t * .62, .001, 2), (0, 0, -t * 1.14))))
-        q = oblong(w, h, r - .004, 6); V, F = on((np.concatenate([np.concatenate([q, np.full((len(q), 1), .0004)], 1), [[0, 0, .0004]]]), [(j, (j + 1) % len(q), len(q)) for j in range(len(q))])); p = np.concatenate([q, [[0, 0]]]) / (w, h) + .5; u0, v0, u1, v1 = uv; k.add('screen', V, F, uv=np.stack([(u0 + (u1 - u0) * p[:, 0]) / 1024, 1 - (v1 - (v1 - v0) * p[:, 1]) / 768], 1))
-        k.solid('plastic_smooth', on(put(box(w * .34, h * .5, .07, .012, 1), (0, -h * .12, -.045))))
+def display(k):
+    w, h, r, t = SCREEN['w'], SCREEN['h'], .010, .0085
+    def on(v): return put(v, SCREEN['at'], SCREEN['rot'])
+    Q = even(oblong(w + .011, h + .011, r, 7), 96, True)
+    k.solid('plastic_smooth', on(put(slab(Q, t, .0022, 3), (0, 0, -t))))
+    k.solid('satin', on(put(slab(Q * (1 + .0016 / w, 1 + .0016 / h), t * .62, .001, 2), (0, 0, -t * 1.14))))
+    q = oblong(w, h, r - .004, 6)
+    p = np.vstack([q, [0, 0]])
+    V, F = on((np.c_[p, np.full(len(p), .0004)], [(j, (j + 1) % len(q), len(q)) for j in range(len(q))]))
+    uv = p / (w, h) + .5
+    uv[:, 1] = 1 - (1 - uv[:, 1]) * 580 / 768
+    k.add('screen', V, F, uv=uv)
+    k.solid('plastic_smooth', on(put(box(w * .34, h * .5, .07, .012, 1), (0, -h * .12, -.045))))
 
 
 def wheel(k):
@@ -60,6 +67,8 @@ def wheel(k):
     Q = even(soften([(-.058, -.052), (.058, -.052), (.071, .012), (.062, .046), (-.062, .046), (-.071, .012)], .03, 10), 72, True); L = []
     for s, z in ((1.0, -.022), (1.0, .004), (.99, .0105), (.965, .015), (.93, .0178), (.905, .0188), (.893, .0176), (.881, .0191), (.84, .0208), (.7, .0238), (.5, .0258), (.25, .0268)): L.append(np.concatenate([Q * s + (0, -.004), np.full((72, 1), z)], 1))
     V = np.concatenate(L + [[[0, -.004, .027]]]); m = len(L); k.solid('leather', (V, quads(m, 72, False, True) + [((m - 1) * 72 + j, (m - 1) * 72 + (j + 1) % 72, m * 72) for j in range(72)]), node=N)
+    V, _, F = letters(WORD, .0057, .0158, lambda x, y: np.c_[x, y + .002, .0274 - 1.63 * x ** 2])
+    k.add('satin', V, F, node=N)
     for s in (-1, 1):
         O = np.array(soften(np.array([(.052, .037), (.10, .029), (.150, .031), (.178, .046), (.1815, -.012), (.150, -.030), (.11, -.040), (.056, -.048)]) * (s, 1), .012, 6)); k.solid('plastic_smooth', put(slab(even(O, 90, True), .020, .006, 4), (0, 0, -.014)), node=N)
         k.solid('satin', tube(through([(s * .058, -.0475, .0005), (s * .105, -.0425, .001), (s * .148, -.031, .001), (s * .172, -.0165, .0)], np.linspace(0, 3, 24)), oval(.0022, .0045, 10), up=(0, .3, 1)), node=N)
@@ -110,4 +119,4 @@ def floor(k):
 
 
 def build(k):
-    board(k); displays(k); wheel(k); column(k); middle(k); floor(k)
+    board(k); display(k); wheel(k); column(k); middle(k); floor(k)

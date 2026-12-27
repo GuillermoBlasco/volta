@@ -4,7 +4,7 @@ export const COLOURS = [
   { name: 'Night blue', base: [.006, .021, .068], metal: .55, flake: 1, flop: .5 },
   { name: 'Graphite', base: [.058, .061, .066], metal: .7, flake: .9, flop: .45 },
   { name: 'Pine green', base: [.012, .052, .036], metal: .5, flake: .9, flop: .5 },
-  { name: 'Brick red', base: [.30, .022, .012], metal: .35, flake: .7, flop: .4 },
+  { name: 'Ultra Red', base: [.41, .009, .017], metal: .49, flake: .82, flop: .53 },
   { name: 'Silver', base: [.47, .48, .49], metal: .8, flake: .8, flop: .4 },
 ];
 export const LAMPS = ['day', 'head', 'tail', 'brake', 'turn_l', 'turn_r', 'reverse'];
@@ -16,15 +16,15 @@ export const KIND = { plain: 0, disc: 1, tyre: 2, weave: 3, alloy: 4, ribs: 5, p
  */
 export const FINISHES = {
   paint_inner: { c: [.02, .021, .023], r: .5 }, gap: { c: [.0035, .0035, .0035], r: .95, s: .2 }, frit: { c: [.005, .005, .0052], r: .16, s: .8, dust: .3 },
-  chrome: { c: [.67, .69, .71], r: .095, m: .99, scan: 'hands', dust: .7 }, satin: { c: [.45, .452, .455], r: .3, m: 1, scan: 'metal', bump: .05, dust: .7 }, steel: { c: [.42, .415, .405], r: .38, m: 1, scan: 'metal', bump: .2, dust: 1 },
+  chrome: { c: [.78, .79, .81], r: .23, m: .72, scan: 'hands', dust: .25 }, satin: { c: [.45, .452, .455], r: .3, m: 1, scan: 'metal', bump: .05, dust: .7 }, steel: { c: [.42, .415, .405], r: .38, m: 1, scan: 'metal', bump: .2, dust: 1 },
   plastic_smooth: { c: [.0125, .0125, .013], r: .34, scan: 'hands', dust: .8 }, plastic_grain: { c: [.0165, .0165, .0162], r: .62, s: .6, scan: 'plastic', bump: .55, fine: .22, dust: 1 }, rubber: { c: [.0105, .0105, .0105], r: .72, s: .5, scan: 'rubber', bump: .3, dust: .7 },
   tyre: { c: [.019, .018, .017], r: .71, s: .4, scan: 'rubber', bump: .4, dust: 1, kind: 'tyre' }, alloy: { c: [.425, .447, .47], r: .245, m: .92, scan: 'metal', bump: .04, dust: .5, kind: 'alloy' }, alloy_dark: { c: [.055, .056, .06], r: .26, m: .75, scan: 'metal', bump: .03, dust: .6, kind: 'alloy' },
-  disc: { c: [.5, .49, .48], r: .34, m: .9, kind: 'disc' }, caliper: { c: [.30, .055, .025], r: .38, m: .36, fine: .3, dust: 1 }, liner: { c: [.007, .007, .007], r: .96, s: .2, scan: 'cloth', bump: .5, dust: 1 },
+  disc: { c: [.5, .49, .48], r: .34, m: .9, kind: 'disc' }, caliper: { c: [.073, .076, .081], r: .38, m: .36, fine: .3, dust: 1 }, liner: { c: [.007, .007, .007], r: .96, s: .2, scan: 'cloth', bump: .5, dust: 1 },
   reflector: { c: [.86, .865, .87], r: .06, m: 1 }, lamp_housing: { c: [.016, .016, .018], r: .3 }, lens_clear: { c: [.3, .3, .31], r: .08, kind: 'ribs' },
-  light_day: { c: [.5, .52, .55], r: .2, glow: [2.3, 2.85, 3.25], lamp: 'day' }, light_head: { c: [.55, .57, .6], r: .1, m: .6, glow: [26, 27, 30], lamp: 'head' }, light_tail: { c: [.2, .006, .006], r: .25, glow: [2.4, .012, .008], lamp: 'tail' }, light_brake: { c: [.22, .007, .006], r: .25, glow: [9, .05, .025], lamp: 'brake' },
+  light_day: { c: [.5, .52, .55], r: .2, glow: [2.3, 2.85, 3.25], lamp: 'day' }, light_head: { c: [.085, .097, .12], r: .1, m: .6, glow: [26, 27, 30], lamp: 'head' }, light_tail: { c: [.49, .006, .006], r: .25, glow: [2.4, .012, .008], lamp: 'tail' }, light_brake: { c: [.22, .007, .006], r: .25, glow: [9, .05, .025], lamp: 'brake' },
   light_turn_l: { c: [.34, .26, .2], r: .25, glow: [9, 3.1, .12], lamp: 'turn_l' }, light_turn_r: { c: [.34, .26, .2], r: .25, glow: [9, 3.1, .12], lamp: 'turn_r' }, light_reverse: { c: [.5, .5, .5], r: .2, glow: [5, 4.9, 4.6], lamp: 'reverse' },
   plate: { c: [.74, .74, .72], r: .38, dust: .6 }, plate_text: { c: [.012, .012, .014], r: .4, dust: .4 },
-  leather: { c: [.30, .27, .235], r: .5, s: .8, scan: 'leather', bump: .7 }, fabric: { c: [.07, .072, .076], r: .92, s: .3, scan: 'cloth', bump: .9, kind: 'weave' }, headliner: { c: [.36, .355, .34], r: 1, s: .15, scan: 'cloth', bump: .5, kind: 'pile' }, carpet: { c: [.022, .022, .023], r: 1, s: .1, scan: 'cloth', bump: 1.2, kind: 'pile' },
+  leather: { c: [.032, .033, .035], r: .5, s: .8, scan: 'leather', bump: .7 }, fabric: { c: [.07, .072, .076], r: .92, s: .3, scan: 'cloth', bump: .9, kind: 'weave' }, headliner: { c: [.36, .355, .34], r: 1, s: .15, scan: 'cloth', bump: .5, kind: 'pile' }, carpet: { c: [.022, .022, .023], r: 1, s: .1, scan: 'cloth', bump: 1.2, kind: 'pile' },
   dash_soft: { c: [.026, .026, .027], r: .6, s: .7, scan: 'leather', bump: .5 }, dash_hard: { c: [.018, .018, .0185], r: .48, s: .7, scan: 'plastic', bump: .4, fine: .1 }, wood: { c: [.19, .115, .062], r: .42, scan: 'wood', bump: .25 },
   screen: { c: [.006, .0065, .007], r: .1 }, mirror: { c: [.0125, .0125, .013], r: .34, dust: .3 }, mirror_glass_l: { c: [.62, .66, .7], r: .02, m: 1 }, mirror_glass_r: { c: [.62, .66, .7], r: .02, m: 1 }, mirror_glass_in: { c: [.5, .53, .56], r: .02, m: 1 },
 };

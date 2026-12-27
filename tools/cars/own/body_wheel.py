@@ -1,17 +1,18 @@
-"""One wheel, made facing z (outwards), then turned to face x. Tyre 235/40 R20 on a rim of five split spokes."""
+"""One wheel, made facing z (outwards), then turned to face x. Tyre 235/40 R19 on a rim of seven pairs of spokes."""
 import numpy as np
 from body_skin import Skin, either, soft, ss
+from badges import emblem
 from body_make import grid, join, lid, placed, turned
 
-R, RIM, WIDE = .345, .262, .1175
-PAIR, HUB_R, RING = (.150, .300), .071, .2375
-BOLTS, SECTOR = .049, np.pi / 5
+R, RIM = .3353, .2413
+PAIRS, HUB_R, RING = 7, .071, .2375
+BOLTS, SECTOR = .049, np.pi / PAIRS
 
 
 def spoke_line(r):
     """Angle of the middle of a spoke beside the middle of its pair, and half its width, at radius r."""
-    t = np.clip((r - .05) / .2, 0, 1.1); slope = r * (PAIR[1] - PAIR[0]) * 1.25 * t ** .25 / .2
-    return PAIR[0] + (PAIR[1] - PAIR[0]) * t ** 1.25, (.0205 - .0085 * t) * np.sqrt(1 + slope ** 2) / r
+    t = np.clip((r - .05) / .2, 0, 1.1)
+    return .106 + .091 * t, (.0125 + .01 * t ** 1.8) / r
 
 
 def open_at(P):
@@ -21,7 +22,7 @@ def open_at(P):
 
 
 def bolt_holes(P):
-    r, a = np.hypot(P[:, 0], P[:, 1]), np.arctan2(P[:, 0], P[:, 1]) - SECTOR; a = (a + SECTOR) % (2 * SECTOR) - SECTOR; return .0115 - np.hypot(r * np.sin(a), r * np.cos(a) - BOLTS)
+    r, a = np.hypot(P[:, 0], P[:, 1]), np.arctan2(P[:, 0], P[:, 1]) - np.pi / 5; a = (a + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5; return .0115 - np.hypot(r * np.sin(a), r * np.cos(a) - BOLTS)
 
 
 def face_height(P):
@@ -33,8 +34,8 @@ def face_height(P):
 def rim_net():
     """Points along the lines of the spokes, so that every bevel is one clean edge."""
     rows = np.array([.0305, .035, .039, .046, .054, .061, .065, .071, .084, .099, .12, .148, .175, .20, .216, .231, .240, .2478])
-    ks = np.array([-1.25, -1.04, -.70, -.43, -.26, 0, .26, .43, .70, 1.04, 1.25]); n = len(ks); j = np.arange(1, n + 1); mid, half = spoke_line(rows); A = mid[:, None] + half[:, None] * ks; eps = SECTOR / (n + 1) * .35
-    A = np.maximum(A, j * eps); A = np.minimum(A, SECTOR - (n + 1 - j) * eps); A = np.c_[np.zeros(len(rows)), A, np.full(len(rows), SECTOR)]; A = np.c_[A, 2 * SECTOR - A[:, -2:0:-1]]; A = np.hstack([A + i * 2 * SECTOR for i in range(5)])
+    ks = np.array([-1.25, -1.04, -.70, -.33, 0, .33, .70, 1.04, 1.25]); n = len(ks); j = np.arange(1, n + 1); mid, half = spoke_line(rows); A = mid[:, None] + half[:, None] * ks; eps = SECTOR / (n + 1) * .35
+    A = np.maximum(A, j * eps); A = np.minimum(A, SECTOR - (n + 1 - j) * eps); A = np.c_[np.zeros(len(rows)), A, np.full(len(rows), SECTOR)]; A = np.c_[A, 2 * SECTOR - A[:, -2:0:-1]]; A = np.hstack([A + i * 2 * SECTOR for i in range(PAIRS)])
     V = np.stack([np.sin(A) * rows[:, None], np.cos(A) * rows[:, None], np.zeros_like(A)], -1); m, c = A.shape; V = V.reshape(-1, 3); V[:, 2] = face_height(V); I = np.arange(m * c).reshape(m, c); I = np.hstack([I, I[:, :1]]); a, b, d, e = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel()
     return V, np.vstack([np.stack([a, d, b], 1), np.stack([a, e, d], 1)])
 
@@ -43,7 +44,7 @@ def simple_rim():
     rim = [turned([(.259, .097), (.253, .104), (.231, .096), (.222, .02), (.231, -.1)], 32),
            turned([(.071, .028), (.070, .061), (.029, .066)], 20)]
     r = np.array([.055, .105, .17, .245]); a, half = spoke_line(r)
-    for i in range(5):
+    for i in range(PAIRS):
         for sign in (-1, 1):
             angle = i * 2 * SECTOR + sign * a[:, None] + half[:, None] * np.array([-1, -.33, .33, 1, 1, -1])
             z = .066 + .033 * ((r - .055) / .19) ** 1.6
@@ -53,6 +54,28 @@ def simple_rim():
 
 
 def rim(fine):
+    V, N, T = join(rim_blank(fine), fittings(fine))
+    scale = np.array([RIM / .254, RIM / .254, 1])
+    N = N / scale
+    return V * scale, N / np.linalg.norm(N, axis=1)[:, None], T
+
+
+def vanes(fine):
+    """Dark aerodynamic inserts between each pair of machined spokes."""
+    r = np.linspace(.075, .222, 6 if fine else 3)
+    a, half = spoke_line(r / .95)
+    width = np.maximum(.016, a - .7 * half)
+    sides = np.array([-1, -.82, 0, .82, 1]) if fine else np.array([-1, 0, 1])
+    z = .065 + .031 * ((r - .055) / .19) ** 1.6
+    out = []
+    for i in range(PAIRS):
+        angle = i * 2 * SECTOR + width[:, None] * sides
+        p = np.stack([r[:, None] * np.sin(angle), r[:, None] * np.cos(angle), z[:, None] - .009 * sides ** 6], -1)
+        out.append(grid(p, flip=True))
+    return join(*out)
+
+
+def rim_blank(fine):
     if not fine: return simple_rim()
     S = Skin(lambda P: P[:, 2] - face_height(P), False); S.V, S.T = rim_net(); S.flip(); shape = lambda P: np.maximum(np.maximum(open_at(P), bolt_holes(P)), np.maximum(np.hypot(P[:, 0], P[:, 1]) - .2478, .0305 - np.hypot(P[:, 0], P[:, 1])))
     p = S.part(shape, w=.0016, least=.0038, fit=.00028, near=.08); deep = lambda V: .024 + .016 * ss(.2, .06, np.hypot(V[:, 0], V[:, 1]))
@@ -67,26 +90,28 @@ def fittings(fine):
     if not fine: return turned([(.0001, .0675), (.028, .0665), (.032, .06)][::-1], 14)
     out = [turned([(.0001, .0676), (.012, .0674), (.0215, .0660), (.0222, .0650), (.0232, .0650), (.0240, .0660), (.0278, .0652), (.0288, .0640), (.0290, .058), (.0312, .058)][::-1], 40)]
     for i in range(5):
-        a = SECTOR * (1 + 2 * i); c = np.array([BOLTS * np.sin(a), BOLTS * np.cos(a), 0]); hexa = np.arange(6) * np.pi / 3 + a; ring = lambda r, z: np.c_[np.cos(hexa) * r, np.sin(hexa) * r, np.full(6, z)] + c
+        a = np.pi / 5 * (1 + 2 * i); c = np.array([BOLTS * np.sin(a), BOLTS * np.cos(a), 0]); hexa = np.arange(6) * np.pi / 3 + a; ring = lambda r, z: np.c_[np.cos(hexa) * r, np.sin(hexa) * r, np.full(6, z)] + c
         V, N, T = turned([(.0118, .0640), (.0113, .0520), (.0104, .0505), (.0100, .0520), (.0088, .0535), (.0070, .0535)], 14); out += [(V + c, N, T)]
         out += [grid(np.stack([ring(.0078, .053), ring(.0078, .0632), ring(.0070, .0640)]), around=True, sharp=25, flip=True), lid(ring(.0070, .0640), (0, 0, 1))]
+    out.append(emblem(.033, lambda x, y, h: np.c_[x, y, np.full_like(x, .0682 + h)]))
     return join(*out)
 
 
 def valve():
-    c = np.array([0, 1, 0]); return placed(turned([(.0062, 0), (.0062, .006), (.0040, .008), (.0040, .026), (.0044, .027), (.0044, .036), (.0036, .0375), (0, .0378)], 10), c * .236 + [0, 0, .066], -c * .72 + [0, 0, .7], (1, 0, 0))
+    c = np.array([0, 1, 0]); return placed(turned([(.0062, 0), (.0062, .006), (.0040, .008), (.0040, .026), (.0044, .027), (.0044, .036), (.0036, .0375), (0, .0378)], 10), c * .224 + [0, 0, .066], -c * .72 + [0, 0, .7], (1, 0, 0))
 
 
 SIDEWALL = [(.2585, .0950), (.2620, .1015), (.2662, .1066), (.2702, .1090), (.2714, .1106), (.2734, .1107), (.2746, .1094), (.2880, .1155), (.3040, .1175), (.3052, .1184), (.3068, .1184), (.3080, .1171), (.3200, .1140), (.3320, .1070)]
-SHOULDER = [(.3378, .1008), (.3418, .0920)]
+SIDEWALL = [(r - .0127 + .003 * (r - .2585) / .0735, z) for r, z in SIDEWALL]
+SHOULDER = [(.3281, .1008), (.3321, .0920)]
 GROOVES = ((.060, .0045), (.021, .0055), (-.021, .0055), (-.060, .0045))
-crown = lambda z: .345 - .0016 * (z / .086) ** 2
+crown = lambda z: R - .0016 * (z / .086) ** 2
 
 
 def tyre(fine):
     """Sidewalls with raised rings, rounded shoulders cut by slots, four long grooves and thin slits across the ribs."""
     if not fine:
-        L = [(.2585, .095), (.272, .1095), (.303, .1175), (.330, .108), (.3432, .086)]; L = L + [(.345, 0)] + [(r, -z) for r, z in L[::-1]]; return turned(L[::-1], 30, sharp=60)
+        L = [(.2458, .095), (.260, .1095), (.292, .1175), (.3203, .108), (.3335, .086)]; L = L + [(R, 0)] + [(r, -z) for r, z in L[::-1]]; return turned(L[::-1], 30, sharp=60)
     pitch = 54; step = 2 * np.pi / pitch; out = []; slot = .0034 / R / 2
     for s in (1, -1):
         L = SIDEWALL if s > 0 else SIDEWALL[::3] + SIDEWALL[-1:]; out.append(turned([(r, z * s) for r, z in (L[::-1] if s > 0 else L)], 108 if s > 0 else 54, sharp=50))
@@ -115,22 +140,10 @@ def raised_ribs():
 
 
 def disc(fine):
-    """Two plates with drilled holes, the bell in the middle and the air gap between them."""
-    r0, r1 = .098, .182
+    """Plain brake faces with a vented outer edge and a raised bell."""
+    r0, r1 = .098, .166
     if not fine: return turned([(.045, .030), (.09, .030), (.095, .006), (r1, .006), (r1, -.02)][::-1], 24)
-    u, v = np.array([[-1,-1], [1,-1], [1,-.5], [1,0], [1,.5], [1,1], [-1,1], [-1,.5], [-1,0], [-1,-.5]]).T
-    tiles = []
-    for i in range(16):
-        for j in range(4):
-            r = r0 + (r1 - r0) * (j + .5) / 4
-            a = i * np.pi / 8 + .064 * j
-            b = a + v * np.pi / 16 + u * .032
-            outer = np.c_[np.cos(b), np.sin(b)] * (r + u * (r1 - r0) / 8)[:, None]
-            c = np.array([np.cos(a), np.sin(a)]) * r
-            d = a + np.arange(10) * np.pi / 5 - .6 * np.pi
-            hole = c + np.c_[np.cos(d), np.sin(d)] * .0036
-            tiles.append(grid([np.c_[hole, np.full(10, -.001)], np.c_[hole, np.full(10, .006)], np.c_[outer, np.full(10, .006)]], around=True))
-    plate = join(*tiles)
+    plate = turned([(r1, .006), (r0, .006)], 64)
     return join(plate, turned([(0, .036), (.074, .036), (.0790, .0345), (.0830, .030), (.0850, .004)][::-1], 40), turned([(.0845, .0045), (r0 + .001, .0045)][::-1], 40), turned([(r0, -.0012), (r1 - .003, -.0012)][::-1], 64), turned([(r1, .006), (r1, -.002), (r1 - .003, -.002), (r1 - .003, -.012), (r1, -.012), (r1, -.020), (.09, -.020)][::-1], 64))
 
 

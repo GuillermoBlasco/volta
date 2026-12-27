@@ -5,9 +5,9 @@ const DT = 1 / 60, ROAD = { ground: GROUND[0] };
 const run = (c, sec, hands, world = ROAD, each) => { for (let t = 0; t < sec; t += DT) { c.drive(DT, hands, world); if (each?.(t + DT)) return t + DT; } return sec; };
 const at = v => { const c = new CarBody(); c.vz = -v; return c; };
 
-test('0 to 100 km/h in 3.5 to 4.5 s, 0 to 180 in under 14 s, and never past the top', () => {
-  const c = new CarBody(), quick = run(c, 20, { go: 1 }, ROAD, () => c.v >= 100 / 3.6); assert.ok(quick >= 3.5 && quick <= 4.5, `0-100 in ${quick.toFixed(1)} s`);
-  const all = quick + run(c, 20, { go: 1 }, ROAD, () => Math.round(c.v * 3.6) === 180); assert.ok(all < 14, `0-180 in ${all.toFixed(1)} s`); run(c, 20, { go: 1 }); assert.ok(c.v >= 49.9 && c.v <= 50, `${c.v}`);
+test('Model 3 Long Range AWD: 0 to 100 km/h in 4.4 s, 0 to 180 in under 14 s, 201 km/h maximum', () => {
+  const c = new CarBody(), quick = run(c, 20, { go: 1 }, ROAD, () => c.v >= 100 / 3.6); assert.ok(Math.abs(quick - 4.4) <= .1, `0-100 in ${quick.toFixed(1)} s`);
+  const all = quick + run(c, 20, { go: 1 }, ROAD, () => Math.round(c.v * 3.6) === 180); assert.ok(all < 14, `0-180 in ${all.toFixed(1)} s`); run(c, 20, { go: 1 }); assert.ok(c.v * 3.6 >= 200.9 && c.v * 3.6 <= 201, `${c.v * 3.6} km/h`);
 });
 test('100 to 0 km/h in 34 to 40 m, straight, no wheel locked for long', () => { const c = at(27.78); let locked = 0; run(c, 8, { brake: 1 }, ROAD, () => { if (c.v > 5 && c.wheels.some(w => w.rate === 0)) locked++; return c.v < .05; }); assert.ok(-c.z > 34 && -c.z < 40, `${-c.z}`); assert.ok(Math.abs(c.x) < .05); assert.ok(locked < 4, `${locked} steps locked`); });
 test('held brake at a stop goes backwards, no faster than walking the dog by car', () => { const c = new CarBody(); run(c, 6, { brake: 1 }); assert.ok(c.v < -5 && c.v > -9.1, `${c.v}`); });
