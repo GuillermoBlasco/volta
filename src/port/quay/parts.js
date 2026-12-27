@@ -129,7 +129,7 @@ export const PARTS = {
   column: {
     solid: 0.12,
     crowd: { near: 30, far: 260, maxNear: 14, maxFar: 90, farShadow: false },
-    build: (k, far) => ({ parts: { paint: [k.box(0.14, 3.6, 0.14, 0x33383b, 0, 1.8, 0), k.box(0.26, 0.36, 0.26, 0x33383b, 0, 3.85, 0)], glow: [k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, -0.132), k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, 0.132)], ...(!far && { plain: [k.box(0.34, 0.06, 0.34, 0x9d988c, 0, 0.03, 0)] }) } }),
+    build: (k, far) => ({ parts: { paint: [k.box(0.14, 3.36, 0.14, 0x33383b, 0, 1.68, 0), k.box(0.26, 0.36, 0.26, 0x33383b, 0, 3.6, 0)], glow: [k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.6, -0.132), k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.6, 0.132)], ...(!far && { plain: [k.box(0.34, 0.06, 0.34, 0x9d988c, 0, 0.03, 0)] }) } }),
   },
   floodlight: {
     solid: 0.2,
