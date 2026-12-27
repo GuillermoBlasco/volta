@@ -1,0 +1,192 @@
+import { hash } from '../../data.js';
+import { walk } from './floor.js';
+import { CABINS, QUAY, WALK } from './plan.js';
+
+const WATER = -1.7,
+  PLANK = 0.145,
+  WOOD = 0x9a8f7c,
+  CONCRETE = 0xbdb8ac,
+  STEEL = 0xaab0b3;
+
+/** The top of a strip between two places along it and two across, with its joints counted from the strip's own start. */
+function top(flat, q, u0, u1, v0, v1, hex, joints, lift = 0) {
+  const y = u => q.y0 + ((q.y1 - q.y0) * u) / q.length + lift,
+    corner = (u, v) => {
+      const [x, z] = q.at(u, v);
+      return [x, y(u), z, u, v];
+    };
+  flat.face([corner(u0, v0), corner(u1, v0), corner(u1, v1), corner(u0, v1)], hex, joints);
+}
+const beam = (batch, q, u0, u1, v, y, width, height, ends) => {
+  const [a, b] = [q.at(u0, v), q.at(u1, v)];
+  batch.beam([a[0], y, a[1]], [b[0], y, b[1]], width, height, ends);
+};
+const across = (batch, q, u, v0, v1, y, width, height) => {
+  const [a, b] = [q.at(u, v0), q.at(u, v1)];
+  batch.beam([a[0], y, a[1]], [b[0], y, b[1]], width, height);
+};
+
+function floating(q, solid, flat) {
+  const y = q.y0,
+    edge = 0.11;
+  top(flat, q, 0, q.length, -q.w + edge, q.w - edge, WOOD, [PLANK, 0]);
+  solid.use(0x6d6355, 'timber');
+  for (const s of [-1, 1]) beam(solid, q, 0, q.length, s * (q.w - edge / 2), y - 0.075, edge, 0.17);
+  for (const u of [0.04, q.length - 0.04]) across(solid, q, u, -q.w + edge, q.w - edge, y - 0.08, 0.08, 0.15);
+  solid.use(STEEL, 'metal');
+  for (const s of [-1, 1]) beam(solid, q, 0.05, q.length - 0.05, s * (q.w - 0.16), y - 0.24, 0.07, 0.16, false);
+  solid.use(0x33373a, 'rubber');
+  const count = Math.max(1, Math.round(q.length / 2.9));
+  for (let i = 0; i < count; i++) {
+    const u = ((i + 0.5) / count) * q.length;
+    beam(solid, q, u - 0.95, u + 0.95, 0, y - 0.62, q.w * 2 - 0.4, 0.6);
+  }
+}
+function concrete(q, solid, flat) {
+  const count = Math.max(1, Math.round(q.length / 12));
+  top(flat, q, 0, q.length, -q.w + 0.16, q.w - 0.16, CONCRETE, [q.length / count, 0]);
+  for (let i = 0; i < count; i++) {
+    const [u0, u1] = [(i / count) * q.length + 0.03, ((i + 1) / count) * q.length - 0.03];
+    solid.use(hash(i, 3) < 0.5 ? 0xa9a498 : 0xb1aca0, 'plain');
+    beam(solid, q, u0, u1, 0, (q.y0 - 0.03 + WATER - 0.7) / 2, q.w * 2 - 0.12, q.y0 - 0.03 - WATER + 0.7);
+  }
+  solid.use(0x5f5546, 'timber');
+  for (const s of [-1, 1]) {
+    beam(solid, q, 0, q.length, s * (q.w - 0.08), q.y0 - 0.07, 0.16, 0.16);
+    beam(solid, q, 0, q.length, s * (q.w - 0.06), q.y0 - 0.42, 0.12, 0.14);
+  }
+}
+function pier(q, solid, flat) {
+  top(flat, q, 0, q.length, -q.w, q.w, 0xb4aea1, [6, 0], 0.012);
+  solid.use(0xa39d90, 'plain');
+  beam(solid, q, 0, q.length, 0, q.y0 - 0.22, q.w * 2, 0.44);
+  for (const s of [-1, 1]) beam(solid, q, 0, q.length, s * (q.w - 0.3), q.y0 - 0.7, 0.45, 0.55);
+  solid.use(0x7c776b, 'plain');
+  for (let u = 1.6; u < q.length; u += Math.max(4, (q.length - 3.2) / Math.round(q.length / 7)))
+    for (const s of q.w > 1.5 ? [-1, 1] : [0]) {
+      const [x, z] = q.at(u, s * (q.w - 0.55));
+      solid.post(x, WATER - 1.5, q.y0 - 0.4, z, 0.6);
+    }
+}
+export const buildDeck = (q, solid, flat) => ({ float: floating, concrete, pier })[q.kind](q, solid, flat);
+
+/** A bridge of aluminium with handrails; at its head a gate, the door of which stands open. */
+export function buildGangway(q, solid, flat) {
+  const y = u => q.y0 + ((q.y1 - q.y0) * u) / q.length,
+    slope = (v, lift, width, height, u0 = 0, u1 = q.length) => {
+      const [a, b] = [q.at(u0, v), q.at(u1, v)];
+      solid.beam([a[0], y(u0) + lift, a[1]], [b[0], y(u1) + lift, b[1]], width, height);
+    };
+  top(flat, q, 0, q.length, -q.w, q.w, 0x8d8f8c, [0.09, 0], 0.03);
+  solid.use(STEEL, 'metal');
+  for (const s of [-1, 1]) {
+    slope(s * (q.w + 0.03), -0.04, 0.06, 0.2);
+    slope(s * (q.w + 0.03), 1.05, 0.05, 0.05);
+    slope(s * (q.w + 0.03), 0.55, 0.03, 0.03);
+    const posts = Math.max(2, Math.round(q.length / 1.3));
+    for (let i = 0; i <= posts; i++) {
+      const u = 0.05 + ((q.length - 0.1) * i) / posts,
+        [x, z] = q.at(u, s * (q.w + 0.03));
+      solid.post(x, y(u), y(u) + 1.05, z, 0.04);
+    }
+  }
+  if (!q.gate) return;
+  solid.use(0x2c4a63, 'paint');
+  for (const s of [-1, 1]) {
+    const [x, z] = q.at(0.25, s * (q.w + 0.09));
+    solid.post(x, q.y0, q.y0 + 2.35, z, 0.1);
+    const wing = q.at(0.25, s * (q.w + 1.35));
+    solid.post(wing[0], q.y0 - 1, q.y0 + 1.9, wing[1], 0.06);
+    for (const h of [0.2, 1.88]) across(solid, q, 0.25, s * (q.w + 0.09), s * (q.w + 1.35), q.y0 + h, 0.05, 0.05);
+    for (let i = 1; i < 10; i++) {
+      const p = q.at(0.25, s * (q.w + 0.09 + i * 0.126));
+      solid.post(p[0], q.y0 + 0.2, q.y0 + 1.88, p[1], 0.018);
+    }
+  }
+  across(solid, q, 0.25, -q.w - 0.09, q.w + 0.09, q.y0 + 2.31, 0.1, 0.1);
+  const leaf = [q.at(0.25, q.w - 0.02), q.at(0.25 + q.w * 1.75, q.w - 0.12)];
+  for (const h of [0.12, 1.1, 2.18]) solid.beam([leaf[0][0], q.y0 + h, leaf[0][1]], [leaf[1][0], q.y0 + h, leaf[1][1]], 0.05, 0.06);
+  for (let i = 0; i <= 9; i++) solid.post(leaf[0][0] + ((leaf[1][0] - leaf[0][0]) * i) / 9, q.y0 + 0.12, q.y0 + 2.18, leaf[0][1] + ((leaf[1][1] - leaf[0][1]) * i) / 9, i % 9 ? 0.018 : 0.05);
+  solid.use(0xf0efe9, 'paint');
+  across(solid, q, 0.2, -0.45, 0.45, q.y0 + 2.62, 0.03, 0.42);
+}
+
+const PIECE = 12;
+/** The raised walk in pieces of about 12 m, each with the cell its middle lies in. */
+export function buildWalk(mine, solid, flat, wall) {
+  for (const [part, q] of walk.entries()) {
+    const n = Math.round(q.length / PIECE),
+      y = u => q.y0 + ((q.y1 - q.y0) * u) / q.length;
+    for (let i = 0; i < n; i++) {
+      const [u0, u1] = [(i / n) * q.length, ((i + 1) / n) * q.length];
+      if (!mine(...q.at((u0 + u1) / 2, 0))) continue;
+      const lift = part ? 0 : 0.03;
+      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xb79a7c : 0xb09274, [PIECE / 3, 0], lift);
+      top(flat, q, u0, u1, q.w - 0.7, q.w, 0xaaa79e, [PIECE / 6, 0], lift + 0.004);
+      top(flat, q, u0, u1, -q.w - WALK.margin, -q.w, 0xa5a198, [PIECE / 6, 0], lift + 0.002);
+      const face = (v, out) => {
+        const [a, b] = [q.at(u0, v), q.at(u1, v)],
+          foot = 0.02,
+          A = [a[0], foot, a[1]],
+          B = [b[0], foot, b[1]],
+          C = [b[0], y(u1), b[1]],
+          D = [a[0], y(u0), a[1]];
+        if (out) solid.quad(A, B, C, D);
+        else solid.quad(B, A, D, C);
+      };
+      solid.use(0xa8a498, 'plain');
+      face(q.w, true);
+      face(-q.w - WALK.margin, false);
+      if (y(u0) > 0.6)
+        for (let u = u0 + 0.5; u < u1; u += 1) {
+          const [a, b] = [q.at(u - 0.27, q.w + 0.14), q.at(u + 0.27, q.w + 0.14)];
+          solid.beam([a[0], y(u) - 0.16, a[1]], [b[0], y(u) - 0.16, b[1]], 0.3, 0.4);
+        }
+      const curb = (v, w, h) => {
+        const [a, b] = [q.at(u0, v), q.at(u1, v)];
+        solid.beam([a[0], y(u0) + h / 2 + lift, a[1]], [b[0], y(u1) + h / 2 + lift, b[1]], w, h);
+      };
+      solid.use(0xb5b0a4, 'plain');
+      curb(-q.w - WALK.margin + 0.25, 0.5, 0.45);
+      wall(...q.at(u0, -q.w - WALK.margin + 0.5), ...q.at(u1, -q.w - WALK.margin + 0.5));
+      if (y(u1) > 0.35) wall(...q.at(u0, q.w - 0.3), ...q.at(u1, q.w - 0.3));
+      if (y(u1) > 0.35) wall(...q.at(u0, q.w + 0.3), ...q.at(u1, q.w + 0.3));
+    }
+    if (part && mine(...q.at(q.length, 0))) {
+      const [a, b] = [q.at(q.length, -q.w - WALK.margin), q.at(q.length, q.w)];
+      solid.use(0xa8a498, 'plain');
+      solid.beam([a[0], (q.y1 + 1) / 2, a[1]], [b[0], (q.y1 + 1) / 2, b[1]], 0.3, q.y1 + 1);
+      wall(...a, ...b);
+    }
+  }
+}
+
+/** The long white cabins on the quay of the marina, closed by shutters. */
+export function buildCabins(mine, solid, wall) {
+  for (const [a, b, width, height] of CABINS) {
+    if (!mine((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      ux = (b[0] - a[0]) / length,
+      uz = (b[1] - a[1]) / length,
+      at = (u, v) => [a[0] + ux * u - uz * v, a[1] + uz * u + ux * v],
+      box = (u0, u1, v, y0, y1, w) => {
+        const [p, q] = [at(u0, v), at(u1, v)];
+        solid.beam([p[0], (y0 + y1) / 2, p[1]], [q[0], (y0 + y1) / 2, q[1]], w, y1 - y0);
+      };
+    solid.use(0xdedcd4, 'plain');
+    box(0, length, 0, QUAY, height, width);
+    solid.use(0xefeeea, 'paint');
+    box(-0.25, length + 0.25, 0, height, height + 0.14, width + 0.5);
+    const doors = Math.round(length / 2.6);
+    for (let i = 0; i < doors; i++)
+      for (const s of [-1, 1]) {
+        const u = ((i + 0.5) / doors) * length;
+        solid.use(0xc9ccc9, 'paint');
+        box(u - 1.05, u + 1.05, s * (width / 2 + 0.01), QUAY + 0.05, height - 0.35, 0.05);
+        solid.use(0x9fa4a3, 'paint');
+        for (let k = 0; k < 7; k++) box(u - 1.05, u + 1.05, s * (width / 2 + 0.04), QUAY + 0.3 + k * 0.3, QUAY + 0.33 + k * 0.3, 0.03);
+      }
+    const c = [at(0, -width / 2), at(length, -width / 2), at(length, width / 2), at(0, width / 2)];
+    for (let i = 0; i < 4; i++) wall(...c[i], ...c[(i + 1) % 4]);
+  }
+}
