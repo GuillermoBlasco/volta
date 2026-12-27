@@ -12,7 +12,7 @@ const APERTURE = .045;
 /** How much of the light a metre of the thickest mist takes away. */
 const MIST = .012;
 /** The light of a race or a chase, laid over the colours of the hour; src/drive/boost.js sets it. x: how much of the yellow, hard light of a street race; y: slow motion; z: boost, which pulls the edges of the picture outwards; w: the kick at its start. All 0 the rest of the time. */
-export const MOOD = new THREE.Vector4();
+export const MOOD = new THREE.Vector4(0, 0, 0, 0);
 const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
 /** The look of the hour; the sky sets it. open: how far deep shade is opened, 0 not at all. level: 0 low, 1 medium, 2 high. near: her own hands and bars lie closer than the eye is looking, so they are a little soft; asked for anew each frame (src/feel.js). air: how thickly sunshine hangs in the air. mist: how much mist lies under the trees of the woods (mist.js). shutter: ms it stays open, 0 for the standard exposure, negative to disable motion blur; asked for anew each frame (src/drive/view.js). */
