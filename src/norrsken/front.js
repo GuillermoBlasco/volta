@@ -4,6 +4,7 @@ import { L } from '../light/chunks.js';
 import { U } from '../data.js';
 import { H } from '../land.js';
 import { FRAME, WINDOW, revolve, toWorld } from './entrance.js';
+import { unpack } from './unpack.js';
 
 export const metal = new THREE.MeshStandardMaterial({ color: 0xb9b7ad, roughness: 0.34, metalness: 0.55 });
 export const dark = new THREE.MeshStandardMaterial({ color: 0x203032, roughness: 0.42, metalness: 0.25 });
@@ -123,9 +124,7 @@ function openWindow(x, z, high) {
 
 /** The hall behind the glass, from its small file (tools/norrsken/vista.mjs): its light lies in its corners, daylight and lamps apart. */
 async function hallBehind({ group, light }) {
-  const r = await fetch('./data/norrsken/front.bin');
-  if (!r.ok) throw new Error(`front.bin answers ${r.status}; node tools/norrsken/bake.mjs makes it`);
-  const file = await r.arrayBuffer(),
+  const file = await unpack('./data/norrsken/front.bin'),
     [n, m, wide] = new Uint32Array(file, 0, 3),
     bytes = new DataView(file, 16),
     place = new Float32Array(n * 4),

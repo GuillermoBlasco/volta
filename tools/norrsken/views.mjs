@@ -23,6 +23,8 @@ export const VIEWS = {
   studio: { from: [39.5, 1.6, 15.7], at: [44, 1.4, 12.8], fov: 74, levels: [0] },
   gym: { from: [44.6, 1.6, 6.4], at: [54, 1.3, 10.6], fov: 74, levels: [0] },
   gymlong: { from: [54, 1.6, 7.4], at: [40, 1.4, 7.6], fov: 72, levels: [0] },
+  gatesnear: { from: [22.7, 1.6, 12.6], at: [24.6, 0.75, 14], fov: 60, levels: [0, 9] },
+  gatesin: { from: [27.4, 1.6, 14.9], at: [24, 0.7, 13.2], fov: 62, levels: [0, 9] },
   gymend: { from: [48.6, 1.6, 7.2], at: [39, 1.2, 6.4], fov: 66, levels: [0] },
   gymmirror: { from: [51.2, 1.6, 7.9], at: [54.6, 1.4, 6.7], fov: 66, levels: [0] },
   basinmirror: { from: [29.6, -2.68, 21.6], at: [27.4, -2.75, 20.4], fov: 66, levels: [-1] },

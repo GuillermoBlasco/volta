@@ -28,9 +28,9 @@ export class HouseFloors extends Floors {
     this.wall([terrace.x - terrace.w / 2, 0], [terrace.x + terrace.w / 2, 0], 0, 3);
     for (let i = 0; i < gates.lanes; i++) {
       const x = gates.x,
-        z = gates.z0 + 0.69 + 1.18 * i;
-      const [rx, rz] = toWorld(x - 0.46, z + 0.59);
-      this.gate([x, z - 0.59], [x, z + 0.59], 0, 1.35, { x, z, reader: { x: rx, y: y + 1.02, z: rz } });
+        z = gates.z0 + 0.1 + gates.step * (i + 0.5);
+      const [rx, rz] = toWorld(x + gates.reader, z + gates.step / 2);
+      this.gate([x, z - 0.59], [x, z + 0.59], 0, 1.35, { x, z, reader: { x: rx, y: y + gates.high + 0.024, z: rz } });
     }
   }
 

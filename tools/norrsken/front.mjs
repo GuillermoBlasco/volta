@@ -1,11 +1,11 @@
-import fs from 'node:fs';
+import { AIR, BRIGHT, SHARE, decode, readZipped, writeZipped } from './storage.mjs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from '../serve.mjs';
 import { vista } from './vista.mjs';
 
 const DIR = path.join(ROOT, 'public/data/norrsken'),
-  file = fs.readFileSync(path.join(DIR, 'house.bin')),
+  file = readZipped(path.join(DIR, 'house.bin')),
   [headed, corners] = [file.readUInt32LE(0), file.readUInt32LE(4)],
   head = JSON.parse(file.subarray(12, 12 + headed).toString()),
   V = 12 + headed,
@@ -28,10 +28,24 @@ function body({ v0, vn, i0, in: count, wide }) {
   for (let k = 0; k < count; k++) B.i.push(wide ? file.readUInt32LE(I + i0 + k * 4) : file.readUInt16LE(I + i0 + k * 2));
   return B;
 }
-/** A picture of light, unpacked: at(x, y) gives three numbers, strength as in the bake. */
-async function light(name) {
+async function pixels(name) {
   const { data, info } = await sharp(path.join(DIR, name)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  return { w: info.width, h: info.height, at: (x, y) => [0, 1, 2].map(c => (data[(y * info.width + x) * 3 + c] / 255) ** 2 * head.most) };
+  return { w: info.width, h: info.height, data };
+}
+
+async function surface({ id, tops }) {
+  const [{ w, h, data }, tone] = await Promise.all([pixels(`light${id}.webp`), pixels(`tone${id}.webp`)]);
+  if (tone.w !== w || tone.h !== h) throw new Error(`Mismatched light and tone maps on floor ${id}`);
+  function at(x, y) {
+    const offset = (y * w + x) * 3, bright = decode(data[offset + 1], tops[x < w / 2 ? 0 : 1], BRIGHT);
+    return [0, 1, 2].map(c => bright * decode(tone.data[offset + c], 1, SHARE));
+  }
+  return { w, h, at };
+}
+
+async function ambient(id) {
+  const { w, data } = await pixels(`air${id}.webp`);
+  return { at: (x, y) => [0, 1, 2].map(c => decode(data[(y * w + x) * 3 + c], head.most, AIR)) };
 }
 
 const library = Object.fromEntries(Object.entries(head.library).map(([name, q]) => [name, body(q)])),
@@ -42,8 +56,8 @@ for (const l of head.levels) {
   if (![0, 1, 2, 3, 9].includes(l.id)) continue;
   const things = Object.entries(l.things).flatMap(([name, L]) => L.map(([x, y, z, yaw, ...scale]) => ({ name, x, y, z, yaw, scale })));
   levels.push({ id: l.id, solid: body(l.solid), things });
-  maps.push(await light(`light${l.id}.webp`));
-  airs.push({ ...l.air, picture: await light(`air${l.id}.webp`) });
+  maps.push(await surface(l));
+  airs.push({ ...l.air, picture: await ambient(l.id) });
 }
 const inside = (v, n) => Math.max(0, Math.min(n - 1, v)),
   mean = L => [0, 1, 2].map(c => L.reduce((s, q) => s + q[c], 0) / L.length);
@@ -69,5 +83,5 @@ const airOf = (a, p, n) => {
   });
 };
 const out = vista({ levels, library, lightOf, airOf });
-fs.writeFileSync(path.join(DIR, 'front.bin'), out.file);
+writeZipped(path.join(DIR, 'front.bin'), out.file);
 console.log(`front.bin: ${out.faces} faces, ${out.corners} corners, ${(out.file.length / 1024).toFixed(0)} KB`);

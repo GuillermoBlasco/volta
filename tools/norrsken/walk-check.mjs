@@ -177,6 +177,9 @@ while (next.length) {
   walked.add(key);
   for (const [u, v] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) next.push([a + u, b + v]);
 }
+/** The eye behind whoever stretches or turns to a friend must not have a machine before it. */
+sees(0, [45, 7.6], [42.1, 8.4], 'stretch, the eye behind');
+sees(0, [45, 7.6], [43.9, 10.4], 'stretch, the eye behind');
 const near = ([a, b], r) => [...walked].some(k => Math.hypot(k.split(',')[0] / 5 - a, k.split(',')[1] / 5 - b) < r),
   ground = storeys.find(l => l.id === 0);
 for (const q of ground.things) if (/^(halfrack|smith|legpress|platepress|curvetread|airbike|cablerow|cabletower|handweights|medballs|adjbench|cyclebike)$/.test(q.name) && q.y < 0.1 && !near([q.x, q.z], 1.9)) say(`nobody gets to the ${q.name} at ${q.x}, ${q.z}`);

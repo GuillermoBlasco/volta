@@ -46,7 +46,9 @@ The spa (`tools/norrsken/spa.mjs`) follows the photographs of Inner Flow and the
 
 The machines of the gym are in `tools/norrsken/machines.mjs`, its rooms in `gym.mjs`, the changing rooms in `changing.mjs`. The mirrors (`src/norrsken/mirrors.js`) show a soft picture of their empty room that shifts with the eye; `node tools/norrsken/mirrors.mjs` takes it from the baked house into `mirrors.webp`, in seconds. Run it after a bake of floor 0 or −1. `src/norrsken/mood.js` says how dark and how strong in colour the picture of a room is developed. In each changing room one locker and one shower cabin have no door in the baked house: `info.marks.change` says where their doors hang, for whoever turns them.
 
-The mirrors show a soft picture of their empty room (`mirrors.js`). `reflection.js` draws the player into it: the body the hero wears at that moment, turned over behind the glass and cut off by the stencil. The meshes are second ones with the shape, material and bones of the first, so new clothes follow by themselves as long as they hang under `hero.root` and obey `hero.show()`. An act with `private` set (changing, showering) never shows. Coworkers do not show.
+`reflection.js` draws the player into the mirror: the body the hero wears at that moment, turned over behind the glass and cut off by the stencil. The meshes are second ones with the shape, material and bones of the first, so new clothes follow by themselves as long as they hang under `hero.root` and obey `hero.show()`. An act with `private` set (changing, showering) never shows. Coworkers do not show.
+
+The gates of the hall (`src/norrsken/gates.js`, fixed parts in `machines.mjs`) have the measures of those in the film; both take them from the photographs.
 
 Two further groups are not destinations: 8 is the main staircase from the ground to the roof, 9 the two glass courts with their galleries and bridges. `sight.js` decides which groups an eye can see, so the floors above and below are there when one looks through the stairwell, the opening of the Town Hall or a court.
 
@@ -64,19 +66,20 @@ Measured: outline (cadastre, the same as inside), number of storeys, joints and 
 
 ## Rebuild and inspect
 
-Run from the repository root. The packed files in `public/data/norrsken/` are ready to use. No bake is needed for an ordinary build.
+Run from the repository root. The packed files in `public/data/norrsken/` are ready to use. No bake is needed for an ordinary build. For a full rebuild, keep the two gzip files, light, tone and air maps, signs and mirror pictures together. The front uses the same lighting as the rooms. Do not run `front.mjs` after a full bake: it only reconstructs the front from compressed maps when the window outline changes.
 
 ```sh
 node tools/norrsken/plan-check.mjs
 node tools/norrsken/walk-check.mjs
 node tools/norrsken/wall-check.mjs
-node tools/norrsken/sight-check.mjs
 node tools/norrsken/bake.mjs
+node tools/norrsken/mirrors.mjs
+node tools/norrsken/sight-check.mjs
 node tools/norrsken/look.mjs all noon work/norrsken/views
 node tools/interview-test.mjs
 ```
 
-The plan check writes SVGs under `work/norrsken/plan/`. The walk check needs no bake: it walks every stair up and down at a walk and at a run over the real floors and walls, tries every lift landing, goes in and out of every pool and round it, gets to every machine and bike, finds things without a body one would walk through, and proves that each company has room for a visitor and a host who see each other. The wall check looks round from every place one can walk to and tells where one would see through the back of a wall. The sight check opens the browser and compares some ten thousand small pictures, with all storeys drawn and with only those `sight.js` picks; up to about 3 % may be missing in under 1 % of them. The bake replaces `house.bin`, `front.bin`, the sign atlas and the two light textures per group. `--quick` overwrites the same files at lower quality. `--signs` redraws only the lettering, within a second, as long as no sign changes its size or number. A full bake takes about 30 minutes. `--only=-1,0` lights just these levels anew, in about 5 minutes, against the light the others have from the last full bake; it stops with a message if one of the others has changed its shape. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,stairs4,tiersup,club,remotely,pool,terrace`. The standalone views omit the game UI and people.
+The plan check writes SVGs under `work/norrsken/plan/`. The walk check needs no bake: it walks every stair up and down at a walk and at a run over the real floors and walls, tries every lift landing, goes in and out of every pool and round it, gets to every machine and bike, finds things without a body one would walk through, and proves that each company has room for a visitor and a host who see each other. The wall check looks round from every place one can walk to and tells where one would see through the back of a wall. The sight check opens the browser and compares some ten thousand small pictures, with all storeys drawn and with only those `sight.js` picks; up to about 3 % may be missing in under 1 % of them. The bake replaces `house.bin`, `front.bin`, the sign atlas and three textures per group: `light` (how bright its walls are, day beside lamps, as cube roots of the brightest light there), `tone` (of which colour) and `air` (the light between the walls). Dim walls need these small steps; with plain square roots they showed pink and green patches. The two `.bin` files are zipped, for no host zips them on the way; `src/norrsken/unpack.js` opens them. `--quick` overwrites the same files at lower quality. `--signs` redraws only the lettering, within a second, as long as no sign changes its size or number. A full bake takes about 30 minutes. `--only=-1,0` lights just these levels anew, in about 5 minutes, against the light the others have from the last full bake; it stops with a message if one of the others has changed its shape. Do not run two bakes together. Run the full bake before committing generated files. For a smaller visual check, replace `all` with `hall,fika,gates,stairs4,tiersup,club,remotely,pool,terrace`. The standalone views omit the game UI and people.
 
 For a public-build check, use a separate output directory. Never serve a private build as a public one.
 

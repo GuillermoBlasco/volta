@@ -1,28 +1,26 @@
 import * as THREE from 'three';
 import { glasses } from './mirrors.js';
 import { HOUSE, skins } from './skin.js';
+import { unpack } from './unpack.js';
 import { office, stations } from './stations.js';
 import { screens } from './screens.js';
 import { contacts } from './contacts.js';
 const DIR = './data/norrsken/',
   SLICE = 26;
 
-const picture = (url, o = {}) =>
-  new Promise((ok, no) =>
-    new THREE.TextureLoader().load(
-      DIR + url,
-      t => {
-        t.flipY = false;
-        t.generateMipmaps = !!o.mips;
-        t.minFilter = o.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
-        t.magFilter = THREE.LinearFilter;
-        if (o.mips) t.anisotropy = 8;
-        ok(t);
-      },
-      undefined,
-      () => no(new Error(`norrsken: ${url} is missing; node tools/norrsken/bake.mjs makes it`))
-    )
-  );
+/** A picture as a texture. It is unpacked beside the game and not in the middle of a frame, and comes as it is written: no colour profile, no alpha worked in. */
+async function picture(url, o = {}) {
+  const r = await fetch(DIR + url);
+  if (!r.ok) throw new Error(`norrsken: ${url} answers ${r.status}; node tools/norrsken/bake.mjs makes it`);
+  const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  t.flipY = false;
+  t.generateMipmaps = !!o.mips;
+  t.minFilter = o.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  if (o.mips) t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
 /** The corners of n of its faces from the first one on, in the smallest numbers that hold them. */
 const faces = (I, r, from = 0, n = r.in) => {
   const T = r.wide ? Uint32Array : Uint16Array;
@@ -92,9 +90,7 @@ function bound(g, head) {
 
 /** Loads the house: { head, group, levels: Map(id -> { group, solid, things, glass, info }) }. breath lets a picture of the game pass between two pieces of work. */
 export async function load(breath = async () => {}) {
-  const r = await fetch(DIR + 'house.bin');
-  if (!r.ok) throw new Error(`norrsken: house.bin answers ${r.status}; node tools/norrsken/bake.mjs makes it`);
-  const B = await r.arrayBuffer(),
+  const B = await unpack(DIR + 'house.bin'),
     [j, v, i] = new Uint32Array(B, 0, 3),
     head = JSON.parse(new TextDecoder().decode(new Uint8Array(B, 12, j))),
     V = B.slice(12 + j, 12 + j + v),
@@ -118,8 +114,8 @@ export async function load(breath = async () => {}) {
     S = new THREE.Vector3(),
     UP = new THREE.Vector3(0, 1, 0);
   for (const L of head.levels) {
-    const [light, air] = await Promise.all([picture(`light${L.id}.webp`), picture(`air${L.id}.webp`)]),
-      skin = skins(head, L, light, air),
+    const [light, tone, air] = await Promise.all(['light', 'tone', 'air'].map(k => picture(`${k}${L.id}.webp`))),
+      skin = skins(head, L, light, tone, air),
       G = new THREE.Group(),
       whole = shape(V, I, L.solid);
     G.name = 'level ' + L.id;
