@@ -1,6 +1,6 @@
 // The report: which station, how she gets there, and a short scene at the desk with an officer who has seen everything.
 // Stations: the Guàrdia Urbana's own contact page (ajuntament.barcelona.cat/guardiaurbana/ca/contacte: reports taken day and night) and the city's entries in OpenStreetMap, both read on 25 December 2026. Only those whose street was found in one of the two.
-import { clamp, angleTo, project } from '../data.js'; import { emit } from './bus.js'; import { isReady } from '../outline.js';
+import { clamp, angleTo, project } from '../data.js'; import { emit } from './bus.js'; import { isReady } from '../outline.js'; import { mine } from '../hire/brands.js';
 export const STATIONS = [
   ['Guàrdia Urbana, Ciutat Vella', 'La Rambla, 43', 41.37956, 2.17440],
   ['Mossos i Guàrdia Urbana, Barceloneta', 'Passeig de Joan de Borbó, 32', 41.37881, 2.18817],
@@ -14,19 +14,19 @@ export const TAXI = 9; // euros, our guess
 const REACH = 5; // metres to the officer at the door
 // one scene, always another ticket: who speaks, what, and what can be answered. min: city minutes it costs
 const talk = (n, F) => ({
-  start: { who: 'The officer', say: `Ticket number ${n}, please. ... You are number ${n}. We are at ${n - 1}. Patience.`, options: [{ text: 'There is nobody else here.', then: 'nobody' }, { text: 'I will wait.', then: 'wait', min: 6 }, { text: 'They stole my Bicing!', then: 'stolen' }] },
-  nobody: { who: 'The officer', say: `Number ${n - 1} may come back. They only went for a coffee. In 2019. Fine: what was stolen?`, options: [{ text: 'A Bicing. A red one.', then: 'red' }, { text: 'My faith in people.', then: 'faith', min: 2 }] },
-  wait: { who: 'The officer', say: `Number ${n}! See? The system works. What was stolen?`, options: [{ text: 'A Bicing. A red one.', then: 'red' }, { text: 'Six minutes of my life.', then: 'faith' }] },
+  start: { who: 'The officer', say: `Ticket number ${n}, please. ... You are number ${n}. We are at ${n - 1}. Patience.`, options: [{ text: 'There is nobody else here.', then: 'nobody' }, { text: 'I will wait.', then: 'wait', min: 6 }, { text: `They stole my ${mine().name}!`, then: 'stolen' }] },
+  nobody: { who: 'The officer', say: `Number ${n - 1} may come back. They only went for a coffee. In 2019. Fine: what was stolen?`, options: [{ text: mine().said, then: 'red' }, { text: 'My faith in people.', then: 'faith', min: 2 }] },
+  wait: { who: 'The officer', say: `Number ${n}! See? The system works. What was stolen?`, options: [{ text: mine().said, then: 'red' }, { text: 'Six minutes of my life.', then: 'faith' }] },
   stolen: { who: 'The officer', say: 'Again? You are the fourth today. The third was also you, by the look of it. Describe the bike.', options: [{ text: 'Red, heavy, somebody on it.', then: 'red' }, { text: 'Like all the others.', then: 'red' }] },
-  faith: { who: 'The officer', say: 'That is a different form, and it is on the second floor. Here we do bikes.', options: [{ text: 'Then: a Bicing. A red one.', then: 'red' }] },
-  red: { who: 'The officer', say: `Red. Good, that leaves some seven thousand. Did you leave it in a dock?`, options: [{ text: F.wasLong ? 'No. I left it for ages.' : 'No. Only for a minute.', then: 'honest' }, { text: 'Define “dock”.', then: 'dock', min: 2 }] },
-  dock: { who: 'The officer', say: 'The thing with the number on it. It holds the bike. That is all it does, and it does it very well.', options: [{ text: 'Then no.', then: 'honest' }] },
+  faith: { who: 'The officer', say: 'That is a different form, and it is on the second floor. Here we do bikes.', options: [{ text: 'Then: a' + mine().said.slice(1), then: 'red' }] },
+  red: { who: 'The officer', say: `${mine().hue}. Good, that leaves ${mine().rest}. Did you ${mine().tariff ? 'lock it to a stand' : 'leave it in a dock'}?`, options: [{ text: F.wasLong ? 'No. I left it for ages.' : 'No. Only for a minute.', then: 'honest' }, { text: `Define “${mine().tariff ? 'stand' : 'dock'}”.`, then: 'dock', min: 2 }] },
+  dock: { who: 'The officer', say: `${mine().tariff ? 'The steel thing in the shape of a U, upside down.' : 'The thing with the number on it.'} It holds the bike. That is all it does, and it does it very well.`, options: [{ text: 'Then no.', then: 'honest' }] },
   honest: { who: 'The officer', say: 'Honest. I write “honest”. Now the form. Català, castellano or English?', options: [{ text: 'Català, sisplau.', then: 'ca', min: 8 }, { text: 'Castellano.', then: 'es', min: 9 }, { text: 'English.', then: 'en', min: 14 }] },
   ca: { who: 'The officer', say: 'Molt bé! For that you get the pen that writes. Sign here, here, and here.', options: [{ text: 'Sign everything.', then: 'end', min: 3 }, { text: 'Read it first.', then: 'read', min: 9 }] },
   es: { who: 'The officer', say: 'Perfecto. Page two is in Catalan, page three is a map of the car park. Sign all of them.', options: [{ text: 'Sign everything.', then: 'end', min: 3 }, { text: 'Read it first.', then: 'read', min: 9 }] },
   en: { who: 'The officer', say: 'The English one says: “The bicycle has been subtracted.” We know. We have asked for a new one since the Olympics.', options: [{ text: 'It has been subtracted.', then: 'end', min: 3 }, { text: 'Read it first.', then: 'read', min: 9 }] },
   read: { who: 'The officer', say: 'Somebody who reads it! Wait, I must tell the others. ... Nobody believes me. Sign here.', options: [{ text: 'Sign.', then: 'end', min: 2 }] },
-  end: { who: 'The officer', say: `Stamp. Stamp. The second one was for me, I like the sound. Send this to Bicing, and next time: the thing with the number on it.`, options: [{ text: 'Thank you. The dock.', then: null }] },
+  end: { who: 'The officer', say: `Stamp. Stamp. The second one was for me, I like the sound. Send this to ${mine().name}, and next time: the thing ${mine().tariff ? 'in the shape of a U' : 'with the number on it'}.`, options: [{ text: `Thank you. The ${mine().tariff ? 'stand' : 'dock'}.`, then: null }] },
 });
 
 export class Police {

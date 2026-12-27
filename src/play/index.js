@@ -1,6 +1,6 @@
 // The game on top of the ride: tricks, points, runs, challenges, the law, the meter and the first lesson. src/main.js makes one Play and calls step() and frame().
 import { Tricks } from './tricks.js'; import { Course } from './course.js'; import { Score } from './score.js'; import { Fx } from './fx.js'; import { Keys } from './keys.js'; import { Hud } from './hud.js'; import { Cards } from './cards.js'; import { Day, DAY } from './day.js'; import { poser, rude, Own } from './poses.js'; import { Salute } from './salute.js';
-import { REST } from './fare.js'; import { on, emit } from './bus.js'; import { Deeds } from './deeds.js'; import { Heat } from './heat.js'; import { Gaps } from './gaps.js'; import { Runs, RUNS } from './runs.js'; import { Dares, DARES } from './dares.js'; import { Lesson } from './lesson.js'; import { HATS, wear } from './hats.js'; import { GAPS } from './spots.js'; import { num } from './hud.js'; import { SHORE } from '../life.js';
+import { REST, metered } from './fare.js'; import { on, emit } from './bus.js'; import { Deeds } from './deeds.js'; import { Heat } from './heat.js'; import { Gaps } from './gaps.js'; import { Runs, RUNS } from './runs.js'; import { Dares, DARES } from './dares.js'; import { Lesson } from './lesson.js'; import { HATS, wear } from './hats.js'; import { GAPS } from './spots.js'; import { num } from './hud.js'; import { SHORE } from '../life.js';
 const SPIN = { 180: 'spin1', 360: 'spin2', 540: 'spin3', 720: 'spin4' };
 export class Play {
   /** o: scene ui bike streets props traffic life game sound sky camera I K touch, and mode() act(name) pause() from src/main.js */
@@ -25,10 +25,10 @@ export class Play {
     const fin = this.game.finish.bind(this.game); this.game.finish = () => { const id = this.game.job?.j.id, r = fin(); if (id === 'paella') { this.dares.delivered = true; } return r; }; if (this.bike.hero) { const show = this.bike.hero.show.bind(this.bike.hero); this.bike.hero.show = o => { show(o); if (this.bike.hero.cap) this.bike.hero.cap.visible = o && this.bike.hero.capOn; }; wear(this.bike.hero, this.saved.hat || ''); }
     this.hud.onfare = () => { this.sound.ping(520, .1, .05, 'square'); this.sound.ping(390, .16, .05, 'square', .1); };
   }
-  /** Minutes of the city since the hire began. */
-  get minutes() { return this.game.trip.t * DAY.speed / 60; }
+  /** Minutes on the meter since the hire began. */
+  get minutes() { return metered(this.game.trip, DAY.speed); }
   /** Seconds until a docked bike may leave again. */
-  get rest() { const D = this.game.docked; return D ? Math.max(0, REST * 60 / DAY.speed - D.t) : 0; }
+  get rest() { const D = this.game.docked; return D && !D.slot.rack ? Math.max(0, REST * 60 / DAY.speed - D.t) : 0; }
   /** Something happened that a run or a dare may be counting. */
   count(k, n, max) { this.runs?.count(k, n, max); this.dares?.count(k, n, max); }
   /** A hat won with a dare. */
