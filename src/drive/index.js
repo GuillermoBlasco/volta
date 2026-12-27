@@ -103,7 +103,7 @@ export class Drive {
   seat() {
     this.wrecked = false; this.on = true; this.sink(); this.looks.takeLamp(this.bike.lampL);
     { const k = this.saved().carView; this.view.choose(this.car && !HOT_VIEWS.includes(k) ? 'behind' : k); } this.hud.inside(this.view.inside);
-    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Hold the left half to drive. Slide to steer. Drag on the right to look.' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && !this.chase.state && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
+    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Push the stick on the left to drive and steer. Drag on the right to look.' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && !this.chase.state && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
   }
   /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
   async seated() { if (!this.on) await this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }

@@ -34,7 +34,7 @@ On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). 
 
 ## Buttons on the screen
 
-![Volta in landscape on a phone, with the map on the left and riding controls on the right](mobile-look.webp)
+![Volta on a phone held sideways: bike, walk, pigeon and car at the top left, the menu at the top right, the map button beside them, a goal's next turn in a blue banner under them, the street name small at the very top, the points beside the menu and the speed under it, the stick under the left thumb and a ring of round buttons under the right thumb](mobile-look.webp)
 
 | Where | What | Same as |
 |---|---|---|
@@ -44,9 +44,10 @@ On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). 
 | bottom right | bike, walk, pigeon, car; as the pigeon also "Bike, come here" | Z, Tab, N |
 | bottom right, above the bike | the mask: thief mode on and off (on the bike only) | |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
-| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land, drop and eat | B, Space, V, S, F |
+| left, touch only | the stick: it comes to the left thumb | W A S D, Shift |
+| right, touch only | a ring of round buttons round the biggest one: hop with brake, bell, finger and view; on foot hop, finger and view; in the car brake with boost, slide, horn and view, while Get out waits beside the mode buttons, out of easy reach; as the pigeon flap with dive, land, drop and eat | Space, S, B, F, V |
 
-On the bike, on foot or in the car, hold the left half of the street to move. Slide sideways to steer, or up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
+A phone is held sideways; held upright, a card asks to turn it and the world waits. Its screen is quieter than the table above and follows the reach of the thumbs. Each bottom corner belongs to one thumb and holds nothing else: the stick on the left, the ring of round buttons on the right, with the yellow action beside the ring. What is seldom pressed, and must not be pressed by mistake, sits at the top, out of easy reach: bike, walk, pigeon and car at the top left, the menu at the top right with the time of day and the weather inside. What is read stays where no thumb covers it: beside the mode buttons the city map button, and with a goal the next turn in a blue banner under them; the street name small at the very top, in the middle; beside the menu a small pill with the points and the police stars (as the pigeon, its score; in the car the speed limit, and in a chase the heat and the bounty), and under the menu the speed or, in the car, its dial, then the stamina. A phone shows no fare, no small map, no camera button and no trick bar, since it has no trick buttons. On the bike, on foot or in the car, put the left thumb anywhere on the left half and the stick comes to it. Push it up to go, to the side to steer, down to brake or walk back, and all the way up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
 
 The game remembers your time, weather and graphics choices. Auto adjusts the detail as you ride. The selector still shows Auto. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 

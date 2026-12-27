@@ -44,7 +44,7 @@ Gamepad and touch controls work too. See **Esc → Controls** or the [full key g
 
 </details>
 
-**On a phone**, open the same link. Hold the left half of the street to move, slide sideways to steer and slide up to run or pedal faster. Drag on the right to look around. Tap the yellow action by a dock, door or bus stop. Pinch the city map to zoom. You can add Volta to your home screen from the browser menu. You still need a connection.
+**On a phone**, open the same link and hold the phone sideways. Put your left thumb on the left half and a stick comes to it: push up to go, to the side to steer, down to brake and all the way up to run or pedal faster. Round buttons under your right thumb hop, brake and ring the bell. Drag on the right to look around. Bike, walk, pigeon and car are at the top left, with the map button beside them, and the street name sits small at the very top; the menu at the top right holds the time of day and the weather, with the points beside it and the speed under it. Tap anywhere on the city map to set a goal: a blue banner under the mode buttons then shows the next turn, the distance and the time. Tap the yellow action by a dock, door or bus stop. Pinch the city map to zoom. You can add Volta to your home screen from the browser menu. You still need a connection.
 
 ## How it works
 
