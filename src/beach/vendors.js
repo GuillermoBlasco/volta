@@ -9,6 +9,8 @@ const offers = {
   food: { title: 'Sandwich', call: 'Entrepans!', price: 5, text: 'A crusty roll with tomato, olive oil and cured ham.' },
   masseuse: { title: 'Shoulder massage', call: 'Massatge?', price: 12, text: 'Sit on the sand for a shoulder massage.' },
 };
+const EARSHOT = 28,
+  PATIENCE = 7;
 const smooth = THREE.MathUtils.smoothstep;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -18,23 +20,40 @@ export class Vendors {
     this.goods = {};
     foot.more.push(this);
   }
+  /** Where the rider stands, if this vendor should wait for them. Without an answer the vendor gives up after PATIENCE seconds. */
   customer(p) {
-    return (this.near === p || this.sale?.seller === p) && this.foot.on && this.foot.pos;
-  }
-  update(vendors) {
     const f = this.foot;
+    return f.on && (this.sale?.seller === p || f.ask.now?.seller === p || (this.near === p && p.waits > this.t)) && f.pos;
+  }
+  update(vendors, t) {
+    const f = this.foot;
+    this.t = t;
     this.near = null;
     if (f.on && !f.away && !f.act && !f.air && !f.shot) {
-      let best = 2.8;
-      for (const p of vendors) {
-        const d = distance(p, f.pos);
-        if (d >= best) continue;
-        this.near = p;
-        best = d;
-      }
+      const reach = vendors.filter((p) => distance(p, f.pos) < 2.8).sort((a, b) => distance(a, f.pos) - distance(b, f.pos));
+      this.near = reach.find((p) => p === f.ask.now?.seller) ?? reach[0] ?? null;
     }
+    if (this.near && !(this.near.waits > t - 25)) this.near.waits = t + PATIENCE;
     if (f.ask.now?.seller && f.ask.now.seller !== this.near) f.ask.close();
     if (this.sale && this.sale.action !== f.act) this.clear();
+    this.cry(vendors, t);
+  }
+  /** The nearest vendor in earshot calls out to the rider, on foot or in the saddle. The street decides who gets a word in (Street.speak). */
+  cry(vendors, t) {
+    const { street, ask, act, away, pos } = this.foot;
+    if (away || act || ask.open || t < (this.next ?? 0)) return;
+    this.next = t + 0.4;
+    const near = vendors.filter((p) => p.d < EARSHOT * 1.6).sort((a, b) => a.d - b.d);
+    if (!near.length) return;
+    if (t > (this.fetched ?? 0) + 2) {
+      this.fetched = t;
+      street.voices.expect([...street.voices.wish, ...near.slice(0, 3).map((p) => [p.role, p])]);
+    }
+    const seller = near.find((p) => p.d < EARSHOT && !(p.quiet > t));
+    if (!seller || !street.speak(seller.role, [seller])) return;
+    this.next = t + 7 + 4 * Math.random();
+    seller.quiet = t + 15 + 9 * Math.random();
+    seller.hail = { from: t, till: t + street.voices.now.sec, x: pos.x, z: pos.z };
   }
   hint() {
     if (!this.near) return '';
@@ -53,6 +72,7 @@ export class Vendors {
       seller = this.near,
       { title, price, call, text } = offers[seller.role];
     const euros = this.purse.euros;
+    seller.quiet = this.t + 60;
     const options = [{ text: 'No, thanks' }];
     if (euros >= price) options.unshift({ text: `Buy for €${price}`, go: () => this.buy(seller) });
     f.ask.show({

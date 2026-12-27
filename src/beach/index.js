@@ -5,7 +5,7 @@ import { H } from '../land.js';
 import { cellOf } from '../pack.js';
 import { off, sandHeight, WATER, FALL } from '../road/sand.js';
 import { Furniture } from './furniture.js';
-import { BeachPeople, person, move } from './people.js';
+import { BeachPeople, person, vendor, hawk, move } from './people.js';
 import { Vendors } from './vendors.js';
 import { Prints } from './prints.js';
 import { stir } from './surf.js';
@@ -20,7 +20,13 @@ const shift = ({ x, z, yaw }, a, b) => ({ x: x + a * Math.cos(yaw) - b * Math.si
 
 function routes(beaches) {
   const cells = new Map();
-  for (const [index, { line }] of beaches.entries()) {
+  for (const [index, { line, beats }] of beaches.entries()) {
+    for (const [i, beat] of beats.entries()) {
+      const middle = Math.floor(beat.length / 6) * 3,
+        key = keyOf(beat[middle], beat[middle + 1]);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(vendor(beat, 700 * (index + 1) + i, ['beer', 'food', 'masseuse'][i % 3]));
+    }
     for (let i = 3; i < line.length / 5 - 3; i++) {
       const [x, z, nx, nz, width] = line.slice(i * 5, i * 5 + 5),
         seed = 1200 * (index + 1) + i;
@@ -29,10 +35,6 @@ function routes(beaches) {
       if (!cells.has(key)) cells.set(key, []);
       const path = cells.get(key),
         place = { x, z, origin: { x, z, nx, nz } };
-      if (i % 5 === 3 && i > 5 && i < line.length / 5 - 5) {
-        const role = ['beer', 'food', 'masseuse'][Math.floor(i / 5) % 3];
-        path.push(person({ ...place, chance: 0.17 }, seed, null, role));
-      }
       if (hash(seed, 1) < 0.7) {
         const water = ['walk', 'wade', 'dip', 'dip'][Math.floor(hash(seed, 9) * 4)];
         path.push(person({ ...place, water, chance: 0.04 + hash(seed, 21) * 0.86 }, seed + 110));
@@ -189,9 +191,10 @@ export class Beaches {
       for (const { items } of this.live.values())
         for (const p of items) {
           if (p.chance >= density) continue;
-          const trader = p.role && p.role !== 'guard';
-          if (p.origin) move(p, t, dt, trader && this.vendors.customer(p));
-          if (trader) {
+          if (p.origin) move(p, t, dt);
+          if (p.beat) {
+            hawk(p, dt, this.vendors.customer(p));
+            p.y = this.height(p.x, p.z);
             this.vendors.serve(p);
             vendors.push(p);
           }
@@ -204,7 +207,7 @@ export class Beaches {
           }
           (p.id ? people : things).push(p);
         }
-    this.vendors.update(vendors);
+    this.vendors.update(vendors, t);
     this.visible = things.length + people.length;
     this.furniture.draw(things.sort(nearest));
     this.people.draw(people.sort(nearest), t);

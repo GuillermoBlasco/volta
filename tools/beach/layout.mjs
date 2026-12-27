@@ -119,6 +119,65 @@ function stations(line, sand) {
   });
 }
 
+/**
+ * The shortest walk over open ground from a to b, both [x, z]: squares of half a metre, then pulled straight.
+ * open(x, z) says whether a person fits there. Returns the corners after a, the last of them b, or null if there is no way.
+ */
+function walk(a, b, open) {
+  const C = 0.5,
+    wide = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / C) + 24,
+    key = (i, j) => i * 4096 + j,
+    place = (i, j) => [a[0] + i * C, a[1] + j * C],
+    left = (i, j) => Math.hypot(a[0] + i * C - b[0], a[1] + j * C - b[1]),
+    known = new Map(),
+    clear = (i, j) => {
+      const k = key(i, j);
+      if (!known.has(k)) known.set(k, open(...place(i, j)));
+      return known.get(k);
+    };
+  const from = new Map([[key(0, 0), null]]),
+    cost = new Map([[key(0, 0), 0]]),
+    rim = [[left(0, 0), 0, 0]];
+  let end = null;
+  while (rim.length && !end) {
+    let least = 0;
+    for (let k = 1; k < rim.length; k++) if (rim[k][0] < rim[least][0]) least = k;
+    const [, i, j] = rim[least];
+    rim[least] = rim[rim.length - 1];
+    rim.pop();
+    if (left(i, j) < C) {
+      end = [i, j];
+      break;
+    }
+    for (let u = -1; u <= 1; u++)
+      for (let v = -1; v <= 1; v++) {
+        const p = i + u,
+          q = j + v,
+          c = cost.get(key(i, j)) + Math.hypot(u, v) * C;
+        if ((!u && !v) || Math.abs(p) > wide || Math.abs(q) > wide || c >= (cost.get(key(p, q)) ?? Infinity) || !clear(p, q)) continue;
+        cost.set(key(p, q), c);
+        from.set(key(p, q), [i, j]);
+        rim.push([c + left(p, q), p, q]);
+      }
+  }
+  if (!end) return null;
+  const trail = [b];
+  for (let q = end; q; q = from.get(key(...q))) trail.unshift(place(...q));
+  const straight = (p, q) => {
+    const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.2);
+    for (let k = 1; k < n; k++) if (!open(p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n)) return false;
+    return true;
+  };
+  const corners = [];
+  for (let at = 0; at < trail.length - 1;) {
+    let next = trail.length - 1;
+    while (next > at + 1 && !straight(trail[at], trail[next])) next--;
+    corners.push(trail[next]);
+    at = next;
+  }
+  return corners;
+}
+
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT)) : {},
   answer = process.argv[2] && JSON.parse(fs.readFileSync(process.argv[2])).elements,
   middle = (e) =>
@@ -158,6 +217,7 @@ const put = (kind, x, z, yaw, more = []) => {
 };
 
 hold(...project(...estel.at), 4.5);
+const rounds = [];
 const all = lines(shore)
   .map((line) => stations(line, sand))
   .filter((S) => S.length > 10);
@@ -299,7 +359,8 @@ for (const [index, [name, sign, lat, lon, crowd, bars, courts, rope]] of BEACHES
         if (S[i].w > 20 && free(...p, 1.9)) put('platja_corda', ...p, compass(-S[i].nz, S[i].nx) - Math.PI / 2);
       }
 
-  const want = Math.round(((n * STEP) / 100) * crowd);
+  const camps = [],
+    want = Math.round(((n * STEP) / 100) * crowd);
   for (let k = 0, set = 0; k < want * 14 && set < want; k++) {
     const i = Math.floor(rnd(k, 21) * n),
       w = S[i].w,
@@ -310,6 +371,7 @@ for (const [index, [name, sign, lat, lon, crowd, bars, courts, rope]] of BEACHES
     if (d > w - 4 || !sand(x, z) || toWater(x, z) < 8 || !free(x, z, r + 0.25)) continue;
     put('camps', x, z, sea(i) + (rnd(k, 25) - 0.5) * 1.1, [size, k % 997]);
     hold(x, z, r);
+    camps.push({ x, z, r, i, d });
     set++;
   }
 
@@ -323,9 +385,40 @@ for (const [index, [name, sign, lat, lon, crowd, bars, courts, rope]] of BEACHES
     const p = at(i, -170);
     if (toWater(...p) > 80) put('platja_boia', ...p, rnd(i, 41) * 6.28);
   }
-  beaches.push({ name, sign, crowd, line: S.flatMap((q) => [round(q.x), round(q.z), +q.nx.toFixed(3), +q.nz.toFixed(3), q.w]) });
+  const beats = [],
+    taken = new Set(),
+    open = (x, z) => free(x, z, 0.5) && sand(x, z) && toWater(x, z) > 4;
+  rounds.push(() => {
+    for (let c = 8; c < n - 5; c += 5) {
+      const stops = [];
+      for (let k = -4; k <= 4; k++) {
+        const i = Math.max(1, Math.min(n - 2, c + k * 2)),
+          deep = k % 2 ? 10 : Math.min(30, S[i].w * 0.55),
+          far = (q) => Math.abs(q.i - i) * STEP + Math.abs(q.d - deep) * 0.8;
+        for (const q of camps.filter((q) => !taken.has(q) && far(q) < 14).sort((a, b) => far(a) - far(b))) {
+          const spots = Array.from({ length: 16 }, (_, a) => [
+            q.x + (q.r + 0.7) * Math.cos((a * Math.PI) / 8),
+            q.z + (q.r + 0.7) * Math.sin((a * Math.PI) / 8),
+          ]).filter((p) => open(...p));
+          if (!spots.length) continue;
+          const last = stops.at(-1)?.spot ?? at(c - 8, deep),
+            spot = spots.sort((a, b) => Math.hypot(a[0] - last[0], a[1] - last[1]) - Math.hypot(b[0] - last[0], b[1] - last[1]))[0],
+            way = stops.length ? walk(last, spot, open) : [spot];
+          if (!way) continue;
+          taken.add(q);
+          stops.push({ spot, way, face: Math.round((compass(q.x - spot[0], q.z - spot[1]) * 180) / Math.PI + 360) % 360 });
+          break;
+        }
+      }
+      if (stops.length > 2)
+        beats.push(stops.flatMap(({ way, face }) => way.flatMap(([x, z], k) => [round(x), round(z), k === way.length - 1 ? face : -1])));
+    }
+    count.beats = (count.beats ?? 0) + beats.length;
+  });
+  beaches.push({ name, sign, crowd, beats, line: S.flatMap((q) => [round(q.x), round(q.z), +q.nx.toFixed(3), +q.nz.toFixed(3), q.w]) });
   console.log(`${name}: ${n * STEP} m of shore, ${Math.min(...S.map((q) => q.w))} to ${Math.max(...S.map((q) => q.w))} m of sand`);
 }
+for (const plan of rounds) plan();
 fs.writeFileSync(
   OUT,
   JSON.stringify({

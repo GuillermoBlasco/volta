@@ -12,6 +12,9 @@ const T = {
   pigeons: { ca: ['My pigeons! I was feeding them!', 'Bravo! Out with the flying rats!'], es: ['Leave the pigeons alone, you brute!', 'Strike!'] },
   trick: { ca: ['Wow, what a level!', 'But that thing weighs twenty-nine kilos!', 'You’ll hurt yourself, child!'], es: ['Get in! On a Bicing!', 'Olé, you!', 'You’ll crack your skull!'] },
   hello: { ca: ['Hello!', 'Hello!', 'Take care, love!', 'Goodbye now!', 'Hey, how’s it going!'], es: ['Hello!', 'Hello!', 'See you, dear!', 'Hello there!', 'What’s up!'] },
+  beer: { ca: ['Beer! Nice cold beer!', 'Chilled beer! Who wants a beer?', 'Beer for two euros! Ice cold, ice cold!'], es: ['Beer, beer! Cold beer!', 'Really cold beer! Two euros, two euros!', 'Beer, beer! It’s freezing cold!', 'Beer here! Lovely fresh beer!'] },
+  food: { ca: ['Sandwiches! Ham sandwiches!', 'Who’s hungry? Freshly made sandwiches!', 'Bread with tomato and ham! Five euros!'], es: ['Sandwiches! Ham sandwiches!', 'Get your tasty sandwich! Freshly made, five euros!', 'Who’s hungry? Ham and tomato sandwiches!', 'Sandwiches! They’re selling like hot cakes!'] },
+  masseuse: { ca: ['Massage! Shoulder massage!', 'A massage by the sea? Twelve euros!', 'Tired shoulders? Massage, massage!'], es: ['Massage, massage! Shoulder massage!', 'A little massage? Twelve euros, very relaxing!', 'Away with stress! Massage on the beach!', 'Massage! Right here, on the sand!'] },
   fall: { ca: ['Ooh! That must hurt!', 'Ten out of ten for that crash!'], es: ['Blimey, what a wallop!', 'You could see that coming!'] },
 };
 /** The meaning of a line by its name in lines.js (walk-ca-03), or nothing if it is English already. */

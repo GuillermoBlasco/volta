@@ -1,4 +1,4 @@
-import { hash } from '../data.js';
+import { angleTo, clamp, damp, hash } from '../data.js';
 import { phone } from '../lean.js';
 import { solve, stride } from '../people/pose.js';
 import { palette } from '../people/cast.js';
@@ -29,7 +29,8 @@ const staff = {
 const names = Object.keys(bathers),
   swimmers = ['julia', 'pau', 'amina', 'malik', 'mei', 'ravi'];
 const suits = [0x122644, 0x1a161e, 0xdd3726, 0x3f79c7, 0x117d77, 0xcb395c, 0xff9a34, 0x221f31, 0x075097, 0x623760, 0x66c5ce, 0xede6d7];
-const limit = phone ? 108 : 212;
+const limit = phone ? 108 : 212,
+  PACE = 1.15;
 const pick = (list, u) => list[Math.floor(u * list.length)];
 
 function dress(p) {
@@ -48,9 +49,54 @@ export function person(place, seed, pose, role) {
   return { ...place, seed, pose, role, id: name, scale: 0.975 + 0.05 * hash(seed, 3), wide: 0.96 + 0.1 * hash(seed, 4), phase: 0, speed: 0 };
 }
 
+/** A vendor somewhere on a beat: corners x, z and the compass degrees they face when they halt there, or -1 to walk on. */
+export function vendor(beat, seed, role) {
+  const legs = beat.length / 3 - 1,
+    leg = Math.floor(hash(seed, 8) * legs),
+    way = hash(seed, 9) < 0.5 ? 1 : -1,
+    u = hash(seed, 10),
+    [x, z, , a, b] = beat.slice(leg * 3);
+  const place = { x: x + (a - x) * u, z: z + (b - z) * u, yaw: Math.atan2((a - x) * way, (z - b) * way), beat, way, leg: way > 0 ? leg + 1 : leg };
+  return person({ ...place, y: 0, halt: 0, chance: 0.17 }, seed, null, role);
+}
+
+/** Takes a vendor along their beat, there and back, with a halt at each group of bathers. They stop and turn to a customer { x, z }. */
+export function hawk(p, dt, customer) {
+  const { beat } = p,
+    at = p.leg * 3,
+    dx = beat[at] - p.x,
+    dz = beat[at + 1] - p.z,
+    left = Math.hypot(dx, dz),
+    waits = beat[at + 2] >= 0;
+  const turn = (yaw) => (p.yaw += clamp(angleTo(p.yaw, yaw), -3.2 * dt, 3.2 * dt));
+  if (customer || p.halt > 0) {
+    if (!customer) p.halt -= dt;
+    p.speed = damp(p.speed, 0, 9, dt);
+    turn(customer ? Math.atan2(customer.x - p.x, p.z - customer.z) : p.face);
+    return;
+  }
+  const heading = Math.atan2(dx, -dz);
+  turn(heading);
+  p.speed = damp(p.speed, Math.min(PACE, waits ? 0.25 + left * 1.4 : PACE) * Math.max(0, Math.cos(angleTo(p.yaw, heading))), 6, dt);
+  const step = p.speed * dt;
+  if (step < left) {
+    p.x += (dx / left) * step;
+    p.z += (dz / left) * step;
+    return;
+  }
+  p.x = beat[at];
+  p.z = beat[at + 1];
+  if (waits) {
+    p.halt = 2.5 + 3 * hash(p.seed, p.leg);
+    p.face = (beat[at + 2] * Math.PI) / 180;
+  }
+  if (p.leg + p.way < 0 || (p.leg + p.way) * 3 >= beat.length) p.way = -p.way;
+  p.leg += p.way;
+}
+
 /** Metres along the beach and inland from the waterline. The shore normal points inland. */
-export function move(p, t, dt, customer) {
-  const { origin, seed, water, role } = p;
+export function move(p, t, dt) {
+  const { origin, seed, water } = p;
   if (!origin) return;
   const { x, z, nx, nz } = origin;
   const angle = Math.atan2(-nx, nz),
@@ -59,16 +105,7 @@ export function move(p, t, dt, customer) {
     inland = 0,
     speed = 0,
     yaw = angle;
-  if (role) {
-    inland = 5.6 + hash(seed, 1) * 1.4;
-    along = 13 * Math.sin(a);
-    speed = 0.96 * Math.abs(Math.cos(a));
-    yaw += Math.atan2(Math.cos(a), 0.085);
-    if (customer) {
-      yaw = Math.atan2(customer.x - p.x, p.z - customer.z);
-      speed = 0;
-    } else p.phase += (dt * 0.96) / 13;
-  } else if (water === 'swim') {
+  if (water === 'swim') {
     inland = -p.depth;
     if (p.pose !== 'tread') {
       along = 9 * Math.sin(a);
@@ -112,7 +149,10 @@ function animate(p, body, t, dt, bones) {
     return;
   }
   const v = p.speed,
-    gait = 0.96 + 0.08 * hash(p.seed, 5);
+    gait = 0.96 + 0.08 * hash(p.seed, 5),
+    { hail } = p,
+    call = hail ? clamp(Math.min((t - hail.from) / 0.3, (hail.till - t) / 0.4), 0, 1) : 0;
+  const toward = call && clamp(angleTo(p.yaw, Math.atan2(hail.x - p.x, p.z - hail.z)), -1.1, 1.1);
   p.step = ((p.step ?? seed) + (v * dt) / stride(v, body.H, gait)) % 1;
   solve(
     body,
@@ -124,9 +164,11 @@ function animate(p, body, t, dt, bones) {
       scale: p.scale,
       ph: p.step,
       go: Math.min(1, v * 3),
-      look: 0.33 * Math.sin(t * 0.58 + seed),
+      look: 0.33 * Math.sin(t * 0.58 + seed) * (1 - call) + toward * call,
       nod: p.water === 'dip' ? 0.51 : 0.03,
       L: p.role && p.role !== 'guard' ? 'bag' : null,
+      R: call ? 'up' : null,
+      own: call ? [undefined, call] : undefined,
       stoop: 0.02,
       sway: 1,
       lean: 0,
