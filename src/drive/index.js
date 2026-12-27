@@ -72,7 +72,7 @@ export class Drive {
     if (this.on || this.coming) return; const from = this.walk.way;
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
     this.coming = true; const wait = !this.looks && setTimeout(() => this.ui.toast('Your car is on its way', '', '', 1600), 250);
-    try { this.looks ??= await new CarLook(this.scene, this.streets).load(this.prepare); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
+    try { this.looks ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of this.extras) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
     if (this.mode() !== 'ride' || this.on) return;
     const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : this.walk.way === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.body.x - p.x, this.body.z - p.z) < NEAR;
     const g = own ? this.body : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
