@@ -1,2 +1,51 @@
+import { Group } from 'three';
+import { U } from '../data.js';
+import { Smoke, DUST } from './smoke.js';
+import { Tracks } from './tracks.js';
+import { Bits, SPARK, FLAKE, LEAF } from './bits.js';
+import { Trail } from './trail.js';
+import { AIR, wetness } from './lit.js';
+
 /** What a driven car leaves behind it: each has step(dt), called once for every step of the world, also while nobody drives, so that it can fade. drive: the Drive of index.js; o: what Drive was given. */
-export const extras = (drive, o) => [];
+export const extras = (drive, o) => [new Behind(drive, o)];
+
+const PUFFS = 1000, PIECES = 8000, PIECE = .3, BITS = 700, SEEN = 110, LEAVES = [[.42, .27, .08], [.33, .19, .06], [.36, .33, .10], [.47, .33, .11]];
+const spread = w => (Math.random() - .5) * w;
+
+/** Smoke, dust, spray, marks, sparks and leaves of the player's car, of the cars it races against and of whatever it knocked out of its lane. Nothing is made before somebody first calls for a car. */
+class Behind {
+  constructor(drive, o) { this.drive = drive; this.o = o; this.trails = new Map(); this.rub = 0; this.look = 0; this.heap = []; }
+  async make() {
+    const { scene, streets, prepare } = this.o; this.smoke = new Smoke(PUFFS); this.tracks = new Tracks(PIECES, PIECE); this.bits = new Bits(BITS); this.all = [this.smoke, this.tracks, this.bits]; const home = this.home = new Group(); home.name = 'behind-cars'; home.matrixAutoUpdate = false; home.add(...this.all.map(q => q.mesh));
+    try { await this.smoke.bake(); } catch (e) { console.warn('the puffs of smoke:', e.message || e); } await prepare?.(home); scene.add(home); this.air = { smoke: this.smoke, tracks: this.tracks, bits: this.bits, streets }; this.own = new Trail(this.air);
+  }
+  step(dt) {
+    const D = this.drive; if (!this.air) { if (!this.making && (D.on || D.coming)) this.making = this.make().catch(e => console.error(e)); return; } if (dt <= 0) return;
+    const c = D.body, eye = D.bike.pos; AIR.uNow.value += dt; AIR.uFrame.value = dt; wetness([this.smoke.material, this.bits.material]); AIR.uCar.value.set(c.x, c.z, c.fx, c.fz); AIR.uLamps.value.set(D.on ? .12 * U.uNight.value + .9 * (D.brake || 0) * (.25 + .75 * U.uNight.value) : 0, D.on ? U.uNight.value : 0);
+    if (D.on) { this.own.step(dt, c); this.leaves(dt, c); } else this.own.lift();
+    for (const t of this.trails.values()) t.seen = false; for (const r of D.races.rivals) this.follow(r.body, dt, eye, false); for (const v of D.traffic.loose) this.follow(v.loose, dt, eye, true); for (const [b, t] of this.trails) if (!t.seen) this.trails.delete(b);
+    for (const q of this.all) q.step();
+  }
+  follow(body, dt, eye, scraping) {
+    let t = this.trails.get(body); if (!t) this.trails.set(body, t = new Trail(this.air, .55)); t.seen = true; if (Math.hypot(body.x - eye.x, body.z - eye.z) > SEEN) return t.lift(); t.step(dt, body, scraping);
+  }
+  /** Something solid touches the player's car. blow: metres a second; t: the touch of touch.js; what: 'wall' or the thing. */
+  touch(blow, t, what) {
+    if (!this.air) return; const { smoke, bits } = this, c = this.drive.body, [vx, vz] = c.at(t.x, t.z), along = vx * -t.nz + vz * t.nx, rub = Math.abs(along), stone = what === 'wall'; this.rub += rub > 1.5 ? Math.min(3, rub * .09 + blow * .5) : 0; if (blow > 1.2) this.rub += Math.min(34, 5 + blow * 4); let n = 0;
+    for (; this.rub > 1; this.rub--) {
+      if (n++ > 40) { this.rub = 0; break; } const y = .28 + Math.random() * .5, k = .25 + Math.random() * .75, sx = -t.nz * along * k + t.nx * (.6 + Math.random() * 2) + spread(1.6 + blow * .5), sz = t.nx * along * k + t.nz * (.6 + Math.random() * 2) + spread(1.6 + blow * .5), hot = 6 + Math.random() * 16;
+      if (rub > 3 || blow > 2) bits.add(SPARK, t.x, y, t.z, sx, spread(3) + 1.2, sz, .003 + Math.random() * .003, .18 + Math.random() ** 2 * .7, hot, hot * .52, hot * .15);
+      if (n % 4 === 0) bits.add(FLAKE, t.x, y, t.z, sx * .4, .4 + Math.random() * 1.6, sz * .4, .004 + Math.random() * .008, 1.6 + Math.random(), .52, .54, .57);
+      if (n % 3 === 0) smoke.add(DUST, t.x + spread(.2), y, t.z + spread(.2), sx * .25, .2 + Math.random() * .5, sz * .25, .1 + Math.random() * .1, .03 + .02 * Math.min(4, blow), .9 + Math.random() * 1.2, .34 + Math.random() * .2, -.08, ...(stone ? [.66, .61, .53] : [.5, .5, .5]));
+    }
+  }
+  /** The heaps of leaves that src/road/decals.js laid under the trees: some of them go up behind a fast car. */
+  leaves(dt, c) {
+    if (c.speed < 7 || U.uWet.value > .3) return; const decals = this.o.ground.road?.decals; if (!decals) return;
+    if ((this.look -= dt) < 0) { this.look = .35; this.heap.length = 0; const T = 256, kinds = decals.list; for (const sq of [decals.squares.get(Math.floor(c.x / T) + ',' + Math.floor(c.z / T))]) for (const L of sq || []) for (let i = 0; i < L.length; i += 12) if (kinds[Math.floor(L[i + 6])]?.id.startsWith('leaves') && Math.abs(L[i] - c.x) < 24 && Math.abs(L[i + 2] - c.z) < 24) this.heap.push(L[i], L[i + 1], L[i + 2], 0); }
+    const H = this.heap; for (let i = 0; i < H.length; i += 4) {
+      if (H[i + 3]) continue; const x = H[i] - c.x, z = H[i + 2] - c.z, u = x * c.fx + z * c.fz, v = z * c.fx - x * c.fz; if (u > -1.6 || u < -5 || Math.abs(v) > 2.3) continue; H[i + 3] = 1; const k = Math.min(1, c.speed / 25);
+      for (let n = 0; n < 5 + 9 * k; n++) { const q = LEAVES[n % 4], s = .7 + Math.random() * .6; this.bits.add(LEAF, H[i] + spread(1.4), H[i + 1] + .02, H[i + 2] + spread(1.4), c.vx * (.2 + Math.random() * .4) - c.fz * (Math.sign(v) * Math.random() * 2 + spread(2)), .6 + Math.random() * 3.6 * k, c.vz * (.2 + Math.random() * .4) + c.fx * (Math.sign(v) * Math.random() * 2 + spread(2)), .022 + Math.random() * .02, 3.5 + Math.random() * 2.5, q[0] * s, q[1] * s, q[2] * s); }
+    }
+  }
+}
