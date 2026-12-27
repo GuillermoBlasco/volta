@@ -1,13 +1,13 @@
 // Lime's shared electric bike of the fourth generation. Front faces -z. Drawn after photographs of Lime bikes locked in Barcelona and ridden in London; bike axes and tools: _hire.js.
 import { BASE, AXLE, BB, TILT, PIV, BLK, SOFT, SIL, q, add, unit, steer, tools, give, none, inFork, moves } from './_hire.js';
-import { write, widthOf, slice, code } from './_wordmarks.js';
+import { mark, centred, slice, code } from './_wordmarks.js';
 export const meta = {
   id: 'lime_bike', name: 'Lime bike',
   about: 'White beam, green bucket. Lime’s fourth bike has two gears that change by themselves, and a battery that fits its scooters as well.',
   kind: 'street', demo: { steer: .12, roll: .4, crank: .5 }, tray: [0, .845, -.50],
 };
 const WHITE = 0xe6e8e4, LIME = 0x52cf1a, INSIDE = 0x3aa011, R = .335, D = Math.PI / 180;
-const A = { word: [0, 0, 760, 280], rear: [0, 300, 380, 140], slice: [400, 300, 200, 200], face: [780, 0, 220, 330], pack: [620, 340, 240, 160], small: [0, 460, 200, 120] };
+const A = { word: [0, 0, 760, 236], rear: [0, 300, 380, 140], slice: [400, 300, 200, 200], face: [780, 0, 220, 330], pack: [620, 340, 240, 160], small: [0, 460, 200, 120] };
 
 export function build(k, detail) {
   const X = Math.PI / 2, T = tools(k, detail, R), { far, fine, N, sweep, bar, pipe, block, pea, sheet, toFork, pol, guard, panel, label } = T;
@@ -31,7 +31,7 @@ export function build(k, detail) {
   P.signal.push(block(.074, .034, .020, .007, 0xb80d12, [-.232, 0, .762], .32)); if (!far) { P.matte.push(block(.092, .048, .018, .008, SOFT, [-.222, 0, .762], .32)); for (const x of [.24, -.05]) both(s => P.metal.push(pea(.006, [x, s * .064, .446], 0x5a5e61, .6))); }
 
   // ---- lettering
-  both(s => { const w = [[.798, .764], [.588, .458]], r = [[-.088, .560], [-.212, .560]]; DR.push(label(s, ...(s > 0 ? w : [...w].reverse()), .124, .0492, A.word), label(s, ...(s > 0 ? r : [...r].reverse()), .046, .0646, A.rear)); if (!far) DR.push(label(s, s > 0 ? [.52, .420] : [.47, .372], s > 0 ? [.47, .372] : [.52, .420], .040, .0492, A.small)); });
+  both(s => { const w = [[.791, .746], [.603, .472]], r = [[-.088, .560], [-.212, .560]]; DR.push(label(s, ...(s > 0 ? w : [...w].reverse()), .1032, .0496, A.word, [.0640, 2.7, 0]), label(s, ...(s > 0 ? r : [...r].reverse()), .046, .0646, A.rear)); if (!far) DR.push(label(s, s > 0 ? [.52, .420] : [.47, .372], s > 0 ? [.47, .372] : [.52, .420], .040, .0492, A.small)); });
 
   // ---- everything that steers: a green fork whose legs hold bucket and bars
   F.matte.push(bar([steer(.675), 0, .675], [steer(.705), 0, .705], .042, BLK, N(28, 16, 6)), bar([steer(.895), 0, .895], [steer(1.055), 0, 1.055], .036, SOFT, N(26, 14, 5)));
@@ -84,10 +84,10 @@ export function build(k, detail) {
 const prints = k => c => {
   const T = (t, x, y, s, col, al = 'center', w = 700) => { c.font = `${w} ${s}px ${k.FONT}`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }, at = (r, f) => { c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, r[2], r[3]); c.clip(); f(r[2], r[3]); c.restore(); }, W = '#f1f3ee', G = '#46b914';
   c.clearRect(0, 0, 1024, 640);
-  at(A.word, (w, h) => { const s = h * .62; write(c, 'lime', (w - widthOf('lime') * s) / 2, h * .92, s, G); });
-  at(A.rear, (w, h) => { const s = h * .60; write(c, 'lime', (w - widthOf('lime') * s) / 2, h * .90, s, W); });
+  at(A.word, (w, h) => centred(c, 'lime', w, h, G));
+  at(A.rear, (w, h) => centred(c, 'lime', w, h, W));
   at(A.slice, (w, h) => slice(c, w / 2, h / 2, w * .47, '#eef6e8'));
   at(A.face, (w, h) => { c.fillStyle = '#0c0d0f'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 34); c.fill(); c.strokeStyle = '#46d216'; c.lineWidth = 7; c.beginPath(); c.arc(w / 2, 92, 58, 0, 7); c.stroke(); slice(c, w / 2, 92, 34, '#e9f3e2'); code(c, k, 54, 176, 112, '#101214', '#f0f2ec'); T('B 4 1 7 2', w / 2, 308, 22, '#dfe3da', 'center', 600); });
-  at(A.pack, (w, h) => { c.fillStyle = '#f0f1ed'; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 12); c.fill(); write(c, 'lime', 24, 70, 34, G); T('36 V  Li-ion', 24, 98, 22, '#24272a', 'left', 600); for (let i = 0; i < 26; i++) { c.fillStyle = '#24272a'; c.fillRect(24 + i * 7, 116, 2 + k.hash(i, 5) * 4, 26); } });
+  at(A.pack, (w, h) => { c.fillStyle = '#f0f1ed'; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 12); c.fill(); mark(c, 'lime', 24, 28, 130, G); T('36 V  Li-ion', 24, 98, 22, '#24272a', 'left', 600); for (let i = 0; i < 26; i++) { c.fillStyle = '#24272a'; c.fillRect(24 + i * 7, 116, 2 + k.hash(i, 5) * 4, 26); } });
   at(A.small, (w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = '#5b6066'; c.fillRect(8, 10 + i * 15, 110 + k.hash(i, 9) * 70, 5); } });
 };

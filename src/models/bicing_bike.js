@@ -1,13 +1,14 @@
 // Barcelona's electric hire bike of 2019. Front faces -z. Steering, both wheels and the crank move.
 // Measured in bike axes, as from photographs; the tools for that, and what all hire bikes share, are in _hire.js.
 import { BASE, AXLE, BB, TILT, PIV, GRIP_IN, GRIP_OUT, BLK, SOFT, STL, SIL, q, dir, add, unit, tools, give, none, inFork, moves } from './_hire.js';
+import { centred } from './_wordmarks.js';
 export const meta = {
   id: 'bicing_bike', name: 'Bicing bike',
   about: 'The city\'s own red hire bikes date from 2007. Electric ones joined in 2014, and this pattern came with the new fleet of 2019.',
   kind: 'street', demo: { steer: .12, roll: .4, crank: .5 },
 };
 const RED = 0xc2140a, GRIP = 0x1c1c1e, NUM = '3510', R = .335;
-const SHEET = 1024, A = { face: [0, 0, 336, 464], qr: [344, 0, 208, 250], sign: [560, 0, 400, 590], post: [968, 0, 48, 420], small: [344, 256, 208, 78], back: [0, 480, 200, 70], rear: [0, 600, 1024, 200], front: [0, 810, 640, 200] };
+const SHEET = 1024, A = { face: [0, 0, 336, 464], qr: [344, 0, 208, 250], sign: [560, 0, 400, 590], post: [968, 0, 48, 420], small: [344, 256, 208, 78], back: [0, 480, 200, 70], rear: [0, 600, 1024, 200], front: [0, 810, 640, 200], word: [650, 812, 366, 128] };
 
 export function build(k, detail) {
   const { THREE, skin, cyl, lathe, box, paint, clamp, lerp } = k, X = Math.PI / 2, T = tools(k, detail), { far, fine, N, v3, sweep, bar, pipe, rbox, block, pea, stand, sheet, toFork, pol, guard, rod3, spin, hoop, tyre, ax, post, arm } = T;
@@ -68,6 +69,8 @@ export function build(k, detail) {
     } }
   // on the down tube: the code (it leads nowhere) towards the rider; the number on both chain stays
   const onTube = (u, y, lift) => { const p = add(add(TOP, dn, u), nn, TD * (1 - Math.abs(y / TW) ** 3) ** (1 / 3) + lift); return q([p[0], y, p[2]]); };
+  // the name on both flanks of the beam, its letters' heads towards the rider: upwards on the right, downwards on the left
+  for (const s of [-1, 1]) DR.push(sheet((u, v) => { const l = s < 0 ? lerp(.345, .145, u) : lerp(.145, .345, u), d = lerp(-.036, .034, v), p = add(add(TOP, dn, l), nn, d); return q([p[0], s * (far ? TW + .004 : TW * (1 - Math.abs(d / TD) ** 3) ** (1 / 3) + .0016), p[2]]); }, 1, N(10, 6, 1), 0xffffff, A.word));
   if (!far) DR.push(sheet((u, v) => onTube(lerp(.088, .038, v), (.5 - u) * .042, .0009), N(12, 6), 1, 0xffffff, A.qr));
   if (!far) for (const s of [-1, 1]) DR.push(sheet((u, v) => { const x = .215 - (u - .5) * .100 * s; return q([x, s * (lerp(.0800, .0885, clamp((.30 - x) / .20, 0, 1)) + .0006), .3135 + (.215 - x) * .1 + (v - .5) * .0375]); }, 6, 1, 0xffffff, A.small));
 
@@ -183,6 +186,7 @@ const prints = k => c => {
   const mosaic = (w, h, s, seed, gone) => { c.fillStyle = WHITE; c.fillRect(0, 0, w, h); const J = (i, j, n) => (k.hash(i * 7 + seed, j * 13 + n) - .5) * .62, P = (i, j) => [(i + J(i, j, 1)) * s, (j + J(i, j, 2)) * s]; for (let j = -1; j <= h / s; j++) for (let i = -1; i <= w / s; i++) { const t = (i + .5) * s / w + (.5 - (j + .5) * s / h) * .12, d = clamp01(1.12 - t / gone), r = n => k.hash(i + seed * 3 + 17, j * 5 + n); if (r(40) > d * 1.25) continue; const L = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], m = [0, 1].map(e => L.reduce((a, p) => a + p[e], 0) / 4), z = .55 + .33 * Math.min(1, d * 1.3); c.fillStyle = r(41) < clamp01(1.05 - t / gone * 2.1) ? INK : RD; c.beginPath(); for (const p of L) c.lineTo(m[0] + (p[0] - m[0]) * z, m[1] + (p[1] - m[1]) * z); c.closePath(); c.fill(); } }, clamp01 = v => Math.max(0, Math.min(1, v));
   at(A.rear, (w, h) => mosaic(w, h, 17, 1, .82)); at(A.front, (w, h) => mosaic(w, h, 17, 50, 1.05));
   at(A.sign, (w, h) => { mosaic(w, h, 34, 90, 1.5); c.fillStyle = RD; c.fillRect(0, h * .60, w, h * .24); T(NUM, w / 2, h * .725, 128, WHITE); });
+  at(A.word, (w, h) => centred(c, 'bicing', w, h, '#1a1b29', WHITE));
   at(A.small, (w, h) => T(NUM, w / 2, h / 2 + 4, 88, WHITE)); at(A.back, (w, h) => T(NUM, w / 2, h / 2 + 3, 54, WHITE));
   // what the housing tells the rider; 4 pixels to the millimetre
   at(A.face, w => { const m = w / 2, y = b => (50 - b) * 4; T('BICICLETA ' + NUM, m, y(43), 31, '#e02a34'); ['No oblidis la teva targeta', 'En retornar la bicicleta', 'assegura’t que encaixa bé'].forEach((t, i) => T(t, m, y(35.4 - i * 6.2), 21, '#dddcd6', 700)); });

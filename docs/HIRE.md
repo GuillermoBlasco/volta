@@ -29,7 +29,7 @@ Cooltra publishes where its bikes stand (GBFS 3.0, CC BY 4.0), but no page of an
 
 ## Models
 
-`cooltra_bike` (Segway A300), `lime_bike` (Gen4), `bolt_bike` (Bolt's own of 2026), drawn after press photographs. `src/models/_hire.js` has the measures that all hire bikes share: grips, saddle, crank and steering axis stand in the same places, so that one rider fits every bike. The wordmarks (`_wordmarks.js`) are used with the permission of the companies.
+`cooltra_bike` (Segway A300), `lime_bike` (Gen4), `bolt_bike` (Bolt's own of 2026), drawn after press photographs. `src/models/_hire.js` has the measures that all hire bikes share: grips, saddle, crank and steering axis stand in the same places, so that one rider fits every bike. Every bike wears its name on both flanks of the beam, upwards on the right and downwards on the left, and wherever else the real one has it (`_wordmarks.js`): "bicing" in its two inks, cooltra with its sign, Lime, and Bolt with the dot under its o. Bicing's, Bolt's and Cooltra's are the official outlines; the letters that Lime's bikes wear today are drawn after photographs. Cooltra, Lime and Bolt have given their permission. The pictures of the cover were touched up with the same letters: the film's frame `key_bike@1.5` drawn with and without them, and only the difference laid in.
 
 ## After a bake
 

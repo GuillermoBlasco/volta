@@ -1,6 +1,6 @@
 // Cooltra's shared electric bike of 2025, the Segway A300 in Cooltra's blue. Front faces -z. Drawn after press photographs of the fleet in Barcelona; bike axes and tools: _hire.js.
 import { BASE, AXLE, BB, TILT, PIV, BLK, SOFT, STL, SIL, q, add, unit, steer, tools, give, none, inFork, moves } from './_hire.js';
-import { write, widthOf, loop, code } from './_wordmarks.js';
+import { mark, centred, ratio, code } from './_wordmarks.js';
 export const meta = {
   id: 'cooltra_bike', name: 'Cooltra bike',
   about: 'Cooltra began in Barcelona with scooters. Since 2025 its 497 shared bikes here are of this kind, with cast wheels and a screen on the bar.',
@@ -41,7 +41,7 @@ export function build(k, detail) {
 
   // ---- lettering
   if (!far) both(s => {
-    const head = [.822, .784], foot = [.553, .400], w = [head, foot]; DR.push(label(s, ...(s > 0 ? w : [...w].reverse()), .078, .0445, A.word));
+    const head = [.822, .784], foot = [.553, .400], w = [head, foot]; DR.push(label(s, ...(s > 0 ? w : [...w].reverse()), .078, .0444, A.word, [.0605, 4.2, 0]));
     DR.push(label(s, s > 0 ? [.262, .618] : [.055, .618], s > 0 ? [.055, .618] : [.262, .618], .172, .0637, A.badge), label(s, s > 0 ? [.400, .464] : [.215, .464], s > 0 ? [.215, .464] : [.400, .464], .037, .0637, A.ride));
     DR.push(label(s, s > 0 ? [.032, .462] : [-.110, .672], s > 0 ? [-.110, .672] : [.032, .462], .098, .0637, A.app)); DR.push(label(s, s > 0 ? [.275, .343] : [.155, .343], s > 0 ? [.155, .343] : [.275, .343], .030, .0757, A.small));
   });
@@ -101,17 +101,17 @@ export function build(k, detail) {
   };
 }
 
-const prints = k => c => {
+const GREEN_INK = '#18d95c', prints = k => c => {
   const T = (t, x, y, s, col, al = 'center', w = 700, max) => { c.font = `${w} ${s}px ${k.FONT}`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y, max); }, at = (r, f) => { c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, r[2], r[3]); c.clip(); f(r[2], r[3]); c.restore(); }, W = '#f4f6f8';
   c.clearRect(0, 0, 1024, 1024);
-  at(A.word, (w, h) => { const s = h * .52; write(c, 'cooltra', 20, h * .80, s, W); loop(c, 20 + widthOf('cooltra') * s + h * .72, h * .50, h * .40, W, '#23c860'); });
-  at(A.badge, (w, h) => loop(c, w * .47, h * .5, h * .40, W, '#23c860'));
+  at(A.word, (w, h) => { const a = h * .74, b = h * .92, wide = a * ratio('cooltra'); mark(c, 'cooltra', 8, h * .06, wide, W); mark(c, 'sign', 8 + wide + h * .42, h * .04, b * ratio('sign'), W, GREEN_INK); });
+  at(A.badge, (w, h) => centred(c, 'sign', w * .92, h, W, GREEN_INK));
   at(A.ride, (w, h) => T('Time to ride.', 6, h / 2, 62, W, 'left'));
   at(A.app, (w, h) => { T('Download the app', 6, 36, 46, W, 'left', 700, 312); c.fillStyle = W; for (const [x, t, b] of [[8, 'Get it on', 'Google Play'], [170, 'Download on the', 'App Store']]) { c.beginPath(); c.moveTo(x, 84); c.lineTo(x + 26, 100); c.lineTo(x, 116); c.fill(); T(t, x + 34, 88, 14, W, 'left', 600); T(b, x + 34, 108, 22, W, 'left'); } code(c, k, 330, 20, 100, '#0b4fa8', W); });
   at(A.number, (w, h) => T('01917', w / 2, h / 2 + 4, 92, W)); at(A.front, (w, h) => T('01917', w / 2, h / 2 + 3, 66, W));
   at(A.small, (w, h) => { c.fillStyle = '#101214'; c.fillRect(8, 6, 96, h - 12); c.fillRect(128, 6, 124, h - 12); c.fillStyle = '#c9ccc8'; c.fillRect(134, 30, 54, 18); T('cooltra', 56, h / 2, 20, '#3fcf74'); T('01917', 214, 20, 18, '#c9ccc8'); });
   at(A.screen, (w, h) => {
-    const g = c.createLinearGradient(0, 0, w, h * .6); g.addColorStop(0, '#7db4ff'); g.addColorStop(1, '#4f8df0'); c.fillStyle = '#0b0c0e'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, [16, 16, 92, 92]); c.fill(); c.fillStyle = g; c.beginPath(); c.roundRect(12, 12, w - 24, h * .56, 8); c.fill(); code(c, k, 46, 52, 108, '#2c55c9', '#fff'); c.fillStyle = '#36d06a'; c.fillRect(46, 38, 108, 7); loop(c, w / 2 - 2, 190, 13, '#fff', '#36d06a');
+    const g = c.createLinearGradient(0, 0, w, h * .6); g.addColorStop(0, '#7db4ff'); g.addColorStop(1, '#4f8df0'); c.fillStyle = '#0b0c0e'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, [16, 16, 92, 92]); c.fill(); c.fillStyle = g; c.beginPath(); c.roundRect(12, 12, w - 24, h * .56, 8); c.fill(); code(c, k, 46, 52, 108, '#2c55c9', '#fff'); c.fillStyle = '#36d06a'; c.fillRect(46, 38, 108, 7); mark(c, 'sign', w / 2 - 19, 178, 34, '#fff', GREEN_INK);
     T('0', w / 2 - 6, h * .745, 66, '#e8ecf4', 'center', 600); T('km/h', w / 2 + 40, h * .765, 17, '#aeb6c4'); c.fillStyle = '#5a6272'; for (let i = 0; i < 3; i++) c.fillRect(54 + i * 32, h * .845, 26, 4);
   });
 };

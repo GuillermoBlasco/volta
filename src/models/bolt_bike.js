@@ -1,6 +1,6 @@
 // Bolt's own shared electric bike of 2026, which came to Barcelona before any other city. Front faces -z. Drawn after Bolt's press photographs of that launch; bike axes and tools: _hire.js.
 import { BASE, AXLE, BB, TILT, PIV, BLK, SOFT, SIL, q, add, unit, steer, tools, give, none, inFork, moves } from './_hire.js';
-import { write, widthOf, code } from './_wordmarks.js';
+import { centred, code } from './_wordmarks.js';
 export const meta = {
   id: 'bolt_bike', name: 'Bolt bike',
   about: 'Barcelona had this bike first, in January 2026: 24-inch wheels, turn signals in the grips and a solar panel in the basket.',
@@ -34,7 +34,7 @@ export function build(k, detail) {
   { const [x, z] = pol(0, R + .047, 158 * D); P.signal.push(block(.060, .026, .014, .006, 0xd01016, [x - .002, 0, z], -.30)); }
 
   // ---- lettering
-  both(s => { const w = [off(.150, -.030), off(.345, -.024)].map(p => [p[0], p[2]]); DR.push(label(s, ...(s > 0 ? [w[1], w[0]] : w), .094, .0440, A.word), label(s, [s > 0 ? -.045 : -.190, .530], [s > 0 ? -.190 : -.045, .530], .069, .0610, A.hull)); });
+  both(s => { const w = [off(.170, -.033), off(.319, -.031)].map(p => [p[0], p[2]]); DR.push(label(s, ...(s > 0 ? [w[1], w[0]] : w), .072, .0444, A.word, [.0715, 4, -.032]), label(s, [s > 0 ? -.045 : -.190, .530], [s > 0 ? -.190 : -.045, .530], .069, .0610, A.hull)); });
   if (!far) DR.push(sheet((u, v) => { const p = add(mid(lerp(.448, .486, v)), nn, .0535); return q([p[0], (.5 - u) * .040, p[2]]); }, 1, 1, 0xffffff, A.code));
 
   // ---- everything that steers
@@ -93,7 +93,7 @@ const windows = (c, w, h) => {
 const prints = k => c => {
   const T = (t, x, y, s, col, al = 'center', w = 700) => { c.font = `${w} ${s}px ${k.FONT}`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }, at = (r, f) => { c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, r[2], r[3]); c.clip(); f(r[2], r[3]); c.restore(); }, W = '#f3f5f2';
   c.clearRect(0, 0, 1024, 1024);
-  for (const r of [A.word, A.hull]) at(r, (w, h) => { const s = h * .50; write(c, 'bolt', (w - widthOf('bolt') * s) / 2, h * .73, s, W); });
+  for (const r of [A.word, A.hull]) at(r, (w, h) => centred(c, 'bolt', w, h, W));
   at(A.code, (w, h) => { c.fillStyle = '#15171a'; c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, 14); c.fill(); code(c, k, 18, 14, w - 36, '#15171a', '#dfe3df'); });
   at(A.screen, (w, h) => { c.fillStyle = '#07080a'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 20); c.fill(); T('0', w / 2, h * .40, 120, '#f2f4f2', 'center', 700); T('km/h', w / 2, h * .66, 26, '#a9b0ab'); c.fillStyle = '#22b566'; c.beginPath(); c.roundRect(28, h * .80, 104, 16, 8); c.fill(); c.fillStyle = '#2b2f2d'; c.beginPath(); c.roundRect(138, h * .80, 34, 16, 8); c.fill(); });
   at(A.solar, (w, h) => { c.fillStyle = '#0a1226'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { c.fillStyle = ['#101c3a', '#0e1934', '#122042'][(i * 2 + j) % 3]; c.beginPath(); c.roundRect(6 + i * w / 6, 5 + j * h / 4, w / 6 - 8, h / 4 - 8, 10); c.fill(); } c.fillStyle = '#8d99b3'; for (let i = 0; i < 12; i++) c.fillRect(20 + i * w / 12, 0, 1.6, h); });
