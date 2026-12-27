@@ -115,19 +115,21 @@ class Film:
         for k in range(4):
             self.desk.put('air', pip(74 + (0, 2, 4, 7)[k], .8), t.cue('interview', 'list'), 1.0, .2, k * .055)
         self.desk.put('air', rustle(.42, .8), t.cue('interview', 'ticket'), .8, -.1)
-        for at, g in ((0, 1), (.25, .7)):
-            self.desk.put('air', finger(.9), t.cue('interview', 'tap') + at, 1.3 * g, -.1)
+        for name, gain in (('tap', 1.5), ('tap2', 1.2)):
+            self.desk.put('air', finger(.9), t.cue('interview', name), gain, -.1)
         for name, m in (('move', 76), ('move2', 78)):
             self.desk.put('air', pip(m, .8), t.cue('interview', name), 1.0, .2)
         self.desk.put('air', spacebar(.9), t.cue('interview', 'pick'), 1.1, .1)
         self.desk.put('air', pip(81, .9), t.cue('interview', 'pick'), 1.1, .2, .012)
+        start, stop = (t.cue('interview', k) for k in ('mug', 'stop'))
+        glide = slide((stop - start) * self.B, 74, 69, .8)
         for place, g in (('air', 1.0), ('office', .6)):
-            self.desk.put(place, slide(1.26, 74, 69, .8), t.cue('interview', 'mug'), g, .10, .02)
+            self.desk.put(place, glide, start, g, .10)
 
     def spa(self):
         t = self.table
         cue = lambda name: t.cue('spa', name)
-        self.desk.put('air', whoosh(.42, .9, 1), cue('splash') - .62, .9)
+        self.desk.put('air', whoosh(.22, .9, 1), cue('splash') - .12 / self.B, .65)
         self.desk.put('air', splash(.9), cue('splash'), 1.05)
         self.desk.put('pool', splash(.9), cue('splash'), .22)
         self.bed('air', lambda d: under(d, .8), cue('under'), cue('hum') + .2, .9, .25)

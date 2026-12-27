@@ -10,7 +10,8 @@ Lines and their times stand in tools/score2.cut.json ("lines" of a shot). A reco
 until there is one, the Mac's own voice reads the line as a stand-in, kept as robot/<id>.stand-in.wav so that tools/score2.py plays what the lips follow.
 The voice in the door phone (d1) is the Mac's Catalan one, lowered to a man's; it is made once, by `uv run --with numpy,praat-parselmouth tools/film/mouths.py`, and kept. Writes public/data/film-voices.json: { id: { secs, loud: [0..1, ...], from } }.
 """
-import json, os, subprocess, tempfile, wave
+import hashlib, json, os, subprocess, tempfile, wave
+from pathlib import Path
 import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 FILM = os.environ.get('CUT', '')
@@ -70,6 +71,8 @@ def cut_short(line):
     clip = os.path.join(CLIPS, line['clip'] + '.mp3')
     if not os.path.isfile(clip):
         raise FileNotFoundError(f'{clip} missing. Set CLIPS to the folder of game recordings.')
+    if hashlib.sha256(Path(clip).read_bytes()).hexdigest() != line['sha256']:
+        raise ValueError(f'{clip} is not the approved take for {line["id"]}. Check CLIPS.')
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', clip, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], check=True, capture_output=True).stdout
     x = np.frombuffer(raw, np.float32).copy()
     x = x[max(0, np.flatnonzero(np.abs(x) > .02 * np.abs(x).max())[0] - 240):int(line.get('keep', len(x) / 48000) * 48000)]
@@ -116,5 +119,10 @@ with tempfile.TemporaryDirectory() as folder:
     for line in (l for s in cut['shots'] for l in s.get('lines', [])):
         x, source = spoken(line, folder)
         out[line['id']] = {'secs': round(len(x) / RATE, 3), 'loud': [round(float(v), 2) for v in loudness(x)], 'from': source}
+        if FILM:
+            wav = Path(VOICES, line['id'] + '.wav')
+            out[line['id']].update(clip=line['clip'], source=line['sha256'], wav=hashlib.sha256(wav.read_bytes()).hexdigest())
+            if 'keep' in line:
+                out[line['id']]['keep'] = line['keep']
         print(line['id'], line['who'], line['words'], '| %.2f s of %.2f, %s' % (len(x) / RATE, line['most'], source))
 json.dump(out, open(OUT, 'w'))
