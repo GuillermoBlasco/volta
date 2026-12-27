@@ -10,6 +10,8 @@ import { GROUND, ON_GROUND } from './cells.js';
 import { square } from './far-ground.js';
 import { H, lies, aloof, coarse, tile, untile, cutBeside, cutGeometry, lyingDepth } from './land.js';
 
+import { openChannel } from './harbour/channel.js';
+
 export const KERB = .12; export { WATER };
 const LAYER = [2, 6, 10, 14, 22]; // where road, paving, grass, gravel and sand begin in the row of a tile; 18 to 21 are kerbs and yellow lines
 
@@ -78,8 +80,8 @@ function* soil(c, mat) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1)); const m = new THREE.Mesh(g, mat); m.position.set(X, 0, Z); m.renderOrder = 2; m.name = 'soil'; c.earth = c.put(m);
 }
 /** One layer of one tile. The workers cut it: coarse now, fine when the rider comes near. -> { x, z, g: its geometry as soon as it is there, make(): its mesh, shape(tol) } */
-function piece(p, n, ix, mat, x, z, size) {
-  const geo = c => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.N, 3)); if (mat.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.P.length / 3 * 2), 2)); g.setIndex(new THREE.BufferAttribute(c.P.length / 3 > 65535 ? new Uint32Array(c.I) : new Uint16Array(c.I), 1)); return g; };
+function piece(p, n, ix, mat, x, z, size, channel) {
+  const geo = c => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.N, 3)); if (mat.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.P.length / 3 * 2), 2)); g.setIndex(new THREE.BufferAttribute(c.P.length / 3 > 65535 ? new Uint32Array(c.I) : new Uint16Array(c.I), 1)); return channel ? openChannel(g, x, z) : g; };
   const q = { x, z, g: null, mesh: null, shape: tol => cutBeside(p, n, ix, x, z, tol, size, false, true).then(geo), make() { const m = new THREE.Mesh(q.g, mat); q.g = null; m.position.set(x, 0, z); m.receiveShadow = true; return m; } };
   cutBeside(p, n, Uint32Array.from(ix), x, z, coarse, size, true).then(c => { ix = c.T; q.g = geo(c); }); return q;
 }
@@ -98,6 +100,7 @@ export function buildGround(head, T, scene) {
   // land beyond the edge of the data, under everything
   const far = new THREE.Mesh(new THREE.PlaneGeometry(26000, 26000).rotateX(-Math.PI / 2), aloof(new THREE.MeshStandardMaterial({ color: 0x6f716c, roughness: 1 }))); far.position.y = WATER - 9; group.add(far);
   function* add(c) {
+  const channel = (c.key === '1_4' || c.key === '2_4') && !/[?&]film/.test(location.search);
   const pack = c.pack, { head } = pack, V = pack.get('v'), I = pack.get('i'), cross = c.cross = crossOf(pack), ramps = new Map(), laid = [], K = pack.lines('kerb'), squares = new Map(), into = (x, z, m) => { const k = x + ',' + z; if (!squares.has(k)) squares.set(k, square(x, z, head.tile)); squares.get(k).meshes.push(m); }; // dropped kerbs, listed under every tile they touch
   for (const c of cross) for (const r of c.side) if (r?.ramp) for (const k of new Set([[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => Math.floor((r.x + a) / head.tile) + ',' + Math.floor((r.z + b) / head.tile)))) { if (!ramps.has(k)) ramps.set(k, []); ramps.get(k).push(r); }
   for (const t of head.tiles) {
@@ -107,19 +110,19 @@ export function buildGround(head, T, scene) {
       let p, n, ix = I.subarray(io, io + ii), y = Y[k]; const drop = k === 1 && rec.ramps;
       if (drop) { const f = new Float32Array(vn * 2); for (let i = 0; i < vn * 2; i++) f[i] = (V[vo * 2 + i] - 2000) / 100; const c = cutRamps(f, ix, drop, tx * head.tile, tz * head.tile, y); p = c.pos; n = c.nor; ix = c.idx; }
       else { p = new Float32Array(vn * 3); n = new Float32Array(vn * 3); for (let i = 0; i < vn; i++) { p[i * 3] = (V[(vo + i) * 2] - 2000) / 100; p[i * 3 + 1] = y; p[i * 3 + 2] = (V[(vo + i) * 2 + 1] - 2000) / 100; n[i * 3 + 1] = 1; } }
-      const m = piece(p, n, ix, mats[k], tx * head.tile, tz * head.tile, head.tile); laid.push(m);
+      const m = piece(p, n, ix, mats[k], tx * head.tile, tz * head.tile, head.tile, channel && tz === 9 && (tx === 3 || tx === 4)); laid.push(m);
     }
     tiles.set(tx + ',' + tz, rec);
   }
   // kerbstones, one shape a tile. Paint, ironwork and the rest come later, from src/road/index.js
-  for (const t of head.tiles) { if (!t[19]) continue; const k = new Kerbs(), r = ramps.get(t[0] + ',' + t[1]) || []; for (let i = t[18]; i < t[18] + t[19]; i++) k.add(K.of(i), r); yield; into(t[0] * head.tile, t[1] * head.tile, c.put(k.mesh(stones, KERB))); yield; }
+  for (const t of head.tiles) { if (!t[19]) continue; const k = new Kerbs(), r = ramps.get(t[0] + ',' + t[1]) || []; for (let i = t[18]; i < t[18] + t[19]; i++) k.add(K.of(i), r); yield; const edge = k.mesh(stones, KERB); if (channel) openChannel(edge.geometry); into(t[0] * head.tile, t[1] * head.tile, c.put(edge)); yield; }
   const put = (S, mat, order = 1) => { if (!S.i.length) return; const m = new THREE.Mesh(S.geo(), mat); m.receiveShadow = true; m.renderOrder = order; return c.put(m); };
   // water, bridges, embankment
-  const raw = (k, y, mat, shadow) => { const v = pack.get(k + '.v'), n = v.length / 2; if (!n) return; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = v[i * 2]; p[i * 3 + 1] = y; p[i * 3 + 2] = v[i * 2 + 1]; nn[i * 3 + 1] = mat.down ? -1 : 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(pack.get(k + '.i')), 1)); if (k === 'pond') level(g); else cutGeometry(g); const m = new THREE.Mesh(g, mat); m.receiveShadow = !!shadow; return c.put(m); };
+  const raw = (k, y, mat, shadow) => { const v = pack.get(k + '.v'), n = v.length / 2; if (!n) return; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = v[i * 2]; p[i * 3 + 1] = y; p[i * 3 + 2] = v[i * 2 + 1]; nn[i * 3 + 1] = mat.down ? -1 : 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(pack.get(k + '.i')), 1)); if (channel && k === 'bridge') openChannel(g); if (k === 'pond') level(g); else cutGeometry(g); const m = new THREE.Mesh(g, mat); m.receiveShadow = !!shadow; return c.put(m); };
   raw('river', WATER, water, true); yield; raw('pond', -.45, pond, true); yield;
   // the water lies on the right of every bank line. A quay is a stone edge one can look over; a beach (bankkind 1) has none
   const E = new Strips(), B = pack.lines('bank'), sandy = pack.get('bankkind'); for (let i = 0; i < B.n; i++) { const l = B.of(i); if (sandy[i]) continue; E.add(l, 0, KERB + .03, 0, WATER - 1); E.add(l, -.5, KERB + .03, 0, KERB + .03); }
-  const P = pack.lines('parapet'); for (let i = 0; i < P.n; i++) { const l = P.of(i); for (const o of [.16, -.16]) E.add(l, o, 1.08, o, -1.5); E.add(l, -.22, 1.08, .22, 1.08); E.add(l, .22, 1.08, .22, .96); E.add(l, -.22, 1.08, -.22, .96); }
+  const P = pack.lines('parapet'); for (let i = 0; i < P.n; i++) { const l = P.of(i); if (channel && l[0] > 860 && l[0] < 1040 && l[1] > 2400 && l[1] < 2500) continue; for (const o of [.16, -.16]) E.add(l, o, 1.08, o, -1.5); E.add(l, -.22, 1.08, .22, 1.08); E.add(l, .22, 1.08, .22, .96); E.add(l, -.22, 1.08, -.22, .96); }
   const PE = pack.lines('pondedge'); for (let i = 0; i < PE.n; i++) { const l = PE.of(i); E.add(l, 0, KERB, 0, -3); }
   yield; const casts = m => { if (m) { m.castShadow = true; m.customDepthMaterial = lyingDepth(); } };
   casts(put(E, wall, 0)); yield; raw('bridge', -1.5, under); yield;

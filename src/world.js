@@ -6,6 +6,7 @@ import { compile, single, Crowd, materials, LAZY, scans } from './kit.js';
 import { U, project } from './data.js';
 import { Grid } from './streets.js';
 import { HIDDEN } from './hidden.js';
+import { terminalPolygons } from './harbour/terminals/footprints.js';
 import { shedAll } from './lean.js';
 import { whole } from './land.js';
 import * as masons from './mason.js';
@@ -27,16 +28,31 @@ const ALWAYS = new Set(['colom', 'sagrada_familia', 'torre_glories', 'hotel_w', 
 export const landmarks = () => Object.values(CAT).filter(m => m.meta?.kind === 'landmark' && m.meta.at);
 const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
 /** The outlines of [x, z] in game metres that landmarks cover, wherever they stand: { P, x0, x1, z0, z1 }. */
-export const footprints = (marks = landmarks()) => marks.flatMap(m => { const [x, z] = project(...m.meta.at); return (m.meta.covers || []).map(L => { const P = L.map(q => [q[0] + x, q[1] + z]), X = P.map(q => q[0]), Z = P.map(q => q[1]); return { P, x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) }; }); });
+export function footprints(marks) {
+  const rings = (marks ?? landmarks()).flatMap(m => {
+    const [x, z] = project(...m.meta.at);
+    return (m.meta.covers || []).map(L => L.map(q => [q[0] + x, q[1] + z]));
+  });
+  if (!marks && !/[?&]film/.test(globalThis.location?.search)) rings.push(...terminalPolygons);
+  return rings.map(P => {
+    const X = P.map(q => q[0]), Z = P.map(q => q[1]);
+    return { P, x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) };
+  });
+}
 /** Ids of the map buildings whose middle (mean of the outer ring) lies in a landmark's `covers`: outlines of [x, z] in metres from its meta.at. */
-export function covered(pack, marks = landmarks()) {
+export function covered(pack, marks) {
   const areas = footprints(marks), out = [];
   if (!areas.length) return out; const ring = pack.lines('ring'), rings = pack.get('rings'), n = pack.get('h').length;
   for (let i = 0; i < n; i++) { const p = ring.of(rings[i]), k = p.length / 2; let x = 0, z = 0; for (let j = 0; j < k; j++) { x += p[j * 2]; z += p[j * 2 + 1]; } x /= k; z /= k; if (areas.some(a => x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 && inside(a.P, x, z))) out.push(i); }
   return out;
 }
 /** Map buildings that a model stands in for: their walls still stop the bike, but they are not drawn. Without the buildings' pack only the listed ids count, not the outlines. */
-export const replaced = pack => Object.assign(new Set([...HIDDEN, ...landmarks().flatMap(m => m.meta.replaces || []), ...(pack ? covered(pack) : [])]), { open: new Set([...HIDDEN, ...landmarks().flatMap(m => m.meta.open || [])]) });
+export function replaced(pack) {
+  const openYards = /[?&]film/.test(globalThis.location?.search) ? [] : [95813, 95921];
+  const hidden = new Set([...HIDDEN, ...openYards, ...landmarks().flatMap(m => m.meta.replaces || []), ...(pack ? covered(pack) : [])]);
+  hidden.open = new Set([...HIDDEN, ...openYards, ...landmarks().flatMap(m => m.meta.open || [])]);
+  return hidden;
+}
 
 /** Copies of one model, standing at fixed places (list) or moved every frame (live). Items: {x, y, z, yaw (compass, radians), scale, color, state, phase, gone}. */
 export class Fleet {

@@ -185,10 +185,10 @@ export class Horizon {
   }
   // ---- arrival of the parts, a few milliseconds at a time
   start() {
-    this.started = true; const base = new URL(this.base, location.href).href; let own = false, heard = false;
+    this.started = true; const base = new URL(this.base, location.href).href, liftingBridge = !!this.scene.userData.berths; let own = false, heard = false;
     const get = m => { heard = true; if (m.kind === 'error') { console.warn('horizon: ' + m.message); this.ok(false); } else this.queue.push(m); };
-    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get, FLAT, this.holes)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
-    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base, flat: FLAT, holes: this.holes }); } catch { alone(); }
+    const alone = () => { if (own || heard) return; own = true; this.worker?.terminate(); this.worker = null; import('./horizon-worker.js').then(m => m.here(base, get, FLAT, this.holes, liftingBridge)).catch(e => { console.warn('horizon: ' + e.message); this.ok(false); }); }; // no workers here: the page does it itself
+    try { const w = this.worker = new Worker(new URL('./horizon-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (!own) get(e.data); }; w.onerror = e => { e.preventDefault?.(); if (heard) this.ok(false); else alone(); }; w.postMessage({ base, flat: FLAT, holes: this.holes, liftingBridge }); } catch { alone(); }
   }
   /** Behind the loading screen: all of it, before anybody can look. Gives up after `patience` ms and lets the rest come during the ride. */
   async whole(patience = 15000) { if (!this.started) this.start(); let on = true; this.loaded.then(() => on = false); for (const t = performance.now(); on && performance.now() - t < patience;) { this.take(40); await new Promise(r => setTimeout(r)); } this.take(40); if (this.done) { this.town.follow(this.cells, this.tiles); while (this.town.busy) { this.town.step(40); await new Promise(r => setTimeout(r)); } } this.hurry = false; }
