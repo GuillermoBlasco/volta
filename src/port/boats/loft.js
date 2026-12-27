@@ -1,4 +1,5 @@
-import { curve, ease, mix } from './lines.js';
+import { mirror } from '../../kit.js';
+import { curve, ease, mix, sheet } from './lines.js';
 
 /**
  * A hull drawn from measured half breadths, for boats whose shape the formulas of lines() do not meet. It answers like lines(), so shell, deck, bulwark, strake and inlay work on it.
@@ -19,4 +20,15 @@ export function loft({ z0, z1, sheer, bow = 0, aft = 0, levels, breadths, depth 
   const tAt = (z, y) => { if (grip === 1) { const a = z0 + fore(y), b = z1 + after(y); return Math.max(0, Math.min(1, (z - a) / (b - a))); } let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (zAt(m, y) < z) a = m; else b = m; } return (a + b) / 2; }, at = (t, y) => [halfAt(t, y), y, zAt(t, y)];
   const out = (t, y) => { const e = .004, a = at(Math.max(0, t - e), y), b = at(Math.min(1, t + e), y), c = at(t, y - .03), d = at(t, y + .03), u = b.map((v, k) => v - a[k]), v = d.map((w, k) => w - c[k]), n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...n) || 1, s = n[0] < 0 ? -1 : 1; return n.map(q => q * s / l); };
   return { spec: { z0, z1 }, far, sheer: sheerAt, sheerTrue: top, halfAt, zAt, tAt, at, out, stations, depth, half: Math.max(...stations.map(rows.at(-1))) };
+}
+
+/**
+ * The skin of a lofted hull in bands whose edges may rise and fall along the boat, with the same bands across its stern. `bands` from the keel up: { from, to: heights as functions of t, hex, slot, rows }.
+ * `bulge` rounds the stern outward by that many metres.
+ */
+export function plank(b, h, bands, { bulge = 0 } = {}) {
+  for (const { from, to, hex, slot = 'gel', rows = 1 } of bands) {
+    const n = b.far ? Math.min(rows, 2) : rows, ys = Array.from({ length: n + 1 }, (_, i) => t => mix(from(t), to(t), i / n)); b.add(slot, mirror(sheet(ys.map(y => h.stations.map(t => h.at(t, Math.min(y(t), h.sheer(t))))), hex, true)));
+    const m = b.far ? 2 : 10; b.add(slot, sheet(ys.map(y => { const [x, q, z] = h.at(1, y(1)); return Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [x * u, q, z + bulge * (1 - u * u) * Math.min(1, x)]; }); }), hex));
+  }
 }
