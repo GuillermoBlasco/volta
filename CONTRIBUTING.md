@@ -19,7 +19,7 @@ What you contribute is published under the [MIT licence](LICENSE), like the rest
 
 ## Things made by others
 
-Only add models, pictures, sounds or data that are CC0 or CC BY 4.0, and add their credit in the same pull request (`src/credits/`, `src/credits.js`). No logos or brand names on models.
+Only add models, pictures, sounds or data that are CC0 or CC BY 4.0, and add their credit in the same pull request (`src/credits/`, `src/credits.js`). Use authorised badges, logos and brand names where they appear on the real vehicle. See [Models](docs/MODELS.md).
 
 ## Keep private things out
 

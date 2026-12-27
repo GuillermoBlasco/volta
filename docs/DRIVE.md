@@ -23,7 +23,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
 | `motor.js`, `gauge.js`, `synth.js`, `speaker.js`, `worklet.js` | `gauge.js` reads the wheels, springs and pedals. `speaker.js` runs the same `synth.js` on the audio thread or, on plain HTTP without AudioWorklet, in a worker. `motor.js` connects it to the mixer and holds `CHARACTER`: `calm`, `sport` or `race` |
 
-**The model** is `car_own`: the body of `car_electric`, drawn finer, with a glass roof, front wheels that turn and an inside (`tools/cars/cockpit.mjs`). `node tools/cars/bake.mjs car_own`. No badge and no name on it: see CONTRIBUTING. It is fetched when somebody first drives, not at the start.
+**The player's car** is the 2024 Tesla Model 3 Long Range AWD. Match the shape and markings of the real car. The detailed body, wheels and cabin come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
 
 **A corner that only just catches** (45 cm, or 80 cm at a thin post) slips past and scrapes; everything else stops the car.
 
