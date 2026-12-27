@@ -62,8 +62,23 @@ export function tier(b, shape, rings, { slot = 'gel', hex = WHITE, top = {}, und
   if (lights && !b.far) { const y = made[0][0][0][1]; for (let z = shape.front + (shape.nose ?? 1); z < shape.back - .4; z += lights) for (const s of [-1, 1]) b.lamp([s * ((shape.aft ?? shape.half) - .55), y - .006, z], .045); }
   return plan(shape);
 }
+const CAULK = 0x3b3026;
+/** Seams between the planks of a deck inside an outline, drawn only a step away. */
+function seamsIn(b, shape, y, inset) {
+  if (!b.close) return; const p = plan(shape), rim = Array.from({ length: 241 }, (_, i) => p(i / 240)), most = Math.max(...rim.map(q => q[0])) - inset, P = [], line = (x, a, c) => P.push(sheet([[[x - .006, y, a], [x + .006, y, a]], [[x - .006, y, c], [x + .006, y, c]]], CAULK, true));
+  for (let x = .055; x < most - .1; x += .11) { const z = rim.filter(q => q[0] >= x + inset).map(q => q[1]); if (z.length < 2) continue; const a = Math.min(...z) + inset, c = Math.max(...z) - inset; if (c - a > .2) { line(x, a, c); line(-x, a, c); } } b.add('gel', P);
+}
+/** Seams that follow the edge of the hull `h` between z0 and z1 at height y: `rows` planks from the margin board inward, on both sides. */
+export function sprung(b, h, { z0, z1, y, inset = .3, rows = 9, wide = .1 }) {
+  if (!b.close) return; const f = curve(y), n = Math.max(4, Math.round((z1 - z0) / .9)); for (let r = 0; r <= rows; r++) b.add('gel', mirror(sheet(Array.from({ length: n + 1 }, (_, i) => { const z = mix(z0, z1, i / n), yy = f(z), x = Math.max(.02, h.halfAt(h.tAt(z, yy), yy) - inset - r * wide); return [[x - .006, yy + .006, z], [x + .006, yy + .006, z]]; }), CAULK, true)));
+}
+/** Fittings let into a bathing platform, drawn only a step away: hatches of gangway and ladder, a steel edge, plates and fairleads. `z` is its after edge, `half` its half breadth there. */
+export function platformgear(b, { y, z, half, long = 1.2 }) {
+  if (!b.close) return; const loop = (x, c, w, d) => pipe([[x - w, y + .018, c - d], [x + w, y + .018, c - d], [x + w, y + .018, c + d], [x - w, y + .018, c + d], [x - w, y + .018, c - d]], .006, 0x2c2622, 4);
+  b.add('gel', loop(half * .45, z - .12 - long * .3, .27, long * .28), loop(-half * .45, z - .12 - long * .3, .22, long * .28)); b.add('chrome', box(half * 1.72, .012, .035, STEEL, 0, y + .012, z - .07), [-1, 1].flatMap(s => [cyl(.05, .05, .014, STEEL, 14, s * half * .72, y + .018, z - .22), cyl(.05, .05, .014, STEEL, 14, s * half * .9, y + .018, z - .5), box(.09, .008, .16, STEEL, s * half * .45, y + .02, z - .16)]), cyl(.028, .028, .012, STEEL, 12, half * .45, y + .02, z - .12 - long * .3));
+}
 /** A flat teak floor inside an outline, at height y. */
-export function planks(b, shape, y, { slot = 'teak', hex = TEAK, inset = 0 } = {}) { tier(b, { ...shape, front: shape.front + inset, back: shape.back - inset, half: shape.half - inset, aft: (shape.aft ?? shape.half) - inset }, [[0, y + (b.far ? .08 : .012)]], { under: false, top: { slot, hex } }); }
+export function planks(b, shape, y, { slot = 'teak', hex = TEAK, inset = 0 } = {}) { seamsIn(b, shape, y + .017, inset + .12); tier(b, { ...shape, front: shape.front + inset, back: shape.back - inset, half: shape.half - inset, aft: (shape.aft ?? shape.half) - inset }, [[0, y + (b.far ? .08 : .012)]], { under: false, top: { slot, hex } }); }
 
 /** A column of rounded sections, one above the other: masts, funnels, pylons. `levels` [[y, z, half breadth, half depth], ...]; `square` 2 round, more for a box. */
 export function column(b, levels, { slot = 'gel', hex = WHITE, square = 2.6, x = 0, sides = 16, lid = true } = {}) {
@@ -85,7 +100,7 @@ export function radarbar(b, [x, y, z], w = 2.4, turn = .4, { hex = WHITE, drum =
 
 /** Ship's domes with a cylindrical skirt, `r` radius: rounder and taller than dome(). */
 export function radome(b, [x, y, z], r, { hex = 0xf4f4f1, skirt = .9, foot = .15 } = {}) {
-  const m = b.far ? 6 : 20, prof = [...(b.far ? [[.6, 0], [1, foot]] : [[.55, 0], [.55, foot], [.96, foot], [1, foot + .08 * r]]), [1, foot + skirt * r], ...(b.far ? [50] : [18, 36, 54, 72, 84]).map(d => [Math.cos(d * Math.PI / 180), foot + skirt * r + Math.sin(d * Math.PI / 180) * r]), [.001, foot + (skirt + 1) * r]];
+  const m = b.far ? 5 : 20, prof = [...(b.far ? [[.6, 0], [1, foot]] : [[.55, 0], [.55, foot], [.96, foot], [1, foot + .08 * r]]), [1, foot + skirt * r], ...(b.far ? [50] : [18, 36, 54, 72, 84]).map(d => [Math.cos(d * Math.PI / 180), foot + skirt * r + Math.sin(d * Math.PI / 180) * r]), [.001, foot + (skirt + 1) * r]];
   b.add('gel', sheet(prof.map(([k, h]) => Array.from({ length: m + 1 }, (_, i) => { const a = i / m * Math.PI * 2; return [x + Math.cos(a) * k * r, y + h, z + Math.sin(a) * k * r]; })), hex, true, true)); b.fine('gel', () => cyl(r * 1.008, r * 1.008, .03, 0xd9dad7, m, x, y + foot + skirt * r, z));
 }
 

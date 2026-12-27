@@ -2,9 +2,9 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { house, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers } from '../port/boats/ship.js';
-import { aerial, anchorlight, chair, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL } from '../port/boats/outfit.js';
+import { aerial, chair, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe } from '../port/boats/lines.js';
-import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
+import { bars, block, column, gate, handrail, openings, planks, platformgear, radarbar, radome, ribbon, seam, sheerOf, skin, spa, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 49.95, B = 8.8, W = 0xf4f2ed, DARK = 0x1d2025, GLASS = 0x14191d, CUSHION = 0xe6e0d4;
 const PLATFORM = .86, MAIN = 1.95, UPPER = 4.72, SUN = 7.12;
@@ -26,7 +26,7 @@ export function build(k, detail) {
   strake(b, h, { t0: t(-23.6, 5.1), t1: t(3.5, 5), y: q => band(h.zAt(q, 4.9)) + .34, r: [.035, .06], slot: 'gel', hex: W });
   // decks inside the hull
   const fore = q => Math.min(S(q) - .55, 5.35); deck(b, h, { t0: .008, t1: t(-7, 5.4), y: fore, inset: .3, edge: .1 }); bulwark(b, h, { t0: 0, t1: t(-6.9, 5.4), y: fore, thick: .36, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 }); deck(b, h, { t0: t(-7, 5.2), t1: t(8.05, 5.2), y: UPPER, inset: .3, edge: .08 }); bulwark(b, h, { t0: t(-7, 5.6), t1: t(8.05, 5.6), y: UPPER, thick: .3, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
-  deck(b, h, { t0: t(7, 2), t1: t(21.6, 2), y: MAIN, inset: .22, edge: .06 }); bulwark(b, h, { t0: t(8.2, 2.8), t1: t(21.7, 2.5), y: MAIN, thick: .22, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
+  deck(b, h, { t0: t(7, 2), t1: t(21.2, 2), y: MAIN, inset: .22, edge: .06 }); bulwark(b, h, { t0: t(8.2, 2.8), t1: t(21.7, 2.5), y: MAIN, thick: .22, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
   for (const s of [-1, 1]) b.add('pane', k.box(.95, 1.5, .04, GLASS, s * 3.82, 3.72, 8.16)); ribbon(b, skin(4.36), { z0: 7.6, z1: 8.7, low: 5.2, high: [[7.6, 5.9], [7.83, 5.9], [8.7, 5.5]], thick: .4, step: .25 });
   stern(b, k, h); mainDeck(b, k); upperDeck(b, k); sunDeck(b, k); mast(b, k); foredeck(b, k, h, fore);
   // the long black band of glass, and what is let into the topsides
@@ -41,7 +41,7 @@ export function build(k, detail) {
 }
 function stern(b, k, h) {
   const p = { front: 22.4, back: 24.97, half: 3.98, aft: 3.86, nose: .1, square: 20, corner: .75, tail: .7 }; tier(b, p, [[.2, .3], [.08, .4], [.02, .55, true], [0, .6], [0, PLATFORM - .05], [.05, PLATFORM]], { slot: 'hull', hex: 0xffffff, top: { slot: 'gel', hex: W }, under: { hex: DARK } }); planks(b, p, PLATFORM, { inset: .22, hex: 0x5e3524 });
-  strip(b, [[-3.4, .5, 24.99], [3.4, .5, 24.99]], .02, 0x8fd8e6, false); b.near('chrome', () => k.box(7.0, .05, .03, STEEL, 0, .72, 24.98));
+  platformgear(b, { y: PLATFORM, z: 24.95, half: 3.8 }); sprung(b, h, { z0: 16.1, z1: 21.3, y: MAIN, inset: .3, rows: 36 }); strip(b, [[-3.4, .5, 24.99], [3.4, .5, 24.99]], .02, 0x8fd8e6, false); b.near('chrome', () => k.box(7.0, .05, .03, STEEL, 0, .72, 24.98));
   block(b, [[21.5, 2.62], [21.9, 2.35], [22.4, 1.5], [22.85, .95], [22.95, PLATFORM], [20.4, PLATFORM], [20.4, 2.62]], 3.05, 3.86, { hex: W, soft: .1 });
   const at = gate(b, { half: 2.1, y0: PLATFORM, z0: 22.75, y1: 2.75, z1: 21.55, bow: .22, hex: W, side: 2.2 }); inlayGate(b, k, at); name(b, at(0, .36, .05), 'NÀUTILA', { w: 1.35, h: .4, tilt: -.56, sub: 'VALLETTA', colour: '#c9cdd0', font: '500 78px Cabin, sans-serif', space: '14px' });
   for (const s of [-1, 1]) { stairs(b, [s * 2.57, PLATFORM, 22.9], .86, 1.7, MAIN - PLATFORM, { n: 5, hex: W }); cleat(b, [s * 3.3, PLATFORM + .02, 24.3], 0, 1.5); for (const z of [20.9, 19.6]) bollard(b, [s * 3.55, MAIN, z], 1); } handrail(b, [3.02, PLATFORM, 22.9], [3.02, MAIN, 21.2]);

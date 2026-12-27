@@ -3,7 +3,7 @@ import { Boat, pad } from './boat.js';
 import { mix, pipe, curve, sheet } from './lines.js';
 import { lines, shell, deck, bulwark, strake } from './hull.js';
 import { aerial, cleat, edge, ensign, fender, helmseat, horn, name, rail, sofa, stairs, strip, sunpad, table, wheel, windlass, STEEL } from './outfit.js';
-import { bars, block, gate, openings, planks, radarbar, radome, ribbon, sheerOf, skin, tier, toplight } from './maker_kit.js';
+import { bars, block, gate, openings, planks, platformgear, radarbar, radome, ribbon, sheerOf, skin, sprung, tier, toplight } from './maker_kit.js';
 
 const DARK = 0x35302d, BLACK = 0x17181a, GLASS = 0x14191d;
 
@@ -14,10 +14,11 @@ const DARK = 0x35302d, BLACK = 0x17181a, GLASS = 0x14191d;
  * `screen` { foot, head: outlines, y0, y1 } the windscreen; `extras(b, tools)` everything that only this boat has. Returns { ...parts, hull }.
  */
 export function planing(detail, s) {
-  const b = new Boat(detail), H = s.hull, sheer = sheerOf(H.form, H.sheer), h = lines({ stations: 44, farStations: 9, stem: .035, depth: .5, bilge: 1.15, ...H.form, sheer, breaks: b.far ? sheer.filter((_, i) => H.keep?.includes(i)).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y), W = s.white ?? 0xf3f3f1;
+  const b = new Boat(detail), H = s.hull, sheer = sheerOf(H.form, H.sheer), h = lines({ stations: 44, farStations: 8, stem: .035, depth: .5, bilge: 1.15, ...H.form, sheer, breaks: b.far ? sheer.filter((_, i) => H.keep?.includes(i)).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y), W = s.white ?? 0xf3f3f1;
   const line = H.colour && curve(H.colour); shell(b, h, { slot: line && H.above === undefined ? 'gel' : 'hull', side: line && H.above === undefined ? W : 0xffffff, boot: H.boot ?? [.02, .26], bootHex: H.bootHex ?? 0x1d1f22, bottom: 0x24262a, transom: H.transom ?? .1, waist: H.waist, upper: line && { y: q => line(h.zAt(q, 1.2)), hex: H.above ?? 0xffffff, slot: H.above === undefined ? 'hull' : 'gel' } });
   if (H.chrome) { const c = curve(H.chrome.line); strake(b, h, { t0: t(H.chrome.from, c(H.chrome.from)), t1: t(H.chrome.to, c(H.chrome.to)), y: q => c(h.zAt(q, 2)), r: H.chrome.r ?? [.035, .07], n: b.far ? 9 : 34, hex: H.chrome.hex ?? 0xd4d7d8, slot: H.chrome.slot ?? 'chrome' }); }
   for (const d of s.decks) { deck(b, h, { t0: d.from === undefined ? .01 : t(d.from, 2), t1: d.to === undefined ? 1 : t(d.to, 1.5), y: d.follow ? q => S(q) - d.follow : d.y, inset: d.inset ?? .06, edge: d.edge ?? 0, slot: d.slot ?? 'teak', hex: d.slot === 'gel' ? W : 0x997d5e }); bulwark(b, h, { t0: d.from === undefined ? 0 : t(d.from, 2), t1: d.to === undefined ? 1 : t(d.to, 1.5), y: d.follow ? q => S(q) - d.follow - .02 : d.y, thick: d.thick ?? .1, hex: W, cap: d.cap ?? 'hull', capHex: 0xffffff, capWide: .005, capHigh: .02 }); }
+  for (const d of s.decks) if (!d.follow && d.slot !== 'gel') sprung(b, h, { z0: d.from ?? 0, z1: d.to - .15, y: d.y, inset: (d.thick ?? .1) + .06, rows: d.y < 1.9 ? 22 : 7 });
   const o = s.house, half = curve(o.side), side = skin((z, y) => half(z) - Math.max(0, y - o.base) * (o.tumble ?? .13));
   if (o.glass) ribbon(b, side, { z0: o.glass.low[0][0], z1: o.glass.low.at(-1)[0], low: o.glass.low, high: o.glass.high, thick: .06, slot: 'pane', hex: GLASS, n: b.far ? 9 : 34 });
   for (const p of o.plates || []) ribbon(b, side, { z0: p.low[0][0], z1: p.low.at(-1)[0], low: p.low, high: p.high, thick: p.thick ?? .1, off: p.off ?? .03, plump: p.plump ?? 0, slot: p.slot ?? 'gel', hex: p.hex ?? W, n: b.far ? p.far ?? 5 : p.n ?? 20 });
@@ -48,7 +49,7 @@ export function toplights(b, [x, y, z], { domes = [], radar = 1.2, high = .75, h
 /** The stern of a planing yacht: bathing platform, garage door between two flights of steps, light under the edge. Returns the point on the door at (x, u). */
 export function bathing(b, h, { platform: p, y, thick = .3, step, stairsAt, gateAt, title, font, port = 'BARCELONA', titleHex = '#3b4045', teak = 0x997d5e, wings, under = 0x33373b, size = 1 }) {
   const W = 0xf3f3f1; tier(b, p, [[.22, y - thick], [.03, y - thick * .7, true], [0, y - .07], [.05, y]], { hex: W, top: { hex: W }, under: { hex: under } }); planks(b, p, y, { inset: .1, hex: teak }); if (wings) strake(b, h, { t0: h.tAt(wings, y - .1), t1: 1, y: y - thick * .45, r: [.12, thick * .75], slot: 'gel', hex: W, n: b.far ? 3 : 12 });
-  strip(b, [[0, y - thick * .75, p.back + .01], [(p.aft ?? p.half) * .75, y - thick * .75, p.back + .01]], .012, 0x8fd8e6);
+  platformgear(b, { y, z: p.back, half: p.aft ?? p.half, long: .9 }); strip(b, [[0, y - thick * .55, p.back - .012], [(p.aft ?? p.half) - (p.corner ?? .3) - .05, y - thick * .55, p.back - .012]], .012, 0x8fd8e6);
   const at = gate(b, { bow: .1, hex: 0xffffff, slot: 'hull', side: 1.2, seams: true, y0: y + .04, ...gateAt }); if (title) name(b, at(0, .42, .025), title, { w: 1.7 * size, h: .44 * size, tilt: -Math.atan2(gateAt.z0 - gateAt.z1, gateAt.y1 - y), sub: port, colour: titleHex, font });
   for (const s of [-1, 1]) if (stairsAt && b.far) b.add('gel', box(stairsAt.w, (step - y) / 2, stairsAt.run, W, s * stairsAt.x, y + (step - y) / 4, stairsAt.z - stairsAt.run / 2)); else if (stairsAt) stairs(b, [s * stairsAt.x, y, stairsAt.z], stairsAt.w, stairsAt.run, step - y, { n: Math.max(3, Math.round((step - y) / .24)), hex: W });
   b.near('chrome', () => [-1, 1].map(s => mirrorless(s, p, y))); return at;

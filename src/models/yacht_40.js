@@ -2,8 +2,8 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { house, plan } from '../port/boats/house.js';
 import { bollard, sternrail } from '../port/boats/ship.js';
-import { aerial, anchorlight, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL, TEAK } from '../port/boats/outfit.js';
-import { bars, bench, column, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
+import { aerial, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL, TEAK } from '../port/boats/outfit.js';
+import { bars, bench, column, openings, planks, platformgear, radarbar, radome, ribbon, seam, sheerOf, skin, spa, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 40.8, B = 8.5, W = 0xeceae4, DARK = 0x34393f, GLASS = 0x14191d;
 const PLATFORM = .97, MAIN = 1.42, UPPER = 4.52, SUN = 7.12;
@@ -16,7 +16,7 @@ export const meta = {
 const FORM = { z0: -20.39, z1: 20.05, bow: [[-1, 1.5], [.06, .81], [2.07, .2], [4.47, 0]], aft: 0, fore: .3 };
 export function build(k, detail) {
   const b = new Boat(detail), sheer = sheerOf(FORM, [[-20.39, 4.74], [-18.71, 4.86], [-16.09, 4.9], [-9.11, 4.84], [0.44, 4.73], [0.49, 3.99], [2.76, 2.5], [8.7, 2.5], [9.05, 2.94], [9.31, 3.02], [10.97, 2.81], [13.59, 2.61], [15.77, 2.58], [16.38, 2.46], [17.08, 2.07], [17.95, 1.38], [19.61, 1.36], [19.91, 1.2], [20.08, 0.94]]);
-  const h = lines({ ...FORM, beam: B, sheer, full: 4.6, deck: { widest: .5, entry: 2.3, blunt: 1.28, stern: .965 }, water: { widest: .6, entry: 1.5, stern: .93 }, flare: [[0, 1.2], [.3, .9], [.6, .6], [1, .5]], narrow: .94, depth: .7, bilge: 2.1, stem: .07, stations: 56, farStations: 13, breaks: b.far ? sheer.slice(4).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y);
+  const h = lines({ ...FORM, beam: B, sheer, full: 4.6, deck: { widest: .5, entry: 2.3, blunt: 1.28, stern: .965 }, water: { widest: .6, entry: 1.5, stern: .93 }, flare: [[0, 1.2], [.3, .9], [.6, .6], [1, .5]], narrow: .94, depth: .7, bilge: 2.1, stem: .07, stations: 56, farStations: 8, breaks: b.far ? sheer.slice(4).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y);
   shell(b, h, { waist: 2.3, slot: 'hull', side: 0xffffff, boot: [.1, .28], bootHex: 0x15181c, bottom: 0x23282d, transom: .15 }); strake(b, h, { y: .06, r: [.012, .07], slot: 'gel', hex: W, n: b.far ? 6 : undefined });
   strake(b, h, { t0: t(-19.58, 2), t1: t(7.13, 1.6), y: q => h.zAt(q, 1.8) * -.0195 + 1.72, r: [.035, .04], slot: 'hull', hex: 0xffffff, n: b.far ? 6 : undefined });
   strake(b, h, { t0: 0, t1: t(0.49, 4.35), y: 4.36, r: [.012, .05], slot: 'gel', hex: 0x4a4d50, n: b.far ? 6 : undefined });
@@ -26,6 +26,7 @@ export function build(k, detail) {
   strake(b, h, { t0: t(9.75, .8), t1: 1, y: 0.77, r: [.24, .37], slot: 'gel', hex: W, n: b.far ? 5 : 16 });
   tier(b, { front: 19.2, back: 20.39, half: 4.33, aft: 4.05, nose: .1, square: 20, corner: .7, tail: .6 }, [[.12, 0.57], [0, 0.67], [0, 0.88], [.1, 0.95, true]], { hex: W, top: false, under: { hex: 0x3a3f44 }, start: .5 }); planks(b, { front: 16.7, back: 20.2, half: 3.85, nose: .1, square: 20, corner: .5 }, PLATFORM);
   strip(b, [[-3.8, .55, 20.24], [3.8, .55, 20.24]], .02, 0x8fd8e6, false); b.near('chrome', () => k.box(5.2, .03, .06, STEEL, 0, 0.78, 20.41));
+  platformgear(b, { y: PLATFORM, z: 20.2, half: 3.8, long: .9 }); sprung(b, h, { z0: 11.4, z1: 16.5, y: MAIN, inset: .3, rows: 36 });
   terraceDeck(b, k); house_(b, k, h); upper(b, k); sundeck(b, k); mast(b, k); foredeck(b, k, h, fore);
   // glass and plates along the topsides
   const flush = { slot: 'pane', hex: GLASS, inside: false, off: .02 };
@@ -51,7 +52,7 @@ function terraceDeck(b, k) {
   // pool, sun bed, corner sofa and the lockers beside the steps
   b.add('gel', pad(4.3, .5, 2.55, W, 0, PLATFORM, 17.55, { soft: .08 })); b.add('teak', k.box(4.36, .04, .22, TEAK, 0, PLATFORM + .52, 18.74), k.box(.24, .04, 2.6, TEAK, -2.06, PLATFORM + .52, 17.55), k.box(.24, .04, 2.6, TEAK, 2.06, PLATFORM + .52, 17.55)); b.add('water', k.box(3.9, .04, 2.2, 0x4fb3c2, 0, PLATFORM + .5, 17.55)); b.near('clear', () => k.box(3.9, .5, .03, 0x9fd0d6, 0, PLATFORM + .32, 18.86));
   sunpad(b, [0, MAIN, 15.55], 2.6, 1.6, { hex: 0xe4e2dc, high: .5, parts: 2, head: false });
-  seat(b, [0, MAIN, 12.35], 2.9, .95, { turn: Math.PI, hex: 0xe0dcd2, base: 0xa57a4c, pillows: 0xb9b46a }); for (const s of [-1, 1]) { seat(b, [s * 1.95, MAIN, 12.9], 2.0, .9, { turn: -s * Math.PI / 2, hex: 0xe0dcd2, base: 0xa57a4c }); b.add('gel', pad(1.2, .95, 2.2, W, s * 3.25, MAIN, 12.6, { soft: .12 })); b.near('teak', () => k.box(.7, .02, 1.5, TEAK, s * 3.25, MAIN + .96, 12.6)); stairs(b, [s * 3.1, PLATFORM, 17.2], 1.3, .6, MAIN - PLATFORM, { n: 3 }); bollard(b, [s * 3.55, PLATFORM, 18.9], 1); cleat(b, [s * 2.4, PLATFORM + .03, 20.0], Math.PI / 2, 1.2); b.near('chrome', () => k.cyl(.12, .14, .4, STEEL, 12, s * 3.5, PLATFORM + .2, 18.1)); b.near('gel', () => k.box(.5, .02, 1.5, 0x15181c, s * 3.6, PLATFORM + .035, 18.5)); }
+  seat(b, [0, MAIN, 12.35], 2.9, .95, { turn: Math.PI, hex: 0xe0dcd2, base: 0xa57a4c, pillows: 0xb9b46a }); for (const s of [-1, 1]) { seat(b, [s * 1.95, MAIN, 12.9], 2.0, .9, { turn: -s * Math.PI / 2, hex: 0xe0dcd2, base: 0xa57a4c }); b.add('gel', pad(1.2, .95, 2.2, W, s * 3.25, MAIN, 12.6, { soft: .12 })); b.near('teak', () => k.box(.7, .02, 1.5, TEAK, s * 3.25, MAIN + .96, 12.6)); if (!b.far) stairs(b, [s * 3.1, PLATFORM, 17.2], 1.3, .6, MAIN - PLATFORM, { n: 3 }); bollard(b, [s * 3.55, PLATFORM, 18.9], 1); cleat(b, [s * 2.4, PLATFORM + .03, 20.0], Math.PI / 2, 1.2); b.near('chrome', () => k.cyl(.12, .14, .4, STEEL, 12, s * 3.5, PLATFORM + .2, 18.1)); b.near('gel', () => k.box(.5, .02, 1.5, 0x15181c, s * 3.6, PLATFORM + .035, 18.5)); }
   table(b, [0, MAIN, 13.6], 1.2, .7, { high: .4 });
 }
 function house_(b, k, h) {
@@ -85,7 +86,7 @@ function sundeck(b, k) {
 function mast(b, k) {
   column(b, [[9.1, 2.72, .38, .5], [10.01, 2.72, .3, .42], [10.54, 2.68, .22, .34], [11.93, 2.66, .17, .26]], { hex: DARK, square: 3.5 });
   const plate = (front, back, half, y) => tier(b, { front, back, half, nose: .3, square: 3, corner: .12 }, [[.08, y - .1], [0, y], [.03, y + .05]], { hex: DARK });
-  plate(2.07, 4.16, .42, 12); plate(0.41, 2.41, .3, 10.45); radarbar(b, [0, 12.05, 2.4], 2.4, 1.3, { hex: 0xe9e9e6, drum: .2 }); b.near('gel', () => pad(.5, .35, .5, 0xe9e9e6, 0, 9.14, 1.19, { soft: .08 }));
+  if (!b.far) plate(2.07, 4.16, .42, 12); plate(0.41, 2.41, .3, 10.45); radarbar(b, [0, 12.05, 2.4], 2.4, 1.3, { hex: 0xe9e9e6, drum: .2 }); b.near('gel', () => pad(.5, .35, .5, 0xe9e9e6, 0, 9.14, 1.19, { soft: .08 }));
   b.add('gel', k.box(3.6, .14, .34, DARK, 0, 10.05, 3.2), k.mirror(k.rod([1.75, 9.15, 3.2], [1.7, 10.0, 3.2], .14, DARK, .18, b.far ? 4 : 8))); for (const s of [-1, 1]) radome(b, [s * 1.65, 10.1, 3.2], .56, { hex: 0x3b4047, skirt: 1, foot: .1 });
   b.add('gel', k.rod([0, 12.02, 3.59], [0, 14.29, 3.55], .06, DARK, .045, b.far ? 3 : 8), k.rod([-.03, 14.29, 3.88], [-.03, 15.34, 3.88], .02, DARK, .012, 4), k.box(.5, .05, .1, DARK, 0, 14.2, 3.72)); toplight(b, [0, 15.35, 3.88]); aerial(b, [.18, 10.49, 0.98], 1.35); aerial(b, [-.18, 10.49, 1.74], 1.0); horn(b, [0, 11.41, 2.33]); searchlight(b, [0, 9.15, -1.25]);
 }

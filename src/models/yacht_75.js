@@ -2,9 +2,9 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { house, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers, tender } from '../port/boats/ship.js';
-import { aerial, anchorlight, cleat, edge, ensign, horn, name, raft, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL } from '../port/boats/outfit.js';
+import { aerial, cleat, edge, ensign, horn, name, raft, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe, sheet } from '../port/boats/lines.js';
-import { bars, block, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
+import { bars, block, gate, handrail, openings, planks, platformgear, radarbar, radome, ribbon, seam, sheerOf, skin, spa, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 73.55, B = 12.5, W = 0xf3f2ee, GLASS = 0x14191d, LINE = 0x24282c, SILVER = 0xc4c7c6, CUSHION = 0xe4decf;
 const PLATFORM = .8, MAIN = 3.05, UPPER = 6.72, SUN = 9.35;
@@ -24,8 +24,9 @@ export function build(k, detail) {
   strake(b, h, { t0: t(-36.2, 5.7), t1: t(-2.95, 6.2), y: q => line(h.zAt(q, 6)), r: [.03, .07], slot: 'gel', hex: LINE, n: b.far ? 6 : 40 });
   strake(b, h, { t0: t(-17.8, 3.3), t1: t(29.5, 3.2), y: 3.3, r: [.09, .16], slot: 'hull', hex: 0xffffff, n: b.far ? 8 : 34 });
   const fore = q => h.zAt(q, 6) < -22.6 ? S(q) - 1.0 : UPPER - .05; deck(b, h, { t0: .008, t1: t(-2.9, 6.7), y: fore, inset: .35, edge: .12 }); bulwark(b, h, { t0: 0, t1: t(-2.86, 7), y: fore, thick: .4, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
-  deck(b, h, { t0: t(-3.5, 3), t1: t(31.4, 3), y: MAIN, inset: .24, edge: .1 }); bulwark(b, h, { t0: t(-2.65, 4), t1: t(31.8, 3), y: MAIN, thick: .28, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .04 });
+  deck(b, h, { t0: t(-3.5, 3), t1: t(30.6, 3), y: MAIN, inset: .24, edge: .1 }); bulwark(b, h, { t0: t(-2.65, 4), t1: t(31.8, 3), y: MAIN, thick: .28, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .04 });
   for (const s of [-1, 1]) b.add('gel', k.box(1.6, 2.9, .08, W, s * 5.35, 4.45, -2.72));
+  platformgear(b, { y: PLATFORM, z: 36.72, half: 5.7, long: 1.5 }); sprung(b, h, { z0: 14.5, z1: 30.4, y: MAIN, inset: .36, rows: 50 });
   stern(b, k); mainDeck(b, k, h, t, S); bridgeDeck(b, k); sunDeck(b, k); mast(b, k); foredeck(b, k, h, fore);
   // openings of the topsides
   const big = { round: .16, frame: .06, frameHex: 0x2a2f33, frameSlot: 'gel', small: 1 }; openings(b, h, [[-18.28, 4.6, .6, 1.2], [-17.38, 4.6, .6, 1.2], [-15.03, 4.55, 1.05, 1.8], [-13.42, 4.55, 1.05, 1.8], [-11.81, 4.55, 1.05, 1.8], [-9.12, 4.7, .58, 1.2], [-8.24, 4.7, .58, 1.2]], big);

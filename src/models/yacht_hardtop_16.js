@@ -1,4 +1,4 @@
-import { planing, toplights, bathing, bowrail, openings, bars, ribbon, tier, skin, sunpad, seat, table, mirror, rod, box, pad, pipe, BLACK, GLASS } from '../port/boats/maker_fly.js';
+import { planing, toplights, bathing, bowrail, openings, bars, ribbon, tier, sunpad, seat, table, mirror, rod, box, pad, pipe, BLACK, GLASS } from '../port/boats/maker_fly.js';
 import { bench, block, column } from '../port/boats/maker_kit.js';
 import { plan } from '../port/boats/house.js';
 import { ensign, hatch, helmseat, wheel } from '../port/boats/outfit.js';

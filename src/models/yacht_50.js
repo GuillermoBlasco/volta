@@ -1,10 +1,10 @@
 import { Boat, pad } from '../port/boats/boat.js';
-import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
-import { house, parapet, plan } from '../port/boats/house.js';
-import { bollard, dining, loungers, sternrail, tender } from '../port/boats/ship.js';
-import { aerial, anchorlight, cleat, edge, ensign, horn, name, rail, raft, searchlight, sofa, stairs, strip, sunpad, STEEL, TEAK } from '../port/boats/outfit.js';
+import { lines, shell, deck, bulwark, strake } from '../port/boats/hull.js';
+import { house, plan } from '../port/boats/house.js';
+import { bollard, dining, loungers, tender } from '../port/boats/ship.js';
+import { aerial, cleat, edge, ensign, horn, name, rail, raft, searchlight, sofa, stairs, strip, sunpad, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe } from '../port/boats/lines.js';
-import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
+import { bars, block, column, gate, handrail, openings, planks, platformgear, radarbar, radome, ribbon, sheerOf, skin, spa, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 49.71, B = 9.17, W = 0xf4f3ef, GLASS = 0x14191d, SHADE = 0x3a3f45, CUSHION = 0x596069;
 const PLATFORM = .72, MAIN = 2.35, UPPER = 4.85, SUN = 7.6, FORE = 3.45;
@@ -24,7 +24,7 @@ export function build(k, detail) {
   // decks
   const well = q => Math.min(FORE, S(q) - .1); deck(b, h, { t0: .012, t1: t(-14.7, 4), y: well, inset: .4, edge: .1 }); bulwark(b, h, { t0: 0, t1: t(-14.75, 4), y: well, thick: .32, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
   const step = h.halfAt(t(-14.8, 4), 4) * 2 - .6; b.add('gel', k.box(step, 1.3, .1, W, 0, 4.05, -14.72)); deck(b, h, { t0: t(-14.8, 4.7), t1: t(-2.02, 5.5), y: q => Math.min(S(q) - .12, UPPER + .02), inset: .3, edge: .08 }); bulwark(b, h, { t0: t(-14.6, 4.7), t1: t(-2.05, 5.8), y: q => Math.min(S(q) - .1, UPPER), thick: .3, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
-  deck(b, h, { t0: t(-2.5, 2.4), t1: t(22.2, 2.4), y: MAIN, inset: .22, edge: .08 }); bulwark(b, h, { t0: t(.3, 3), t1: t(22.4, 2.9), y: MAIN, thick: .22, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
+  deck(b, h, { t0: t(-2.5, 2.4), t1: t(21.1, 2.4), y: MAIN, inset: .22, edge: .08 }); bulwark(b, h, { t0: t(.3, 3), t1: t(22.4, 2.9), y: MAIN, thick: .22, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
   stern(b, k, h); mainDeck(b, k); upperDeck(b, k); sunDeck(b, k); mast(b, k); foredeck(b, k, h);
   // glass and openings of the topsides
   ribbon(b, h, { z0: -12.95, z1: -2.75, low: [[-12.95, 4.05], [-12.4, 3.84], [-11.68, 3.64], [-10.2, 3.33], [-8.65, 3.15], [-6, 3.03], [-2.75, 3.0]], high: [[-12.95, 4.07], [-12, 4.05], [-3.85, 3.97], [-2.75, 3.02]], inside: false, off: .025, slot: 'pane', hex: GLASS, n: b.far ? 6 : 26 }); bars(b, h, [-10, -7.4, -5], 3.1, 3.98, { wide: .06, off: .04 });
@@ -36,8 +36,8 @@ export function build(k, detail) {
   return b.done();
 }
 function stern(b, k, h) {
-  const p = { front: 21.4, back: 24.85, half: 4.2, aft: 3.95, nose: .1, square: 20, corner: 2.6, tail: 1.5 }; tier(b, p, [[.12, .28], [.05, .34, true], [.05, PLATFORM - .1], [.0, PLATFORM - .05], [.05, PLATFORM]], { slot: 'hull', hex: 0xffffff, top: { slot: 'gel', hex: W }, under: { hex: 0x3a3f44 } }); planks(b, { ...p, front: 21.5 }, PLATFORM, { inset: .16 });
-  const lip = plan(p); strip(b, Array.from({ length: 11 }, (_, i) => { const [x, z] = lip(mix(.955, 1, i / 10)); return [x, .42, z + .02]; }), .02, 0x8fd8e6); b.near('chrome', () => Array.from({ length: 9 }, (_, i) => k.cyl(.05, .05, .02, STEEL, 8, (i - 4) * .8, PLATFORM + .01, 24.72 - Math.abs(i - 4) * .03)));
+  const p = { front: 21.4, back: 24.85, half: 4.2, aft: 3.95, nose: .1, square: 20, corner: 1.9, tail: 1.2 }; tier(b, p, [[.12, .28], [.05, .34, true], [.05, PLATFORM - .1], [.0, PLATFORM - .05], [.05, PLATFORM]], { slot: 'hull', hex: 0xffffff, top: { slot: 'gel', hex: W }, under: { hex: 0x3a3f44 } }); planks(b, { ...p, front: 21.5 }, PLATFORM, { inset: .16 });
+  platformgear(b, { y: PLATFORM, z: 24.8, half: 3.4 }); sprung(b, h, { z0: 13.4, z1: 21.6, y: MAIN, inset: .32, rows: 38 }); const lip = plan(p); strip(b, Array.from({ length: 11 }, (_, i) => { const [x, z] = lip(mix(.955, 1, i / 10)); return [x, .42, z + .02]; }), .02, 0x8fd8e6); b.near('chrome', () => Array.from({ length: 9 }, (_, i) => k.cyl(.05, .05, .02, STEEL, 8, (i - 4) * .8, PLATFORM + .01, 24.72 - Math.abs(i - 4) * .03)));
   block(b, [[22.0, 3.2], [22.35, 2.95], [22.9, 2.1], [23.3, 1.4], [23.75, PLATFORM], [20.5, PLATFORM], [20.5, 3.2]], 3.0, 3.98, { hex: W, soft: .12 }); b.near('chrome', () => k.mirror(pipe([[3.05, 1.55, 23.35], [3.6, 1.55, 23.45], [4.15, 1.5, 23.3]], .05, STEEL, 6)));
   const at = gate(b, { half: 1.95, y0: PLATFORM, z0: 22.75, y1: 3.15, z1: 21.95, bow: .5, hex: W, side: .5, seams: false }); name(b, at(0, .42, .04), 'SERENA', { w: 2.6, h: .82, tilt: -.32, sub: 'GEORGE TOWN', colour: '#23282d', font: '600 78px Cabin, sans-serif' });
   for (const s of [-1, 1]) { stairs(b, [s * 2.47, PLATFORM, 23.3], .95, 2.2, MAIN - PLATFORM, { n: 7, hex: W }); cleat(b, [s * 3.5, PLATFORM + .02, 24.0], 0, 1.5); for (const z of [20.9, 19.4]) bollard(b, [s * 3.9, MAIN, z], 1); }

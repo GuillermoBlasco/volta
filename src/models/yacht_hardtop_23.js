@@ -1,4 +1,4 @@
-import { planing, toplights, bathing, pulpit, openings, bars, ribbon, tier, planks, skin, sunpad, seat, table, steps, mirror, rod, box, pad, pipe, name, BLACK, GLASS } from '../port/boats/maker_fly.js';
+import { planing, toplights, bathing, pulpit, openings, bars, ribbon, tier, planks, skin, sunpad, seat, table, steps, mirror, rod, box, pad, pipe, name, GLASS } from '../port/boats/maker_fly.js';
 import { plan } from '../port/boats/house.js';
 import { helmseat, wheel, ensign } from '../port/boats/outfit.js';
 
@@ -7,14 +7,14 @@ export const meta = {
   id: 'yacht_hardtop_23', name: 'Hardtop yacht, 23 m',
   about: 'Mahogany, chrome and a long dark flank: the Italian sports yacht keeps the manners of the runabouts of the fifties.',
   kind: 'boat', tints: ['#6d747a', '#3a4248', '#8b9296', '#15191e', '#5b2a22', '#c3c7c9'],
-  hull: { length: L, beam: B, draught: 1.8, height: 5.69, deck: 0.6, stern: [0, 0.6, 11.57], cleats: [[-2.49, 2.27, 8.7], [2.49, 2.27, 8.7], [-1.1, 2.36, -10.12], [1.1, 2.36, -10.12]], fenders: [[-2.82, 2.62, 6], [2.82, 2.62, 6], [-2.81, 2.36, 2], [2.81, 2.36, 2], [-2.85, 2.9, -2.5], [2.85, 2.9, -2.5]] },
+  hull: { length: L, beam: B, draught: 1.8, height: 5.69, deck: 0.6, stern: [0, 0.6, 11.57], cleats: [[-2.48, 2.27, 8.71], [2.48, 2.27, 8.71], [-1.1, 2.36, -10.12], [1.1, 2.36, -10.12]], fenders: [[-2.82, 2.62, 6], [2.82, 2.62, 6], [-2.81, 2.36, 2], [2.81, 2.36, 2], [-2.85, 2.9, -2.5], [2.85, 2.9, -2.5]] },
 };
 const FORM = { z0: -11.64, z1: 10.75, beam: B, bow: [[-1, 4.2], [0, 2.72], [.64, 1.76], [1.42, .93], [2.27, 0]], aft: 0, fore: .42, full: 2.8, deck: { widest: .5, entry: 2.1, blunt: 1.9, stern: .93 }, water: { widest: .7, entry: 1.5, stern: .94 }, flare: [[0, 1.6], [.35, 1.1], [.7, .7]], narrow: .9 };
 export function build(k, detail) {
   return planing(detail, {
     meta, length: L, white: 0xe9e9e6,
     hull: { form: FORM, waist: 2.0, keep: [2, 5, 6, 8, 9, 12, 14, 16], sheer: [[-11.64, 2.27], [-11.16, 2.43], [-10.24, 2.52], [-8.41, 2.66], [-6.58, 2.77], [-4.75, 2.85], [-2.05, 2.88], [-1.64, 2.67], [0.75, 2.44], [3.22, 2.23], [3.95, 2.68], [5.32, 2.63], [7.71, 2.45], [8.44, 2.32], [8.99, 2.16], [9.45, 1.95], [9.9, 1.62], [10.36, 1.14], [10.64, 0.75], [10.82, 0.59]], boot: [.02, .16], transom: .12, chrome: { line: [[-11.57, 2.32], [-7.5, 2.34], [-3.83, 2.31], [3.31, 2.07], [7.71, 1.81]], from: -11.48, to: 7.66, r: [.03, .05], hex: 0xc9cdd0 } },
-    decks: [{ to: -4.8, follow: .14, slot: 'gel' }, { from: -4.9, to: 5.9, y: 2.06, inset: .1 }, { from: 5.8, to: 8.7, y: FLOOR, thick: .22 }],
+    decks: [{ to: -4.8, follow: .14, slot: 'gel' }, { from: -4.9, to: 5.9, y: 2.06, inset: .1 }, { from: 5.8, to: 9.1, y: FLOOR, thick: .22 }],
     house: { side: [[-5.4, 1.75], [-3, 2.0], [0, 2.18], [5.5, 2.12]], base: 2.8, tumble: .3,
       glass: { low: [[-1.93, 3], [-1.64, 2.91], [1.66, 2.86], [3.95, 2.75], [5, 2.67]], high: [[-1.93, 3.02], [-1.45, 3.19], [-0.63, 3.29], [1.75, 3.36], [3.45, 3.32], [4.13, 3.27], [5, 2.69]] },
       plates: [{ ...SKIN, low: [[-3.74, 2.75], [0.75, 2.56], [5.51, 2.47]], high: [[-3.74, 3.19], [-2, 3.16], [-1.93, 2.98], [-1.64, 2.88], [1.66, 2.83], [3.95, 2.72], [5, 2.65], [5.51, 2.59]], off: .02 }, { ...SKIN, low: [[-2.18, 3.15], [-1.93, 3.03], [-1.45, 3.21], [-0.63, 3.32], [1.75, 3.39], [4.13, 3.3]], high: [[-2.18, 3.19], [-0.17, 3.4], [1.75, 3.44], [4.32, 3.39]], off: .05 }, { ...SKIN, low: [[3.86, 3.38], [4.55, 3.01], [5, 2.65], [5.51, 2.59]], high: [[3.86, 3.4], [4.55, 3.4], [5.51, 2.61]], off: .05, thick: .14, n: 10 }, { low: [[3.33, 3.31], [3.86, 2.77], [5, 2.67]], high: [[3.33, 3.34], [4.13, 3.29], [5, 2.69]], hex: 0x34383c, off: .035, n: 10 }] },

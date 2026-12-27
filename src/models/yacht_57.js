@@ -2,9 +2,9 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { house, parapet, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers, sternrail, tender } from '../port/boats/ship.js';
-import { aerial, anchorlight, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, table, STEEL, TEAK } from '../port/boats/outfit.js';
+import { aerial, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, table, STEEL, TEAK } from '../port/boats/outfit.js';
 import { pipe } from '../port/boats/lines.js';
-import { bars, bench, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, buoy, toplight } from '../port/boats/maker_kit.js';
+import { bars, bench, block, buoy, column, gate, handrail, openings, planks, platformgear, radarbar, radome, ribbon, seam, sheerOf, skin, spa, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 57.7, B = 10.6, W = 0xf3f2ee, GLASS = 0x14191d, SHADE = 0x3a3f45;
 const PLATFORM = .78, MAIN = 2.42, UPPER = 5.26, SUN = 7.98, FORE = 3.95;
@@ -12,7 +12,7 @@ export const meta = {
   id: 'yacht_57', name: 'Four-deck yacht, 58 m',
   about: 'Thirteen people work on board so that twelve may rest: on a large yacht the crew is always the bigger half.',
   kind: 'boat', tints: ['#f4f3ef', '#141f34', '#f4f3ef', '#51585f', '#f4f3ef', '#15191f'],
-  hull: { length: L, beam: B, draught: 3.35, height: 18.1, deck: 0.78, stern: [0, 0.78, 28.6], cleats: [[-4.58, 2.42, 24.76], [4.58, 2.42, 24.76], [-2.41, 4.41, -25.66], [2.41, 4.41, -25.66]], fenders: [[-5.08, 2.76, 20.5], [5.08, 2.76, 20.5], [-5.17, 2.76, 14], [5.17, 2.76, 14], [-5.22, 3.13, 7.5], [5.22, 3.13, 7.5], [-5.26, 4.28, 1], [5.26, 4.28, 1], [-5.18, 4.45, -5.5], [5.18, 4.45, -5.5]] },
+  hull: { length: L, beam: B, draught: 3.35, height: 18.1, deck: 0.78, stern: [0, 0.78, 28.6], cleats: [[-4.7, 2.76, 24.76], [4.7, 2.76, 24.76], [-2.41, 4.41, -25.66], [2.41, 4.41, -25.66]], fenders: [[-5.08, 2.76, 20.5], [5.08, 2.76, 20.5], [-5.17, 2.76, 14], [5.17, 2.76, 14], [-5.22, 3.13, 7.5], [5.22, 3.13, 7.5], [-5.26, 4.28, 1], [5.26, 4.28, 1], [-5.18, 4.45, -5.5], [5.18, 4.45, -5.5]] },
 };
 const FORM = { z0: -28.85, z1: 28.6, bow: [[-1, 8], [0, 6.2], [1.6, 4.1], [3.5, 1.15], [4.25, .08], [4.7, 0]], aft: 0, fore: .4 };
 export function build(k, detail) {
@@ -27,7 +27,7 @@ export function build(k, detail) {
   deck(b, h, { t0: zt(-25.6, 4), t1: zt(-14.7, 4), y: deckFore, inset: .5, edge: .12 }); deck(b, h, { t0: zt(-14.8, 5.2), t1: zt(-5, 5.2), y: t => Math.min(S(t) - .12, 5.35), inset: .12, slot: 'gel', hex: W });
   bulwark(b, h, { t0: zt(-25.6, 4), t1: zt(-14.7, 4), y: deckFore, thick: .5, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 }); b.add('gel', k.box(h.halfAt(zt(-25.6, 4), 4) * 2 - .9, .72, .1, W, 0, 4.25, -25.6), k.box(h.halfAt(zt(-14.75, 4), 4) * 2 - .9, 1.35, .1, W, 0, 4.65, -14.75));
   b.near('teak', () => k.box(1.3, .03, 1.9, TEAK, 0, 5.42, -13.8)); stairs(b, [0, FORE, -15.9], 1.2, 1.15, 1.42, { turn: Math.PI, n: 6 }); handrail(b, [.68, FORE, -15.9], [.68, 5.4, -14.8], { h: .9 });
-  deck(b, h, { t0: zt(1, 5), t1: zt(26.2, 2.4), y: t => MAIN, inset: .24, edge: .1 }); bulwark(b, h, { t0: zt(4, 3.6), t1: zt(26.57, 2.6), y: MAIN, thick: .24, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
+  deck(b, h, { t0: zt(1, 5), t1: zt(23.75, 2.4), y: t => MAIN, inset: .24, edge: .1 }); bulwark(b, h, { t0: zt(4, 3.6), t1: zt(26.57, 2.6), y: MAIN, thick: .24, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
   // stern
   deck(b, h, { t0: zt(22.5, .8), t1: 1, y: t => Math.min(PLATFORM, S(t) - .01), inset: .14, edge: .02 });
   block(b, [[23.39, 0.74], [23.39, 2.73], [26.27, 2.73], [26.57, 2.58], [26.92, 2.13], [27.26, 1.74], [27.66, 1.39], [27.96, 1.24], [27.96, 0.74]], 3.45, 4.66, { hex: W, soft: .1 });
@@ -36,6 +36,7 @@ export function build(k, detail) {
   handrail(b, [3.4, PLATFORM, 26.4], [3.4, MAIN, 23.8]); handrail(b, [2.48, PLATFORM + .1, 26.2], [2.48, MAIN + .5, 23.9], { h: .8 });
   b.near('chrome', () => [-1, 1].map(s => k.put(k.cyl(.17, .17, .1, STEEL, 16), { at: [s * 4.3, 1.45, 27.86 + .0], rot: [1.2, 0, 0] }))); b.near('pane', () => [-1, 1].map(s => k.put(k.cyl(.11, .11, .11, 0x0b0d0f, 14), { at: [s * 4.3, 1.45, 27.86 + .01], rot: [1.2, 0, 0] })));
   b.near('gel', () => Array.from({ length: 34 }, (_, i) => k.box(.012, .004, i % 33 ? 1.75 : 1.7, 0x4a3b2a, -4.6 + i * .28, PLATFORM + .014, 27.6))); b.fine('chrome', () => [-1.7, 1.7].map(x => k.box(.5, .02, .12, STEEL, x, PLATFORM + .02, 28.5)));
+  platformgear(b, { y: PLATFORM, z: 28.62, half: 4.6 }); sprung(b, h, { z0: 14.8, z1: 23.6, y: MAIN, inset: .36, rows: 40 });
   strip(b, [[-4.4, .5, 28.64], [4.4, .5, 28.64]], .02, 0x8fd8e6, false); for (const s of [-1, 1]) { cleat(b, [s * 4.4, PLATFORM + .02, 28.2], 0, 1.6); cleat(b, [s * 1.7, PLATFORM + .02, 28.35], Math.PI / 2, 1.4); for (const z of [22.4, 24.6]) bollard(b, [s * 4.35, MAIN, z], 1.1); }
   rail(b, edge(h, zt(7.87, 2.8), zt(26.17, 2.72), t => S(t) + .02, .12, 20), { h: .42, gap: 2.05, wires: 1 }); rail(b, [[4.78, 2.74, 26.1], [4.4, 2.74, 26.25], [3.5, 2.74, 26.2]], { h: .42, gap: 1.1, wires: 1 }); rail(b, [[2.4, 3.13, 23.95], [0, 3.13, 24.05]], { h: .35, gap: 1.2, wires: 0 });
   // main deck house and lounge

@@ -2,9 +2,9 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake } from '../port/boats/hull.js';
 import { house, plan } from '../port/boats/house.js';
 import { bollard } from '../port/boats/ship.js';
-import { aerial, anchorlight, chair, cleat, edge, ensign, horn, name, rail, sofa, stairs, strip, sunpad, table, helmseat, wheel, STEEL } from '../port/boats/outfit.js';
+import { aerial, chair, cleat, edge, ensign, horn, name, rail, sofa, stairs, strip, sunpad, table, helmseat, wheel, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe, sheet } from '../port/boats/lines.js';
-import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, tier, toplight } from '../port/boats/maker_kit.js';
+import { bars, block, column, gate, handrail, openings, planks, platformgear, radarbar, radome, ribbon, seam, sheerOf, skin, sprung, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 29.0, B = 6.76, W = 0xf3f3f1, GREY = 0x5d6166, BLACK = 0x1b1d20, GLASS = 0x14191d, CUSHION = 0xd9d4ca;
 const PLATFORM = .6, COCKPIT = 1.72;
@@ -23,7 +23,7 @@ export function build(k, detail) {
   const knuckle = z => mix(2.23, 1.85, (z + 12.4) / 20.1); strake(b, h, { t0: t(-12.4, 2.2), t1: t(7.7, 1.9), y: q => knuckle(h.zAt(q, 2)), r: [.05, .035], slot: 'gel', hex: 0x6a6e72, n: b.far ? 8 : 34 });
   strake(b, h, { t0: t(-11.3, 1.4), t1: t(4.7, .5), y: q => mix(1.42, .42, ((h.zAt(q, 1) + 11.3) / 16) ** .6), r: [.05, .05], slot: 'hull', hex: 0xffffff, n: b.far ? 7 : 26 });
   const fore = q => Math.min(S(q) - .42, 2.86); deck(b, h, { t0: .008, t1: t(-9, 3), y: fore, inset: .16, edge: .08 }); bulwark(b, h, { t0: 0, t1: t(-9.15, 3.3), y: fore, thick: .2, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .025 });
-  deck(b, h, { t0: t(5, 2), t1: t(11.2, 1.8), y: COCKPIT, inset: .16, edge: .06 }); bulwark(b, h, { t0: t(5.4, 2.8), t1: t(10.6, 2.7), y: COCKPIT, thick: .3, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .025 });
+  deck(b, h, { t0: t(5, 2), t1: t(10.25, 1.8), y: COCKPIT, inset: .16, edge: .06 }); bulwark(b, h, { t0: t(5.4, 2.8), t1: t(10.6, 2.7), y: COCKPIT, thick: .3, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .025 });
   // the flush band of glass, different on each side
   const band = skin((z, y) => h.halfAt(t(z, 2.85), 2.85) - .07 - Math.max(0, y - 2.85) * .13); ribbon(b, band, { z0: -10.15, z1: 7.4, low: [[-10.15, 3.34], [-9.2, 3.34], [-8.45, 2.95], [0, 2.85], [6.7, 2.78], [7.4, 2.78]], high: [[-10.15, 3.36], [-9.4, 3.82], [-5.15, 3.95], [.22, 4.1], [6.02, 4.17], [7.4, 2.95]], thick: .08, slot: 'pane', hex: GLASS, n: b.far ? 9 : 40 });
   bars(b, band, [-6.6, -3.4, 0, 2.2, 4.2], 2.92, 4.05, { wide: .04, hex: 0x33383d }); const fill = { slot: 'hull', hex: 0xffffff, off: .02, thick: .05, inside: !b.far };
@@ -34,6 +34,7 @@ export function build(k, detail) {
   for (const [z, sides] of [[.35, -1], [2.5, 1]]) { openings(b, h, [[z, 1.1, 1.68, .92]], { round: .18, frame: .05, frameHex: 0x55595e, frameSlot: 'gel', slot: 'gel', hex: 0x3b3f44, sides, off: .012 }); openings(b, h, [[z - .46, 1.1, .66, .8], [z + .46, 1.1, .66, .8]], { round: .14, sides, off: b.far ? .05 : .03, small: .3 }); }
   openings(b, h, [[10.3, 2.24, 1.4, .17], [-13.45, 2.78, .34, .11], [-2.87, 2.42, .6, .15]], { round: .1, frame: .03, slot: 'chrome', hex: 0x82878b, small: 9 }); seam(b, h, 8.0, 8.9, 1.95, 2.72); openings(b, h, [[5.6, 1.6, .1, .1]], { frame: .02, slot: 'chrome', hex: 0x6a6e72, small: 9 });
   ribbon(b, h, { z0: -12.95, z1: -11.75, low: [[-12.95, 1.86], [-12.2, 1.12], [-11.75, .95]], high: [[-12.95, 1.94], [-12.4, 1.95], [-11.75, 1.0]], inside: false, off: .03, slot: 'metal', hex: 0x2b2f33, n: b.far ? 3 : 9 }); openings(b, h, [[-12.4, 1.62, .4, .24]], { slot: 'chrome', hex: 0xb4b8ba, round: .2, small: 9, off: .05 });
+  platformgear(b, { y: PLATFORM, z: 14.42, half: 2.7, long: .9 }); sprung(b, h, { z0: 7.3, z1: 10.2, y: COCKPIT, inset: .4, rows: 26 });
   stern(b, k, h); cockpit(b, k); roof(b, k); fly(b, k); mast(b, k); foredeck(b, k, h);
   return b.done();
 }
