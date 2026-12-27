@@ -42,7 +42,7 @@ function* blocks() {
           z = a[1] + (b[1] - a[1]) * t + (r(2) - 0.5) * size * 0.55,
           top = mound.y[0] * rise,
           y = t <= 1 ? top + (mound.y[1] - top) * t : mound.y[1] - (j + 0.5 - rows) * size * 0.62;
-        yield { kind: mound.kind, x, z, y: y + (r(3) - 0.4) * size * 0.62, size: size * (mound.kind === 'cube' ? 0.94 + 0.12 * r(4) : 0.7 + 0.75 * r(4)), turn: [(r(5) - 0.5) * 0.9, r(6) * 6.283, (r(7) - 0.5) * 0.9], shade: r(8), wet: y < -0.6 };
+        yield { kind: mound.kind, x, z, y: y + (r(3) - 0.4) * size * 0.62, size: size * (mound.kind === 'cube' ? 0.94 + 0.12 * r(4) : 0.6 + 0.8 * r(4)), turn: [(r(5) - 0.5) * 0.9, r(6) * 6.283, (r(7) - 0.5) * 0.9], shade: r(8), wet: y < -0.6 };
       }
     }
   }
@@ -53,7 +53,7 @@ const shapeOf = points => {
     n = g.attributes.position.count,
     f = FINISH.plain,
     m = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) m.set([f[0] * 255, f[1] * 255, 0, 0], i * 4);
+  for (let i = 0; i < n; i++) m.set([f[0] * 255, f[1] * 255, (f[2] || 0) * 255, Math.round((f[3] || 0) * 255)], i * 4);
   g.setAttribute('aM', new THREE.BufferAttribute(m, 4, true));
   g.deleteAttribute('uv');
   return g;
@@ -67,12 +67,11 @@ const SHAPES = {
     return shapeOf(P);
   },
   boulder() {
-    const p = new THREE.IcosahedronGeometry(0.62, 0).attributes.position,
-      P = [];
-    for (let i = 0; i < p.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(p, i),
-        k = Math.round(v.x * 50) * 31 + Math.round(v.y * 50) * 17 + Math.round(v.z * 50);
-      P.push(v.multiplyScalar(0.78 + 0.44 * hash(k, 5)).multiply(new THREE.Vector3(1.15, 0.8, 1)));
+    const P = [];
+    for (let i = 0; i < 15; i++) {
+      const v = new THREE.Vector3(hash(i, 3) - 0.5, hash(i, 11) - 0.5, hash(i, 23) - 0.5),
+        reach = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
+      P.push(v.multiplyScalar((0.42 + 0.14 * hash(i, 31)) / reach).multiply(new THREE.Vector3(1.25, 0.78, 0.95)));
     }
     return shapeOf(P);
   },
@@ -100,7 +99,7 @@ export class Mounds {
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
       const v = 0.74 + 0.34 * b.shade;
-      c.setHex(kind === 'cube' ? 0xb0aa9e : 0x958d80).multiplyScalar(b.wet ? v * 0.55 : v);
+      c.setHex(kind === 'cube' ? 0xb0aa9e : 0x9a958b).multiplyScalar(b.wet ? v * 0.55 : v);
       if (b.shade > 0.72) c.multiply(new THREE.Color(1, 0.93, 0.83));
       m.setColorAt(i, c);
     });

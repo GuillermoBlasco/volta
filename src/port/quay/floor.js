@@ -61,7 +61,7 @@ const roots = pontoons.filter(q => q.kind === 'pier' && q.marina === 'pescadors'
 export const doorways = [...gangways, ...roots];
 
 /** Everything one can stand on that the map does not know. A gangway counts before the pontoon under it. */
-const FLOORS = [...gangways, ...pontoons, ...walk],
+const FLOORS = [...gangways, ...pontoons, ...walk].map((q, rank) => Object.assign(q, { rank })),
   BOX = [600, 700, 1720, 2640];
 
 /** Teaches the streets that one may go down the gangways and along pontoons and the raised walk. */
@@ -96,9 +96,8 @@ export class Floor {
       const u = (x - q.a[0]) * q.ux + (z - q.a[1]) * q.uz,
         v = -(x - q.a[0]) * q.uz + (z - q.a[1]) * q.ux;
       if (u < 0 || u > q.length || Math.abs(v) > q.w) continue;
-      const order = FLOORS.indexOf(q);
-      if (order < rank) {
-        rank = order;
+      if (q.rank < rank) {
+        rank = q.rank;
         best = q.y0 + ((q.y1 - q.y0) * u) / q.length;
       }
     }
