@@ -1,4 +1,4 @@
-import { THREE, paint, copy, put, hash } from '../../kit.js';
+import { THREE, paint, put } from '../../kit.js';
 import { geometry } from './lines.js';
 
 /** A boat being built: shapes by material slot. `far` is true for the version seen from afar, which leaves out what is small. */
@@ -31,4 +31,3 @@ export function pad(w, h, d, hex, x = 0, y = 0, z = 0, { soft = Math.min(w, h, d
 }
 /** A plain ring of about 200 triangles, lying in the xy plane: life rings, tyres, handles. */
 export const hoop = (R, r, hex, round = 18, sides = 6) => paint(new THREE.TorusGeometry(R, r, sides, round), hex);
-export { paint, copy, put, hash, THREE };

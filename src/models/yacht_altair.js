@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship } from '../port/boats/ship.js';
 import { fin, slab } from '../port/boats/house.js';
 import { ensign, rail, edge, aerial, sunpad, sofa } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 49.9, B = 9, GREY = 0x44484d, W = 0xf2f1ed, F = [2.75, 5.35, 7.95, 10.1];
 export const meta = {
   id: 'yacht_altair', name: 'Altair', vessel: 'altair',
   about: 'A white wave rolls over the shark-grey hull of this Heesen: high at the bow, down to the water at the stern.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 2.5, height: 15, deck: .95, z1: 23, platform: 24.9, sternHalf: 3.8, bowZ: -20.5, bowHalf: 1.8, bowY: 5.6, sideY: 3.4, fenders: 4 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 2.5, height: 14.7, deck: 0.95, stern: [0, 0.9, 24.87], cleats: [[-3.85, 0.91, 23], [3.85, 0.91, 23], [-1.68, 5.93, -20.35], [1.68, 5.93, -20.35]], fenders: [[-4.21, 3.53, 18.4], [4.21, 3.53, 18.4], [-4.44, 3.61, 9.88], [4.44, 3.61, 9.88], [-4.46, 4.36, 1.35], [4.46, 4.36, 1.35], [-4, 4.23, -7.18], [4, 4.23, -7.18]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

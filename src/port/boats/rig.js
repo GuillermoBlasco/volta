@@ -1,6 +1,6 @@
-import { mirror, rod, cyl, box, put } from '../../kit.js';
+import { mirror, rod, cyl, box } from '../../kit.js';
 import { mix, sheet, pipe } from './lines.js';
-import { scanner, STEEL } from './outfit.js';
+import { STEEL } from './outfit.js';
 
 const twice = mirror;
 
@@ -56,6 +56,3 @@ export function bimini(b, { z0, z1, y, foot, half, slot = 'canvas', hex = 0xffff
   b.add(slot, sheet(R(0), hex, true), sheet(R(.015), hex)); if (b.far) return;
   const mid = (z0 + z1) / 2; for (const [u, z] of [[0, mid - .1], [.5, mid], [1, mid + .1]]) { const top = row(u, .02); b.add('chrome', pipe([[-half, foot, z], ...top, [half, foot, z]], .014, STEEL, 5)); }
 }
-/** A post at the stern with radar, solar panel or wind wheel. */
-export function pole(b, [x, y, z], high = 2.6, { radar = true } = {}) { b.add('chrome', cyl(.03, .03, high, STEEL, b.far ? 3 : 6, x, y + high / 2, z)); if (radar) b.add('gel', cyl(.2, .22, .18, 0xf2f1ec, b.far ? 5 : 12, x, y + high, z)); }
-export { put, scanner };

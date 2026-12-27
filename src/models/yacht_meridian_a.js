@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, helipad, sternrail } from '../port/boats/ship.js';
 import { fin } from '../port/boats/house.js';
 import { ensign, rail, edge, dome, aerial, sunpad } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 85.1, B = 14.28, W = 0xf1f1ee, F = [3.9, 6.8, 9.7, 12.6, 15.3];
 export const meta = {
   id: 'yacht_meridian_a', name: 'Meridian A', vessel: 'meridian-a',
   about: 'Spain froze this yacht in 2022. First she lay at the shipyard, then she was moved here, to Marina Vela.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.9, height: 25, deck: 1.3, z1: 39.5, platform: 42.5, sternHalf: 6, bowZ: -36, bowHalf: 2.2, bowY: 7, sideY: 4.8, fenders: 6 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.9, height: 24.73, deck: 1.3, stern: [0, 1.25, 42.47], cleats: [[-6.15, 1.26, 39.35], [6.15, 1.26, 39.35], [-2.27, 7.3, -36], [2.27, 7.3, -36]], fenders: [[-6.54, 4.95, 31.6], [6.54, 4.95, 31.6], [-6.81, 4.87, 22.76], [6.81, 4.87, 22.76], [-7.11, 6.5, 13.92], [7.11, 6.5, 13.92], [-7.12, 6.23, 5.08], [7.12, 6.23, 5.08], [-7.05, 6.32, -3.76], [7.05, 6.32, -3.76], [-6.63, 6.38, -12.6], [6.63, 6.38, -12.6]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {
@@ -25,7 +24,7 @@ export function build(k, detail) {
     ports: [{ z0: -23, z1: 21, n: 21, y: 2.25, w: .5, high: .5, groups: 3 }, { z0: -11, z1: -7, n: 2, y: 4.35, w: 1.7, high: 1.25, round: .12 }, { z0: 4, z1: 8, n: 2, y: 3.4, w: 1.7, high: 1.1, round: .12 }],
     lines: [{ y: t => 2.9 + (1 - t) ** 3 * 2.4, r: [.05, .1], slot: 'gel', hex: W, n: 30 }], anchor: [.08, 3.4, 1.3], fenders: [.45, .56, .67, .78],
   });
-  fin(b, [[27, 3.0], [20.5, 4.6], [14, 6.5], [6, 7.3], [-6, 7.35], [-6, 6.75], [4, 6.55], [11, 5.6], [15, 4.3], [17.5, 2.9]], 7.0, { thick: .22, hex: W, soft: .07 });
+  fin(b, [[27, 3.0], [20.5, 4.6], [14, 6.5], [6, 7.3], [-6, 7.35], [-6, 6.75], [4, 6.55], [11, 5.6], [15, 4.3], [17.5, 2.9]], [-6, 0, 6, 11, 16, 21, 24, 27].map(z => [z, h.halfAt(h.tAt(z, 4), Math.min(4.4, h.sheerTrue(h.tAt(z, 4)))) + .02]), { thick: .22, hex: W, soft: .07 });
   // round lounge with a small pool before the bridge, landing mark on the bow
   if (!b.far) { b.add('gel', k.cyl(3.5, 3.7, .95, W, 36, 0, 7.05, -22.2)); b.add('teak', k.cyl(1.9, 1.9, .02, 0x997d5e, 28, 0, 7.54, -22.2)); b.add('gel', k.cyl(1.2, 1.25, .3, W, 24, 0, 7.6, -22.2)); b.add('water', k.cyl(1.05, 1.05, .02, 0x3aa0b5, 24, 0, 7.76, -22.2)); for (let i = 0; i < 11; i++) { const a = Math.PI + (i - 5) * .3; sunpad(b, [Math.sin(a) * 2.7, 7.52, -22.2 + Math.cos(a) * 2.7], .72, 1.4, { turn: a, high: .16, head: true, parts: 1 }); } }
   helipad(b, [0, 6.76, -29.5], 2.6, 0xb9b6ac); for (const s of [-1, 1]) { dome(b, [s * 2.6, F[4], 4.4], .95, { foot: .35 }); aerial(b, [s * 4.2, F[3], 16], 6, .3); b.add('gel', b.far ? k.box(1.5, .9, 2.8, W, s * 6.4, F[2] + .9, -9.6) : pad(1.8, .95, 3.2, W, s * 6.3, F[2] + .45, -9.6, { soft: .3 })); }

@@ -1,14 +1,10 @@
 import { rod, box, put } from '../../kit.js';
-import { mix, sheet, pipe } from './lines.js';
-import { lines, shell, deck, bulwark, strake, inlay, both } from './hull.js';
-import { house, slab, lid, plan, parapet, fin, vAt } from './house.js';
+import { mix } from './lines.js';
+import { lines, shell, deck, bulwark, strake, inlay } from './hull.js';
+import { house, slab, lid, plan, parapet, fin, within } from './house.js';
 import { Boat, pad } from './boat.js';
-import { rail, edge, cleat, fender, sofa, sunpad, table, stairs, passerelle, ensign, dome, scanner, aerial, horn, searchlight, anchorlight, strip, hatch, windlass, anchor, wheel, helmseat, name, WHITE, CREAM, STEEL, TEAK } from './outfit.js';
+import { rail, edge, cleat, fender, sofa, sunpad, table, stairs, ensign, dome, scanner, aerial, horn, searchlight, anchorlight, strip, hatch, windlass, anchor, wheel, helmseat, name, WHITE, CREAM, TEAK } from './outfit.js';
 
-/** The measures other parts of the port need: where lines, gangway and fenders go. */
-export function moorings({ length, beam, draught, height, deck: high, z1, sternHalf, bowZ, bowHalf, bowY, sternY = high, sideY = high, fenders = 3, platform = z1 }) {
-  return { length, beam, draught, height, deck: high, stern: [0, high, platform], cleats: [[-sternHalf, sternY, z1], [sternHalf, sternY, z1], [-bowHalf, bowY, bowZ], [bowHalf, bowY, bowZ]].map(p => p.map(v => +v.toFixed(2))), fenders: [-1, 1].flatMap(s => Array.from({ length: fenders }, (_, i) => [s * beam / 2, sideY, mix(z1 * .8, bowZ * .35, i / Math.max(1, fenders - 1))].map(v => +v.toFixed(2)))) };
-}
 
 /**
  * Motor yachts of about 12 to 25 m: a planing hull with a deckhouse, and above it a flybridge or a hardtop.
@@ -32,17 +28,16 @@ export function cruiser(detail, s) {
   b.near(P.doorHex ? 'gel' : s.hullSlot || 'hull', () => { const y0 = py + .1, y1 = dk.aft + .32, w = half - .86; return [put(pad(w * 2, y1 - y0, .16, P.doorHex ?? s.side ?? 0xffffff, 0, 0, 0, { soft: .05 }), { at: [0, y0, z1 + .16], rot: [0, 0, 0] })]; });
   if (P.underglow !== false) strip(b, [[-half * .8, py - .1, L / 2 + .012], [half * .8, py - .1, L / 2 + .012]], .012, 0x8fd8e6, false);
   // the deckhouse
-  const H = s.house, low = { front: H.front, back: H.back, half: H.half, aft: H.aftHalf ?? H.half, nose: H.nose ?? H.half * 1.1, square: H.square ?? 2.5, corner: .12 }, high = { ...low, front: H.front + H.rake, half: H.half - (H.tumble ?? .22), aft: (H.aftHalf ?? H.half) - (H.tumble ?? .22), nose: (H.nose ?? H.half * 1.1) * .92, back: H.back + (H.backRake ?? 0) };
+  const H = s.house, low = within(h, { front: H.front, back: H.back, half: H.half, aft: H.aftHalf ?? H.half, nose: H.nose ?? H.half * 1.1, square: H.square ?? 2.5, corner: .12 }, H.y0), high = { ...low, front: H.front + H.rake, half: low.half - (H.tumble ?? .22), aft: low.aft - (H.tumble ?? .22), nose: low.nose * .92, back: H.back + (H.backRake ?? 0) };
   house(b, { y0: H.y0, y1: H.y1, low, high, hex: H.hex ?? white, bands: H.bands || [{ from: [[0, H.sill], [.34, H.sill], [.9, H.sillAft ?? H.sill]], to: H.head ?? H.y1 - .12, start: 0, end: .9, posts: H.posts || [.34, .56], post: H.post ?? .012, hex: glass }] });
   b.near('pane', () => put(box((H.aftHalf ?? H.half) * 1.5, H.y1 - dk.aft - .25, .03, glass), { at: [0, (H.y1 + dk.aft) / 2 - .06, H.back + .02 + (H.backRake ?? 0) * .5] }));
-  if (s.trunk) { const T = s.trunk; house(b, { y0: T.y0, y1: T.y1, low: { front: T.front, back: T.back, half: T.half, nose: T.nose ?? T.half, square: 2.2, corner: .05 }, high: { front: T.front + .35, back: T.back, half: T.half - .18, nose: (T.nose ?? T.half) * .95, square: 2.2, corner: .05 }, hex: white }); lid(b, plan({ front: T.front + .35, back: T.back, half: T.half - .18, nose: (T.nose ?? T.half) * .95, square: 2.2, corner: .05 }), T.y1, { hex: white, camber: .06 }); if (T.pad) sunpad(b, [0, T.y1 + .02, T.pad[0]], T.pad[1], T.pad[2], { hex: s.cushion ?? CREAM, high: .16 }); if (T.seat) sofa(b, [0, T.y1 - .15, T.seat], T.half * 1.5, .7, { turn: Math.PI, hex: s.cushion ?? CREAM }); for (const [x, z] of T.hatches || []) hatch(b, [x, T.y1 + .03, z], .5, .5); }
+  if (s.trunk) { const y0 = Math.max(s.trunk.y0, D(h.tAt(s.trunk.back, 2)) - .12), T = { ...within(h, { square: 2.2, corner: .05, ...s.trunk }, y0), y0 }; house(b, { y0: T.y0, y1: T.y1, low: { front: T.front, back: T.back, half: T.half, nose: T.nose ?? T.half, square: 2.2, corner: .05 }, high: { front: T.front + .35, back: T.back, half: T.half - .18, nose: (T.nose ?? T.half) * .95, square: 2.2, corner: .05 }, hex: white }); lid(b, plan({ front: T.front + .35, back: T.back, half: T.half - .18, nose: (T.nose ?? T.half) * .95, square: 2.2, corner: .05 }), T.y1, { hex: white, camber: .06 }); if (T.pad) sunpad(b, [0, T.y1 + .02, T.pad[0]], T.pad[1], T.pad[2], { hex: s.cushion ?? CREAM, high: .16 }); if (T.seat) sofa(b, [0, T.y1 - .15, T.seat], T.half * 1.5, .7, { turn: Math.PI, hex: s.cushion ?? CREAM }); for (const [x, z] of T.hatches || []) hatch(b, [x, T.y1 + .03, z], .5, .5); }
   s.above?.(b, h, { white, glass, D, half, py, z1 });
   // rails, mooring gear, fenders
   if (s.rail) { const r = s.rail; rail(b, edge(h, r.from ?? .01, r.to, t => h.sheer(t) + .02, .07, 18), { h: r.high ?? .62, gap: 1.15, wires: 1, lean: r.lean ?? .06 }); }
   windlass(b, [0, D(.07) + .02, zb + L * .075], .8); anchor(b, [0, h.sheer(0) - .1, zb + .05], 1.1);
   for (const side of [-1, 1]) for (const t of [.12, .52, .955]) { const y = h.sheer(t) + .03; cleat(b, [side * (h.halfAt(t, h.sheer(t)) - .06), y, h.zAt(t, y)], 0, 1.2); }
   for (const side of [-1, 1]) for (const t of s.fenders || [.42, .6, .8]) { const y = h.sheer(t), low = Math.min(y - .75, .85); fender(b, [side * h.halfAt(t, y), y + .05, h.zAt(t, y)], side * (h.halfAt(t, low) + .16), low, { r: .15, long: .72, hex: s.fenderHex ?? 0x1f2a3a }); }
-  if (s.gangway) passerelle(b, [s.gangway[0], dk.aft + .02, z1 - .1], s.gangway[1], { tilt: s.gangway[2] ?? .02 });
   ensign(b, [s.flagAt ?? half * .62, dk.aft + .55, z1 + .02], { kind: s.flag || 'spain', long: L > 19 ? 1.1 : .85, staff: L > 19 ? 1.5 : 1.2 });
   if (s.name) name(b, [0, mix(py, dk.aft, .62), z1 + .26], s.name, { w: Math.min(2.2, half), h: .3, sub: s.port ?? 'BARCELONA', colour: s.nameColour });
   return { ...b.done(), hull: h };
@@ -72,4 +67,3 @@ export function mast(b, [x, y, z], { high = .7, radar = 1.3, domes = [[-.75, .1,
   if (radar) scanner(b, [x, y + high + .02, z + .28], radar); for (const [dx, dz, r] of domes) dome(b, [x + dx, y - .04, z + dz], r); for (const [dx, dz, l] of aerials) aerial(b, [x + dx, y - .04, z + dz], l, l * .12);
   b.add('gel', rod([x, y + high, z + .52], [x, y + high + 1.0, z + .56], b.far ? .03 : .016, hex, .016, 4)); anchorlight(b, [x, y + high + 1.04, z + .56]); horn(b, [x - .3, y + .06, z - .5]); searchlight(b, [x + .35, y, z - .5]);
 }
-export { sheet, pipe, both, vAt, STEEL };

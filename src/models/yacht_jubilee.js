@@ -1,13 +1,12 @@
 import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail } from '../port/boats/ship.js';
 import { ensign, rail, edge, aerial } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 61, B = 11, W = 0xefefec, F = [3.6, 6.35, 9.1, 11.8, 14.2], BLACK = 0x15171a;
 export const meta = {
   id: 'yacht_jubilee', name: 'Jubilee', vessel: 'jubilee',
   about: 'Nine tall black slots in her white bow and a black mast: built at Monnickendam in 2016, she got her new name in June 2026.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.37, height: 22, deck: 1.1, z1: 28.2, platform: 30.4, sternHalf: 4.7, bowZ: -25, bowHalf: 2.2, bowY: 7.9, sideY: 4.4, fenders: 5 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.37, height: 21.74, deck: 1.1, stern: [0, 1, 30.42], cleats: [[-4.72, 1, 28.27], [4.72, 1, 28.27], [-2.12, 8.14, -24.83], [2.12, 8.14, -24.83]], fenders: [[-5.06, 4.57, 22.56], [5.06, 4.57, 22.56], [-5.34, 4.56, 14.73], [5.34, 4.56, 14.73], [-5.49, 5.28, 6.91], [5.49, 5.28, 6.91], [-5.39, 5.53, -0.92], [5.39, 5.53, -0.92], [-4.74, 5.06, -8.75], [4.74, 5.06, -8.75]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

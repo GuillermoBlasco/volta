@@ -1,4 +1,4 @@
-import { cruiser, mast, moorings } from '../port/boats/motor.js';
+import { cruiser, mast } from '../port/boats/motor.js';
 import { sofa, table, sunpad, wheel, helmseat, CREAM } from '../port/boats/outfit.js';
 import { slab, lid, plan } from '../port/boats/house.js';
 
@@ -7,7 +7,7 @@ export const meta = {
   id: 'yacht_hardtop_16', name: 'Sports yacht, 16 m',
   about: 'Low, fast and thirsty: at full speed a boat of this kind burns more than two hundred litres in an hour.',
   kind: 'boat', tints: ['#f3f3f0', '#152238', '#f3f3f0', '#6d757c', '#14181d', '#f3f3f0'],
-  hull: moorings({ length: L, beam: B, draught: 1.1, height: 4.9, deck: 1.05, z1: 6.7, platform: 8, sternHalf: 1.75, sternY: 1.45, bowZ: -7, bowHalf: .6, bowY: 2.05, sideY: 1.6 }),
+  hull: { length: L, beam: B, draught: 1.1, height: 4.92, deck: 1.05, stern: [1.5, 1.09, 6.7], cleats: [[-1.6, 1.05, 6.76], [1.6, 1.05, 6.76], [-0.6, 2.07, -6.88], [0.6, 2.07, -6.88]], fenders: [[-1.97, 1.49, 5.36], [1.97, 1.49, 5.36], [-2.05, 1.74, 1.46], [2.05, 1.74, 1.46], [-1.93, 1.97, -2.45], [1.93, 1.97, -2.45]] },
 };
 export function build(k, detail) {
   return cruiser(detail, {
