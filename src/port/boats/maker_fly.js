@@ -9,13 +9,13 @@ const DARK = 0x35302d, BLACK = 0x17181a, GLASS = 0x14191d;
 
 /**
  * A planing yacht of one maker, built from the lines of its side view. All lines are [[z, y], ...] from bow to stern, all outlines as plan().
- * `hull` { form (as lines()), sheer, colour: the line under which the topsides are white, or none, chrome: the line of the rubbing strake, boot };
+ * `hull` { form (as lines()), sheer, colour: the line under which the topsides are white, or none; with `above` the hull has its colour under the line and that paint over it, chrome: the line of the rubbing strake, boot };
  * `house` { side: half breadth over z, tumble: metres inward per metre of height above `base`, glass: { low, high }, plates: [{ low, high, hex }] ribbons on the same side };
  * `screen` { foot, head: outlines, y0, y1 } the windscreen; `extras(b, tools)` everything that only this boat has. Returns { ...parts, hull }.
  */
 export function planing(detail, s) {
   const b = new Boat(detail), H = s.hull, sheer = sheerOf(H.form, H.sheer), h = lines({ stations: 44, farStations: 9, stem: .035, depth: .5, bilge: 1.15, ...H.form, sheer, breaks: b.far ? sheer.filter((_, i) => H.keep?.includes(i)).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y), W = s.white ?? 0xf3f3f1;
-  const line = H.colour && curve(H.colour); shell(b, h, { slot: line ? 'gel' : 'hull', side: line ? W : 0xffffff, boot: H.boot ?? [.02, .26], bootHex: H.bootHex ?? 0x1d1f22, bottom: 0x24262a, transom: H.transom ?? .1, waist: H.waist, upper: line && { y: q => line(h.zAt(q, 1.2)), hex: 0xffffff, slot: 'hull' } });
+  const line = H.colour && curve(H.colour); shell(b, h, { slot: line && H.above === undefined ? 'gel' : 'hull', side: line && H.above === undefined ? W : 0xffffff, boot: H.boot ?? [.02, .26], bootHex: H.bootHex ?? 0x1d1f22, bottom: 0x24262a, transom: H.transom ?? .1, waist: H.waist, upper: line && { y: q => line(h.zAt(q, 1.2)), hex: H.above ?? 0xffffff, slot: H.above === undefined ? 'hull' : 'gel' } });
   if (H.chrome) { const c = curve(H.chrome.line); strake(b, h, { t0: t(H.chrome.from, c(H.chrome.from)), t1: t(H.chrome.to, c(H.chrome.to)), y: q => c(h.zAt(q, 2)), r: H.chrome.r ?? [.035, .07], n: b.far ? 9 : 34, hex: H.chrome.hex ?? 0xd4d7d8, slot: H.chrome.slot ?? 'chrome' }); }
   for (const d of s.decks) { deck(b, h, { t0: d.from === undefined ? .01 : t(d.from, 2), t1: d.to === undefined ? 1 : t(d.to, 1.5), y: d.follow ? q => S(q) - d.follow : d.y, inset: d.inset ?? .06, edge: d.edge ?? 0, slot: d.slot ?? 'teak', hex: d.slot === 'gel' ? W : 0x997d5e }); bulwark(b, h, { t0: d.from === undefined ? 0 : t(d.from, 2), t1: d.to === undefined ? 1 : t(d.to, 1.5), y: d.follow ? q => S(q) - d.follow - .02 : d.y, thick: d.thick ?? .1, hex: W, cap: d.cap ?? 'hull', capHex: 0xffffff, capWide: .005, capHigh: .02 }); }
   const o = s.house, half = curve(o.side), side = skin((z, y) => half(z) - Math.max(0, y - o.base) * (o.tumble ?? .13));
@@ -41,7 +41,7 @@ export function hardtop(b, shape, low, high, { hex = DARK, edge = .5, under = 0x
 
 /** Radar, domes and aerials on a hardtop at height y. */
 export function toplights(b, [x, y, z], { domes = [], radar = 1.2, high = .75, hex = BLACK, post = 0xe9e8e4, aerials = [[.9, .4, 2.2], [-.9, .4, 2.2]] } = {}) {
-  b.add('gel', rod([x, y, z], [x, y + high, z + .1], .09, post, .06, b.far ? 4 : 8)); radarbar(b, [x, y + high * .45, z - .12], radar, 1.2, { hex: post, drum: .15 }); toplight(b, [x, y + high + .05, z + .1]); horn(b, [x + .35, y + .06, z - .3]);
+  b.add('gel', rod([x, y, z], [x, y + high, z + .1], .09, post, .06, b.far ? 4 : 8)); if (radar) radarbar(b, [x, y + high * .45, z - .12], radar, 1.2, { hex: post, drum: .15 }); toplight(b, [x, y + high + .05, z + .1]); horn(b, [x + .35, y + .06, z - .3]);
   for (const [dx, dz, r, colour = hex] of domes) radome(b, [x + dx, y - .02, z + dz], r, { hex: colour, skirt: .8, foot: .06 }); for (const [dx, dz, l] of aerials) aerial(b, [x + dx, y - .02, z + dz], l, l * .15);
 }
 
@@ -56,6 +56,12 @@ export function bathing(b, h, { platform: p, y, thick = .3, step, stairsAt, gate
 const mirrorless = (s, p, y) => rod([s * ((p.aft ?? p.half) - .5), y + .02, p.back - .12], [s * ((p.aft ?? p.half) - .9), y + .02, p.back - .12], .014, STEEL, .014, 4);
 /** The bow rail: `posts` lean forward from the sheer to a line `high` above it. */
 export function pulpit(b, h, { from, to, high = .6, inset = .1, gap = 1.05, wires = 0, lean = .07, hex }) { rail(b, edge(h, from === undefined ? .012 : h.tAt(from, 2.5), h.tAt(to, 2.4), q => h.sheerTrue(q), inset, 18), { h: high, gap, wires, lean, hex }); }
+/** A rail whose top follows the line `top` [[z, y], ...] from bow to stern, on posts that lean forward from the sheer; `mid` adds a second bar halfway as far as that z. */
+export function bowrail(b, h, top, { inset = .1, gap = 1.3, lean = .35, mid, out = 0, hex = STEEL } = {}) {
+  const z0 = top[0][0], z1 = top.at(-1)[0], y = curve(top), n = b.far ? 7 : 26, foot = z => { const t = h.tAt(z, 1.8), s = h.sheerTrue(t); return [Math.max(.02, h.halfAt(t, s) - inset), s, z]; }, at = (z, u) => { const f = foot(Math.max(z + lean * u, h.zAt(.01, 1.8))); return [f[0] + out * u, mix(f[1], y(z), u), z]; };
+  const Z = Array.from({ length: n + 1 }, (_, i) => mix(z0, z1, i / n)); b.add('chrome', mirror(pipe([...(b.far ? [] : [[0, y(z0), z0 - .02]]), ...Z.map(z => at(z, 1))], b.far ? .025 : .017, hex, b.far ? 3 : 6))); if (b.far) return;
+  const posts = Math.max(2, Math.round((z1 - z0) / gap)); b.add('chrome', mirror(Array.from({ length: posts }, (_, i) => { const z = mix(z0 + .15, z1, i / posts), a = foot(Math.max(z + lean, h.zAt(.012, 1.8))); return rod(a, at(z, 1), .013, hex, .013, 5); }))); if (mid) b.add('chrome', mirror(pipe(Z.filter(z => z < mid).map(z => at(z, .5)), .01, hex, 4)));
+}
 export { ensign, openings, bars, block, ribbon, tier, planks, skin, sunpad, sofa, table, stairs, cyl, box, rod, put, pipe, mirror, pad, sheet, mix, rail, aerial, name, DARK, BLACK, GLASS };
 /** A sofa and a flight of open stairs that the far version leaves out. */
 export const seat = (b, ...o) => { if (!b.far) sofa(b, ...o); }, steps = (b, ...o) => { if (!b.far) stairs(b, ...o); };
