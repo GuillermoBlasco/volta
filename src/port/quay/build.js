@@ -1,5 +1,5 @@
 import { hash } from '../../data.js';
-import { landing } from './floor.js';
+import { landing, seaward } from './floor.js';
 import { ABUTMENTS, BENCHES, CABINS, PARAPETS, QUAY, SHIPSIDE } from './plan.js';
 
 const WATER = -1.7,
@@ -107,8 +107,6 @@ export function buildGangway(q, solid, flat) {
   const leaf = [q.at(0.25, q.w - 0.02), q.at(0.25 + q.w * 1.75, q.w - 0.12)];
   for (const h of [0.12, 1.1, 2.18]) solid.beam([leaf[0][0], q.y0 + h, leaf[0][1]], [leaf[1][0], q.y0 + h, leaf[1][1]], 0.05, 0.06);
   for (let i = 0; i <= 9; i++) solid.post(leaf[0][0] + ((leaf[1][0] - leaf[0][0]) * i) / 9, q.y0 + 0.12, q.y0 + 2.18, leaf[0][1] + ((leaf[1][1] - leaf[0][1]) * i) / 9, i % 9 ? 0.018 : 0.05);
-  solid.use(0xf0efe9, 'paint');
-  across(solid, q, 0.2, -0.45, 0.45, q.y0 + 2.56, 0.03, 0.4);
 }
 
 /** The long white cabins on the quay of the marina, closed by shutters. */
@@ -245,5 +243,5 @@ export function buildLanding(mine, solid, flat) {
     [w0, e0, e1, w1] = landing.corners;
   flat.face(landing.corners.map(([x, z]) => [x, y + 0.03, z, x * landing.ux + z * landing.uz, z * landing.ux - x * landing.uz]), 0xa7a298, [2.4, 0]);
   solid.use(0xb3aea2, 'plain');
-  for (const [a, b] of [[w0, w1], [e0, e1]]) solid.beam([a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], 0.35, 1.6);
+  for (const [a, b] of [[w0, w1], [e0, e1], [e1, seaward]]) solid.beam([a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], 0.35, 1.6);
 }

@@ -1,16 +1,21 @@
 import { THREE, paint, put } from '../../kit.js';
 import { geometry } from './lines.js';
 
-/** A boat being built: shapes by material slot. `far` is true for the version seen from afar, which leaves out what is small. */
+/**
+ * A boat being built: shapes by material slot. There are three versions of every boat: `far` leaves out what is small; the plain one is seen from
+ * across a quay; `close` is for the one or two boats right before the eye and holds everything one can see from a step away.
+ */
 export class Boat {
-  constructor(detail) { this.far = detail > 0; this.parts = {}; this.extra = []; }
+  constructor(detail) { this.far = detail > 0; this.close = detail < 0; this.level = Math.sign(detail); this.parts = {}; this.extra = []; }
   add(slot, ...shapes) { (this.parts[slot] ??= []).push(...shapes.flat(3).filter(Boolean)); return this; }
   /** Only in the near version. */
   near(slot, shapes) { if (!this.far) this.add(slot, typeof shapes === 'function' ? shapes() : shapes); return this; }
+  /** Only in the version for a step away: hinges, screws of the rail, seams of cushions, things on a table. */
+  fine(slot, shapes) { if (this.close) this.add(slot, typeof shapes === 'function' ? shapes() : shapes); return this; }
   /** A small round light in a ceiling, looking down. */
   lamp([x, y, z], r = .05, hex = 0xffe2b0) { const P = [], N = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = (i + 1) / 6 * Math.PI * 2; P.push(x, y, z, x + Math.cos(a) * r, y, z + Math.sin(a) * r, x + Math.cos(c) * r, y, z + Math.sin(c) * r); N.push(0, -1, 0, 0, -1, 0, 0, -1, 0); } this.add('glow', geometry(P, N, hex)); }
   /** Several shapes made by `make`, moved as one. make gets a small Boat of its own. */
-  group(at, turn, make, scale = 1) { const own = new Boat(this.far ? 1 : 0); make(own); for (const [slot, list] of Object.entries(own.parts)) this.add(slot, put(list, { at, rot: [0, turn, 0], scale })); this.extra.push(...own.extra.map(e => ({ ...e, geo: put(e.geo, { at, rot: [0, turn, 0], scale }) }))); }
+  group(at, turn, make, scale = 1) { const own = new Boat(this.level); make(own); for (const [slot, list] of Object.entries(own.parts)) this.add(slot, put(list, { at, rot: [0, turn, 0], scale })); this.extra.push(...own.extra.map(e => ({ ...e, geo: put(e.geo, { at, rot: [0, turn, 0], scale }) }))); }
   /** The far version may use five slots: small ones join a neighbour that looks alike from afar. */
   done() {
     if (this.far) for (const g of this.parts.teak || []) { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { c[i] = .29; c[i + 1] = .215; c[i + 2] = .145; } } if (this.far) for (const [from, to] of [['chrome', 'gel'], ['metal', 'gel'], ['paint', 'gel'], ['cloth', 'gel'], ['leather', 'gel'], ['matte', 'gel'], ['rubber', 'gel'], ['timber', 'gel'], ['signal', 'glow'], ['teak', 'gel']]) if (this.parts[from]) { this.add(to, this.parts[from]); delete this.parts[from]; }
