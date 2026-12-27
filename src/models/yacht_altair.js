@@ -2,7 +2,7 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { sheet, pipe, mix, curve } from '../port/boats/lines.js';
 import { deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { house, slab, plan, vAt } from '../port/boats/house.js';
-import { surveyed, skin, panes, along, eye, radome, flight, flank, standing, tier } from '../port/boats/survey.js';
+import { surveyed, skin, breasthook, panes, along, eye, radome, flight, flank, standing, tier } from '../port/boats/survey.js';
 import { bollard } from '../port/boats/ship.js';
 import { rail, edge, stairs, sofa, sunpad, chair, table, ensign, name, anchorlight, searchlight, strip, STEEL } from '../port/boats/outfit.js';
 
@@ -16,7 +16,7 @@ export const meta = {
 };
 
 const LINES = {
-  z0: -24.95, z1: 24.6, fore: -14, after: 17, depth: .8, count: 54, countFar: 15, tuck: y => y < .7 ? [1.2, .7] : [.9, .5],
+  z0: -24.95, z1: 24.6, fore: -14, after: 17, depth: .8, count: 54, countFar: 15, tuck: y => y < .63 ? [1.2, .7] : [.55, .25],
   stem: [[-.8, -18.7], [0, -19.89], [1.06, -21.63], [2.3, -23.3], [3.59, -24.85], [3.75, -24.95], [6.2, -24.95]],
   stern: [[.62, 24.6], [.64, 24.45], [1.2, 23.85], [1.8, 23.2], [2.4, 22.6], [2.78, 22.2], [7, 22.2]],
   sheer: [[[-24.95, 3.95], [-23.5, 4.12], [-20, 4.54], [-17, 4.84], [-12, 5.27], [-7.5, 5.77], [-1.6, 6.05], [.5, 6.08], [1.3, 5.85], [2, 5.58], [2.7, 5.45], [9.6, 5.48], [10.8, 5.48]], [[CUT, 2.76], [18, 2.84], [22.2, 2.78]]],
@@ -33,7 +33,7 @@ const DECK2 = { front: 4, back: 16.9, half: 4.02, aft: 3.92, nose: .1, square: 3
 function hull(b) {
   const h = surveyed(LINES, b.far), fine = !b.far;
   skin(b, h, [
-    { rows: fine ? [-.78, -.5, -.2, 0, .2] : [-.78, 0, .2], hex: BLACK, end: {} }, { rows: [.2, .26], hex: W, end: {} }, { rows: [.26, .3], hex: GREY, end: {} }, { rows: [.3, .62], hex: W, end: { bulge: 0 } },
+    { rows: fine ? [-.78, -.5, -.2, 0, .2] : [-.78, 0, .2], hex: BLACK, end: {} }, { rows: [.2, .26], hex: W, end: {} }, { rows: [.26, .3], hex: GREY, end: {} }, { rows: [.3, .62], hex: W, end: { bulge: 0 } }, { rows: [.62, .64], hex: W },
     { rows: fine ? [.64, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 7] : [.64, 2, 3, 4.1, 7], hex: W },
   ]);
   inlay(b, h, { z0: -14.06, z1: CUT, low: BAND.low, high: BAND.high, round: 0, hex: GLASS, off: b.far ? .02 : .015, n: b.far ? 9 : 34 });
@@ -41,7 +41,7 @@ function hull(b) {
   strake(b, h, { t0: h.tAtZ(-14.8), t1: h.tAtZ(21), y: ledge, r: [.16, .2], slot: 'gel', hex: W, n: b.far ? 9 : 44 });
   { const n = b.far ? 3 : 18, zs = Array.from({ length: n + 1 }, (_, i) => mix(13.6, 24.35, i / n)), row = (y, out) => zs.map(z => { const p = h.at(h.tAt(z, y), y), q = Math.min(1, (z - 13.6) / 3.2, (24.5 - z) / .9); return [p[0] - .01 + out * q, mix(.45, y, .3 + .7 * q), p[2]]; }); b.add('gel', mirror2([row(.32, 0), row(.36, .24), row(.36, .24), row(.56, .28), row(.56, .28), row(.63, 0)], W)); }
   if (!fine) { for (const z of [5.26, 4.09, 1.72, -.66, -1.84, -4.24, -5.43]) inlay(b, h, { z0: z - .15, z1: z + .15, low: .96, high: 1.56, round: 0, hex: GLASS, off: .02, n: 1 }); return h; }
-  strake(b, h, { t0: h.tAtZ(-14.7), t1: h.tAtZ(21), y: t => curve(ledge)(t) + .125, r: [.075, .03], slot: 'gel', hex: GREY, n: 44 });
+  strake(b, h, { t0: h.tAtZ(-14.7), t1: h.tAtZ(21), y: t => curve(ledge)(t) + .125, r: [.06, .06], slot: 'gel', hex: GREY, n: 44 });
   for (const z of [5.26, 4.09, 1.72, -.66, -1.84, -4.24, -5.43]) inlay(b, h, { z0: z - .15, z1: z + .15, low: .96, high: 1.56, round: .12, hex: GLASS, off: .02, frame: .04, n: 1 });
   for (const z of [-7.79, -10.17, -11.37, -12.59]) inlay(b, h, { z0: z - .28, z1: z + .28, low: 1.07, high: 1.37, round: .4, hex: GLASS, off: .02, frame: .04, n: 1 });
   for (let i = 0; i < 8; i++) { const z = 15.95 - i * 1.2; inlay(b, h, { z0: z - .5, z1: z + .5, low: 2.02, high: 2.24, round: .35, hex: 0x202427, slot: 'gel', off: .012, frame: .02, frameSlot: 'gel', frameHex: 0xc9c9c4, n: 1 }); }
@@ -51,14 +51,14 @@ function hull(b) {
   inlay(b, h, { z0: -18.65, z1: -17.6, low: .3, high: 1.08, round: .05, lean: -.45, off: .03, slot: 'chrome', hex: 0x6f767a, frame: .05, n: 2 });
   eye(b, h, -.05, 5.34, .42, { thick: .035, hex: 0x5e666b }); const e = h.at(h.tAt(-.05, 5.34), 5.34); for (const s of [-1, 1]) b.add('chrome', pipe([[s * (e[0] + .015), 5.08, .18], [s * (e[0] + .015), 5.62, -.02], [s * (e[0] + .015), 5.08, -.25]], .03, 0x5e666b, 5), pipe([[s * (e[0] + .015), 5.24, .22], [s * (e[0] + .015), 5.36, -.3]], .025, 0x5e666b, 5));
   const line = (list, close) => { const q = (close ? [...list, list[0]] : list).map(([z, y]) => { const p = h.at(h.tAt(z, y), y); return [p[0] + .003, y, z]; }); b.add('gel', [-1, 1].map(s => pipe(q.map(([x, y, z]) => [s * x, y, z]), .007, 0xaeada8, 3))); }; line([[5.6, 2.3], [5.6, 2.98], [2.7, 2.98], [2.7, 2.3]], true); line([[1.9, 2.3], [1.9, 2.98], [1.0, 2.98], [1.0, 2.3]], true); line([[-8.6, 4.85], [-8.6, 5.35], [-10.3, 5.35], [-10.3, 4.85]], true);
-  { const p = [[-1.0, 3.1], [-1.35, 3.06], [-3.0, 4.2], [-2.6, 4.2]].map(([z, y]) => { const q = h.at(h.tAt(z, y), y); return [q[0] + .035, y, z]; }); b.add('gel', mirror2([[p[0], p[1]], [p[3], p[2]]], W)); }
+  { const p = [[-1.0, 3.1], [-1.35, 3.06], [-3.0, 4.2], [-2.6, 4.2]].map(([z, y]) => { const q = h.at(h.tAt(z, y), y); return [q[0] + .035, y, z]; }); b.add('gel', mirror2([[p[1], p[0]], [p[2], p[3]]], W)); }
   return h;
 }
 const mirror2 = (rows, hex) => [sheet(rows, hex, true), sheet(rows.map(r => r.map(([x, y, z]) => [-x, y, z])), hex)];
 
 /** The stern: a curved garage door with the name between two flights of stairs, inside the shoulders of the hull; the fixed bathing platform. */
 function stern(b, h) {
-  const T = b.far ? [.64, 2.78] : [.64, 1.2, 1.8, 2.4, 2.78], face = s => b.add('gel', sheet(T.map(y => { const [x, , z] = h.at(1, y); return [0, .5, 1].map(q => [s * mix(x, 3.62, q), y, z + .06 * Math.sin(q * Math.PI / 2)]); }), W, s > 0)); face(1); face(-1);
+  const T = b.far ? [.64, 2.78] : [.64, 1.2, 1.8, 2.4, 2.78], face = s => [true, false].forEach(turn => b.add('gel', sheet(T.map(y => { const [x, , z] = h.at(1, y); return [0, .5, 1].map(q => [s * mix(x, 3.62, q), y, z + .06 * Math.sin(q * Math.PI / 2)]); }), W, turn))); face(1); face(-1);
   const wall = (x, pts, side) => standing(b, pts, x, { thick: .08, side, hex: W }); for (const s of [-1, 1]) { wall(3.66, [[21, .6], [21, 2.78], [22.22, 2.78], [23.2, 1.8], [24.45, .6]], s); wall(2.62, [[21.6, .6], [21.6, 2.66], [22.5, 2.66], [23.5, 1.7], [24.25, .6]], s); stairs(b, [s * 3.14, PLATFORM, 24.0], .95, 2.4, MAIN - PLATFORM, { hex: W, n: 7 }); }
   const n = b.far ? 3 : 14, U = b.far ? [0, 1] : [0, .1, .3, .55, .8, 1], P = [[2.66, 22.3], [2.62, 22.62], [2.3, 23.0], [1.7, 23.5], [1.1, 23.95], [.62, 24.2]], at = (x, u) => { const i = Math.min(4, Math.floor(u * 5)), q = u * 5 - i, y = mix(P[i][0], P[i + 1][0], q), z = mix(P[i][1], P[i + 1][1], q); return [x * 2.58, y, z + .22 * (1 - x * x)]; };
   b.add('gel', sheet(U.map(u => Array.from({ length: n + 1 }, (_, i) => at(i / n * 2 - 1, u))), W, true), sheet([0, 1].map(q => Array.from({ length: n + 1 }, (_, i) => { const f = at(i / n * 2 - 1, 0); return q ? f : [f[0], f[1], 21.6]; })), W, true), sheet([[[-2.58, MAIN, 21.6], [2.58, MAIN, 21.6]], [[-2.58, 2.66, 21.6], [2.58, 2.66, 21.6]]], W, true));
@@ -71,14 +71,15 @@ function stern(b, h) {
 }
 
 function decks(b, h) {
+  breasthook(b, h, { hex: W });
   const t = z => h.tAtZ(z), fore = z => z < -14.8 ? 3.85 : 4.6; deck(b, h, { t1: t(-14.7), y: q => Math.min(3.85, h.sheer(q) - .3), inset: .2, edge: .12, hex: TEAK }); deck(b, h, { t0: t(-14.7), t1: t(CUT) - 1e-4, y: UPPER, inset: .2, edge: .12, hex: TEAK });
   bulwark(b, h, { t1: t(-14.7), y: q => Math.min(fore(h.middle(q)), h.sheer(q) - .3), thick: .2, hex: W, cap: 'gel', capHex: W, capHigh: .04 }); bulwark(b, h, { t0: t(-14.7), t1: t(CUT) - 1e-4, y: UPPER, thick: .2, hex: W, cap: 'gel', capHex: W, capHigh: .04 });
-  { const x = h.halfAt(t(-14.7), 4.6) - .2; b.add('gel', sheet([[[-x, 3.85, -14.7], [x, 3.85, -14.7]], [[-x, 4.6, -14.7], [x, 4.6, -14.7]]], W)); }
+  { const x = h.halfAt(t(-14.7), 4.2) - .03; b.add('gel', sheet([[[-x, 3.85, -14.7], [x, 3.85, -14.7]], [[-x, 4.6, -14.7], [x, 4.6, -14.7]]], W, true)); }
   deck(b, h, { t0: t(CUT), t1: h.tAt(22.0, MAIN), y: MAIN, inset: .18, edge: .1, hex: TEAK }); bulwark(b, h, { t0: t(CUT), t1: 1, y: MAIN, thick: .2, hex: W, cap: 'gel', capHex: W, capHigh: .03 });
   tier(b, { low: { ...DECK2, back: 19.45, half: 4.14, aft: 4.0, corner: 2.6, tail: 2.2 }, lowY: [[4, 4.18], [19.5, 4.18]], top: DECK2, topY: [[4, 5.47], [13, 5.45], [16.3, 5.36], [17, 5.3]], floor: UPPER, start: 9.5, teakFrom: 9.5, hex: W, under: SHADE, wood: TEAK, lights: [[18, [1, 2.6]], [16, [1, 2.8]], [14, [1, 2.8]], [12, [1, 2.8]]] });
   const X = z => h.halfAt(t(Math.min(z, 10.8)), 4.1) - .01, arch = { z0: CUT - .02, z1: 15.35, lo: [[10.8, 2.98], [12.45, 2.74], [15.4, 2.74]], hi: [[10.8, 3.9], [13.21, 3.36], [15.35, 2.78]] };
-  flank(b, X, { z0: 10.8, z1: 15.2, lo: [[10.8, 3.9], [12.6, 4.1], [15.2, 4.17]], hi: 4.2, hex: W, n: b.far ? 2 : 6, rows: 1 });
-  flank(b, X, { ...arch, hex: W, n: b.far ? 3 : 12 }); flank(b, X, { z0: 10.7, z1: 12.5, lo: 2.7, hi: [[10.7, 3.02], [12.5, 2.72]], off: -.03, slot: 'pane', hex: GLASS, n: 3 }); if (!b.far) { flank(b, z => X(z) - .16, { ...arch, hex: W, n: 12, rows: 1 }); const zs = Array.from({ length: 13 }, (_, i) => mix(CUT, 15.35, i / 12)), hi = curve(arch.hi); b.add('gel', mirror2([zs.map(z => [X(z), hi(z), z]), zs.map(z => [X(z) - .18, hi(z), z])], W).reverse()); }
+  flank(b, X, { z0: 10.8, z1: 15.2, lo: [[10.8, 3.9], [12.6, 4.1], [15.2, 4.17]], hi: 4.2, hex: W, n: b.far ? 2 : 6, rows: 1 }); if (!b.far) flank(b, z => X(z) - .1, { z0: 10.8, z1: 15.2, lo: [[10.8, 3.9], [12.6, 4.1], [15.2, 4.17]], hi: 4.2, hex: W, n: 6, rows: 1, back: true });
+  flank(b, X, { ...arch, hex: W, n: b.far ? 3 : 12 }); flank(b, X, { z0: 10.7, z1: 12.5, lo: 2.7, hi: [[10.7, 3.02], [12.5, 2.72]], off: -.03, slot: 'pane', hex: GLASS, n: 3 }); if (!b.far) { flank(b, z => X(z) - .16, { ...arch, hex: W, n: 12, rows: 1, back: true }); const zs = Array.from({ length: 13 }, (_, i) => mix(CUT, 15.35, i / 12)), hi = curve(arch.hi); b.add('gel', mirror2([zs.map(z => [X(z), hi(z), z]), zs.map(z => [X(z) - .18, hi(z), z])], W).reverse()); }
   tier(b, { low: { front: -7.8, back: 15.16, half: 3.9, aft: 3.86, nose: 4.6, square: 2.3, corner: 2.4, tail: 1.9 }, lowY: [[-7.8, 6.5], [-4.9, 6.58], [-1.9, 6.6], [0, 6.46], [2.6, 6.62], [5.6, 6.64], [8.4, 6.46], [15.2, 6.55]], top: DECK3, topY: [[-3.3, 7.62], [0, 7.75], [6, 7.75], [9.2, 7.66], [11, 7.52], [13.1, 7.5]], floor: SUN, dome: 7, teakFrom: -3, hex: W, under: SHADE, wood: TEAK, lights: [[14, [1, 2.4]], [12, [1, 2.8]], [10, [3.6]], [6, [3.6]], [2, [3.6]]] });
 }
 
@@ -107,7 +108,7 @@ function top(b, k) {
   const T = b.far ? 3 : 6, tube = (p, q, r = .03, hex = BLACK) => b.add('gel', k.rod(p, q, r, hex, r, T)), post = [[9.2, .42, .62], [11.2, .3, .42], [11.2, .001, .001]].map(([y, w, d]) => [[-w, -d], [w, -d], [w, -d], [w, d], [w, d], [-w, d], [-w, d], [-w, -d]].map(([x, z]) => [x, y, 6.95 + z + (y - 9.2) * .02])); b.add('gel', sheet(post, BLACK, true));
   for (const x of [-.2, .2]) for (const z of b.far ? [6.95] : [6.78, 7.12]) tube([x, 11.1, z], [x, 15, z], b.far ? .06 : .035); for (const y of b.far ? [12.3, 14.4] : [11.6, 12.0, 12.35, 12.8, 13.2, 13.6, 14.0, 14.4, 14.75]) tube([-.2, y, 6.95], [.2, y, 6.95], .025);
   for (const [y, w] of [[14.97, .65], [14.42, .48], [12.83, .62], [12.3, .48]]) tube([-w, y, 6.95], [w, y, 6.95], .035); b.add('gel', k.box(4.2, .12, .36, BLACK, 0, 10.2, 6.9)); for (const s of [-1, 1]) radome(b, [s * 1.58, 10.28, 6.85], .71, 1.6);
-  b.add('gel', k.cyl(.12, .15, .42, W, b.far ? 5 : 10, -1.75, 9.48, 6.2), k.put(b.far ? k.box(1.5, .1, .12, W) : pad(1.5, .1, .14, W, 0, -.05, 0, { soft: .03 }), { at: [-1.75, 9.78, 6.2], rot: [0, .15, 0] }));
+  b.add('gel', k.cyl(.12, .15, .42, W, b.far ? 5 : 10, -1.75, 9.48, 6.2), k.put(k.box(1.5, .1, .13, W), { at: [-1.75, 9.78, 6.2], rot: [0, .15, 0] }));
   for (const s of [-1, 1]) { b.add('gel', k.rod([s * 3.13, 7.7, -3.2], [s * 3.38, 17.9, -3.1], .03, W, .01, b.far ? 3 : 5), k.put(k.cyl(.14, .17, .9, W, b.far ? 5 : 12, 0, 0, 0), { at: [s * 3.98, 6.88, 8.3], rot: [0, 0, Math.PI / 2] })); if (b.far) continue; b.add('pane', k.cyl(.11, .11, .24, BLACK, 10, s * 4.2, 7.08, 8.1)); tube([s * .55, 14.97, 6.95], [s * .4, 15.75, 6.95], .02, W); b.add('gel', k.cyl(.06, .06, .12, W, 8, s * .4, 15.72, 6.95)); for (const y of [14.6, 14.2, 12.5, 12.1]) b.add('gel', k.cyl(.07, .07, .18, BLACK, 8, s * .36, y, 6.85)); searchlight(b, [s * 2.2, 7.25, -5.0]); }
   if (!b.far) { b.add('gel', k.cyl(.13, .15, .3, W, 12, 1.85, 9.42, 6.3), k.ball(.16, W, 1.85, 9.66, 6.3), k.cyl(.1, .1, .3, W, 10, .1, 13.0, 6.6)); const f = plan({ front: -4.45, back: 4, half: 3.05, nose: 2.7, square: 2.4, corner: .1 }), q = Array.from({ length: 27 }, (_, i) => f((i / 13 - 1) * vAt(f, -1.8))); b.add('pane', sheet([q.map(([x, z]) => [x, 7.5 + .06 * (z + 4.4), z]), q.map(([x, z]) => [x * .96, 7.9, z + .18])], 0x1c2529, true), sheet([q.map(([x, z]) => [x, 7.5 + .06 * (z + 4.4), z]), q.map(([x, z]) => [x * .96, 7.9, z + .18])], 0x1c2529)); b.add('chrome', pipe(q.map(([x, z]) => [x * .96, 7.91, z + .18]), .02, STEEL, 5)); }
   anchorlight(b, [0, 15.35, 6.95]);

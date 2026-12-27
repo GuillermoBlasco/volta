@@ -36,16 +36,23 @@ export function surveyed(spec, far) {
 
 /**
  * The skin of a surveyed hull in bands of colour from the keel up. band: { rows: heights, numbers or functions of z; hex, slot, from, to: only between these z; end: how the band is closed at the stern:
- * undefined open, or { bulge } across the whole breadth }. Heights above the sheer are cut off at it.
+ * undefined open, or { bulge } across the whole breadth }. The stem is closed by a rounded strip. Heights above the sheer are cut off at it.
  */
 export function skin(b, h, bands) {
   for (const { rows, hex, slot = 'gel', from = -1e9, to = 1e9, end } of bands) {
     const T = h.stations.filter(t => h.middle(t) >= from - 1e-3 && h.middle(t) <= to + 1e-3), height = (y, t) => Math.min(typeof y === 'function' ? y(h.middle(t)) : y, h.sheerTrue(t));
     b.add(slot, mirror(sheet(rows.map(y => T.map(t => h.at(t, height(y, t)))), hex, true)));
+    if (h.middle(T[0]) < h.spec.z0 + .01) { const front = rows.map(y => h.at(0, height(y, 0))); b.add(slot, sheet(front.map(([x, y, z]) => [-1, -.6, 0, .6, 1].map(u => [x * u, y, z - x * .3 * (1 - u * u)])), hex, true)); }
     if (!end) continue;
     const n = b.far ? 4 : 14, rim = rows.map(y => h.at(1, height(y, 1)));
     b.add(slot, sheet(rim.map(([x, y, z]) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1; return [x * u, y, z + (end.bulge || 0) * (1 - u * u)]; })), hex));
   }
+}
+
+/** Closes the top of a bow between the two bulwarks: a small deck at the height of the sheer, `long` metres from the stem, with its after face down to `down` metres below. */
+export function breasthook(b, h, { long = 2, down = .6, hex = 0xf2f1ec, slot = 'gel' } = {}) {
+  const T = h.stations.filter(t => h.middle(t) < h.spec.z0 + long), P = T.map(t => { const y = h.sheerTrue(t) + .045, [x, , z] = h.at(t, h.sheerTrue(t)); return [Math.max(.02, x - .02), y, z]; }), [x, y, z] = P.at(-1), low = Math.max(.02, h.halfAt(T.at(-1), y - down) - .08);
+  b.add(slot, sheet(P.map(([a, c, d]) => [[-a, c, d], [a, c, d]]), hex, true), sheet([[[-low, y - down, z], [low, y - down, z]], [[-x, y, z], [x, y, z]]], hex));
 }
 
 /**
@@ -119,10 +126,10 @@ export function flight(b, [x, y, z], w, run, rise, { steps = Math.round(rise / .
 
 /**
  * A flush panel on both sides of a superstructure, between two curves: glass let into a white flank, a sweep of paint, louvres.
- * `X(z, y)` gives the half breadth there; `lo`, `hi` heights as numbers or [[z, y]]; `off` lifts the panel from the flank. Where `hi` falls below `lo` nothing is drawn.
+ * `X(z, y)` gives the half breadth there; `lo`, `hi` heights as numbers or [[z, y]]; `off` lifts the panel from the flank. Where `hi` falls below `lo` nothing is drawn. `back` turns the panel inward.
  */
-export function flank(b, X, { z0, z1, lo, hi, off = 0, slot = 'gel', hex = 0xf2f1ec, n = Math.max(2, Math.round((z1 - z0) / (b.far ? 4 : .9))), rows = b.far ? 1 : 3, side }) {
-  const a = curve(lo), c = curve(hi), zs = Array.from({ length: n + 1 }, (_, i) => mix(z0, z1, i / n)), g = sheet(Array.from({ length: rows + 1 }, (_, k) => zs.map(z => { const y = mix(a(z), Math.max(a(z), c(z)), k / rows); return [X(z, y) + off, y, z]; })), hex, true);
+export function flank(b, X, { z0, z1, lo, hi, off = 0, slot = 'gel', hex = 0xf2f1ec, n = Math.max(2, Math.round((z1 - z0) / (b.far ? 4 : .9))), rows = b.far ? 1 : 3, side, back = false }) {
+  const a = curve(lo), c = curve(hi), zs = Array.from({ length: n + 1 }, (_, i) => mix(z0, z1, i / n)), g = sheet(Array.from({ length: rows + 1 }, (_, k) => zs.map(z => { const y = mix(a(z), Math.max(a(z), c(z)), k / rows); return [X(z, y) + off, y, z]; })), hex, !back);
   if (!side) b.add(slot, mirror(g)); else b.add(slot, side > 0 ? g : put(mirror(g), {}));
 }
 
