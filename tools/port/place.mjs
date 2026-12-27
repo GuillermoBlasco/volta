@@ -121,7 +121,7 @@ for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
     return put({ ...berth, id: vessel.id, x: berth.x + way[0] * step, z: berth.z + way[1] * step }, meta, scale, facts);
   });
   if (quay) continue;
-  const wall = portrait && alongWall(vessel, length, beam);
+  const wall = (portrait || seen.position === 'hull-centre') && alongWall(vessel, length, beam);
   if (wall && put(wall, meta, scale, facts)) continue;
   if (seen.position === 'hull-centre' && seen.bearing != null) {
     const [x, z] = project(seen.lat, seen.lon);
