@@ -46,7 +46,7 @@ export function sloop(detail, s) {
   if (s.outboard) outboard(b, [at(.98)[0] - .25, at(.98)[1] + .62, at(.98)[2] + .05], .42, { tilt: 0 }); if (s.raft) raft(b, s.raft);
   b.near('gel', () => put(torus(.24, .06, 0xe9a01c), { at: [-at(.97)[0] + .1, at(.97)[1] + .42, at(.97)[2]], rot: [0, Math.PI / 2 - .3, 0], scale: [1, 1.15, 1] }));
   ensign(b, [at(.985)[0] - .3, sheer(1) + .1, z1 - .03], { kind: s.flag || 'spain', long: L > 13 ? .85 : .65, staff: 1.25, lean: .3 });
-  if (s.name) name(b, [s.nameAt?.[0] ?? 0, s.nameAt?.[1] ?? sheer(1) - .35, h.zAt(1, s.nameAt?.[1] ?? sheer(1) - .35) + (s.bulge ?? .06) + .02], s.name, { w: Math.min(1.8, B * .42), h: .24, sub: s.port ?? 'BARCELONA', colour: s.nameColour });
+  if (s.name) { const y = s.nameAt?.[1] ?? sheer(1) - .35, lean = Math.atan((h.zAt(1, y + .15) - h.zAt(1, y - .15)) / .3); name(b, [s.nameAt?.[0] ?? 0, y - Math.sin(lean) * .05, h.zAt(1, y) + (s.bulge ?? .06) + .03], s.name, { w: Math.min(1.8, B * .42), h: .24, tilt: lean, sub: s.port ?? 'BARCELONA', colour: s.nameColour }); }
   return { ...b.done(), hull: h };
 }
 
