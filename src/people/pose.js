@@ -71,6 +71,11 @@ export function solve(b, s, out) {
   // fingers close about the line of the knuckles
   for (let k = 0; k < 2; k++) { const h = k ? 13 : 9, a = 24 + k * 2, F = b.fing?.[k], name = k ? s.R : s.L; if (!F) { set(R[a], R[h]); set(R[a + 1], R[h]); P[a].set(P[h]); P[a + 1].set(P[h]); continue; } const g = GRIP[name], sip = name === 'coffee' ? 0 : Math.sin(t * .5 + sd * 5 + k * 2) * .04, c1 = (g ? g[0] : run ? .7 : .08 + .16 * hash1(sd + 21 + k)) + (g ? 0 : sip), c2 = g ? g[1] : run ? 1 : .18 + .22 * hash1(sd + 23 + k); spin(F[2], c1, t1); mul(R[h], t1, R[a]); joint(h, a, F[0], J[h]); spin(F[2], c2, t1); mul(R[a], t1, R[a + 1]); joint(a, a + 1, F[1], F[0]); }
   for (let k = 0; k < 2; k++) { const e = 28 + k, c = b.eyes?.[k]; if (!c) { set(R[e], R[5]); P[e].set(P[5]); continue; } euler(s.eyeUp || 0, s.eye || 0, 0, t1); mul(R[5], t1, R[e]); joint(5, e, c, J[5]); }
+  write(b, out);
+}
+/** Hands the bones over as they stand now: what each does to a point of the body at rest. */
+function write(b, out) {
+  const J = b.J;
   for (let i = 0; i < NB; i++) { const m = R[i], p = P[i], j = i < 22 ? J[i] : i > 27 ? b.eyes?.[i - 28] || J[5] : i > 23 && b.fing ? b.fing[i > 25 ? 1 : 0][i & 1] : i > 23 ? J[i > 25 ? 13 : 9] : zero, o = i * 12; for (let r = 0; r < 3; r++) { const x = m[r * 3], y = m[r * 3 + 1], z = m[r * 3 + 2]; out[o + r * 4] = x; out[o + r * 4 + 1] = y; out[o + r * 4 + 2] = z; out[o + r * 4 + 3] = p[r] - (x * j[0] + y * j[1] + z * j[2]); } }
 }
 /** An arm that holds nothing, or a bag: hangs from the shoulder with the back of the hand to the front and outwards, swings, and bends when it comes forward. */
@@ -87,3 +92,113 @@ const limbN = (J, a, b, d, C, o) => { // swing from where the parent would carry
 const blend = (a, b, t, o) => { for (let i = 0; i < 3; i++) { v1[i] = mix(a[i * 3], b[i * 3], t); v2[i] = mix(a[i * 3 + 1], b[i * 3 + 1], t); } norm(v1); const q = v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]; for (let i = 0; i < 3; i++) v2[i] -= v1[i] * q; norm(v2); for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, k = (i + 2) % 3; o[i * 3] = v1[i]; o[i * 3 + 1] = v2[i]; o[i * 3 + 2] = v1[j] * v2[k] - v1[k] * v2[j]; } return o; };
 /** Length of two steps at a speed, metres. The walk cycle must advance by v * dt / stride for feet to stay put. */
 export const stride = (v, H = 1.75, gait = 1) => (v > 2.1 ? .62 + v * .62 : 1.36 * Math.sqrt(Math.max(.05, v) / 1.32)) * H / 1.75 * gait;
+const SIDE_ON = new Float64Array(3);
+/**
+ * A pose told outright, for whoever lies, sits on the ground, kneels or swims: src/beach/pose.js. In the person's own space (facing -z, y up from the ground under the hips), metres for someone 1.75 m tall.
+ * q: { hip [x, y, z], turn [pitch, yaw, roll] of the hips (pitch: positive leans back), bend: the same for spine1, spine2, chest, neck and head, each against the one before,
+ *   foot: left and right { at: ankle, knee: which way it points, sole: [pitch, yaw, roll] of the foot in the world, side: which way the outer side of the leg looks },
+ *   hand: left and right { at: wrist, elbow: which way it points, palm: which way the palm looks, way: which way the fingers point, grip: [knuckles, middle joints] }, eye, eyeUp }
+ * Targets out of reach are reached for. out: as in solve().
+ */
+export function shape(b, q, out) {
+  const J = b.J,
+    K = b.H / 1.75;
+  euler(...q.turn, R[0]);
+  for (let a = 0; a < 3; a++) P[0][a] = q.hip[a] * K;
+  let up = 0;
+  for (let i = 1; i < 6; i++) {
+    euler(...q.bend[i - 1], t1);
+    mul(R[up], t1, R[i]);
+    child(up, i, J);
+    up = i;
+  }
+  for (let k = 0; k < 2; k++) {
+    const i = k ? 18 : 14,
+      f = q.foot[k],
+      sg = k ? 1 : -1;
+    child(0, i, J);
+    for (let a = 0; a < 3; a++) {
+      a3[a] = f.at[a] * K;
+      b3[a] = f.knee[a];
+      SIDE_ON[a] = f.side ? f.side[a] * sg : X[a];
+    }
+    reach(i, a3, dist(J, i, i + 1), dist(J, i + 1, i + 2), b3);
+    for (const [n, d] of [
+      [i, c3],
+      [i + 1, d3],
+    ]) {
+      dir(J, n, n + 1, v1);
+      turnTo(v1, X, d, SIDE_ON, R[n]);
+      child(n, n + 1, J);
+    }
+    euler(...f.sole, R[i + 2]);
+    child(i + 2, i + 3, J);
+    euler(f.sole[0] + (f.toe || 0), f.sole[1], f.sole[2] || 0, R[i + 3]);
+  }
+  for (let k = 0; k < 2; k++) {
+    const c = k ? 10 : 6,
+      a = c + 1,
+      f = c + 2,
+      h = c + 3,
+      w = q.hand[k],
+      sg = k ? 1 : -1;
+    euler(0, 0, sg * (w.shrug || 0), t1);
+    mul(R[3], t1, R[c]);
+    child(3, c, J);
+    child(c, a, J);
+    for (let i = 0; i < 3; i++) {
+      a3[i] = w.at[i] * K;
+      b3[i] = w.elbow[i];
+    }
+    reach(a, a3, dist(J, a, f), dist(J, f, h), b3);
+    limbN(J, a, f, c3, R[3], R[a]);
+    child(a, f, J);
+    const dx = d3[0],
+      dy = d3[1],
+      dz = d3[2];
+    for (let i = 0; i < 3; i++) b3[i] = w.palm[i];
+    dir(J, f, h, t3v);
+    palm[0] = -sg;
+    palm[1] = palm[2] = 0;
+    turnTo(t3v, palm, d3, b3, t1);
+    limbN(J, f, h, d3, R[a], t2);
+    blend(t2, t1, 0.6, R[f]);
+    child(f, h, J);
+    const y = w.way || [dx, dy, dz];
+    d3[0] = mix(dx, y[0], 0.8);
+    d3[1] = mix(dy, y[1], 0.8);
+    d3[2] = mix(dz, y[2], 0.8);
+    turnTo(t3v, palm, d3, b3, R[h]);
+    set(R[22 + (1 - k)], R[h]);
+    P[22 + (1 - k)].set(P[h]);
+    const e = 24 + k * 2,
+      F = b.fing?.[k],
+      g = w.grip || [0.12, 0.2];
+    if (!F) {
+      for (const n of [e, e + 1]) {
+        set(R[n], R[h]);
+        P[n].set(P[h]);
+      }
+      continue;
+    }
+    spin(F[2], g[0], t1);
+    mul(R[h], t1, R[e]);
+    joint(h, e, F[0], J[h]);
+    spin(F[2], g[1], t1);
+    mul(R[e], t1, R[e + 1]);
+    joint(e, e + 1, F[1], F[0]);
+  }
+  for (let k = 0; k < 2; k++) {
+    const e = 28 + k,
+      c = b.eyes?.[k];
+    if (!c) {
+      set(R[e], R[5]);
+      P[e].set(P[5]);
+      continue;
+    }
+    euler(q.eyeUp || 0, q.eye || 0, 0, t1);
+    mul(R[5], t1, R[e]);
+    joint(5, e, c, J[5]);
+  }
+  write(b, out);
+}
