@@ -1,19 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { play } from '../game.mjs';
+import { unproject } from '../../src/city.js';
 
-/** The ten places from which the port is judged: latitude, longitude, height of the eye, bearing, pitch, field of view in degrees. */
+/** The ten places from which the port is judged: eye and target in world metres (x east, y up, z south), field of view in degrees. */
 export const VIEWS = {
-  borbo: [41.37790, 2.18745, 1.7, 235, -1, 62],
-  palau: [41.38010, 2.18560, 1.7, 40, 7, 62],
-  pontoons: [41.37715, 2.18705, 1.7, 265, -2, 58],
-  yacht: [41.37620, 2.18755, 1.7, 250, 4, 60],
-  sailing: [41.37665, 2.18330, 1.7, 80, -2, 58],
-  vela: [41.36960, 2.18800, 1.7, 215, -1, 62],
-  rooftop: [41.37018, 2.18925, 24, 232, -8, 62],
-  mouth: [41.36640, 2.18900, 4, 330, 0, 58],
-  aerial: [41.36800, 2.19050, 420, 330, -32, 55],
-  overhead: [41.37450, 2.18500, 1500, 0, -89, 46],
+  borbo: [[1441, 1.75, 1092], [1395, 4, 1190], 62],
+  palau: [[1236, 1.75, 838], [1330, 9, 690], 58],
+  pontoons: [[1372, 1.75, 872], [1330, 2, 930], 62],
+  yacht: [[1400, 1.75, 1010], [1245, 9, 1040], 50],
+  sailing: [[985, 1.75, 1035], [900, 4, 1120], 60],
+  vela: [[1604, 3.2, 2265], [1480, 4, 2480], 62],
+  rooftop: [[1575, 22, 1975], [1490, 0, 2420], 58],
+  mouth: [[1440, 5, 2700], [1560, 20, 2200], 58],
+  aerial: [[1640, 300, 1900], [1190, 0, 1010], 52],
+  overhead: [[1230, 1500, 1390], [1230, 0, 1389], 46],
 };
 const HOURS = { day: 'noon', golden: 'golden', night: 'night' };
 
@@ -25,7 +26,12 @@ const option = (name, fallback) => {
 const width = +option('w', 1600), height = +option('h', 900), out = option('out', 'work/port');
 const hours = option('time', 'day').split(',');
 const extra = [];
-for (let camera; (camera = option('cam')); ) extra.push(camera.split(',').map(Number));
+for (let camera; (camera = option('cam')); ) {
+  const [places, fov = 60] = camera.split('@');
+  extra.push([...places.split('>').map(place => place.split(',').map(Number)), +fov]);
+}
+/** Latitude, longitude, height, bearing, pitch and field of view, as LDN.shot wants them. */
+const aim = ([[x, y, z], [a, b, c], fov]) => [...unproject(x, z), y, Math.atan2(a - x, z - c) * 180 / Math.PI, Math.atan2(b - y, Math.hypot(a - x, c - z)), fov];
 const [tag = 'now', ...wanted] = args;
 const views = extra.length
   ? Object.fromEntries(extra.map((view, i) => ['cam' + (i + 1), view]))
@@ -46,13 +52,13 @@ for (const hour of hours) {
   }, HOURS[hour] ?? hour);
   for (const [name, view] of Object.entries(views)) {
     const cost = await game.p.evaluate(async ([lat, lon, y, bearing, pitch, fov]) => {
-      LDN.shot(lat, lon, y, bearing, pitch * Math.PI / 180, fov);
+      LDN.shot(lat, lon, y, bearing, pitch, fov);
       await LDN.there();
-      LDN.shot(lat, lon, y, bearing, pitch * Math.PI / 180, fov);
+      LDN.shot(lat, lon, y, bearing, pitch, fov);
       await new Promise(done => setTimeout(done, 2500));
       const { calls, triangles } = LDN.renderer.info.render;
       return `${calls} draws, ${(triangles / 1e6).toFixed(2)}M triangles`;
-    }, view);
+    }, aim(view));
     const file = path.join(folder, `${name}-${hour}.png`);
     await game.p.screenshot({ path: file });
     console.log(file, cost);
