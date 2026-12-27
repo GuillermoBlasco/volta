@@ -97,11 +97,19 @@ export class Tricks {
   }
   /** Nothing is loose: hands, feet and bars are where they belong. */
   steady() { return this.p.hands < .62 && this.p.feet < .7 && !(this.barT > .07); }
-  airStep(dt, bus) {
-    const B = this.B, A = this.air0, [fx, fz] = B.fwd(), P = B.pos, T = this.streets; B.air += dt; B.vy -= G * dt; B.y += B.vy * dt; A.top = Math.max(A.top, B.y); P.x += fx * B.v * dt; P.z += fz * B.v * dt; B.dist += Math.abs(B.v) * dt; B.steer = damp(B.steer, 0, 8, dt); B.skid = damp(B.skid, 0, 8, dt); B.effort = damp(B.effort, 0, 6, dt); this.lean0 = damp(this.lean0 || 0, B.vy < 0 ? .04 : .12, 4, dt);
+  fly(dt, bus) {
+    const B = this.B, A = this.air0, [fx, fz] = B.fwd(), P = B.pos, T = this.streets; B.air += dt; B.vy -= G * dt; B.y += B.vy * dt; A.top = Math.max(A.top, B.y); P.x += fx * B.v * dt; P.z += fz * B.v * dt; B.dist += Math.abs(B.v) * dt; this.lean0 = damp(this.lean0 || 0, B.vy < 0 ? .04 : .12, 4, dt);
     const h = T.resolve(P, .42) || (B.y < 1 ? T.bumpPosts(P, .28) : null); if (h) { const into = -(fx * h.nx + fz * h.nz); if (into > 0) {
       if ((this.held.grind || this.tapped('hop') || this.held.hop) && into < .85 && !A.wall) { A.wall = 1; this.add('wall', 'Wall Tap', PTS.wall); B.vy = Math.max(B.vy, 2.7); const rx = fx + 2 * into * h.nx, rz = fz + 2 * into * h.nz; B.yaw = Math.atan2(rx, -rz); B.v *= .92; bus('kerb', B.v); }
       else if (into > .55 && B.v > 4 && this.safe <= 0) { this.hurt = 'wall'; bus('bump', B.v); } else { B.v *= 1 - clamp(into * dt * 8, 0, .5); B.yaw += angleTo(B.yaw, Math.atan2(h.nx, -h.nz)) * clamp(into, 0, .4) * dt * 3; } } }
+  }
+  airStep(dt, bus) {
+    const B = this.B, P = B.pos, T = this.streets, n = B.steps(dt);
+    for (let i = 0; i < n; i++) {
+      this.fly(dt / n, bus);
+      if (this.hurt) break;
+    }
+    B.steer = damp(B.steer, 0, 8, dt); B.skid = damp(B.skid, 0, 8, dt); B.effort = damp(B.effort, 0, 6, dt);
     B.feel.update(dt, { ...this.I, go: false, brake: false }, T.surface(P.x, P.z), 0, bus); B.pitch = damp(B.pitch, 0, 9, dt); B.bump = damp(B.bump, 0, 9, dt);
     const g = wheelHeight(T, P.x, P.z); if (B.vy <= 0 && B.y <= g + .005) this.land(g, bus, dt);
   }
