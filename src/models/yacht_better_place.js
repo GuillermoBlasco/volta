@@ -10,7 +10,7 @@ export const meta = {
 };
 export function build(k, detail) {
   return sloop(detail, {
-    length: L, beam: B, roller: .15, platform: 0, hullSlot: 'gel', side: BLUE, sheer: [[0, 2.95], [.5, 2.55], [1, 2.3]], bow: [[-.8, .5], [0, .12], [2.9, 0]], aft: [[0, -.5], [2.3, 0]], teak: true, toe: .035, bulge: .1, narrow: .86, depth: .9, boot: [.1, .2], bootHex: DARK, bottom: DARK,
+    length: L, beam: B, roller: .15, platform: 0, hullSlot: 'gel', side: BLUE, white: 0x565a5f, sheer: [[0, 2.95], [.5, 2.55], [1, 2.3]], bow: [[-.8, .5], [0, .12], [2.9, 0]], aft: [[0, -.5], [2.3, 0]], teak: true, toe: .035, bulge: .1, narrow: .86, depth: .9, boot: [.1, .2], bootHex: DARK, bottom: DARK,
     deckLine: { stern: .84, widest: .6, entry: 1.9 }, waterLine: { stern: .78, widest: .62, entry: 1.4 }, flare: [[0, 1.05], [.5, .5], [1, .5]],
     cockpit: { front: 7.6, back: 18.2, half: 3.1, floor: 1.35, bench: [8.2, 14.2], deep: 1.0, wheels: [-2.1, 2.1], helm: 16.4, wheel: .72, table: false }, cushions: 0x7d8186,
     roof: { front: -3.6, back: 7.4, half: 2.75, high: 1.0, nose: 4.6, rake: 1.5, hex: DARK, topHex: 0x1d1f24, camber: .22, bands: y => [{ from: y + .22, to: y + .86, start: 0, end: .9, posts: [.16, .34, .5, .66, .8], post: .006, hex: 0x0f1215 }] },

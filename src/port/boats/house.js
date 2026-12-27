@@ -91,7 +91,7 @@ export function slab(b, shape, y, { thick = .18, soft = .07, slot = 'gel', hex =
   b.add(slot, sheet(edge, hex, true));
   lid(b, p, z => low + bend(z), { slot, hex: under, down: true, shrink: soft });
   lid(b, p, z => y + bend(z), { slot, hex, camber, shrink: soft * .7 });
-  if (top) lid(b, plan({ ...shape, front: front + top.margin, back: back - (top.aft ?? top.margin), half: shape.half - top.margin, aft: (shape.aft ?? shape.half) - top.margin }), z => y + .012 + bend(z), { slot: top.slot || 'teak', hex: top.hex ?? 0x997d5e, after: top.after });
+  if (top) lid(b, plan({ ...shape, front: front + top.margin, back: back - (top.aft ?? top.margin), half: shape.half - top.margin, aft: (shape.aft ?? shape.half) - top.margin }), z => y + (b.far ? .1 : .03) + bend(z), { slot: top.slot || 'teak', hex: top.hex ?? 0x997d5e, after: top.after });
   if (lights && !b.far) for (let z = front + (shape.nose ?? 1) + .5, i = 0; z < back - .3; z += lights, i++) for (const s of [-1, 1]) { const x = p(s * vAt(p, z))[0]; b.lamp([x - s * .35, low - .004, z], .045); }
   return p;
 }
