@@ -8,7 +8,8 @@ export const heading = bearing => {
 
 /** Metres of water between the stern and the quay: a big yacht keeps clear of the wall and bridges the gap with its gangway. */
 const gapOf = length => length >= 40 ? 3.2 : length >= 24 ? 2.2 : length >= 13 ? 1.4 : .8;
-const FENDER = .32;
+/** Thickness of the fenders between a boat and the wall it lies along: a ship needs far bigger ones than a sloop. */
+const fenderOf = length => length >= 60 ? 1.15 : length >= 30 ? .6 : .32;
 
 /**
  * Where a boat lies at a berth of berths.json. `length` and `beam` are those of the boat in metres. A berth with `bowIn` holds a
@@ -19,10 +20,10 @@ export function lie(berth, length, beam) {
   const { ahead, right } = heading(berth.bearing);
   if (berth.mooring === 'free') return { x: berth.x, z: berth.z, bearing: berth.bearing, out: 0 };
   if (berth.mooring === 'alongside') {
-    const away = (berth.side === 'starboard' ? -1 : 1) * (beam / 2 + FENDER);
+    const away = (berth.side === 'starboard' ? -1 : 1) * (beam / 2 + fenderOf(length));
     return { x: berth.x + right[0] * away, z: berth.z + right[1] * away, bearing: berth.bearing, out: 0 };
   }
-  const out = Math.max(FENDER, berth.gap ?? gapOf(length)) + length / 2;
+  const out = Math.max(fenderOf(0), berth.gap ?? gapOf(length)) + length / 2;
   return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: (berth.bearing + (berth.bowIn ? 180 : 0)) % 360, out };
 }
 
