@@ -95,12 +95,12 @@ export async function remotely(L, S) {
 }
 
 /** The way of ticket, mug and the hands that move them, all from the same numbers, so that nothing floats. */
-function hands({ ticket: k, tap, mug: m }) {
+function hands({ ticket: k, tap, tap2, mug: m }) {
   const slide = track([[k.lay, 0], [k.rest, 1]]), fall = t => smooth((k.lay - t) / .5), from = V(...k.from), to = V(...k.to), slip = t => from.clone().lerp(to, slide(t)).add(V(.03 * fall(t), TOP + .0008 + .10 * fall(t), -.05 * fall(t)));
   const a = V(...m.from), b = V(...m.to), go = m.free - m.push, glide = m.stop - m.free, top = 2 / (go + glide), u = t => { const x = Math.min(Math.max(t - m.push, 0), go + glide); return x < go ? top * x * x / go / 2 : top * (x - go / 2 - (x - go) ** 2 / glide / 2); };
   const held = t => V(...m.held).add(V(0, .004 * Math.sin(t * 1.7) - m.sink * smooth((t - m.low) / .5), 0)), cup = t => t >= m.take ? held(t) : t < m.push - 1 ? V(...m.stand).setY(TOP) : a.clone().lerp(b, u(t)).setY(TOP), press = (t, on, off, s = .22) => smooth((t - on + s) / s) * (1 - smooth((t - off) / s));
-  const beat = t => 1 - press(t, tap, tap + .08, .13) - press(t, tap + .62, tap + .70, .13);
-  const lluc = t => t < tap - 1 ? [press(t, -1, k.rest + .12), slip(t).add(V(.012, .008, -.040)), 'tips'] : t < m.push - 1 ? [press(t, tap - .12, tap + .95, .25), slip(9).add(V(.004, .009 + .030 * beat(t), -.012)), 'tip'] : [press(t, -1, m.free + .01, .3), cup(t < m.free ? t : m.free).add(V(-.048, .046, -.020)), 'palm'];
+  const beat = t => 1 - press(t, tap, tap + .06, .10) - press(t, tap2, tap2 + .06, .10);
+  const lluc = t => t < k.rest + .12 ? [press(t, -1, k.rest, .12), slip(t).add(V(.012, .008, -.040)), 'tips'] : t < m.push - 1 ? [press(t, tap - .12, tap2 + .1, .25), slip(9).add(V(.004, .009 + .030 * beat(t), -.012)), 'tip'] : [press(t, -1, m.free + .01, .3), cup(t < m.free ? t : m.free).add(V(-.048, .046, -.020)), 'palm'];
   const round = side => t => t < m.take ? [0] : [1, held(t).add(V(side * .012, .050, .010)), 'palm'];
   const thumb = t => t > m.push - 1 ? [-.55, .25, 0] : [0, 0, 0];
   return { slip, cup, thumbs: { lluc: { R: thumb } }, tip: t => .5 * fall(t), turn: t => .10 + .25 * (1 - slide(t)), lluc: { R: lluc }, rosie: { L: round(-1), R: round(1) } };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { actor } from '../people/head/motion.js';
+import { recorded } from './recorded.js';
 import { Resident } from './resident.js';
 import { lids } from './lids.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = ['L', 'R'];
@@ -25,9 +25,9 @@ export class Sitter extends Resident {
   /** The score, told from where the eyes are while sitting: heads turn too far down when they are thought to be those of somebody who stands. */
   study(spot, about) {
     const { drive } = this.one, { q } = this, places = {}, look = q.look.map(([s, who, ...more], i) => { const p = spot(who, s); places['p' + i] = { at: drive.toOwn(p.toArray()), face: !!p.face }; return [s, 'p' + i, ...more]; });
-    const score = { ...drive.score, seed: q.seed, wanders: false, places, look: [[-9, 'p0'], ...look], mood: q.mood || [], do: q.do || [], arms: q.arms || [], blink: q.blink || [], laugh: q.laugh || [], say: this.lines.flatMap(l => (l.phrases ?? [[0, l.sound.secs, l.words]]).map(([from, to, text]) => ({ at: l.at + from, text, lang: l.lang ?? 'en', seconds: to - from, energy: q.energy ?? 1, loud: u => l.sound.loud[Math.max(0, Math.min(l.sound.loud.length - 1, Math.round((from + u) * 60)))] ?? 0 }))) };
-    drive.show(actor(score), 0, about); const [a, b] = drive.score.eyes, M = drive.M, from = [0, 1, 2].map(r => [0, 1, 2].reduce((s, k) => s + M[60 + r * 4 + k] * (a[k] + b[k]) / 2, M[60 + r * 4 + 3]));
-    return actor({ ...score, from });
+    const score = { ...drive.score, seed: q.seed, wanders: false, places, look: [[-9, 'p0'], ...look], mood: q.mood || [], do: q.do || [], arms: q.arms || [], blink: q.blink || [], laugh: q.laugh || [], energy: q.energy ?? 1 };
+    drive.show(recorded(score, this.lines), 0, about); const [a, b] = drive.score.eyes, M = drive.M, from = [0, 1, 2].map(r => [0, 1, 2].reduce((s, k) => s + M[60 + r * 4 + k] * (a[k] + b[k]) / 2, M[60 + r * 4 + 3]));
+    return recorded({ ...score, from }, this.lines);
   }
   /** The wrist (0 left, 1 right) in the person's own space. */
   wrist(i) { const { M, body } = this.one.drive, h = i ? 13 : 9, j = body.J[h], o = h * 12; return V(...[0, 1, 2].map(r => M[o + r * 4] * j[0] + M[o + r * 4 + 1] * j[1] + M[o + r * 4 + 2] * j[2] + M[o + r * 4 + 3])); }
