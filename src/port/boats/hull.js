@@ -106,16 +106,16 @@ export function strake(b, h, { t0 = 0, t1 = 1, y, r = .03, slot = 'chrome', hex 
 
 /**
  * Glass or anything flat let into the topsides, following their curve: from z0 to z1, between the heights `low` and `high` (numbers or [[z, y]]).
- * `round` is the length of its rounded ends as a share of the height, 0 for square ones; `lean` slants the ends.
+ * `round` is the length of its rounded ends as a share of the height, 0 for square ones; `corner` instead is the radius in metres of the corners of a window with straight ends; `lean` slants the ends.
  */
-export function inlay(b, h, { z0, z1, low, high, round = .5, lean = 0, off = .018, slot = 'pane', hex = 0x14191d, frame = 0, frameSlot = 'chrome', frameHex = 0xc9cdd0, sides = 2, n }) {
+export function inlay(b, h, { z0, z1, low, high, round = .5, lean = 0, off = .018, slot = 'pane', hex = 0x14191d, frame = 0, frameSlot = 'chrome', frameHex = 0xc9cdd0, sides = 2, n, corner }) {
   const lo = curve(low), hi = curve(high), long = z1 - z0, tall = hi((z0 + z1) / 2) - lo((z0 + z1) / 2);
   const patch = (grow, lift, name, colour) => {
-    const a = z0 - grow, c = z1 + grow, R = Math.min((c - a) / 2, Math.max(.001, round * (tall + grow * 2))), zs = [], ends = b.far ? 2 : Math.max(3, Math.min(6, Math.round(R * 14) + 2)), middle = n ?? Math.max(1, Math.round((long - 2 * R) / (b.far ? 6 : 1.1)));
+    const a = z0 - grow, c = z1 + grow, R = Math.min((c - a) / 2, Math.max(.001, corner === undefined ? round * (tall + grow * 2) : corner + grow)), deep = corner === undefined ? 1 : R / (tall / 2 + grow), zs = [], ends = b.far ? 2 : Math.max(3, Math.min(6, Math.round(R * 14) + 2)), middle = n ?? Math.max(1, Math.round((long - 2 * R) / (b.far ? 6 : 1.1)));
     for (let i = 0; i <= ends; i++) zs.push(a + R * (1 - Math.cos(i / ends * Math.PI / 2)));
     if (c - a > 2 * R + .02) for (let i = 1; i <= middle; i++) zs.push(mix(a + R, c - R, i / middle));
     for (let i = 1; i <= ends; i++) zs.push(c - R + R * Math.sin(i / ends * Math.PI / 2));
-    const cut = z => { const e = z < a + R ? (a + R - z) / R : z > c - R ? (z - c + R) / R : 0; return Math.sqrt(Math.max(0, 1 - e * e)); };
+    const cut = z => { const e = z < a + R ? (a + R - z) / R : z > c - R ? (z - c + R) / R : 0; return 1 - deep * (1 - Math.sqrt(Math.max(0, 1 - e * e))); };
     const point = (z, y) => { const t = h.tAt(z, y), p = h.at(t, y), o = h.out(t, y); return [p[0] + o[0] * lift, p[1] + o[1] * lift, p[2] + o[2] * lift]; };
     const steps = b.far || tall < .5 ? 1 : 2, rows = Array.from({ length: steps + 1 }, (_, k) => zs.map(z => { const m = (lo(z) + hi(z)) / 2, s = ((hi(z) - lo(z)) / 2 + grow) * cut(z), u = (k / steps * 2 - 1) * s; return point(z + lean * u, m + u); }));
     const g = sheet(rows, colour, true); b.add(name, sides === 2 ? both(g) : g);

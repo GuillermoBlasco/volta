@@ -35,14 +35,14 @@ export function ribbon(b, s, { z0, z1, low, high, thick = .12, plump = 0, off = 
   b.add(slot, twice ? mirror(g.flat()) : g); return b;
 }
 
-/** A closed seam of a door or a shell gate on a skin, from z0 to z1 and y0 to y1. */
-export function seam(b, s, z0, z1, y0, y1, { r = .012, hex = 0x8d9194, off = .004, twice = true } = {}) {
-  b.near('gel', () => { const p = (z, y) => { const t = s.tAt(z, y), q = s.at(t, y), o = s.out(t, y); return [q[0] + o[0] * off, q[1] + o[1] * off, q[2] + o[2] * off]; }, m = 4, path = []; for (const [za, ya, zb, yb] of [[z0, y0, z1, y0], [z1, y0, z1, y1], [z1, y1, z0, y1], [z0, y1, z0, y0]]) for (let i = 0; i <= m; i++) path.push(p(mix(za, zb, i / m), mix(ya, yb, i / m))); const g = pipe(path, r, hex, 3); return twice ? mirror(g) : g; });
+/** A closed seam of a door or a shell gate on a skin, from z0 to z1 and y0 to y1; `side` 1 draws it only to starboard, -1 only to port. */
+export function seam(b, s, z0, z1, y0, y1, { r = .012, hex = 0x8d9194, off = .004, side = 0 } = {}) {
+  b.near('gel', () => { const p = (z, y) => { const t = s.tAt(z, y), q = s.at(t, y), o = s.out(t, y); return [q[0] + o[0] * off, q[1] + o[1] * off, q[2] + o[2] * off]; }, m = 4, path = []; for (const [za, ya, zb, yb] of [[z0, y0, z1, y0], [z1, y0, z1, y1], [z1, y1, z0, y1], [z0, y1, z0, y0]]) for (let i = 0; i <= m; i++) path.push(p(mix(za, zb, i / m), mix(ya, yb, i / m))); const g = pipe(side < 0 ? path.map(([x, y, z]) => [-x, y, z]) : path, r, hex, 3); return side ? g : mirror(g); });
 }
 
-/** Slots, portholes and windows by their centres: `list` of [z, y, wide, high]. */
+/** Slots, portholes and windows by their centres: `list` of [z, y, wide, high]; `round` is the radius of their corners as a share of the shorter side. */
 export function openings(b, s, list, { round = .5, frame = 0, hex = 0x14191d, slot, frameSlot, frameHex, lean = 0, off, bars = 0, barHex = 0x2a2f33, sides, small = .7 } = {}) {
-  for (const [z, y, w, h] of list) { if (b.far && h < small) continue; inlay(b, s, { z0: z - w / 2, z1: z + w / 2, low: y - h / 2, high: y + h / 2, round, frame, hex, slot, frameSlot, frameHex, lean, off, sides, n: Math.max(1, Math.round(w / 1.6)) }); if (!b.far) for (let i = 1; i <= bars; i++) { const c = z - w / 2 + w * i / (bars + 1); inlay(b, s, { z0: c - .035, z1: c + .035, low: y - h / 2 + .02, high: y + h / 2 - .02, round: 0, hex: barHex, slot: 'gel', off: (off ?? .018) + .012, lean, n: 1, sides }); } }
+  for (const [z, y, w, h] of list) { if (b.far && h < small) continue; inlay(b, s, { z0: z - w / 2, z1: z + w / 2, low: y - h / 2, high: y + h / 2, corner: round * Math.min(w, h), frame, hex, slot, frameSlot, frameHex, lean, off, sides, n: Math.max(1, Math.round(w / 1.6)) }); if (!b.far) for (let i = 1; i <= bars; i++) { const c = z - w / 2 + w * i / (bars + 1); inlay(b, s, { z0: c - .035, z1: c + .035, low: y - h / 2 + .02, high: y + h / 2 - .02, round: 0, hex: barHex, slot: 'gel', off: (off ?? .018) + .012, lean, n: 1, sides }); } }
 }
 
 /** Upright bars over a band of glass on a skin, at the places `zs`, between the lines `low` and `high`. `lean` slants them, z per metre of height. */
