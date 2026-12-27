@@ -1,4 +1,4 @@
-import { mirror, lathe, cyl } from '../../kit.js';
+import { mirror, lathe, cyl, box } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
 import { inlay } from './hull.js';
 
@@ -101,3 +101,12 @@ export function petal(b, edge, root, y, rise, { ribs = 5, hex = 0xf0eee8, under 
   b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u))), hex, true))); b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u, .05))), under)));
   if (b.far) return; b.add('chrome', mirror(pipe(E.map((_, i) => at(i, 0, .02)), .045, steel, 6))); for (let k = 1; k < ribs; k++) b.add('chrome', mirror(pipe([.0, .5, 1].map(u => at(k * step, u, .09)), .025, steel, 4)));
 }
+
+/** A boat on its chocks under a winter cover: `hull` its colour below the edge of the cover. */
+export function covered(b, at, turn, long, wide, { hull = 0xeeede8, cover = 0xe8e2d0, high = .75, hump = .55 } = {}) {
+  b.group(at, turn, g => { const n = g.close ? 16 : 10, T = Array.from({ length: n + 1 }, (_, i) => i / n), w = t => wide / 2 * Math.min(1, Math.sqrt(1 - (1 - Math.min(1, t / .62)) ** 2) + .015), edge = t => high + .22 * (1 - t) ** 2, z = t => mix(-long / 2, long / 2, t), top = t => edge(t) + hump * Math.sin(Math.min(1, t * 1.15) * Math.PI) ** .6 * (.7 + .3 * Math.sin(t * 9));
+    g.add('gel', mirror(sheet([T.map(t => [w(t) * .12, .12 + .5 * (1 - t) ** 3, z(t) + .5 * (1 - t)]), T.map(t => [w(t) * .72, .3 + .4 * (1 - t) ** 2, z(t) + .25 * (1 - t)]), T.map(t => [w(t), edge(t), z(t)])], hull, true)), sheet([[[-w(1), .1, z(1)], [w(1), .1, z(1)]], [[-w(1), edge(1), z(1)], [w(1), edge(1), z(1)]]], hull));
+    g.add('cloth', mirror(sheet([T.map(t => [w(t) * 1.02, edge(t) - .1, z(t)]), T.map(t => [w(t) * .97, edge(t) + .06, z(t)]), T.map(t => [w(t) * .45, mix(edge(t), top(t), .85), z(t)]), T.map(t => [0, top(t), z(t)])], cover, true)), sheet([[[-w(1), edge(1), z(1)], [w(1), edge(1), z(1)]], [[-w(1) * .4, top(1), z(1)], [w(1) * .4, top(1), z(1)]]], cover)); g.near('timber', () => [-.28, .26].map(u => box(wide * .8, .22, .16, 0x8a6a40, 0, .11, u * long))); });
+}
+/** What differs between the two sides: `make` builds on a small Boat of its own, to starboard as always; it is turned over to port. */
+export const toPort = (b, make) => b.group([0, 0, 0], 0, make, [-1, 1, 1]);

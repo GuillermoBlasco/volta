@@ -1,6 +1,6 @@
 import { mirror, box, cyl, rod, put, ball } from '../../kit.js';
 import { curve, mix, sheet } from './lines.js';
-import { trace, island, wrap } from './flag_form.js';
+import { trace, island, wrap, covered } from './flag_form.js';
 import { SHEER, W, MAIN } from './flag_mirqab_hull.js';
 import { bollard, dining } from './ship.js';
 import { pad } from './boat.js';
@@ -28,12 +28,6 @@ function gear(b) {
   b.add('gel', rod([0, 10.5, -65.9], [0, 12.55, -66], .045, W, .035, b.far ? 4 : 8), ball(.25, 0x15181b, 0, 12.75, -66, b.far ? 6 : 14, b.far ? 5 : 10)); searchlight(b, [.5, FLOOR + 1.3, -62.8]); b.near('gel', () => pad(1.7, .3, 1.1, W, 0, FLOOR + 1.0, -63.6, { soft: .1 }));
 }
 
-/** A boat on its chocks under a winter cover: `hull` its colour below the edge of the cover. */
-function covered(b, at, turn, long, wide, { hull = 0xeeede8, cover = COVER, high = .75, hump = .55 } = {}) {
-  b.group(at, turn, g => { const n = g.close ? 16 : 10, T = Array.from({ length: n + 1 }, (_, i) => i / n), w = t => wide / 2 * Math.min(1, Math.sqrt(1 - (1 - Math.min(1, t / .62)) ** 2) + .015), edge = t => high + .22 * (1 - t) ** 2, z = t => mix(-long / 2, long / 2, t), top = t => edge(t) + hump * Math.sin(Math.min(1, t * 1.15) * Math.PI) ** .6 * (.7 + .3 * Math.sin(t * 9));
-    g.add('gel', mirror(sheet([T.map(t => [w(t) * .12, .12 + .5 * (1 - t) ** 3, z(t) + .5 * (1 - t)]), T.map(t => [w(t) * .72, .3 + .4 * (1 - t) ** 2, z(t) + .25 * (1 - t)]), T.map(t => [w(t), edge(t), z(t)])], hull, true)), sheet([[[-w(1), .1, z(1)], [w(1), .1, z(1)]], [[-w(1), edge(1), z(1)], [w(1), edge(1), z(1)]]], hull));
-    g.add('cloth', mirror(sheet([T.map(t => [w(t) * 1.02, edge(t) - .1, z(t)]), T.map(t => [w(t) * .97, edge(t) + .06, z(t)]), T.map(t => [w(t) * .45, mix(edge(t), top(t), .85), z(t)]), T.map(t => [0, top(t), z(t)])], cover, true)), sheet([[[-w(1), edge(1), z(1)], [w(1), edge(1), z(1)]], [[-w(1) * .4, top(1), z(1)], [w(1) * .4, top(1), z(1)]]], cover)); g.near('timber', () => [-.28, .26].map(u => box(wide * .8, .22, .16, 0x8a6a40, 0, .11, u * long))); });
-}
 function boats(b) {
   if (b.far) return b.add('gel', box(2.3, 1.5, 7.4, COVER, 5, FLOOR + .8, -50.4), box(2.1, 1.4, 7, SAND, -5.2, FLOOR + .75, -49.6), box(2, 1.1, 6, COVER, -1.75, FLOOR + .6, -58));
   covered(b, [5.0, FLOOR, -50.6], .28, 8.0, 2.7, { hull: 0x13213f, high: 1.15, hump: .8 }); covered(b, [-5.2, FLOOR, -49.6], -.26, 7.6, 2.5, { hull: 0x13213f, high: 1.0, cover: SAND }); covered(b, [-1.75, FLOOR, -58.3], .04, 6.8, 2.2, { high: .8 }); covered(b, [1.45, FLOOR, -58.2], 0, 5.4, 1.7, { high: .6, hump: .45 }); covered(b, [4.9, FLOOR, -43.9], 2.85, 4.4, 1.7, { high: .55, cover: SAND });
