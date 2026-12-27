@@ -13,16 +13,17 @@ const FENDER = .32;
 /**
  * Where a boat lies at a berth of berths.json. `length` and `beam` are those of the boat in metres. A berth with `bowIn` holds a
  * boat that points at the pontoon, although the bearing of the berth always leads away from it.
- * @returns {{x: number, z: number, bearing: number}} the middle of the boat
+ * @returns {{x: number, z: number, bearing: number, out: number}} the middle of the boat, and how far it is from the edge when it lies across it
  */
 export function lie(berth, length, beam) {
   const { ahead, right } = heading(berth.bearing);
+  if (berth.mooring === 'free') return { x: berth.x, z: berth.z, bearing: berth.bearing, out: 0 };
   if (berth.mooring === 'alongside') {
     const away = (berth.side === 'starboard' ? -1 : 1) * (beam / 2 + FENDER);
-    return { x: berth.x + right[0] * away, z: berth.z + right[1] * away, bearing: berth.bearing };
+    return { x: berth.x + right[0] * away, z: berth.z + right[1] * away, bearing: berth.bearing, out: 0 };
   }
   const out = Math.max(FENDER, berth.gap ?? gapOf(length)) + length / 2;
-  return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: (berth.bearing + (berth.bowIn ? 180 : 0)) % 360 };
+  return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: (berth.bearing + (berth.bowIn ? 180 : 0)) % 360, out };
 }
 
 /** A point of the boat (starboard, up, aft) on the map while it lies still. */
@@ -40,6 +41,7 @@ export function aboard(boat, [x, y, z], water) {
  */
 export function ropes(boat, hull, water) {
   const { ahead, right } = heading(boat.bearing), s = boat.scale ?? 1, edge = boat.edge, deck = boat.deck + .12;
+  if (boat.mooring === 'free') return [];
   const cleats = hull.cleats, end = Math.max(...cleats.map(c => c[2])), front = Math.min(...cleats.map(c => c[2]));
   const aft = cleats.filter(c => c[2] > end - .8), bow = cleats.filter(c => c[2] < front + .8);
   if (boat.mooring === 'alongside') {
