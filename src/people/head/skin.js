@@ -1,6 +1,7 @@
 // Skin of the scanned heads: a painter that draws colour, relief and folds by code on the unrolled face, and the way skin takes the light.
 // Light: Penner's pre-integrated scattering (red goes farthest), relief blurred per colour, two gloss lobes that are not scattered, ears and wings of the nose that glow against the light. Places in the painter are centimetres on the average head.
 import * as THREE from 'three';
+import { phone } from '../../lean.js';
 const NOISE = /* glsl */`
 float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 h33(vec3 p) { return vec3(h3(p), h3(p + 17.31), h3(p + 41.7)); }
@@ -39,7 +40,7 @@ const lin = h => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c
 /** A picture of the person's file as a texture. */
 export const sheet = (bitmap, seen) => { const t = new THREE.Texture(bitmap); t.flipY = false; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; if (seen) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 /** Two sheets of one person, on the unrolled face: pores (tilt x and y, free, cavity) and fold (four sets of lines that come with the expression). */
-export function paintSkin(r, h, { size = 2048 } = {}) {
+export function paintSkin(r, h, { size = phone ? 1024 : 2048 } = {}) {
   const L = h.look_, u = { uShift: { value: new THREE.Vector2() }, uSeed: { value: L.seed || 1 }, uAge: { value: Math.max(0, Math.min(1, ((L.years || 35) - 22) / 42)) }, tH: { value: null }, uPx: { value: 1 / size } }, mk = fs => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader: 'precision highp float;\n' + PRINT, fragmentShader: 'precision highp float; precision highp int;\n' + fs.replace(/varying/g, 'in'), depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NoBlending });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(h.rest, 3)); g.setAttribute('uv', h.near.attributes.uv); g.setAttribute('canon', h.near.attributes.canon); g.setIndex(h.near.index); const mesh = new THREE.Mesh(g), sc = new THREE.Scene(), cam = new THREE.Camera(); mesh.frustumCulled = false; sc.add(mesh); const T = (n, o) => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8, ...o }), height = T(size, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), pores = T(size, {}), fold = T(1024, {}); const old = r.getRenderTarget(), ac = r.autoClear, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false;
   const run = (fs, to, clear, a) => { const m = mesh.material = mk(fs); r.setRenderTarget(to); r.setClearColor(clear, a); r.clear(); const px = 1 / to.width; for (const [x, y] of [[-3, 0], [3, 0], [0, -3], [0, 3], [0, 0]]) { u.uShift.value.set(x * px, y * px); r.render(sc, cam); } m.dispose(); };

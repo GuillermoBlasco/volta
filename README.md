@@ -43,6 +43,8 @@ Gamepad and touch controls work too. See **Esc → Controls** or the [full key g
 
 </details>
 
+**On a phone**, open the same link. Hold the left half of the street to move, slide sideways to steer and slide up to run or pedal faster. Drag on the right to look around. Tap the yellow action by a dock, door or bus stop. Pinch the city map to zoom. You can add Volta to your home screen from the browser menu. You still need a connection.
+
 ## How it works
 
 Python and JavaScript turn public records into city blocks. [Three.js](https://threejs.org/) draws them as you move. Here’s the block around the Sagrada Família, from the street map to the pigeon’s view:

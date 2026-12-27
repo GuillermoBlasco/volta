@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { zip } from './tools/zip.mjs';
-import { HOLD } from './tools/hold.mjs';
 import { COUNT } from './tools/count.mjs';
 import { publicCopy } from './tools/open.mjs';
 // Hosts tell browsers to keep files, so every name carries a fingerprint of what is inside: an update is seen at once, and what has not changed is not fetched again.
@@ -13,7 +12,6 @@ function start(html) {
   const tag = /<script type="module"(?: crossorigin)? src="(\.\/assets\/app-[\w-]+\.js)"><\/script>\s*/;
   const [, app] = html.match(tag);
   const script = `(async () => { ${COUNT}
-  ${HOLD}
   const fail = message => {
     const ui = document.getElementById('ui');
     ui.innerHTML = '<div class="err" role="alert"><h1>Barcelona could not load</h1><p></p></div>';

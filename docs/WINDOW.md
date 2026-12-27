@@ -1,6 +1,6 @@
 # The moving window
 
-The city is cut into cells of 512 m (2 x 2 tiles), named by `floor(x / 512)` and `floor(z / 512)`. Only the 5 x 5 cells round the rider are built. Everything else is the horizon's (`docs/HORIZON.md`), and it draws the same places as boxes until a cell stands. So the size of the city costs disk, not memory.
+The city is cut into cells of 512 m (2 x 2 tiles), named by `floor(x / 512)` and `floor(z / 512)`. The game builds 5 x 5 cells round the rider on a computer and 3 x 3 on a phone. On a phone the first ride waits for the rider’s cell while the neighbours load. Everything else is the horizon's (`docs/HORIZON.md`), and it draws the same places as boxes until a cell stands. So the size of the city costs disk, not memory.
 
 ## Files
 | File | What is in it | Made by |

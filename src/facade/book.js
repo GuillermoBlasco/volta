@@ -1,6 +1,7 @@
 // The records of all fronts in the window, in one picture of 2048 numbers a row. Every cell gets some whole rows, and gives them back when it goes.
 import * as THREE from 'three';
-const W = 2048, ROWS = 2048;
+import { phone } from '../lean.js';
+const W = 2048, ROWS = phone ? 1024 : 2048;
 export class Book {
   constructor(renderer, uniform) { this.r = renderer; this.rows = ROWS; this.free = [[0, ROWS]]; const t = this.tex = uniform.value = new THREE.DataTexture(null, W, ROWS, THREE.RGBAFormat, THREE.FloatType); t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); this.at = new THREE.Vector2(); this.most = 0; }
   /** Writes the records of a cell and returns the number of its first one. */

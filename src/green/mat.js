@@ -2,7 +2,7 @@
 // Vertices carry: uv (place on the leaf sheet), aC (middle of the leaf card, or bark u, v), aT (tint, and how much sky it sees), aG (kind, rank, sway, flutter).
 // kind 0 is a leaf card, 1 to 6 a bark, 7 plain painted stuff (pots, soil, iron), 8 the solid heart of a clipped hedge, painted with leaves so that no gap shows a bare box. Leaf cards are ranked: far away the lower ranks stay and grow, so a crown thins without a jump.
 import * as THREE from 'three';
-import { drop } from '../lean.js';
+import { artwork, drop } from '../lean.js';
 import { U } from '../data.js';
 
 export const TILE = Object.fromEntries(['planeA', 'planeB', 'planeC', 'lime', 'chestnut', 'cherry', 'birch', 'holly', 'box', 'willow', 'ivy', 'laurel', 'flowerA', 'flowerB', 'tall', 'lawn', 'feather', 'palm', 'pine', 'cypress', 'straw', 'heath', 'aleppo', 'weeds', 'holm', 'holmB', 'aleppoB', 'mastic'].map((n, i) => [n, i]));
@@ -18,7 +18,7 @@ export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { valu
 
 // ---------- pictures. A plain colour stands in until they have loaded
 const blank = (rgba, w = 1) => { const t = new THREE.DataTexture(new Uint8Array(w * w * 4).map((_, i) => rgba[i % 4]), w, w); t.needsUpdate = true; return t; };
-async function pixels(name) { const r = await fetch(`./data/${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
+async function pixels(name) { const r = await fetch(`./data/${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return artwork(await r.blob(), name === 'green-leaf' ? 1024 : 512); }
 const read = b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height).data; };
 /** The leaf sheet with its smaller copies made by hand. The graphics card would average them into flat green paper: here every copy keeps the light and dark of the leaves, and as much sky between them as the full picture. */
 export function leafSheet(im) {
@@ -32,7 +32,7 @@ export function leafSheet(im) {
 let loading; export function load() {
   return loading ??= (async () => {
     const [leaf, tilt, bark, high] = await Promise.all(['green-leaf', 'green-tilt', 'green-bark', 'green-bark-h'].map(pixels)), put = im => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; };
-    G.tLeaf.value = leafSheet(leaf); G.tTilt.value = put(tilt); const W = bark.width, n = bark.height / W, a = read(bark), b = read(high); for (let i = 3; i < a.length; i += 4) a[i] = b[i - 3];
+    G.tLeaf.value = leafSheet(leaf); leaf.close(); G.tTilt.value = put(tilt); const W = bark.width, n = bark.height / W, a = read(bark), b = read(high); bark.close(); high.close(); for (let i = 3; i < a.length; i += 4) a[i] = b[i - 3];
     const t = new THREE.DataArrayTexture(new Uint8Array(a.buffer), W, W, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; G.tBark.value = drop(t); mat.map = G.tLeaf.value; mat.needsUpdate = true; return G;
   })().catch(e => { console.error('greenery pictures: ' + e.message); return G; });
 }

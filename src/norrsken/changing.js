@@ -91,7 +91,7 @@ export function changing(house) {
     action = F.act;
     action.private = true;
     action.hurry = () => { action.t = len; };
-    house.ui.hint('<kbd class="tap">E</kbd> or Space · Finish');
+    house.ui.hint(house.ui.root.classList.contains('touch') ? '<kbd class="tap">E</kbd> Finish' : '<kbd class="tap">E</kbd> or Space · Finish');
   }
 
   function change(colour) {

@@ -31,13 +31,18 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop backwards, A D steer, Space or C handbrake, V cycle through chase, driver’s seat, bonnet and wheel views, Q look behind, B horn, F flash the headlamps, E stop and get out, R back to the street, Enter at a golden ring or beside a rival at a red light: race, X gives the race up, N out again, Z on foot, Tab the pigeon. M, T, P, H, G and Esc as always. N on the bike or on foot calls the car; as the pigeon it is a dare.
 
 ## Buttons on the screen
+
+![Volta in landscape on a phone, with the map on the left and riding controls on the right](mobile-look.webp)
+
 | Where | What | Same as |
 |---|---|---|
 | top right | time of day: Now, Morning, Midday, Golden hour, Night | T, and the first row of the menu |
 | top right | weather: Dry, Rain | the second row of the menu |
 | bottom right | bike, walk, pigeon, car; as the pigeon also "Bike, come here" | Z, Tab, N |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
-| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land | B, Space, V, S, F |
+| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land, drop and eat | B, Space, V, S, F |
+
+On the bike, on foot or in the car, hold the left half of the street to move. Slide sideways to steer, or up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
 
 The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 

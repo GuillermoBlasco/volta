@@ -1,5 +1,6 @@
 // Which chain a shop belongs to and how the chain looks (public/data/brands.json, written by tools/brands.mjs from tools/brands.txt).
 import * as THREE from 'three';
+import { artwork } from '../lean.js';
 
 /** Small letters without accents, single spaces; apostrophes and full stops inside words vanish. */
 export const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/l·l/g, 'll').replace(/['’`´.]/g, '').replace(/[^a-z0-9&+]+/g, ' ').trim();
@@ -32,7 +33,7 @@ const blank = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); 
 export const LOGO = { tLogo: { value: blank() }, tCell: { value: cells }, lSize: { value: new THREE.Vector3(1, 1, 6) } };
 /** Fetches the list; the sheet of logos follows by itself. Wait for it before the first house is laid out. */
 export const loadBrands = (() => { let p; return (url = './data/') => p ??= (async () => { try {
-  fetch(url + 'brands.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(b => { const t = LOGO.tLogo.value; t.dispose(); t.isDataTexture = false; t.image = b; t.userData.size = [b.width, b.height]; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.onUpdate = () => { b.close(); t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('No logos:', e.message));
+  fetch(url + 'brands.webp').then(r => r.blob()).then(b => artwork(b, 1024)).then(b => { const t = LOGO.tLogo.value; t.dispose(); t.isDataTexture = false; t.image = b; t.userData.size = [b.width, b.height]; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.onUpdate = () => { b.close(); t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('No logos:', e.message));
   const r = await fetch(url + 'brands.json'); if (!r.ok) throw new Error(r.status); useBrands(await r.json()); } catch (e) { console.warn('Chains look like other shops:', e.message); } })(); })();
 
 /** Drawing in the shader of the mouldings. rK.z: cell + 512 times the way it is lit: 0 lit box, 1 letters lit from behind, 2 painted letters, 3 a poster. */
