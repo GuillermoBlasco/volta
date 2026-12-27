@@ -32,7 +32,7 @@ export function ribbon(b, s, { z0, z1, low, high, thick = .12, plump = 0, off = 
     return [...face, at(1, off), at(1, off - thick), at(1, off - thick), at(0, off - thick), at(0, off - thick), at(0, off)];
   });
   if (side < 0) for (const r of rows) for (const p of r) p[0] = -p[0]; const back = side < 0;
-  const g = [sheet(rows, hex, !back)]; if (!b.far && inside) for (const [i, turn] of [[0, true], [count, false]]) { const r = rows[i], k = outer.length; g.push(sheet([[r[0], r[k - 1]], [r[k + 2], r[k + 1]]], hex, turn !== back)); }
+  const g = [sheet(rows, hex, back)]; if (!b.far && inside) for (const [i, turn] of [[0, true], [count, false]]) { const r = rows[i], k = outer.length; g.push(sheet([[r[0], r[k - 1]], [r[k + 2], r[k + 1]]], hex, turn !== back)); }
   b.add(slot, twice && !side ? mirror(g.flat()) : g); return b;
 }
 
