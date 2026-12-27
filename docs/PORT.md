@@ -16,7 +16,7 @@ Marina Port Vell, the two sailing clubs, the Barceloneta waterfront and Marina V
 
 In `placements.json` every boat says `verified: true` or `false`.
 
-- **true**: a vessel with its real name, which reported from that place on the day in `observed`. `likeness: portrait` is a model of that very yacht; `class` is the family it belongs to, at its length and in its hull colour.
+- **true**: a vessel with its real name, which reported from that place on the day in `observed`. `known` says how well the place is known: `hull-centre` by its own signal, `aerial` a signal without heading, `map`, or `home quay` for the Golondrines, whose operator names their boats but not where each lies today. `likeness: portrait` is a model of that very yacht; `class` is the family it belongs to, at its length and in its hull colour.
 - **false**: a believable boat. Where the aerial picture shows one, it has that length and kind; an empty berth stays empty.
 
 No boat gets a real name without an entry in `fleet.json`.

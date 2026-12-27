@@ -18,11 +18,12 @@ const chance = (text, salt = 0) => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
-const KINDS = [[/^sail|sloop|ketch|schooner/, 'sail'], [/^catamaran/, 'catamaran'], [/llagut|trawler|fishing/, 'fishing'], [/tender/, 'tender']];
+const KINDS = [[/^sail|sloop|ketch|schooner/, 'sail'], [/^catamaran/, 'catamaran'], [/llagut|trawler|seiner|fishing/, 'fishing'], [/^harbour_boat|^golondrina/, 'excursion'], [/tender/, 'tender']];
 const kindOf = meta => KINDS.find(([name]) => name.test(meta.id))?.[1] ?? 'motor';
-/** How badly a kind of boat goes with what the orthophoto shows there. A traditional boat may lie among motorboats of a club now and then, and fishing boats keep to their own quay. */
+/** How badly a kind of boat goes with what the orthophoto shows there. A traditional boat may lie among motorboats of a club now and then, fishing boats keep to their own quay, and so do the Golondrines, the excursion boats of the harbour. */
 const strange = (meta, berth) => {
-  const kind = kindOf(meta), type = berth.seen?.type;
+  const kind = kindOf(meta), type = berth.seen?.type, swallows = berth.marina === 'golondrines';
+  if (kind === 'excursion' || swallows) return kind === 'excursion' && swallows ? 0 : 5;
   if (kind === 'fishing') return berth.marina === 'pescadors' ? 0 : type === 'motor' && /llagut|llaut/.test(meta.id) ? .85 : 4;
   return !type || kind === type || type === 'tender' && kind === 'motor' ? 0 : 2.4;
 };
@@ -48,7 +49,7 @@ function put(berth, meta, scale, extra) {
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale, at = lie(berth, length, beam), ring = outline(at, length, beam);
   if (!afloat(at, length, beam)) return fail('ashore');
   if (placed.some(p => Math.hypot(p.at.x - at.x, p.at.z - at.z) < (p.length + length) / 2 + 2 && touch(p.ring, ring))) return fail('crowded');
-  placed.push({ at, ring, length, model: meta.id, entry: {
+  placed.push({ at, ring, length, berth: berth.id, model: meta.id, entry: {
     id: berth.id, model: meta.id, x: +at.x.toFixed(2), z: +at.z.toFixed(2), bearing: +at.bearing.toFixed(1), scale: +scale.toFixed(3),
     edge: [+berth.x.toFixed(2), +berth.z.toFixed(2)], deck: berth.deck, mooring: berth.mooring, ...(berth.side && { side: berth.side }), ...(berth.bowIn && { bowIn: true }), ...extra,
   } });
@@ -91,22 +92,29 @@ function alongWall(vessel, length, beam) {
 
 /** The common model that is most like a named yacht of which there is no portrait. None for old ships and working boats: they are known by their own looks. */
 function likeness(vessel) {
+  if (vessel.observed.marina === 'golondrines') return vessel.type !== 'motor' ? null : { meta: catalogue.get('harbour_boat'), scale: Math.min(1.16, Math.max(.86, vessel.length / 19)) };
   if (vessel.year && vessel.year < 1980 || !['motor', 'sail', 'catamaran'].includes(vessel.type)) return null;
   const fits = common.map(meta => {
     const scale = Math.min(1.16, Math.max(.86, vessel.length / meta.hull.length));
     return { meta, scale, cost: Math.abs(meta.hull.length * scale - vessel.length) / vessel.length * 5 + (kindOf(meta) === vessel.type ? 0 : 3) + chance(vessel.id + meta.id) * .25 };
   }).sort((a, b) => a.cost - b.cost);
-  return fits[0]?.cost < 2 ? fits[0] : null;
+  const [best] = fits;
+  return best?.cost < 2 && Math.abs(best.meta.hull.length * best.scale - vessel.length) < vessel.length * .1 ? best : null;
 }
 
 const NUDGES = [0, ...Array.from({ length: 20 }, (_, i) => [i + 1, -i - 1]).flat()];
 for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
   const seen = vessel.observed, portrait = portraits.get(vessel.id);
-  if (!seen || seen.lat == null || seen.confidence === 'low') continue;
+  if (!seen || seen.confidence === 'low' || (seen.lat == null && seen.marina !== 'golondrines')) continue;
   const { meta, scale } = portrait ? { meta: portrait, scale: 1 } : likeness(vessel) ?? {};
   if (!meta) { notes.push(`${vessel.name} (${vessel.length} m, ${seen.marina}): waits for a model of its own`); continue; }
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale;
-  const facts = { verified: true, vessel: vessel.id, name: vessel.name, likeness: portrait ? 'portrait' : 'class', known: seen.position, observed: seen.date, confidence: seen.confidence, ...(portrait ? {} : vessel.hull && vessel.type !== 'sail' ? { color: parseInt(vessel.hull.slice(1), 16) } : coat(meta, vessel.id)) };
+  const facts = { verified: true, vessel: vessel.id, name: vessel.name, likeness: portrait ? 'portrait' : 'class', known: seen.position ?? 'home quay', observed: seen.date, confidence: seen.confidence, ...(portrait ? {} : vessel.hull && vessel.type !== 'sail' ? { color: parseInt(vessel.hull.slice(1), 16) } : coat(meta, vessel.id)) };
+  if (seen.lat == null) {
+    const home = berths.filter(b => b.marina === seen.marina && b.length > length * .97 && !placed.some(p => p.berth === b.id)).sort((a, b) => a.length - b.length);
+    if (!home.some(b => put(b, meta, scale, facts))) notes.push(`${vessel.name} (${vessel.length} m, ${seen.marina}): no free berth at the home quay`);
+    continue;
+  }
   const berth = placeFor(seen, length, beam);
   const quay = berth && NUDGES.some(step => {
     const { ahead, right } = heading(berth.bearing), way = berth.mooring === 'alongside' ? ahead : right;

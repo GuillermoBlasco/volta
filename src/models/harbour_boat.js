@@ -3,6 +3,7 @@ export const meta = {
   id: 'harbour_boat', name: 'Harbour swallow boat',
   about: 'The Golondrinas, the swallows, have taken people round the harbour since the World Exhibition of 1888.',
   kind: 'boat', demo: { speed: 1 },
+  hull: { length: 19, beam: 4.8, draught: .7, height: 6, deck: 1.3, stern: [1.2, 1.3, 9.3], cleats: [[-1.9, 1.35, 8.6], [1.9, 1.35, 8.6], [-.9, 1.7, -8], [.9, 1.7, -8]], fenders: [[-2.4, .7, 3], [-2.4, .7, -2], [2.4, .7, 3], [2.4, .7, -2]] },
 };
 export function build(k, detail) {
   const { skin, box, cyl, rod, put, torus, shade, decal, card, hash, row, FONT } = k, far = detail > 0, P = { paint: [], timber: [], metal: [], cloth: [], glass: [], matte: [], glow: [] }, L = 19, B = 4.8, WH = 0xeef0ec, GREEN = 0x2f6a4c;

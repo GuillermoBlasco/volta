@@ -39,7 +39,7 @@ for (const { boat, hull, length, beam, ring } of hulls) {
     else {
       if (vessel.observed.date !== boat.observed) say(boat, 'its date is not that of fleet.json');
       if (boat.likeness === 'portrait' && Math.abs(length - vessel.length) > 1) say(boat, `${length.toFixed(1)} m long, the real one is ${vessel.length} m`);
-      const [x, z] = project(vessel.observed.lat, vessel.observed.lon), away = Math.hypot(boat.x - x, boat.z - z);
+      const [x, z] = vessel.observed.lat == null ? [boat.x, boat.z] : project(vessel.observed.lat, vessel.observed.lon), away = Math.hypot(boat.x - x, boat.z - z);
       if (vessel.observed.position === 'hull-centre' && away > 45) say(boat, `${away.toFixed(0)} m from where it was seen`);
     }
   } else if (boat.name || boat.vessel) say(boat, 'has a real name, but is not verified');
