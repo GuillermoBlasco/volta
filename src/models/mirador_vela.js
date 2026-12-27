@@ -56,7 +56,7 @@ export function build(k, detail) {
       nz = ((b[0] - a[0]) / l) * d,
       q = [[a[0], a[1], y0], [b[0], b[1], y1], [b[0] + nx, b[1] + nz, y1], [a[0] + nx, a[1] + nz, y0]],
       v = [];
-    const face = (...L) => v.push(...L[0], ...L[1], ...L[2], ...L[0], ...L[2], ...L[3]),
+    const face = (...L) => (d < 0 ? L : [...L].reverse()).forEach((p, i, F) => i > 1 && v.push(...F[0], ...F[i], ...F[i - 1])),
       lo = p => [p[0], 0, p[1]],
       hi = p => [p[0], p[2] + h, p[1]];
     face(lo(q[0]), hi(q[0]), hi(q[1]), lo(q[1]));
@@ -83,7 +83,7 @@ export function build(k, detail) {
     const c = [0, 1, 2].map(i => (P[0][i] + P[1][i] + P[2][i]) / 3),
       In = P.map(p => {
         const l = Math.hypot(...p.map((v, i) => v - c[i]));
-        return p.map((v, i) => v + ((c[i] - v) * 0.24) / l + out[i] * 0.16);
+        return p.map((v, i) => v + ((c[i] - v) * 0.34) / l + out[i] * 0.22);
       }),
       v = [...In.flat()];
     if (!far) P.forEach((p, i) => v.push(...p, ...P[(i + 1) % 3], ...In[(i + 1) % 3], ...p, ...In[(i + 1) % 3], ...In[i]));
@@ -123,7 +123,7 @@ export function build(k, detail) {
         else T.push([A, F, M], [F, B, N], [M, F, G], [F, N, G], [M, G, D], [N, C, G]);
       } else if (j % 2) T.push([A, B, D], [B, C, D]);
       else T.push([A, B, C], [A, C, D]);
-      add('plain', put(k.plate([[0, 0], [l / n, 0], [l / n, top(t1)], [0, top(t0)]], 0.02, 0x857b6b), { at: at(t0, 0), rot: [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0] }));
+      add('plain', put(k.plate([[0, 0], [l / n, 0], [l / n, top(t1)], [0, top(t0)]], 0.02, 0x6f6658), { at: at(t0, 0), rot: [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0] }));
       for (const p of T) {
         const s = count++;
         add('plain', plate(p, out, TONES[Math.floor(hash(s, 3) * 4)]));
@@ -131,7 +131,7 @@ export function build(k, detail) {
           for (let q = 0; q < (far ? 1 : 3); q++) {
             const u = 0.2 + 0.4 * hash(s, q + 11),
               v = 0.2 + 0.35 * hash(s, q + 15),
-              c = [0, 1, 2].map(m => p[0][m] * (1 - u - v) + p[1][m] * u + p[2][m] * v + out[m] * 0.3);
+              c = [0, 1, 2].map(m => p[0][m] * (1 - u - v) + p[1][m] * u + p[2][m] * v + out[m] * 0.16);
             add('leaf', clump(k, c, 0.32 + 0.2 * hash(s, q), 0.4, far ? 8 : 26, far ? 0.6 : 0.22, [0x5d7a38, 0x7a8f4a, 0x4b6a35]));
           }
       }

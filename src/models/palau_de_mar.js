@@ -66,7 +66,8 @@ export function build(k, detail) {
     add('window', flat(P, blind || (door ? 0x20262a : 0x35424a), -0.32), at, ry);
     if (bare) return P;
     brick(trim(P, 0.2, 0.05, DARK), at, ry);
-    stone([box(0.24, 0.36, 0.14, STONE, x, y + h + 0.16, 0.04), box(0.26, 0.3, 0.1, STONE, x - w / 2 - 0.1, y + h - rise - 0.06, 0.03), box(0.26, 0.3, 0.1, STONE, x + w / 2 + 0.1, y + h - rise - 0.06, 0.03)], at, ry);
+    stone(box(0.24, 0.36, 0.14, STONE, x, y + h + 0.16, 0.04), at, ry);
+    if (!ry) stone([box(0.26, 0.3, 0.1, STONE, x - w / 2 - 0.1, y + h - rise - 0.06, 0.03), box(0.26, 0.3, 0.1, STONE, x + w / 2 + 0.1, y + h - rise - 0.06, 0.03)], at, ry);
     if (!door) stone(box(w + 0.36, 0.14, 0.3, STONE, x, y - 0.07, 0.03), at, ry);
     add('paint', [box(0.07, h, 0.07, IRON, x, y + h / 2, -0.28), box(w, 0.06, 0.06, IRON, x, y + h * 0.62, -0.28), box(0.06, h - rise, 0.07, IRON, x - w / 2 + 0.03, y + (h - rise) / 2, -0.28), box(0.06, h - rise, 0.07, IRON, x + w / 2 - 0.03, y + (h - rise) / 2, -0.28)], at, ry);
     return P;
@@ -74,7 +75,7 @@ export function build(k, detail) {
   /** A strip of long and short stones. */
   const quoin = (x, y0, y1, at, ry) => {
     if (far) return stone(box(0.72, y1 - y0, 0.1, STONE, x, (y0 + y1) / 2, 0.02), at, ry);
-    const n = Math.round((y1 - y0) / 0.62),
+    const n = Math.round((y1 - y0) / 0.78),
       h = (y1 - y0) / n;
     for (let i = 0; i < n; i++) stone(box(i % 2 ? 0.95 : 0.6, h - 0.02, 0.12, k.THREE.MathUtils.euclideanModulo(i, 3) ? STONE : 0xb9a888, x, y0 + (i + 0.5) * h, 0.02), at, ry);
   };
@@ -85,7 +86,7 @@ export function build(k, detail) {
       mid = [(x0 + x1) / 2, (y0 + y1) / 2, 0],
       g = [box(l + 0.1, 0.3, 0.62, STONE, 0, 0.45, 0.12), box(l, 0.16, 0.34, STONE, 0, 0.02, 0.05)];
     if (!far && fine) {
-      const n = Math.round(l / 0.66);
+      const n = Math.round(l / 0.86);
       for (let i = 0; i < n; i++) g.push(box(0.28, 0.26, 0.42, 0xb7a687, ((i + 0.5) / n - 0.5) * l, 0.2, 0.12));
     } else g.push(box(l, 0.24, 0.24, 0x8e7f68, 0, 0.2, 0.04));
     stone(put(g, { at: mid, rot: [0, 0, a] }), at, ry);
@@ -284,7 +285,7 @@ export function build(k, detail) {
       stone(box(l, 0.22, 1, STONE, l / 2, y, 0.5), at, ry);
       if (!far) {
         add('paint', box(l - 0.1, 0.05, 0.05, IRON, l / 2, y + 1.1, 0.95), at, ry);
-        for (let i = 0; i < l / 0.16; i++) add('paint', box(0.02, 1, 0.02, IRON, 0.1 + i * 0.16, y + 0.6, 0.95), at, ry);
+        for (let i = 0; i < l / 0.24; i++) add('paint', box(0.02, 1, 0.02, IRON, 0.1 + i * 0.24, y + 0.6, 0.95), at, ry);
       }
     }
     cornice([0, EAVES], [l, EAVES], at, ry);

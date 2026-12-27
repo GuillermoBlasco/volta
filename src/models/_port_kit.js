@@ -151,7 +151,7 @@ export function yard(k, far) {
         x = a[0] + (b[0] - a[0]) * t,
         z = a[1] + (b[1] - a[1]) * t,
         s = hash(Math.round(x * 9), Math.round(z * 9));
-      add('leaf', clump(k, [x, y + h - 0.12, z], far ? 1.3 : (w > 0.9 ? 0.62 : 0.5) + s * 0.15, tall * (0.55 + s * 1.1), far ? 9 : w > 0.9 ? 110 : 46, far ? 0.9 : 0.24, tones));
+      add('leaf', clump(k, [x, y + h - 0.12, z], far ? 1.3 : (w > 0.9 ? 0.62 : 0.5) + s * 0.15, tall * (0.55 + s * 1.1), far ? 9 : w > 0.9 ? 96 : 32, far ? 0.9 : 0.27, tones));
     }
   };
   /** A lantern of the old harbour on its bracket, for a wall that looks along +z. */
