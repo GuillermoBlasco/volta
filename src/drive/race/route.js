@@ -2,7 +2,9 @@ import { project } from '../../city.js';
 import { at as spotOn } from '../../play/ways.js';
 import { clamp } from '../../data.js';
 
-const STEP = 4, SIDE_ROOM = 1.6, NARROWING = 3, GRIP = 8.6, BRAKES = 6.6, TOP = 47;
+const STEP = 4, SIDE_ROOM = 1.6, NARROWING = 3, GRIP = 8.6, BRAKES = 6.6;
+/** Metres a second on a straight road: the most a line asks for. */
+export const TOP = 47;
 /** Metres round the middle of a gate that count as through it: any way there is allowed. */
 const WIDE = 17;
 /** Metres of road behind the finish on which the cars come to a stop. */
