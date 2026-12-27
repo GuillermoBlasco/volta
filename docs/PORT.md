@@ -2,6 +2,8 @@
 
 Marina Port Vell, the two sailing clubs, the Barceloneta waterfront and Marina Vela, with the boats that lie there. The working harbour beyond them is not part of this page.
 
+![Yacht decks at sunset, the sailing clubs, the view from Norrsken House and Al Mirqab at night](port-look.webp)
+
 | What | Where |
 |---|---|
 | Quays, pontoons, breakwaters, railings, planting | `src/port/quay/` |
@@ -17,7 +19,7 @@ Marina Port Vell, the two sailing clubs, the Barceloneta waterfront and Marina V
 
 In `placements.json` every boat says `verified: true` or `false`.
 
-- **true**: a vessel with its real name, which reported from that place on the day in `observed`. `known` says how well the place is known: `hull-centre` by its own signal, `aerial` a signal without heading, `map`, or `home quay` for the Golondrines, whose operator names their boats but not where each lies today. `likeness: portrait` is a model of that very yacht; `class` is the family it belongs to, at its length and in its hull colour.
+- **true**: a named vessel with a source and date in the inventory. This does not certify its exact berth. `known` says how well the place is known: `hull-centre` by its own signal, `aerial` a signal without heading, `map`, or `home quay` for the Golondrines, whose operator names their boats but not where each lies today. `likeness: portrait` is a model of that very yacht; `class` is the family it belongs to, at its length and in its hull colour.
 - **false**: a believable boat. Where the aerial picture shows one, it has that length and kind; an empty berth stays empty.
 
 No boat gets a real name without an entry in `fleet.json`.
@@ -44,14 +46,14 @@ node tools/port/draw.mjs yacht_jubilee out.png --photo real.jpg --marks marks.js
 node tools/port/faces.mjs                                                               # is any surface inside out, and so missing in the game?
 ```
 
-`marks.json` holds points of the photograph whose place on the boat is known; `--measure` then reads metres from the photograph. The real yachts lie within 0.1 to 0.5 m of their photographs. The other boats follow one real boat of one maker; names on their sterns are invented. Then run `node tools/catalogue.mjs` and `place.mjs`.
+`marks.json` holds points of the photograph whose place on the boat is known; `--measure` then reads metres from the photograph. On the boats checked against photographs, the mean error at the measured points was usually 0.02 to 0.25 m and at worst about 0.45 m. This measures the selected points, not the whole hull. The other boats follow one real boat of one maker; names on their sterns are invented. Then run `node tools/catalogue.mjs` and `place.mjs`.
 
 ## Ground and terraces
 
 - `src/port/quay/plan.js` holds every measured line of the ground in world metres, without three.js, so that tools read it too. `floor.js` says where one can stand; it wraps `streets.surface`, `height` and `wall`, so `Quay` is made before the first cell.
 - After `tools/cells.mjs` or `tools/seafront.mjs`, in this order: `marina-cells.mjs` (trees), `marina-shore.mjs` (edges as in the aerial picture), `marina-rambla.mjs` (water below the Rambla de Mar), then `tools/bake.mjs 1_1 1_2 2_1 2_2 2_3 2_4 3_2 3_4`.
 - Berths: `node tools/port/marina-plan.mjs plan.json`, then `marina-berths.py`. `gap` is the water between edge and boat, `bowIn` says that the bow points at the pontoon.
-- `node tools/port/marina-walk.mjs` walks the public ways and tries the barriers.
+- `node tools/port/marina-walk.mjs` walks the public ways and tries the barriers. `node tools/port/ride.mjs` follows five routes by bicycle and car and tests the edge of three quays.
 - A restaurant is one line in `RESTAURANTS` of `tools/port/terraces.mjs`. Real: the restaurants and their doors. Estimated: length, colours and tables.
 - The deck heights in `plan.js` (`VELA`, `CLIMB`) are those of `marina_vela.js` and `mirador_vela.js`: change them together.
 - Measured in the orthophotos of the ICGC of 2025 and 2020, CC BY 4.0; outlines from OpenStreetMap, ODbL.
