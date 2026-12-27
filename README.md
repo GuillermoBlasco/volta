@@ -115,7 +115,7 @@ Volta is independent of Bicing, its operator, TMB, FGC, AMB, the Ajuntament de B
 
 ## Credits and licences
 
-Volta is a fork of Altan Tutar’s [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes), inspired by Anmol Tukrel’s *Bike Around NYC*.
+Volta started as a a fork of Altan Tutar’s [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes), inspired by Anmol Tukrel’s *Bike Around NYC*.
 
 The game’s own code is [MIT](LICENSE). Data and third-party assets have separate terms. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See **Credits** in the game, [public/licences.txt](public/licences.txt) and [docs/licences](docs/licences/).
 
