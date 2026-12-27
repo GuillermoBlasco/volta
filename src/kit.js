@@ -73,7 +73,7 @@ export const card = (w, h, ...p) => paint(new THREE.PlaneGeometry(w, h), 0xfffff
 export const bounds = g => { g.computeBoundingBox(); return g.boundingBox; };
 
 // ---------- materials, shared by every model so that hundreds of parts cost few draw calls. docs/MATERIALS.md explains them
-const NOISE = { value: null }, GRAIN = { value: null }, FRONTS = { value: null }; export const setNoise = t => { NOISE.value = t; GRAIN.value ??= surfaceTexture(); FRONTS.value ??= streetTexture(); };
+const NOISE = { value: null }, GRAIN = { value: null }, FRONTS = { value: null }; /** The noise and the close-up maps, as uniforms, for shaders outside this file. */ export const grains = { tNz: NOISE, tGr: GRAIN }; export const setNoise = t => { NOISE.value = t; GRAIN.value ??= surfaceTexture(); FRONTS.value ??= streetTexture(); };
 // Shiny things reflect a street, not an empty sky: two rows of house fronts along an axis, with the road between them.
 // uSt = direction of the street (x, z), metres ridden along it, height of the houses (18 = as drawn); uSw = a point on the centre line (x, z), distance from there to the fronts, half the width of the road
 const ST = { value: new THREE.Vector4(1, 0, 0, 18) }, SW = { value: new THREE.Vector4(0, 0, 8.5, 4) }, stTo = { a: null, h: 18, w: 8.5, r: 4, t: 0, x: 0, z: 0 };
