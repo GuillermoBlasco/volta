@@ -1,3 +1,5 @@
+import { clump } from './_norrsken_leaves.js';
+
 /** Tools for the buildings round the old harbour. Each is drawn in its own metres: x along its main front, z out of it, y up; `place` then turns it into the map. */
 export const oblong = (x0, z0, x1, z1) => [
   [x0, z0],
@@ -38,9 +40,12 @@ export function yard(k, far) {
   const { THREE, box, cyl, prism, put, paint, hash } = k,
     parts = {},
     extra = [];
-  const add = (slot, g, at = [0, 0, 0], ry = 0) => {
-    const L = [g].flat(5).filter(Boolean);
-    if (at[0] || at[1] || at[2] || ry) put(L, { at, rot: [0, ry, 0] });
+  /** add(slot, shapes or lists of shapes ..., at?, ry?): keeps them under their material; at and ry move and turn them first. */
+  const add = (slot, ...given) => {
+    const ry = typeof given.at(-1) === 'number' ? given.pop() : 0,
+      at = Array.isArray(given.at(-1)) && typeof given.at(-1)[0] === 'number' ? given.pop() : null,
+      L = given.flat(5).filter(Boolean);
+    if (at || ry) put(L, { at: at || [0, 0, 0], rot: [0, ry, 0] });
     (parts[slot] ||= []).push(...L);
     return L;
   };
@@ -89,7 +94,7 @@ export function yard(k, far) {
         H = grown[j];
       quad([p[0], p[1], d], [G[0], closed || i !== 1 ? G[1] : p[1], d], [H[0], closed || j !== 0 ? H[1] : q[1], d], [q[0], q[1], d]);
       quad([G[0], G[1], d], [G[0], G[1], 0], [H[0], H[1], 0], [H[0], H[1], d]);
-      quad([q[0], q[1], d], [q[0], q[1], 0], [p[0], p[1], 0], [p[0], p[1], d]);
+      if (d > 0.08) quad([q[0], q[1], d], [q[0], q[1], 0], [p[0], p[1], 0], [p[0], p[1], d]);
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3));
@@ -125,39 +130,29 @@ export function yard(k, far) {
   /** A table laid for guests and its chairs. */
   const table = (x, z, y, ry = 0, { chair = 0xe4e1d9, top = 0xf1eee7, seats = 4 } = {}) => {
     if (far) return;
-    const g = [box(0.8, 0.04, 0.8, top, 0, 0.74, 0), box(0.07, 0.72, 0.07, 0x3a3a38, 0, 0.37, 0), box(0.45, 0.03, 0.45, 0x3a3a38, 0, 0.02, 0)];
+    const g = [box(0.8, 0.04, 0.8, top, 0, 0.74, 0), paint(new THREE.CylinderGeometry(0.035, 0.05, 0.72, 5, 1, true), 0x3a3a38, 0, 0.37, 0)];
     for (let i = 0; i < seats; i++) {
       const a = (i * Math.PI) / 2,
         d = 0.66 + 0.08 * hash(Math.round(x * 10) + i, Math.round(z * 10)),
         c = [box(0.44, 0.05, 0.44, chair, 0, 0.45, 0), box(0.44, 0.4, 0.04, chair, 0, 0.68, 0.21)];
-      for (const [u, v] of [
-        [-0.19, -0.19],
-        [0.19, -0.19],
-        [-0.19, 0.19],
-        [0.19, 0.19],
-      ])
-        c.push(box(0.03, 0.44, 0.03, chair, u, 0.22, v));
+      for (const u of [-0.19, 0.19]) for (const v of [-0.19, 0.19]) c.push(paint(new THREE.CylinderGeometry(0.022, 0.018, 0.44, 3, 1, true), chair, u, 0.22, v));
       g.push(...put(c, { at: [Math.sin(a) * d, 0, Math.cos(a) * d], rot: [0, a, 0] }));
     }
     add('matte', g, [x, y, z], ry);
   };
   /** A long planter with green in it. */
-  const planter = (a, b, y, hex = 0x4d372b, { h = 0.62, w = 0.5, green = 0x5b6b3c, tall = 0.5 } = {}) => {
+  const planter = (a, b, y, hex = 0x4d372b, { h = 0.62, w = 0.5, tall = 0.5, tones = [0x4e6236, 0x64743f, 0x75804f, 0x586b3f] } = {}) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = Math.max(1, Math.round(l / (far ? 2.4 : 0.55))),
-      mid = [(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2],
-      ry = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    add('matte', box(l, h, w, hex, 0, h / 2, 0), mid, ry);
-    const L = [];
+      n = Math.max(1, Math.round(l / (far ? 3.2 : 1)));
+    add('matte', bar(a, b, y + h / 2, h, w, hex));
+    if (!far) add('matte', bar(a, b, y + h, 0.05, w + 0.05, hex));
     for (let i = 0; i < n; i++) {
-      const s = (q) => hash(Math.round(a[0] * 7 + i), Math.round(a[1] * 7) + q),
-        t = tall * (0.6 + s(1) * 0.8),
-        g = paint(new THREE.IcosahedronGeometry(0.5, far ? 0 : 1), green);
-      put(g, { scale: [(l / n) * 1.25, t * 1.3, w * 1.15], at: [((i + 0.5) / n - 0.5) * l, h + t * 0.3, 0], rot: [0, s(2) * 3, 0] });
-      k.shade(g, (gx, gy, gz, c) => c.multiplyScalar(0.62 + 0.75 * hash(Math.round(gx * 23), Math.round((gy + gz) * 23))));
-      L.push(g);
+      const t = (i + 0.5) / n,
+        x = a[0] + (b[0] - a[0]) * t,
+        z = a[1] + (b[1] - a[1]) * t,
+        s = hash(Math.round(x * 9), Math.round(z * 9));
+      add('leaf', clump(k, [x, y + h - 0.12, z], far ? 1.3 : (w > 0.9 ? 0.62 : 0.5) + s * 0.15, tall * (0.55 + s * 1.1), far ? 9 : w > 0.9 ? 110 : 46, far ? 0.9 : 0.24, tones));
     }
-    add('leaf', L, mid, ry);
   };
   /** A lantern of the old harbour on its bracket, for a wall that looks along +z. */
   const lantern = (x, y, z, ry = 0) => {
@@ -202,5 +197,33 @@ export function yard(k, far) {
     for (const e of extra) put(e.geo, T);
     return { parts, extra };
   };
-  return { parts, extra, add, flat, reveal, wall, trim, bar, rail, parasol, table, planter, lantern, lamp, bulbs, solar, plant, place, prism };
+  return { far, parts, extra, add, flat, reveal, wall, trim, bar, rail, parasol, table, planter, lantern, lamp, bulbs, solar, plant, place, prism };
 }
+
+const lit = {};
+/** A material slot under floodlights after dark: code gives how strong, from y in metres above the house's foot. Near and far must ask for the same name. */
+export function floodlit(k, slot, name, code) {
+  const key = `${name} ${slot}`;
+  if (lit[key]) return lit[key];
+  const base = k.materials()[slot],
+    m = (lit[key] = base.clone()),
+    was = base.onBeforeCompile;
+  m.name = key;
+  m.onBeforeCompile = (s, r) => {
+    was?.call(base, s, r);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      if (uNight > .01) { vec3 n_ = normalize(kN); float y = kP.y, e_ = ${code}; totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .7, .38) * e_ * clamp(.9 - .5 * n_.y, .2, 1.3) * uNight; }`
+    );
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
+/** One landmark from several houses, each already placed. */
+export const joined = (...houses) => {
+  const parts = {};
+  for (const h of houses) for (const [slot, L] of Object.entries(h.parts)) (parts[slot] ||= []).push(...L);
+  return { parts, extra: houses.flatMap(h => h.extra) };
+};
