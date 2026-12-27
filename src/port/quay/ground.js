@@ -10,8 +10,9 @@ const FLAT = `
     tone += (fract(sin(floor(q) * 91.7 + float(k) * 37.) * 4375.85) - .5) * (joint[k] < .3 ? .22 : .1) * (1. - smoothstep(.25, .9, metre[k] / joint[k]));
   }
   vec3 c = vC * (.80 + .30 * n1.r + .16 * n2.g) * (1. + tone) * (.93 + .14 * n3.r);
-  c = mix(c, c * vec3(.66, .64, .60), smoothstep(.56, .78, n1.g * .55 + n2.r * .45) * .55);
-  c *= 1. - .62 * seams; float puddle = uWet * smoothstep(.52, .62, n1.b * .6 + n2.r * .4);
+  vec4 n0 = texture2D(tN, w / 71.); c *= .86 + .3 * n0.g; c = mix(c, c * vec3(.66, .64, .60), smoothstep(.50, .74, n1.g * .5 + n2.r * .5) * .6);
+  float spots = smoothstep(.70, .78, texture2D(tN, w / 1.3 + n1.rg).r * .7 + n0.r * .3); c = mix(c, c * vec3(.55, .53, .50), spots * .5); c = mix(c, c * 1.16, smoothstep(.6, .8, texture2D(tN, w / 5.7 + .4).g) * .5);
+  c *= 1. - .46 * seams; float puddle = uWet * smoothstep(.52, .62, n1.b * .6 + n2.r * .4);
   c *= mix(1., .58, uWet); gRough = mix(mix(.88, .42, uWet), .06, puddle);
   diffuseColor.rgb = c; gN = normalize(vNw + vec3((n3.r - .5) * .10, 0., (n3.g - .5) * .10) * (1. - puddle));`;
 
@@ -99,7 +100,7 @@ export function* layGround(cell, grounds, y, flat) {
       parts = THREE.ShapeUtils.triangulateShape(ring, []).map(t => t.map(i => g.ring[i])),
       a = ((g.turn || 0) * Math.PI) / 180,
       along = [Math.cos(a), Math.sin(a)],
-      joints = [g.joint, g.joint > 1 ? g.joint : g.joint * 2];
+      joints = [g.joint, g.joint > 1 ? g.joint : g.joint < 0.2 ? 0 : g.joint * 2];
     const box = tri => [Math.min(tri[0][0], tri[1][0], tri[2][0]), Math.min(tri[0][1], tri[1][1], tri[2][1]), Math.max(tri[0][0], tri[1][0], tri[2][0]), Math.max(tri[0][1], tri[1][1], tri[2][1])],
       apart = (p, q) => p[0] > q[2] || q[0] > p[2] || p[1] > q[3] || q[1] > p[3],
       boxes = parts.map(box);
