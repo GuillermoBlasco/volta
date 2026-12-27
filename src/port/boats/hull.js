@@ -11,7 +11,7 @@ const breadth = ({ widest = .6, entry = 2.2, blunt = 1, stern = .9 }) => t => t 
  * `deck`, `water` say how the breadth at the sheer and at the waterline grows from the stem ({ widest, entry, blunt, stern });
  * `narrow` breadth of the waterline as a share of the beam; `flare` [[t, power]]: above 1 hollow, below 1 round;
  * `depth` of the body under water; `bilge` 1 for a V, 2 for a round bottom; `knuckle` { y: [[t, y]], out } a step in the topsides;
- * `stem` half width of the stem.
+ * `stem` half width of the stem; `fore` lets the rake of the stem fade out over that share of the length, so that lines aft of it stand upright.
  */
 export function lines(spec, far) {
   const { z0, z1, beam, narrow = .9, depth = .5, bilge = 1.6, stem = .02, knuckle } = spec, half = beam / 2;
@@ -28,13 +28,13 @@ export function lines(spec, far) {
     if (step) b += knuckle.out * ease(step(t) - .02, step(t) + .02, y) * ease(.02, .2, t) - knuckle.out * ease(.02, .2, t);
     return b;
   };
-  const zTrue = (t, y) => mix(z0 + bow(y), z1 + aft(y), t);
+  const fore = spec.fore, zTrue = fore ? (t, y) => mix(z0, z1 + aft(y), t) + (t < fore ? bow(y) * (1 - t / fore) ** 1.5 : 0) : (t, y) => mix(z0 + bow(y), z1 + aft(y), t);
   const between = f => (t, y) => {
     let i = 0; while (i < stations.length - 2 && t > stations[i + 1]) i++;
     const a = stations[i], b = stations[i + 1], u = (t - a) / (b - a); return mix(f(a, y), f(b, y), u);
   };
   const halfAt = between(halfTrue), zAt = zTrue;
-  const tAt = (z, y) => { const a = z0 + bow(y), b = z1 + aft(y); return Math.max(0, Math.min(1, (z - a) / (b - a))); };
+  const tAt = fore ? (z, y) => { const u = (z - z0) / (z1 + aft(y) - z0); if (u >= fore) return Math.min(1, u); let a = 0, b = fore; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (zTrue(m, y) < z) a = m; else b = m; } return (a + b) / 2; } : (z, y) => { const a = z0 + bow(y), b = z1 + aft(y); return Math.max(0, Math.min(1, (z - a) / (b - a))); };
   const at = (t, y) => [halfAt(t, y), y, zAt(t, y)];
   const out = (t, y) => { const e = .004, a = at(Math.max(0, t - e), y), b = at(Math.min(1, t + e), y), c = at(t, y - .03), d = at(t, y + .03), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...n) || 1, s = n[0] < 0 ? -1 : 1; return n.map(q => q * s / l); };
   return { spec, far, sheer: between(sheer), sheerTrue: sheer, halfAt, zAt, tAt, at, out, stations, depth, half, step };
