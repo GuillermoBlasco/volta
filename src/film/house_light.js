@@ -3,8 +3,8 @@ import { HOUSE } from '../norrsken/skin.js';
 import { DEEP, level } from '../norrsken/plan.js';
 
 const ROOM = /* glsl */ `
-uniform sampler2D hAir; uniform vec4 hGrid[2], hHigh; uniform vec2 hGain; uniform float hMost, hLamp, hShadeOn, hShine; uniform vec3 hDay, hSky; uniform highp sampler2D hShade; uniform mat4 hShadeAt;
-vec3 hCell(vec2 g, float k, float side, float lamps) { vec2 n = hGrid[1].xy, q = clamp(g, vec2(0.), n - 1.) + .5; float rows = n.y * hGrid[1].z; vec3 c = textureLod(hAir, vec2((side * n.x + q.x) / (n.x * 6.), (lamps * rows + k * n.y + q.y) / (rows * 2.)), 0.).rgb; return c * c * hMost; }
+uniform sampler2D hAir; uniform bool hFourthRoot; uniform vec4 hGrid[2], hHigh; uniform vec2 hGain; uniform float hMost, hLamp, hShadeOn, hShine; uniform vec3 hDay, hSky; uniform highp sampler2D hShade; uniform mat4 hShadeAt;
+vec3 hCell(vec2 g, float k, float side, float lamps) { vec2 n = hGrid[1].xy, q = clamp(g, vec2(0.), n - 1.) + .5; float rows = n.y * hGrid[1].z; vec3 c = textureLod(hAir, vec2((side * n.x + q.x) / (n.x * 6.), (lamps * rows + k * n.y + q.y) / (rows * 2.)), 0.).rgb; c *= c; return (hFourthRoot ? c * c : c) * hMost; }
 vec3 hRoom(vec3 p, vec3 n) {
   vec2 g = (p.xz - hGrid[0].xy) / hGrid[0].zw; float k = p.y < hHigh.y ? clamp((p.y - hHigh.x) / (hHigh.y - hHigh.x), 0., 1.) : p.y < hHigh.z ? 1. + (p.y - hHigh.y) / (hHigh.z - hHigh.y) : 2. + clamp((p.y - hHigh.z) / (hHigh.w - hHigh.z), 0., 1.), k0 = min(floor(k), 2.), f = k - k0;
   vec3 w = n * n, s = vec3(n.x > 0. ? 0. : 1., n.y > 0. ? 2. : 3., n.z > 0. ? 4. : 5.), day = vec3(0.), lamp = vec3(0.);
@@ -41,7 +41,7 @@ export class RoomLight {
   constructor(house, id, sky) {
     this.house = house;
     const v = value => ({ value });
-    this.u = { hAir: v(null), hGrid: v([new THREE.Vector4(), new THREE.Vector4()]), hHigh: v(new THREE.Vector4()), hGain: v(new THREE.Vector2()), hMost: v(house.head.most), hLamp: HOUSE.uLamp, hDay: HOUSE.uDay, hShade: v(house.shade), hShadeAt: HOUSE.uShade, hShadeOn: HOUSE.uShadeOn, hShine: v(1), hSky: sky };
+    this.u = { hAir: v(null), hFourthRoot: v(false), hGrid: v([new THREE.Vector4(), new THREE.Vector4()]), hHigh: v(new THREE.Vector4()), hGain: v(new THREE.Vector2()), hMost: v(house.head.most), hLamp: HOUSE.uLamp, hDay: HOUSE.uDay, hShade: v(house.shade), hShadeAt: HOUSE.uShade, hShadeOn: HOUSE.uShadeOn, hShine: v(1), hSky: sky };
     this.at(id);
   }
   at(id) {
@@ -50,6 +50,7 @@ export class RoomLight {
     const { info, skin } = this.house.levels.get(id),
       A = info.air;
     this.u.hAir.value = skin.solid.uniforms.tAir.value;
+    this.u.hFourthRoot.value = Boolean(info.tops);
     this.u.hGrid.value[0].set(A.x0, A.z0, A.dx, A.dz);
     this.u.hGrid.value[1].set(A.nx, A.nz, A.ys.length, 0);
     this.u.hHigh.value.set(...A.ys);
