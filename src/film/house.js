@@ -34,7 +34,7 @@ const building = renderer =>
       hall = house.levels.get(0).group,
       { x, z0, z1 } = GROUND.gates,
       clear = clearGlass();
-    for (const o of hall.children) if (o.name === 'gate' || (!o.isInstancedMesh && !o.material?.isShaderMaterial && Math.abs(o.position.x - x) < 0.6 && o.position.y < 1.3 && o.position.z > z0 - 0.1 && o.position.z < z1 + 0.1)) o.visible = false;
+    for (const o of hall.children) if (o.name === 'gate' || o.name === 'reader' || (!o.isInstancedMesh && !o.material?.isShaderMaterial && Math.abs(o.position.x - x) < 0.6 && o.position.y < 1.3 && o.position.z > z0 - 0.1 && o.position.z < z1 + 0.1)) o.visible = false;
     doors.rotor.traverse(o => {
       if (o.material === pane) o.material = clear;
     });
