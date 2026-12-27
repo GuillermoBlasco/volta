@@ -2,10 +2,10 @@
 
 **Volta turns Barcelona’s public data into an open-world game.** Ride a red Bicing bike down La Rambla, catch the metro on its real timetable, or press `Tab` and fly home as a pigeon.
 
-**[Play in your browser](https://volta.jan-carbonell.workers.dev/)** · [How it works](#how-it-works) · [Run locally](#run-locally)
+**[Play in your browser](https://tourbarcelona.live/)** · [How it works](#how-it-works) · [Run locally](#run-locally)
 
 <p>
-  <a href="https://volta.jan-carbonell.workers.dev/">
+  <a href="https://tourbarcelona.live/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/landmarks-still.webp">
       <img src="docs/readme/landmarks.webp" alt="Play Volta: fly past the Sagrada Família, see Casa Batlló and Torre Glòries, then jump a bike in front of the Arc de Triomf." width="100%">
@@ -57,7 +57,7 @@ Python and JavaScript turn public records into city blocks. [Three.js](https://t
 
 ### Three tricks you can see in the game
 
-- **The simulation is flat.** Traffic and collisions work on level streets. When Three.js draws the scene, [shaders add the hills](docs/LAND.md) from an elevation grid. Try [Barcelona with the hills switched off](https://volta.jan-carbonell.workers.dev/?flat).
+- **The simulation is flat.** Traffic and collisions work on level streets. When Three.js draws the scene, [shaders add the hills](docs/LAND.md) from an elevation grid. Try [Barcelona with the hills switched off](https://tourbarcelona.live/?flat).
 - **The sun and the metro share a clock.** Golden hour starts 40 minutes before that day’s sunset in Barcelona. Change the time and [the same clock](src/transit/clock.js) moves trains and buses to their scheduled positions. The [network](docs/TRANSIT.md) has **216 stations**. It uses published timetables, not live vehicle locations.
 - **A rider fits in 18 bytes.** Each browser simulates its own traffic and weather. In multiplayer, [a movement update](src/together/wire.js) packs position, speed, steering and even the angle of the pedals into 18 bytes. Nearby players receive up to ten updates per second.
 

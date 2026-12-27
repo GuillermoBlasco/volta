@@ -10,7 +10,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | A D, left right | steer; in the air spin | turn; while the mouse is held by a click into the picture, walk sideways | slider, sides | arrows move the map |
 | Shift | full speed, up to 40 km/h | run | | |
 | Space | hop, hold for higher | jump; tackle when the ring is green | say it, go on | |
-| E | dock within reach, else get off when standing | the nearest of: open question's first answer, police desk, company door, own bike, a bike at a dock, a bench or a chair of a terrace; at a bus stop wave, on board tap the card and sit | say it, go on | |
+| E | riding past a phone in somebody’s hand: snatch it; else dock within reach, else get off when standing | the nearest of: open question's first answer, police desk, company door, own bike, a bike at a dock, a bench or a chair of a terrace; at a bus stop wave, on board tap the card and sit | say it, go on | |
 | 1 to 6 | tricks J K L I O U | 1 to 4: answers | 1 to 9: answers | |
 | J K L I O U | bar spin, wheelie, grind, no hands, no feet, special | | | |
 | F | the finger | | | |
@@ -46,7 +46,7 @@ On the bike, on foot or in the car, hold the left half of the street to move. Sl
 
 The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 
-Who listens: `src/main.js` (CODE, TAP), `src/play/keys.js` (HOLDS, TAPS, gamepad), `src/play/ask.js` (digits, only while a question is open; it stops them there), `src/play/bigmap.js` (G always, the rest while open), `src/play/interview/ui.js` (first in line while an interview runs; `door.js` stops everything it does not use). `src/play/walk.js` (Z, C, Tab and Enter on foot, the mouse, seats). What stations, trains and buses know of keys stands in `foot.more`. E on foot is dealt out by `key()` in `src/play/foot.js`, in the order of the table.
+Who listens: `src/main.js` (CODE, TAP), `src/play/keys.js` (HOLDS, TAPS, gamepad), `src/play/ask.js` (digits, only while a question is open; it stops them there), `src/play/bigmap.js` (G always, the rest while open), `src/play/interview/ui.js` (first in line while an interview runs; `door.js` stops everything it does not use). `src/play/walk.js` (Z, C, Tab and Enter on foot, the mouse, seats). What stations, trains and buses know of keys stands in `foot.more`. E on foot is dealt out by `key()` in `src/play/foot.js`, in the order of the table. E on the bike asks `src/play/snatch.js` first, then foot.js.
 
 Gamepad in the car: RT go, LT brake, left stick steer, A handbrake, right view, up horn, left flash, down look behind, R3 get out.
 

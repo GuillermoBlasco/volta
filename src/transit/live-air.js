@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SANS } from '../type.js';
 import { net, T, runs, place } from './timetable.js';
-import { now } from './clock.js';
+import { now } from './clock.js'; import { density } from '../screen.js'; import { phone } from '../lean.js';
 import { drawn, halts, sign, pill, says, Room, Card, style } from './live.js';
 import { H, lift, lower } from '../land.js'; import { U } from '../data.js'; import { emit, on } from '../play/bus.js';
 
@@ -53,7 +53,7 @@ export class Air {
   }
 
   signs(dt, camera, L, B, night, clock) {
-    const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, c = this.c, g = this.g, v = this.v, held = new Map(), R = this.room; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); R.clear(); this.hits = [];
+    const d = density(phone ? 2 : 3), w = innerWidth, h = innerHeight, c = this.c, g = this.g, v = this.v, held = new Map(), R = this.room; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); R.clear(); this.hits = [];
     const at = (x, y, z) => { v.set(x, y, z).project(camera); return v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 ? [(v.x * .5 + .5) * w * d, (.5 - v.y * .5) * h * d] : null; }, chosen = this.card?.run, ease = (id, ok) => { const q = clamp((this.seen.get(id) || 0) + (ok ? 1 : -1) * dt * 4.5, 0, 1); held.set(id, q || .0001); return q; }, W = this.whole;
     // stations that are near enough to be read
     g.textBaseline = 'middle'; g.textAlign = 'left'; const names = []; for (const s of halts()) { const D = Math.hypot(s.x - camera.position.x, s.z - camera.position.z); if (D > (s.rank > 1 ? 3400 : 2100) || W && !s.lines.includes(W.id)) continue; const q = at(s.x, (s.y ??= H(s.x, s.z)) + 2, s.z); if (!q) continue; const r = clamp(2600 / D, 2.2, 5) * d; this.hits.push([s, q[0] / d, q[1] / d, 11, D]); g.globalAlpha = this.k * clamp((3400 - D) / 500, 0, 1); g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.7 * d; g.strokeStyle = '#16181c'; g.stroke(); names.push([D, s, q, r]); }

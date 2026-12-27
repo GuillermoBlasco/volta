@@ -5,6 +5,7 @@ import { patch } from './shade.js';
 import { R } from './map.js';
 import { project } from '../city.js';
 import { cellOf } from '../pack.js';
+import { MIRROR, PLANAR } from './reflection.js';
 /** Height of the sea and the harbour, in metres. The one place where it is set: a quay stands about 1.8 m above it. */
 import { WATER } from './sand.js'; export { WATER };
 import { WAVES } from '../beach/waves.js'; import { SURF_VERTEX, SURF_COLOUR, LACE } from '../beach/surf.js';
@@ -12,7 +13,7 @@ import { WAVES } from '../beach/waves.js'; import { SURF_VERTEX, SURF_COLOUR, LA
 const COAST = [[41.4120, 2.2290], [41.4040, 2.2170], [41.3950, 2.2080], [41.3870, 2.2010], [41.3835, 2.1962], [41.3800, 2.1932], [41.3725, 2.1893], [41.3684, 2.1896], [41.36814, 2.19152], [41.36581, 2.18985], [41.36467, 2.18889], [41.36323, 2.18817], [41.36215, 2.18767], [41.36107, 2.18704], [41.3560, 2.1850], [41.3300, 2.1700]].map(([lat, lon]) => new THREE.Vector2(...project(lat, lon)));
 const N = 1024, HALF = 256, NEAR = 9; // the picture covers 512 m; a wall is felt 9 m out
 export const SHORE = 60; // metres from a beach at which the swell begins to rise
-export const W = { tBank: { value: null }, uBank: { value: new THREE.Vector2(1e6, 1e6) }, tWave: { value: null }, uFlow: { value: new THREE.Vector2(-.86, -.51) }, uCoast: { value: COAST } };
+export const W = { tBank: { value: null }, uBank: { value: new THREE.Vector2(1e6, 1e6) }, tWave: { value: null }, uFlow: { value: new THREE.Vector2(-.86, -.51) }, uCoast: { value: COAST }, ...MIRROR };
 /** How far a wave runs up the sand, in metres, at one moment: the water and the beach must agree on it. */
 export const SWASH = `float swash(vec2 w) { float n = texture2D(tN, w / 97.).r; return 1.5 + 1.25 * sin(uTime * .62 + n * 9.) + .5 * sin(uTime * .37 + n * 17.) + (texture2D(tN, w / 9.).r - .5) * 1.6; }`;
 export const ESTUARY = `void estuary(vec2 w, inout vec3 colour, inout float rough, inout vec3 wave) {
@@ -25,7 +26,7 @@ export const ESTUARY = `void estuary(vec2 w, inout vec3 colour, inout float roug
   rough = mix(rough, .12, river); wave = mix(wave, vec3(0., 1., 0.), river);
 }`;
 const SEA = `${ESTUARY}
-uniform sampler2D tBank, tWave; uniform vec2 uBank, uFlow; uniform vec2 uCoast[${COAST.length}]; float gStill = 1., gSea = 0., gLip = 0.; vec4 gShallow = vec4(0.); ${SWASH}
+uniform sampler2D tBank, tWave; uniform vec2 uBank, uFlow; uniform vec2 uCoast[${COAST.length}]; float gStill = 1., gSea = 0., gFlat = 0., gLip = 0.; vec4 gShallow = vec4(0.); ${SWASH} ${PLANAR}
   float openSea(vec2 w) { float x = uCoast[0].x; for (int i = 0; i < ${COAST.length - 1}; i++) { vec2 a = uCoast[i], b = uCoast[i + 1]; if (w.y >= a.y) x = mix(a.x, b.x, clamp((w.y - a.y) / (b.y - a.y), 0., 1.)); } return smoothstep(-50., 40., w.x - x); }`;
 /** surf: this is the water in front of a beach, which has a shape of its own and says itself how far the edge is. */
 const SURFACE = (sea, surf) => `
@@ -50,14 +51,22 @@ const DEPTH = `
   #if NUM_DIR_LIGHTS > 0
   reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, directionalLights[0].color * saturate(dot(geometryNormal, directionalLights[0].direction)) * RECIPROCAL_PI * diffuseColor.rgb, .6);
   #endif`;
+/** Light that the surface throws back never reaches the depth: seen at a low angle, water shows the dark hull that it mirrors and little of its own colour. */
+const VEIL = `
+  { float veil = 1. - .85 * gFlat * gStill * pow(1. - clamp(dot(geometryNormal, geometryViewDir), 0., 1.), 5.); reflectedLight.directDiffuse *= veil; irradiance *= veil; }`;
 /** Distant ripples lean every way, so far water mirrors less than a flat sheet would, and what it mirrors comes from higher up. */
-const LIGHT = sea => `#include <${sea ? 'water' : 'lights'}_fragment_maps>
-  { vec3 vi = normalize(vP - landEye), nw = gN; vec3 rr = reflect(vi, nw); rr.y = max(rr.y, .02); float gz = clamp(-vi.y, 0., 1.), jt = lGrain(lDot); radiance *= mix(${sea ? '.46, .92' : '.34, .8'}, smoothstep(.02, .35, gz)) * ${sea ? '.86' : '.7'}; float local = 1. - smoothstep(350., 800., length(vP - landEye)); if (local > 0.) { vec4 mr = mirror(vP + vec3(0., .1, 0.), normalize(rr + vec3(0., .02, 0.)), jt * .4, ${sea ? '1.6' : '.7'}); radiance = mix(radiance, mr.rgb * .62, local * mr.a * mix(.85, .40, gSea)); } radiance *= gStill; }${sea ? DEPTH : ''}`;
+const LIGHT = (sea, surf) => `#include <${sea ? 'water' : 'lights'}_fragment_maps>
+  { vec3 vi = normalize(vP - landEye), nw = gN; vec3 rr = reflect(vi, nw); rr.y = max(rr.y, .02); float gz = clamp(-vi.y, 0., 1.), jt = lGrain(lDot); radiance *= mix(${sea ? '.46, .92' : '.34, .8'}, smoothstep(.02, .35, gz)) * ${sea ? '.86' : '.7'}; float local = 1. - smoothstep(350., 800., length(vP - landEye)), flatly = ${surf ? `planarShare(${WATER.toFixed(3)} + vLand) * smoothstep(.4, .05, abs(vP.y - ${WATER.toFixed(3)}))` : 'planarShare(vP.y + vLand)'}; if (flatly > 0.) { vec4 pr = planar(vP + vec3(0., vLand, 0.), nw, gRough, jt); flatly *= pr.a * local; radiance = mix(radiance, pr.rgb * mix(.74, .92, smoothstep(.02, .35, gz)), flatly * mix(1., .6, gSea)); gFlat = flatly; } if (local * (1. - flatly) > .01) { vec4 mr = mirror(vP + vec3(0., .1, 0.), normalize(rr + vec3(0., .02, 0.)), jt * .4, ${sea ? '1.6' : '.7'}); radiance = mix(radiance, mr.rgb * .62, local * (1. - flatly) * mr.a * mix(.85, .40, gSea)); } radiance *= gStill; }${sea ? DEPTH : ''}${VEIL}`;
+/** Where the mirror picture serves, the finishing pass must not lay its own reflections over it (src/light/gloss.js). */
+const FINISHED = `#include <opaque_fragment>
+  #ifdef MANY_OUT
+  pc_face.a *= 1. - gFlat;
+  #endif`;
 /** sea: the big water, open or harbour; otherwise a pond. */
 export function waterMat(T, sea) { return watery(T, 'water' + sea, sea, { head: SEA, colour: SURFACE(sea) }); }
 /** The sea within 60 m of a beach, on the shape of src/beach/surf-shape.js. */
 export function surfMat(T) { const m = watery(T, 'surf', true, { ...SURF_VERTEX, head: SEA + WAVES + LACE, colour: SURFACE(true, true) }); m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -12; return m; }
-function watery(T, key, sea, look) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), key, { ...look, uniforms: { ...W, ...look.uniforms }, light: LIGHT(sea) }); m.defines.WATER_SURFACE = ''; if (sea) m.defines.SKY_WATER = 'gSea > .5'; m.userData.t = t; return m; }
+function watery(T, key, sea, look) { const t = { value: 0 }; W.tWave.value = T.water.normal; const m = patch(new THREE.MeshStandardMaterial(), key, { ...look, uniforms: { ...W, ...look.uniforms }, light: LIGHT(sea, key === 'surf') }); const make = m.onBeforeCompile; m.onBeforeCompile = s => { make(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', FINISHED); }; m.defines.WATER_SURFACE = ''; if (sea) m.defines.SKY_WATER = 'gSea > .5'; m.userData.t = t; return m; }
 
 /** Quay walls: big blocks of grey-gold stone, green and black where the water licks them (there is hardly a tide), salts and rust runs above. uv.x runs along in metres. */
 export function wallMat(T) {

@@ -103,6 +103,18 @@ export const LINES = {
     ...L('es', [['m', '[wincing] ¡Madre mía, qué leche!'], ['w', '[scolding] ¡Si es que se veía venir!']]),
     ...L('en', [['f', '[wincing] Ooh! That’s going to leave a mark.'], ['y', '[laughing] Please tell me someone got that!']]),
   ],
+  // you took the phone out of their hand from the bike
+  phone: [
+    ...L('ca', [['m', '[shouting] Ei! El mòbil! Torna’m el mòbil!'], ['m', '[outraged] Una bici! M’ha pispat el mòbil una bici!'], ['f', '[screaming] El meu mòbil! M’ha pres el mòbil!'], ['f', '[shouting] Ai, mare! Que hi tinc totes les fotos!'], ['y', '[shouting] Ei! Que hi tenia el bitllet de metro!'], ['y', '[outraged] El mòbil! Hi tinc tota la vida, allà!']]),
+    ...L('es', [['m', '[shouting] ¡Mi móvil! ¡Que me ha quitado el móvil!'], ['m', '[outraged] ¡Que lo estaba pagando a plazos!'], ['f', '[screaming] ¡Mi móvil! ¡Para, para!'], ['f', '[shouting] ¡Que no tengo copia de seguridad!'], ['y', '[shouting] ¡Tía, mi móvil! ¡Que estaba en directo!'], ['y', '[outraged] ¡Que tenía los apuntes del examen ahí!']]),
+    ...L('en', [['m', '[shouting] Oi! My phone! She took my phone!'], ['m', '[outraged] I was literally on Google Maps!'], ['f', '[screaming] My phone! She just took my phone!'], ['f', '[outraged] They warned us about this at the hotel!'], ['y', '[shouting] No way! I just got that screen fixed!'], ['y', '[outraged] My boarding pass is on that!']]),
+  ],
+  // they saw you coming and held on to it
+  spotted: [
+    ...L('ca', [['m', '[smug] Ni ho somiïs, noi!'], ['f', '[sharp] Ep, ep! Que et veig!'], ['y', '[laughing] Va, home, va! Que ja t’he vist!']]),
+    ...L('es', [['m', '[smug] ¡Ni lo sueñes!'], ['f', '[sharp] ¡Que te he visto, lista!'], ['y', '[laughing] ¡Qué va! ¡Lo tengo bien agarrado!']]),
+    ...L('en', [['m', '[smug] Nice try! Saw you coming!'], ['f', '[sharp] Not today! Keep pedalling!'], ['y', '[laughing] Ha! Too slow!']]),
+  ],
 };
 /** Every line with its name: the kind of moment, the language and a number, such as walk-ca-03. */
 export const ALL = Object.entries(LINES).flatMap(([when, rows]) => { const n = {}; return rows.map(r => ({ id: `${when}-${r.lang}-${String(n[r.lang] = (n[r.lang] || 0) + 1).padStart(2, '0')}`, when, ...r, show: r.text.replace(/\[[^\]]*\]\s*/g, '') })); });

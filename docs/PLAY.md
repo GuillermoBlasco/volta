@@ -14,6 +14,7 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |
 | `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. How one light goes over into the next: `docs/LIGHT.md`. `DAY.speed`: only for the hire and its meter 1 second is 30 |
 | `bus.js` | Events between this and the street (react, honk, thieves). Not ours: see the list at its top |
+| `snatch.js`, `snatchrun.js`, `phones.js` | Phone snatching from the bike, the run Pispa!, and the phones, ranks and headlines: see Phone snatching below |
 
 ## Up a kerb
 Tap Space (A on a pad) early enough for the front tyre to clear the stone, or slow to walking pace and take it square on. A late hop can still catch the front wheel. Rolling up costs speed and knocks the bars towards the line of the kerb. `Tricks.kerb` rolls `dice()` once on the way up at 1.8 m/s or more. The faster and more sideways the approach, the more likely a fall. A wheelie or a step down gives a smaller knock without that risk. A dropped kerb at a crossing is a smooth way up.
@@ -42,3 +43,12 @@ Bicing, electric bike, flat rate since 16 January 2026 (bicing.barcelona/tarifes
 ## Tests
 `node tools/play/check.mjs` does the sums without a browser. `node tools/play/robot.mjs <script>` plays the real game with key events and saves pictures and films under `work/tricks/`:
 `lesson.mjs` the six steps with keys alone, `tricks.mjs` every trick, `body.mjs` through her own eyes, falls into walls, walking back, `ramps.mjs` all that was set down, `run.mjs` two minutes at the MACBA, `reach.mjs` can everything in a run be ridden to, `hire.mjs` bill, police, the day, `pad.mjs` a gamepad, a dare, milliseconds.
+
+## Phone snatching
+On the bike, at more than 2.4 m/s, ride past somebody with a phone in their hand (`R` is `phone` or `call`) and press E. A mark over the next one says what the phone is worth, and turns yellow when it is in reach (2.5 m). An early press waits for the phone to come in reach. Teenagers, old people, mums, dads and the guard are never robbed (`SPARED` in `phones.js`).
+
+- Somebody who looks at the bike at that moment (`p.heed` to `p.stop` of people.js: a bell, a near miss, riding on the pavement, a snatch close by) holds on to it. The mark says *Looking!*; trying costs 0.7 of a star.
+- Every snatch sets the heat to three stars, so the Guardia Urbana scooter of `heat.js` comes. The phone goes into the bag. When there are no stars and no scooter any more (shaken off, or forgotten in time), the bag is sold. Caught (`fined`), the phones go back. `saved.play.snatch` keeps what was sold, phones, times caught, the best run.
+- The victim shouts a line of `phone` (or `spotted`) in lines.js. These lines have no recording yet: they are shown, not heard, until `tools/voices.mjs` speaks them.
+- **Pispa!** (menu, Tricks): 3:30 on the bike, where she is. Snatches within 17 s of each other are a streak: 2, 5, 8 and 12 give ×2 to ×5. Over 8 m/s a phone is worth a quarter more. Two people with a phone out are kept in clear view ahead: a walker takes one out, or somebody new stands at the kerb 40 to 72 m on; one in four of them looks up every few seconds, one in sixteen is an influencer live. Caught ends the run. When time is up with the police behind her, she has 30 s to lose them, or the bag is dropped. Getting off the bike ends it. The card gives a rank and tomorrow's front page.
+

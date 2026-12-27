@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WATER } from '../road/sand.js';
 import { lies } from '../land.js';
+import { sheetOfWater } from '../road/reflection.js';
 import { WAVES, depthAt } from './waves.js';
 
 const wakes = Array.from({ length: 10 }, () => new THREE.Vector4());
@@ -56,13 +57,20 @@ export const SURF_COLOUR = `
     diffuseColor.a = 1. - (1. - smoothstep(8., 14., x)) * (1. - fo) * (.18 + .37 * clearWater) * smoothstep(.02, .38, look);
     gShallow = vec4(bed * through, clearWater); gLip = smoothstep(.35, 1., v.crest) * smoothstep(2.2, 1., x / (5.5 + 6.5 * v.power)) * v.power * (1. - .6 * v.broken); }`;
 
-const bed = lies(new THREE.MeshStandardMaterial({ color: 0x9d9580, roughness: 1 }));
+export const seabed = lies(new THREE.MeshStandardMaterial({ color: 0x9d9580, roughness: 1, vertexColors: true }));
+const WET_SAND = [0.5, 0.41, 0.36],
+  PALES = 4.5;
 
-/** The seabed ends beyond the transparent part of the surf. The sand itself lies under the run-up. */
+/** The seabed ends beyond the transparent part of the surf. The sand itself lies under the run-up, so the seabed starts in the colour of wet sand and pales over PALES metres. */
 export function surf({ pos, at, blocks }, mat, put) {
   const floor = pos.slice(),
     triangles = [];
-  for (let i = 0; i < at.length; i += 3) floor[i + 1] = WATER - depthAt(at[i]) - 0.025;
+  const tint = new Float32Array(at.length);
+  for (let i = 0; i < at.length; i += 3) {
+    floor[i + 1] = WATER - depthAt(at[i]) - 0.025;
+    const pale = THREE.MathUtils.smoothstep(at[i], 0, PALES);
+    WET_SAND.forEach((wet, k) => (tint[i + k] = wet + (1 - wet) * pale));
+  }
   for (const { index } of blocks)
     for (let i = 0; i < index.length; i += 3) {
       const a = index[i],
@@ -76,9 +84,10 @@ export function surf({ pos, at, blocks }, mat, put) {
   if (triangles.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(floor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     g.setIndex(triangles);
     g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, bed);
+    const mesh = new THREE.Mesh(g, seabed);
     mesh.name = 'Shallow seabed';
     mesh.receiveShadow = true;
     put(mesh);
@@ -95,6 +104,8 @@ export function surf({ pos, at, blocks }, mat, put) {
     const m = new THREE.Mesh(g, mat);
     m.name = 'surf';
     m.receiveShadow = true;
+    const [x1, , z1, x2, , z2] = box;
+    m.userData.sheets = [sheetOfWater(WATER, Float32Array.of(x1, z1, x2, z1, x2, z2, x1, z1, x2, z2, x1, z2))];
     put(m);
   }
 }

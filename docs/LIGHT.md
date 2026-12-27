@@ -30,16 +30,21 @@ Every lit material takes part without being changed. three.js builds all its lit
 | openness | `shade.js` | corner shade from the true faces of things, and the last hand's breadth of the way to the sun |
 | mirrors | `gloss.js` | follows the mirrored view of everything with a roughness under .6 through the picture; what it does not meet stays as the material worked it out |
 | sun in the air | `shafts.js`, `mist.js` | walks along the view through the kept shadows, leaves and all within 38 m; `air` in `look` says how thick it is. Under the trees of the woods it also lays on the mist |
-| join | `compose` in `finish.js` | lays the three over the light |
+| join | `compose` in `finish.js` | lays the three over the light, and notes in the alpha what the memory asks about each dot (`NOTE` in `steady.js`): this picture has fewer dots than the finished one, so it is cheaper here |
 | memory | `steady.js` | lays the picture over the ones before, each thing along the way it has moved. Smooths edges, evens out every scatter, and brings the picture up to the size of the screen |
 | photo camera | `lens.js` | only while the camera is up: sharp where the middle of the picture is, soft before and behind |
 | streaks | `smear.js` | what an open shutter sees, 180 degrees at 60 pictures a second and never longer than 2.2 hundredths of the picture's height. Off in the menu, and from the start for whoever asks their computer for less motion |
 | print | `develop`, `mEnd` | glow, eye, curve; then writing (`writing.js`); sharpness, grain |
 
-- **The world is drawn smaller than the screen** (`share` in `Q`, `src/main.js`: .8, .85, .66 of its width) and with one sample a dot. The memory makes up for both.
+- **Three sizes** (`quality` in `src/main.js`). The *world* is drawn small, with one sample a dot: `share` x `dpr` dots to a CSS pixel. The memory brings it up to the *finished picture*: `out` dots to a CSS pixel (High: all that the screen has, Medium 1.5, Low 1). The *canvas* has every dot of the screen at every level, so the browser never stretches it and a change of level never wipes it. `src/screen.js` counts the dots. A finished picture stops at 3840 x 2160 dots; only Ultra, which draws the world at full size too, goes beyond. Phones keep a canvas of one dot to a CSS pixel, to save memory.
+
+  ![Left before, right after: a street and the map on a screen of 2 dots to a CSS pixel. Below: rain on Low and Ultra before, then on Low and Ultra after](crisp-look.webp)
+
+- **What is measured in dots** (points, hairs) goes by `U.uTall`, the height of the picture that the world is drawn into, never by the canvas: that one is larger.
 - **How things say that they have moved.** Nothing to do for a mesh, an `InstancedMesh` or a skinned body: `motion.js` compares their places from picture to picture and hands the step to the shader in two attributes, `lGoA` and `lGoB`, which nobody else may use (places 14 and 15). A shader that puts its vertices somewhere by itself says `#define MOVE_OWN` and sets `vec3 moveOwn`, the step in metres, before `<project_vertex>` (`src/people/crowd.js`). Leaves in the wind say nothing: the memory bends itself to them.
 - **Writing that hangs in the world** (names over riders) is not drawn with the world: `writingOf(scene).add(mesh)` with `ink(map)` as its material (`src/light/writing.js`). It comes over the finished picture, at full size, and what stands before it hides it. Whatever is see-through and leaves no depth is smeared along the way of the wall behind it; if it need not be see-through against its own back, let it write depth.
 - **What is thinner than a dot** (bars of a railing far off) says `#define THIN`, gives its share of the dot as alpha and uses `alphaToCoverage`. There is one sample a dot, so `chunks.js` scatters it over the pictures, and the memory lets its colour stand if it is seen within two dots. Never scatter it with `gl_FragCoord` alone: a pattern that stands still leaves dots.
+- **Rain** (`src/light/rain.js`): one streak a drop, as long as an exposure of 1/45 s and as wide as the drop looks. A streak thinner than 1.8 dots is drawn wider and weaker, so rain and sparks look the same at every quality. Streaks lean towards where the eye is going and take the light of the lamp map at night.
 - **What is gone in the next picture** (rain, sparks) writes `pc_face = vec4(0., 0., -1., 1.)` inside `#ifdef MANY_OUT`, or the memory wipes it out.
 - **The film and every stage of its own** (workshop, samples) have no memory: `finish.remembers` is false, edges are smoothed by samples, each picture stands alone and comes out the same every time.
 
@@ -65,6 +70,17 @@ Every lit material takes part without being changed. three.js builds all its lit
 
 With traffic on High, the shadow pass drew 0.18–0.28 million triangles per frame at rest across four locations. On a 60 km/h ride along Passeig de Gràcia it averaged 0.43 million including updates. Nine 16-bit depth layers use 302 MB on High, 170 MB on Medium and 75 MB on Low.
 
+## The mirror of the water
+![Before on the left, after on the right: yachts, the sailing clubs, the pond of the Ciutadella](water-look.webp)
+
+`src/road/reflection.js` draws the town once more from an eye under the water, before the picture itself. The sea, the harbour and the ponds read it (`PLANAR`, used in `src/road/water.js`), so they also show what stands outside the picture.
+
+- **One picture, one height of water.** It goes to the sheet that fills most of the view (`largest`) and fades over when that changes. Other water, and all water on Low, on phones, in the film and from more than 40 m up, keeps the older way: `mirror()` in `src/road/shade.js`, which looks through the last picture.
+- **Ripples.** The alpha of the picture holds one over the distance. The shader follows the rippled ray to that distance, so a far house sways more than a hull at its own waterline. Ripples too small to see draw the reflection out upright.
+- **Cost.** It is drawn in every other picture, at half the width on High and a third on Medium. The water looks it up by true places, so it holds for the next picture. A fast eye (`STRIDE`, `SWING`) gets a new one at once. Size hardly matters; the number of things does. `look` leaves out what is small, what lies flat on the ground and what stays below the far shore.
+- **No water in sight, no mirror.** The graphics card is asked whether any dot of a sheet was seen (`watch`). For that the water is drawn after the quays and hulls (`renderOrder` 1).
+- Whoever adds a material that lies flat on the ground puts it into `flat` of `src/ground.js`. A new sheet of water needs `userData.sheets` and a place in `ground.waters`.
+
 ## From one light to the next
 `Sky.set(key, rain)` changes at once (loading, film, tools). `Sky.change(key, rain)` takes 1.3 s and is what the game uses once it is seen; while a tool holds the game it is the same as `set`.
 - `put()` lays a light on everything but the sky's photograph; `between()` mixes two lights. The sun goes out in one place before it comes up in the other. To sweep it over the city sent flashes of sunshine through every street.
@@ -80,7 +96,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - Distance: in `distant`, 300 is where it starts and 3200 how slowly it grows (both in the metres of `hazeDepth`, which count the first kilometre more), .65 the loss of colour, .42 the blue air.
 - `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Where the kept shadows lie stands in a block of its own (`Keep`, written by `Kept.lay` and `tell`), so that no shader has to be told one by one. Rain scales the sun and sky in `Sky.set`.
 - Lamp brightness, colour and reach: `lampLight` in `town.js`.
-- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors, eye or streaks. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
+- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors or streaks. The eye works at every level, so a change of level does not change how bright the street is. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
 
 ## Taking part
 - **Glowing things** (lamps, signs, windows): write to `totalEmissiveRadiance`, 1 to 4 at night. They glow and appear in wet roads, but do not light their surroundings.

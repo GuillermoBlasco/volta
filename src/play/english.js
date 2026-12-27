@@ -16,6 +16,8 @@ const T = {
   food: { ca: ['Sandwiches! Ham sandwiches!', 'Who’s hungry? Freshly made sandwiches!', 'Bread with tomato and ham! Five euros!'], es: ['Sandwiches! Ham sandwiches!', 'Get your tasty sandwich! Freshly made, five euros!', 'Who’s hungry? Ham and tomato sandwiches!', 'Sandwiches! They’re selling like hot cakes!'] },
   masseuse: { ca: ['Massage! Shoulder massage!', 'A massage by the sea? Twelve euros!', 'Tired shoulders? Massage, massage!'], es: ['Massage, massage! Shoulder massage!', 'A little massage? Twelve euros, very relaxing!', 'Away with stress! Massage on the beach!', 'Massage! Right here, on the sand!'] },
   fall: { ca: ['Ooh! That must hurt!', 'Ten out of ten for that crash!'], es: ['Blimey, what a wallop!', 'You could see that coming!'] },
+  phone: { ca: ['Hey! My phone! Give me my phone back!', 'A bike! A bike just nicked my phone!', 'My phone! She took my phone!', 'Oh, no! All my photos are on it!', 'Hey! My metro ticket was on that!', 'My phone! My whole life is on it!'], es: ['My phone! She took my phone!', 'I was still paying it off!', 'My phone! Stop, stop!', 'I haven’t got a backup!', 'My phone! I was live!', 'My exam notes were on it!'] },
+  spotted: { ca: ['Don’t even dream of it, mate!', 'Hey, hey! I can see you!', 'Come off it! I saw you already!'], es: ['Don’t even think about it!', 'I saw you, clever clogs!', 'No way! I’ve got a good grip on it!'] },
 };
 /** The meaning of a line by its name in lines.js (walk-ca-03), or nothing if it is English already. */
 export const english = id => { const [when, lang, n] = id.split('-'); return T[when]?.[lang]?.[n - 1] || ''; };
