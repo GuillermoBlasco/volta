@@ -1,6 +1,6 @@
 """Finds the small boats in the orthophoto and writes public/data/port/berths.json from them and from tools/port/marina-plan.mjs.
 
-marina-berths.py <folder with a25_<x>_<z>.png: 200 m tiles of 5 dots a metre in world metres> <plan.json> <cells.json> <berths.json>
+node tools/port/marina-plan.mjs plan.json, then marina-berths.py <folder with a25_<x>_<z>.png: 200 m tiles of 5 dots a metre in world metres> <plan.json> <cells.json> <berths.json> <fingers.json>
 Needs pillow, numpy, scipy, shapely.
 """
 import json
@@ -14,11 +14,11 @@ from scipy.ndimage import gaussian_filter1d, map_coordinates
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-photos, plan_file, cells_file, out_file = sys.argv[1:5]
+photos, plan_file, cells_file, out_file, fingers_file = sys.argv[1:6]
 plan = json.load(open(plan_file))
 DOTS = 5
-QUAY, FLOAT, CONCRETE = 0.12, -1.15, -0.85
-DECK = {"float": FLOAT, "concrete": CONCRETE, "pier": -0.6}
+DECK = plan["DECK"]
+QUAY, FLOAT = DECK["quay"], DECK["float"]
 
 
 def rectangle(a, b, width):
@@ -62,7 +62,7 @@ def bearing(d):
     return round(math.degrees(math.atan2(d[0], -d[1])) % 360, 1)
 
 
-berths = []
+berths, fingers = [], []
 
 
 def add(marina, pontoon, x, z, course, length, beam, deck, mooring, side=None, **more):
@@ -98,7 +98,7 @@ for marina, pontoon, bow, stern, beam, kind, mooring in plan["BOATS"]:
     x, z, deck = edge_behind(stern, d)
     add(marina, pontoon, x, z, bearing(d), length * 1.06 + 1, beam + 0.8, deck, mooring, seen=seen, confidence="high")
 
-for marina, pontoon, a, b, half, longest, fingers, side in plan["ROWS"]:
+for marina, pontoon, a, b, half, longest, has_fingers, side in plan["ROWS"]:
     span = math.dist(a, b)
     along = ((b[0] - a[0]) / span, (b[1] - a[1]) / span)
     out = (-along[1] * side, along[0] * side)
@@ -115,7 +115,7 @@ for marina, pontoon, a, b, half, longest, fingers, side in plan["ROWS"]:
     smooth = gaussian_filter1d(sheltered, 0.5 / step)
     cuts = [0] + [i for i in range(1, len(us) - 1) if smooth[i] <= smooth[i - 1] and smooth[i] < smooth[i + 1] and smooth[i] < 0.62] + [len(us) - 1]
     spans = [[p, q] for p, q in zip(cuts, cuts[1:])]
-    boats, empty_from = [], 0.0
+    boats, empty_from, row_start = [], 0.0, len(berths)
     for p, q in spans:
         inside = np.nonzero(smooth[p:q] > max(0.3, smooth[p:q].max() * 0.5))[0]
         if smooth[p:q].max() < 0.45 or not len(inside):
@@ -133,7 +133,7 @@ for marina, pontoon, a, b, half, longest, fingers, side in plan["ROWS"]:
             for k in range(count):
                 u = empty_from + (k + 0.5) * (lo - empty_from) / count
                 add(marina, pontoon, a[0] + along[0] * u + out[0] * half, a[1] + along[1] * u + out[1] * half, bearing(out), longest * 0.8, 3.8,
-                    FLOAT, "finger" if fingers else "stern-to", seen=None, confidence="medium")
+                    FLOAT, "finger" if has_fingers else "stern-to", seen=None, confidence="medium")
         middle, beam = (lo + hi) / 2, min(hi - lo, 5.4)
         core = bright[:, max(0, int((middle - 0.35) / step)):int((middle + 0.35) / step) + 1].mean(1)
         lit = np.nonzero(core > 0.35)[0]
@@ -147,9 +147,14 @@ for marina, pontoon, a, b, half, longest, fingers, side in plan["ROWS"]:
         columns = slice(max(0, int(lo / step)), int(hi / step) + 1)
         rows = lambda f: bright[near + int((far - near) * f):near + int((far - near) * (f + 0.16)) + 1, columns].mean()
         add(marina, pontoon, a[0] + along[0] * middle + out[0] * half, a[1] + along[1] * middle + out[1] * half, bearing(out), max(length * 1.08, 7.5), beam + 0.5,
-            FLOAT, "finger" if fingers else "stern-to", bowIn=bool(rows(0.02) < rows(0.8)),
+            FLOAT, "finger" if has_fingers else "stern-to", bowIn=bool(rows(0.02) < rows(0.8)),
             seen={"length": round(length, 1), "beam": round(beam, 1), "type": "sail" if beam < length * 0.36 else "motor"}, gap=round(near * step, 1), confidence="medium")
         empty_from = hi
+    if has_fingers and longest > 10:
+        across = sorted((b["x"] - a[0]) * along[0] + (b["z"] - a[1]) * along[1] for b in berths[row_start:])
+        for k in range(1, len(across) - 1, 2):
+            u = (across[k] + across[k + 1]) / 2
+            fingers.append([round(a[0] + along[0] * u + out[0] * half, 2), round(a[1] + along[1] * u + out[1] * half, 2), bearing(out), min(8, round(longest * 0.55, 1))])
 
 for marina, pontoon, a, b, places, length, beam, mooring, side in plan["FREE"]:
     span = math.dist(a, b)
@@ -196,6 +201,7 @@ OUTLINES = {"port-vell": [[1141, 720], [1224, 697], [1330, 760], [1392, 830], [1
             "reial-club-nautic": [[925, 1100], [1045, 1160], [972, 1290], [850, 1230]],
             "pescadors": [[1190, 1360], [1272, 1330], [1330, 1384], [1394, 1352], [1464, 1384], [1462, 1630], [1250, 1600]],
             "golondrines": [[668, 1428], [768, 1255], [800, 1240], [780, 1330]]}
+json.dump(fingers, open(fingers_file, "w"))
 with open(out_file, "w") as f:
     head = {"made": "2026-12-27", "source": "Measured in orthophotos of the Institut Cartogràfic i Geològic de Catalunya (2025, 25 cm; 2020, 10 cm), CC BY 4.0",
             "marinas": [{"id": i, "name": n, "outline": OUTLINES[i]} for i, n in NAMES.items()]}

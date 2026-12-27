@@ -1,59 +1,11 @@
 /**
- * What was measured by eye in the ICGC orthophotos of 2025 (25 cm) and 2020 (10 cm), in world metres [x, z].
- * PONTOONS: centre line and width of everything that floats or stands on piles.
- * ROWS: sides of pontoons where small boats lie; tools/port/marina-berths.py finds the boats there in the photo.
+ * Berths measured by eye in the ICGC orthophotos of 2025 (25 cm) and 2020 (10 cm), in world metres [x, z]. The pontoons are in src/port/quay/plan.js.
+ * node tools/port/marina-plan.mjs <plan.json> hands all of it to tools/port/marina-berths.py.
+ * ROWS: sides of pontoons where small boats lie; the tool finds the boats there in the photo.
  * BOATS: boats measured one by one: marina, pontoon, tip of the bow, middle of the stern, beam, type, mooring.
  */
-export const PONTOONS = [
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[977.5, 998.3], [988.5, 1005]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[987.3, 1007.2], [1038.2, 1042.2]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.6, line: [[1038.6, 1042.2], [1034.4, 1052.4]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[1034.4, 1051.7], [1063.2, 1070.4]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.6, line: [[1062.6, 1070.2], [1042, 1102.6]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[1059, 1077.8], [1081, 1090]] },
-  { id: 'B', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[949, 1048], [959.6, 1055.4]] },
-  { id: 'B', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[961, 1051.6], [1042.6, 1101.9]] },
-  { id: 'C', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[927.6, 1085.8], [1044, 1159]] },
-  { id: 'D', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[909.4, 1118.8], [902.4, 1129.3]] },
-  { id: 'D', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[907, 1122.4], [1008.4, 1181.8]] },
-  { id: 'E', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[899, 1140.2], [887.2, 1159.2]] },
-  { id: 'E', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[893.6, 1149.2], [983, 1203.6]] },
-  { id: 'F', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[886.8, 1176.4], [873, 1198.6]] },
-  { id: 'F', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[879.8, 1187.4], [989, 1253.2]] },
-  { id: 'G', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[856, 1226.4], [941.6, 1278.4]] },
-  { id: 'H', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[998, 1176.2], [963.6, 1237.4]] },
-  { id: 'H', marina: 'reial-club-nautic', kind: 'float', width: 2.4, line: [[955, 1232.4], [931.6, 1271]] },
-  { id: 'raft', marina: 'reial-club-maritim', kind: 'float', width: 6.6, line: [[1031, 857], [1051, 853.6]] },
-  { id: 'P', marina: 'port-vell', kind: 'concrete', width: 5.2, line: [[1391.6, 867], [1262, 906]] },
-  { id: 'P', marina: 'port-vell', kind: 'concrete', width: 5.6, line: [[1254.4, 885.4], [1268.8, 933.2]] },
-  { id: 'N', marina: 'port-vell', kind: 'concrete', width: 3.4, line: [[1226.6, 701.8], [1252.6, 718]] },
-  { id: 'M', marina: 'port-vell', kind: 'concrete', width: 3.2, line: [[1314.4, 757], [1328, 765]] },
-  { id: 'K', marina: 'port-vell', kind: 'concrete', width: 4, line: [[1327.6, 801.6], [1339.6, 799]] },
-  { id: 'club', marina: 'port-vell', kind: 'concrete', width: 7.4, line: [[1374.4, 1080.2], [1435.6, 1091.2]] },
-  { id: 'barge', marina: 'port-vell', kind: 'concrete', width: 13, line: [[1339.4, 1282.2], [1339.4, 1297.4]] },
-  { id: '1', marina: 'pescadors', kind: 'pier', width: 6, line: [[1231.4, 1333], [1262, 1336.6]] },
-  { id: '2', marina: 'pescadors', kind: 'pier', width: 6, line: [[1216.2, 1376.6], [1271.6, 1388]] },
-  { id: '3', marina: 'pescadors', kind: 'pier', width: 5.7, line: [[1211, 1422.6], [1267, 1437.8]] },
-  { id: '4', marina: 'pescadors', kind: 'pier', width: 5.7, line: [[1209, 1467.6], [1260.6, 1487.6]] },
-  { id: '5', marina: 'pescadors', kind: 'pier', width: 5.7, line: [[1204.8, 1512.6], [1254, 1536.8]] },
-  { id: '6', marina: 'pescadors', kind: 'pier', width: 6, line: [[1195, 1554], [1249.6, 1585.6]] },
-  { id: 'a', marina: 'golondrines', kind: 'float', width: 2, line: [[766.4, 1262.6], [780.4, 1269.8]] },
-  { id: 'b', marina: 'golondrines', kind: 'float', width: 2.4, line: [[754.6, 1282.6], [769.4, 1289.6]] },
-  { id: 'c', marina: 'golondrines', kind: 'float', width: 2.4, line: [[731.4, 1321], [744.6, 1328.2]] },
-  { id: 'd', marina: 'golondrines', kind: 'concrete', width: 2.6, line: [[719, 1336.4], [742, 1350.6]] },
-  { id: 'e', marina: 'golondrines', kind: 'float', width: 3.4, line: [[1250.4, 1143], [1213, 1208.6]] },
-  { id: 'e', marina: 'golondrines', kind: 'float', width: 2, line: [[1248.6, 1151.6], [1255.6, 1156]] },
-  { id: 'f', marina: 'golondrines', kind: 'float', width: 2, line: [[1207.6, 1218.4], [1216.8, 1222.8]] },
-  { id: 'g', marina: 'golondrines', kind: 'float', width: 2, line: [[1196, 1238.4], [1206.4, 1244.6]] },
-  { id: 'A', marina: 'vela', kind: 'concrete', width: 4.4, line: [[1476.6, 2243], [1550.4, 2277.8]] },
-  { id: 'A', marina: 'vela', kind: 'concrete', width: 4.4, line: [[1554.6, 2269.8], [1546.8, 2287.2]] },
-  { id: 'B', marina: 'vela', kind: 'concrete', width: 4.4, line: [[1445, 2311.8], [1507.8, 2341]] },
-  { id: 'B', marina: 'vela', kind: 'concrete', width: 4.4, line: [[1512.2, 2333], [1504.8, 2350]] },
-  { id: 'C', marina: 'vela', kind: 'concrete', width: 4.6, line: [[1399.6, 2405.8], [1443, 2425.4]] },
-  { id: 'C', marina: 'vela', kind: 'concrete', width: 10.4, line: [[1449.2, 2418.4], [1445, 2428]] },
-  { id: 'lift', marina: 'vela', kind: 'pier', width: 2.2, line: [[1590.4, 2237.6], [1580.8, 2256.4]] },
-  { id: 'lift', marina: 'vela', kind: 'pier', width: 2.2, line: [[1597, 2241.8], [1587, 2259]] },
-];
+import fs from 'node:fs';
+import { PONTOONS, DECK } from '../../src/port/quay/plan.js';
 
 /** marina, pontoon, from, to, half the width of the pontoon, longest boat, fingers, side: 1 = to the right of the way from-to (seen from above), -1 left. */
 export const ROWS = [
@@ -259,3 +211,5 @@ export const FREE = [
   ['pescadors', '5', [1248, 1531], [1210, 1512], 2, 18, 6, 'alongside', 1],
   ['pescadors', 'D', [1324, 1440], [1319, 1490], 2, 22, 6.6, 'alongside', -1],
 ];
+
+if (process.argv[1]?.endsWith('marina-plan.mjs')) fs.writeFileSync(process.argv[2], JSON.stringify({ PONTOONS, DECK, ROWS, BOATS, FREE }));
