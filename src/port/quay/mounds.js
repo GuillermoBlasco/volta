@@ -26,13 +26,13 @@ function* blocks() {
     const crest = line(mound.crest),
       outer = line(mound.outer),
       { size } = mound,
+      widest = Math.max(...[0, 0.25, 0.5, 0.75, 1].map(t => Math.hypot(crest.of(t)[0] - outer.of(t)[0], crest.of(t)[1] - outer.of(t)[1]))),
+      rows = Math.max(2, Math.round(widest / (size * 0.9))),
       columns = Math.max(1, Math.round(Math.max(crest.length, outer.length) / (size * 0.96)));
     for (let i = 0; i < columns; i++) {
       const s = (i + 0.5) / columns,
         a = crest.of(s),
         b = outer.of(s),
-        width = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        rows = Math.max(2, Math.round(width / (size * 0.9))),
         rise = mound.ramp ? Math.min(1, 0.25 + (s * crest.length) / mound.ramp) : 1;
       for (let j = 0; j < rows + 2; j++) {
         const key = m * 7919 + i * 61 + j,

@@ -5,7 +5,7 @@ import { CABINS, PARAPETS, QUAY, WALK } from './plan.js';
 const WATER = -1.7,
   PLANK = 0.145,
   WOOD = 0x9a8f7c,
-  CONCRETE = 0xbdb8ac,
+  CONCRETE = 0xa39e93,
   STEEL = 0xaab0b3;
 
 /** The top of a strip between two places along it and two across, with its joints counted from the strip's own start. */
@@ -57,7 +57,7 @@ function concrete(q, solid, flat) {
   }
 }
 function pier(q, solid, flat) {
-  top(flat, q, 0, q.length, -q.w, q.w, 0xb4aea1, [6, 0], 0.012);
+  top(flat, q, 0, q.length, -q.w, q.w, 0x9f998d, [6, 0], 0.012);
   solid.use(0xa39d90, 'plain');
   beam(solid, q, 0, q.length, 0, q.y0 - 0.22, q.w * 2, 0.44);
   for (const s of [-1, 1]) beam(solid, q, 0, q.length, s * (q.w - 0.3), q.y0 - 0.7, 0.45, 0.55);
@@ -181,6 +181,14 @@ export function buildCabins(mine, solid, wall) {
         solid.use(0x9fa4a3, 'paint');
         for (let k = 0; k < 7; k++) box(u - 1.05, u + 1.05, s * (width / 2 + 0.04), QUAY + 0.3 + k * 0.3, QUAY + 0.33 + k * 0.3, 0.03);
       }
+    for (const [u, v] of [[-0.02, 0.7], [length + 0.02, -0.7]]) {
+      const [p, q] = [at(u, v - 0.5), at(u, v + 0.5)];
+      solid.use(0x7d8587, 'paint');
+      solid.beam([p[0], 1.2, p[1]], [q[0], 1.2, q[1]], 0.05, 2.1);
+      const [r, s] = [at(u, -v - 0.45), at(u, -v + 0.45)];
+      solid.use(0x555b5d, 'metal');
+      for (let k = 0; k < 6; k++) solid.beam([r[0], 1.7 + k * 0.1, r[1]], [s[0], 1.7 + k * 0.1, s[1]], 0.07, 0.05);
+    }
     const c = [at(0, -width / 2), at(length, -width / 2), at(length, width / 2), at(0, width / 2)];
     for (let i = 0; i < 4; i++) wall(...c[i], ...c[(i + 1) % 4]);
   }

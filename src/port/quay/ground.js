@@ -9,8 +9,8 @@ const FLAT = `
     seams = max(seams, (1. - smoothstep(half_, half_ + soft, d)) * min(1., half_ * 2.2 / soft));
     tone += (fract(sin(floor(q) * 91.7 + float(k) * 37.) * 4375.85) - .5) * (joint[k] < .3 ? .22 : joint[k] < 1. ? .2 : .1) * (1. - smoothstep(.25, .9, metre[k] / joint[k]));
   }
-  vec3 c = vC * (.80 + .30 * n1.r + .16 * n2.g) * (1. + tone) * (.93 + .14 * n3.r);
-  vec4 n0 = texture2D(tN, w / 71.); c *= .86 + .3 * n0.g; c = mix(c, c * vec3(.66, .64, .60), smoothstep(.50, .74, n1.g * .5 + n2.r * .5) * .6);
+  vec3 c = vC * (.80 + .30 * n1.r + .16 * n2.g) * (1. + tone) * (.86 + .28 * n3.r) * (.93 + .14 * texture2D(tN, w / .13).g);
+  vec4 n0 = texture2D(tN, w / 71.); c *= .86 + .3 * n0.g; c = mix(c, c * vec3(.66, .64, .60), smoothstep(.46, .70, n1.g * .5 + n2.r * .5) * .7);
   float spots = smoothstep(.70, .78, texture2D(tN, w / 1.3 + n1.rg).r * .7 + n0.r * .3); c = mix(c, c * vec3(.55, .53, .50), spots * .5); c = mix(c, c * 1.16, smoothstep(.6, .8, texture2D(tN, w / 5.7 + .4).g) * .5);
   c *= 1. - .46 * seams; float puddle = uWet * smoothstep(.52, .62, n1.b * .6 + n2.r * .4);
   c *= mix(1., .58, uWet); gRough = mix(mix(.88, .42, uWet), .06, puddle);
