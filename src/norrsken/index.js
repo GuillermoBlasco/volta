@@ -47,6 +47,10 @@ export class Norrsken {
   get on() {
     return !!this.floors && this.foot.floor === this.floors;
   }
+  /** Is the living city seen through the windows? From the first floor up; below that the house has its own beach and people. */
+  get open() {
+    return this.on && this.id >= 1 && this.id <= 5;
+  }
   get id() {
     return this.floors.storey(this.foot);
   }
@@ -229,6 +233,18 @@ export class Norrsken {
     if (rain.parent !== home) home.add(rain);
   }
 
+  /** Draws the living city, boats and all, behind the windows and the roof. Both stand in the same metres, so the depth of one hides the other; the painted sky and shore of the house make way. */
+  city(renderer, camera) {
+    const { street } = this.b,
+      own = this.G.world.marks.find(mark => mark.id === 'norrsken_house'),
+      solid = [own.near, own.far].filter(o => o?.visible);
+    for (const o of solid) o.visible = false;
+    for (const [batch, id] of own.ids) batch.setVisibleAt(id, false);
+    renderer.render(street, camera);
+    for (const o of solid) o.visible = true;
+    for (const [batch, id] of own.ids) batch.setVisibleAt(id, own.on);
+  }
+
   render(finish, camera, dt) {
     const b = this.b,
       F = this.foot,
@@ -265,11 +281,20 @@ export class Norrsken {
       saved[q] = LOOK[q];
       LOOK[q] = this.look[q];
     }
+    const { open } = this,
+      { sky, beach } = this.daylight;
+    sky.visible = beach.visible = !open;
     finish.paint = (r, s, c) => {
+      const clears = r.autoClear;
+      if (open) {
+        this.city(r, c);
+        r.autoClear = false;
+      }
       b.swap();
       try {
         r.render(scene, c);
       } finally {
+        r.autoClear = clears;
         b.swap();
       }
       U.uNight.value = U.uWet.value = 0;

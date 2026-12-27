@@ -1,30 +1,18 @@
-import { glazed, paving, MODULE as M, PANE, ROWS } from './_norrsken_skin.js';
+import { MODULE as M, PANE, ROWS } from './_norrsken_skin.js';
+import { draft, toMap } from './_norrsken_draft.js';
 import { ground, STANDING } from './_norrsken_ground.js';
 import { roof } from './_norrsken_roof.js';
 
-const YAW = 1.0823,
-  DEEP = 27.4,
+const DEEP = 27.4,
   WEST = -95.1,
   EAST = 101,
   JOINT = 23.5375,
   BACK = { beach: 1.25, city: 0.45 },
   /** Where the uppermost storey ends: towards the city beach as built, towards the south as the club has it inside. */
   CLUB = { x0: -78, x1: 92 },
-  NOTCH = { south: [10.3, 16.6], north: [10.5, 22.1] },
-  CUBE = [
-    [25.8, 44],
-    [54, 64.5],
-    [33.5, 92.8],
-    [5.1, 72.3],
-  ],
-  LOFT = 34.2,
-  /** The pavement, on which the floor of the hall lies too. */
-  KERB = 0.12;
+  NOTCH = { south: [10.3, 16.6], north: [10.5, 22.1] };
 const southAt = z => EAST - z * 0.729,
   northAt = z => (z < 10.5 ? WEST + z * 1.4 : -80.4 + ((z - 10.5) * 23.4) / 16.9);
-const c = Math.cos(YAW),
-  s = Math.sin(YAW),
-  toMap = ([x, z]) => [x * c - z * s, x * s + z * c];
 const BODY = [
   [WEST, 0],
   [EAST, 0],
@@ -38,7 +26,6 @@ const HIDES = [
   [[[44, 1.9], [83, 1.9], [81.5, 26], [44, 26]], 19.4],
   [[[-86, 1], [-69, 1], [-69, 10], [-79.8, 10]], 15.4],
   [[[83, 1], [92, 1], [92, 7], [83, 10]], 15.4],
-  [CUBE, LOFT],
 ];
 
 export const meta = {
@@ -47,91 +34,15 @@ export const meta = {
   about: 'Ricardo Bofill drew it in 2013 as a clothes maker’s head office; its green glass pales storey by storey towards the sky.',
   kind: 'landmark',
   at: [41.36937365, 2.18878863],
-  covers: [BODY.map(toMap), CUBE.map(toMap)],
+  covers: [BODY.map(toMap)],
   solid: STANDING.map(L => L.map(toMap)),
   hides: HIDES.map(([L, high]) => [L.map(toMap), high]),
 };
 
 export function build(k, detail) {
-  const { THREE, box, cyl, prism, put, merge } = k,
+  const { cyl, prism, put, box } = k,
     far = detail > 0,
-    parts = {},
-    G = { position: [], normal: [], aPane: [], aEdge: [] },
-    F = { position: [], normal: [], color: [] };
-  const add = (slot, ...g) => (parts[slot] ||= []).push(...g.flat(4).filter(Boolean));
-
-  /** Four corners [x, y, z, u, v] in the metres of the house, given to the skin. */
-  const face = (P, n, kind, seed, edge) => {
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      const [x, y, z, u, v] = P[i];
-      G.position.push(x * c - z * s, y + KERB, x * s + z * c);
-      G.normal.push(n[0] * c - n[2] * s, n[1], n[0] * s + n[2] * c);
-      G.aPane.push(u, v, kind, seed);
-      G.aEdge.push(...edge);
-    }
-  };
-  const tone = new THREE.Color();
-  /** A flat piece on the pavement, `above` it by so much; outline in the metres of the house, convex. */
-  const lay = (L, above, hex) => {
-    tone.set(hex);
-    const area = L.reduce((t, p, i) => {
-        const q = L[(i + 1) % L.length];
-        return t + p[0] * q[1] - q[0] * p[1];
-      }, 0),
-      R = area > 0 ? [...L].reverse() : L;
-    for (let i = 1; i < R.length - 1; i++)
-      for (const p of [R[0], R[i], R[i + 1]]) {
-        const [x, z] = toMap(p);
-        F.position.push(x, KERB + above, z);
-        F.normal.push(0, 1, 0);
-        F.color.push(tone.r, tone.g, tone.b);
-      }
-  };
-
-  /** One pane between two points of the plan, seen from the side on which `from` lies to the left. */
-  const pane = (a, b, y0, y1, u0, u1, kind, seed) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = [-(b[1] - a[1]) / l, 0, (b[0] - a[0]) / l],
-      P = [
-        [a[0], y0, a[1], u0, y0],
-        [b[0], y0, b[1], u1, y0],
-        [b[0], y1, b[1], u1, y1],
-        [a[0], y1, a[1], u0, y1],
-      ];
-    face(P, n, kind, seed, [u0, u1, y0, y1]);
-  };
-  /** A sun panel, lower edge first. */
-  const tilt = (...P) => {
-    const w = Math.abs(P[1][0] - P[0][0]),
-      h = Math.hypot(P[3][1] - P[0][1], P[3][2] - P[0][2]),
-      uv = [
-        [0, 0],
-        [w, 0],
-        [w, h],
-        [0, h],
-      ];
-    face(
-      P.map((p, i) => [...p, ...uv[i]]),
-      [0, Math.abs(P[3][2] - P[0][2]) / h, (P[3][1] - P[0][1]) / h],
-      PANE.sun,
-      1,
-      [0, w, 0, h]
-    );
-  };
-  let count = 0;
-  const seaward = (a, b) => a[1] === b[1] && a[1] < 2;
-  /** A wall from a to b, left to right for who stands before it. cuts: where its panes meet, in metres from a; of(column, row): the pane, or null for an opening. */
-  const wall = (a, b, cuts, rows, of, u = 0) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      at = t => [a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l];
-    for (let i = 0; i < cuts.length - 1; i++)
-      for (let r = 0; r < rows.length - 1; r++) {
-        const kind = of(i, r);
-        if (kind === null) continue;
-        count++;
-        pane(at(cuts[i]), at(cuts[i + 1]), rows[r], rows[r + 1], u + cuts[i], u + cuts[i + 1], kind, kind === PANE.hall ? (a[1] ? 1 : -1) : (seaward(a, b) ? -1 : 1) * (1 + (count % 997)));
-      }
-  };
+    { add, lay, tilt, wall, bar, finish } = draft(k, far);
   const cut = (...w) => w.reduce((L, q) => [...L, L.at(-1) + q], [0]);
   const LOW = ROWS.slice(0, 9),
     HIGH = ROWS.slice(8);
@@ -222,10 +133,6 @@ export function build(k, detail) {
 
   const STEEL = 0x8f8d86,
     CONCRETE = 0xb9b4a8,
-    bar = (slot, a, b, y, h, d, hex) => {
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      add(slot, put(box(l, h, d, hex), { at: [(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2], rot: [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0] }));
-    },
     ring = [...BODY.slice(0, 2), [southAt(n0), n0], [84, n0], [84, n1], [southAt(n1), n1], ...BODY.slice(2), [-64.4, 22.1], [-70, 18.1], [-70, 10.5], [-80.4, 10.5]];
   const grown = [
     [-79, BACK.beach],
@@ -336,29 +243,6 @@ export function build(k, detail) {
     [[-75.8, 10.6], [-70.1, 14.6]]
   );
 
-  const cube = CUBE.map((a, i) => [a, CUBE[(i + 1) % 4]]);
-  cube.forEach(([a, b], i) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = 16,
-      rows = [0];
-    for (let f = 0; f < 9; f++) rows.push(f * 3.8 + 2.5, f * 3.8 + 3.8);
-    rows.push(LOFT + 1);
-    wall(b, a, Array.from({ length: n + 1 }, (_, q) => (l * q) / n), rows, (q, r) => {
-      const open = r === 16 && ((q >= 2 && q <= 7) || q === 14);
-      return r === rows.length - 2 ? PANE.sky : open ? PANE.dark : r % 2 ? PANE.sky : PANE.blue;
-    }, i * 100);
-  });
-  add('stone', prism(CUBE, LOFT, LOFT + 0.2, 0xa9a9a4));
-  for (const [a, b] of cube) bar('metal', a, b, LOFT + 1.03, 0.1, 0.24, 0x9fb0b4);
-  for (const [slot, w, h, d, hex, x, z] of [
-    ['metal', 12, 2.4, 7, 0xb9bcba, -4, 4],
-    ['metal', 7, 1.5, 9, 0x8d9192, 6, 6],
-    ['plain', 7.5, 2.6, 8.5, 0xcfc4a8, -9, -6],
-    ['plain', 7, 2.6, 8, 0xcfc4a8, 11.5, -1.5],
-    ['timber', 5, 0.1, 6, 0x5c4a3c, -13.5, 12.5],
-  ])
-    add(slot, put(box(w, h, d, hex, x, LOFT + 0.2 + h / 2, z), { rot: [0, -0.6286, 0], at: [29.55, 0, 68.4] }));
-
   for (const [a, b] of [
     [ring[0], ring[1]],
     [ring[1], ring[2]],
@@ -368,12 +252,11 @@ export function build(k, detail) {
     [ring[11], ring[0]],
   ])
     bar('stone', a, b, 0.03, 0.12, 0.12, 0x6f6d68);
-  bar('stone', CUBE[3], CUBE[0], 0.05, 0.2, 0.2, 0x5f6466);
   add('paint', box(6.9, 3.4, 0.5, 0xe9e8e3, -13.6, 1.7, -0.1), box(5.4, 2.55, 0.06, 0x23282a, -13.6, 1.28, -0.36));
   for (let i = 0; i <= 4; i++) add('metal', box(0.07, 2.55, 0.08, 0xb9bab6, -16.3 + i * 1.35, 1.28, -0.4));
 
   roof(k, { add, tilt, far, R: 19.5, southAt });
-  ground(k, { add, lay, far, cube: CUBE });
+  ground(k, { add, lay, far });
 
   const letters = k.decal(
     put(k.card(7.4, 1.5), { rot: [0, Math.PI, 0], at: [37.35, 14.72, -0.1] }),
@@ -389,13 +272,5 @@ export function build(k, detail) {
     },
     { clear: 1, glow: 1, key: 'norrsken-beach' }
   );
-  const set = g => put(g, { rot: [0, -YAW, 0], at: [0, KERB, 0] });
-  for (const L of Object.values(parts)) for (const g of L) set(g);
-  set(letters.geo);
-  const shape = A => {
-    const g = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(A)) g.setAttribute(name, new THREE.Float32BufferAttribute(a, a.length / (A.position.length / 3)));
-    return g;
-  };
-  return { parts, extra: [{ geo: shape(G), mat: glazed(k) }, { geo: shape(F), mat: paving(k) }, letters] };
+  return finish(letters);
 }

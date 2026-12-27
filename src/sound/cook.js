@@ -137,6 +137,24 @@ export const RECIPES = {
   ...Object.fromEntries([0, 1, 2].map(k => ['gull' + k, function* () { const r = dice(150 + k), sr = 32000, pts = [], N = [2, 4, 6][k]; let t = 0; for (let i = 0; i < N; i++) { const L = N === 2 ? .5 : .27 + r() * .06, f = (1 + k * .06) * (1 - i * .03) * (.97 + r() * .06); pts.push([t, 560 * f, 0], [t + L * .15, 720 * f, .7], [t + L * .4, 930 * f, 1], [t + L * .7, 760 * f, .7], [t + L, 600 * f, 0]); t += L + .06 + r() * .05; } pts.push([t, 600, 0]); return shot(sr, throat(sr, pts, { harm: 14, rough: .05, noise: .3, mouth: [[1750, 2.4, 1], [2900, 3, .9], [4300, 3, .35]], seed: 98 + k })); }])),
   ...Object.fromEntries([0, 1, 2, 3, 4].map(k => ['blackbird' + k, function* () { const r = dice(110 + k), sr = 32000, pts = []; let t = 0, f = 1900 + r() * 400; const N = 4 + Math.floor(r() * 3); for (let i = 0; i < N; i++) { const g = 1650 + r() * 950, L = .1 + r() * .16; pts.push([t, f, 0], [t + .025, f, 1], [t + L * .5, g, .9], [t + L, g * (.92 + r() * .16), .5], [t + L + .03, g, 0]); t += L + .05 + r() * .06; f = g; } for (let i = 0; i < 5; i++) { const g = 3000 + r() * 1700; pts.push([t, g, 0], [t + .012, g * 1.15, .16], [t + .035, g * .85, 0]); t += .045 + r() * .02; } pts.push([t + .01, 2500, 0]); return shot(sr, throat(sr, pts, { harm: 2, rough: .004, seed: 115 + k })); }])),
   * sparrow() { const r = dice(120), sr = 32000, pts = []; let t = 0; for (let i = 0; i < 5; i++) { const f = 2900 + r() * 700; pts.push([t, f, 0], [t + .015, f * 1.25, 1], [t + .05, f * .9, .6], [t + .08, f * .95, 0]); t += .16 + r() * .2; } pts.push([t, 3000, 0]); return shot(sr, throat(sr, pts, { harm: 2, rough: .02, seed: 121 })); },
+  /** A marina in a light breeze: wire halyards tap on hollow masts, each mast with a pitch and a beat of its own, more of them in a gust. */
+  * halyards() {
+    const sr = 32000, n = sr * 13, near = F(n), far = F(n), r = dice(77), gust = walk(n, dice(78), sr, .5, .05, 1);
+    for (let mast = 0; mast < 11; mast++) {
+      const tube = 380 + r() * 420, beat = .42 + r() * .8, side = r(), loud = .35 + r() * .65;
+      for (let t = r() * beat; t < 13; t += beat * (.7 + r() * .7)) {
+        const at = t * sr | 0, a = loud * gust[at] * (.4 + r() * .6);
+        if (a < .09) continue;
+        for (const [partial, decay, share] of [[1, .13, .5], [2.76, .075, 1], [5.4, .04, .6], [8.93, .018, .3]]) {
+          hit(near, sr, at, tube * partial, decay, a * share * (1 - side * .7));
+          hit(far, sr, at + 9, tube * partial, decay, a * share * (.3 + side * .7));
+        }
+        puff(near, sr, at, .0012, a * .5, r, .7);
+      }
+      yield;
+    }
+    return loop(sr, near, far);
+  },
   // ---- bells of the town: the great bell of the cathedral, and a parish one
   * cathedral() { return yield* bell(130, 220, 6.5, 24000, CAST); },
   * church() { return yield* bell(131, 523.3, 3.4, 22050, CAST.map(([m, a, t]) => [m * (1 + (m % .1) * .03), a, t * .6])); },
