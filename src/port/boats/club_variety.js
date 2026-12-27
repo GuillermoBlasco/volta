@@ -49,6 +49,7 @@ function lettering(ink) {
   const m = new THREE.MeshStandardMaterial({ map: names(), color: ink, roughness: .4, transparent: true, alphaTest: .35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.name = 'names of the club boats';
   m.userData.noShadow = true;
+  m.userData.recipe = { ink };
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${DICE}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.y = 1. - (floor(dice(1.) * ${ROWS}.) + 1. - vMapUv.y) / ${ROWS}.;`);
   };
@@ -72,18 +73,22 @@ export function letter(b, cards, ink = 0x1c2430) {
   b.extra.push({ geo: merge(made), mat: lettering(ink) });
 }
 
-let mixed = null;
+let odd = null;
 function various() {
-  if (mixed) return mixed;
-  mixed = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 });
-  mixed.name = 'oddments of the club boats';
-  mixed.userData.noShadow = true;
-  mixed.onBeforeCompile = s => {
+  if (odd) return odd;
+  odd = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 });
+  odd.name = 'oddments of the club boats';
+  odd.userData.noShadow = true;
+  odd.userData.recipe = { ink: null };
+  odd.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aOnly;\n${DICE}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nif (abs(floor(dice(aOnly.x) * aOnly.z) - aOnly.y) > .5) transformed = vec3(0.);');
   };
-  mixed.customProgramCacheKey = () => 'club oddments';
-  return mixed;
+  odd.customProgramCacheKey = () => 'club oddments';
+  return odd;
 }
+
+/** The material that belongs to `userData.recipe` of one made here: a boat built in the worker sends only the recipe, and the page mixes the material itself. */
+export const mixed = ({ ink }) => ink === null ? various() : lettering(ink);
 
 /**
  * Things of which each copy shows some. `dice`: a list of choices; each is a list of options, and an option a list of shapes (empty: nothing there).

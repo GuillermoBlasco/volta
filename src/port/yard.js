@@ -3,6 +3,7 @@ import { CAT } from '../models/index.js';
 import { Crowd, compile, materials, sign, uber } from '../kit.js';
 import { shed } from '../lean.js';
 import { pack } from '../slim.js';
+import { mixed } from './boats/club_variety.js';
 
 const asked = new Map();
 let worker = null, count = 0;
@@ -44,14 +45,14 @@ async function built(id, level) {
   const slots = materials(), signs = answer.pictures.map(painted);
   return {
     id, meta: CAT[id].meta, joints: answer.joints,
-    list: answer.list.map(({ joint, slot, tint, picture, slim, index, at }) => {
+    list: answer.list.map(({ joint, slot, tint, picture, recipe, slim, index, at }) => {
       const geo = new THREE.BufferGeometry();
       for (const [name, a] of Object.entries(at)) geo.setAttribute(name, new THREE.BufferAttribute(...a));
       if (index) geo.setIndex(new THREE.BufferAttribute(...index));
       geo.userData.slim = slim;
       geo.computeBoundingBox();
       geo.computeBoundingSphere();
-      return { joint, slot, tint, geo, mat: slot === 'extra' ? signs[picture] : slot === 'uber' ? uber() : slots[slot] };
+      return { joint, slot, tint, geo, mat: recipe ? mixed(recipe) : slot === 'extra' ? signs[picture] : slot === 'uber' ? uber() : slots[slot] };
     }),
   };
 }
