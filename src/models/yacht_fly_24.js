@@ -6,7 +6,7 @@ export const meta = {
   id: 'yacht_fly_24', name: 'Flybridge yacht, 24 m',
   about: 'Below twenty-four metres of hull a yacht counts as a pleasure boat, above it as a ship: many builders stop just before.',
   kind: 'boat', tints: ['#f3f3f0', '#5f574f', '#aeb4b9', '#f3f3f0', '#27333f', '#7d766d'],
-  hull: { length: L, beam: B, draught: 1.77, height: 7.3, deck: .7, stern: [0, .7, 11.75], cleats: [[-2.5, 2.35, 9.4], [2.5, 2.35, 9.4], [-1.05, 2.75, -9.9], [1.05, 2.75, -9.9]], fenders: [[-2.75, 2.45, 7], [2.75, 2.45, 7], [-2.8, 2.4, 3], [2.8, 2.4, 3], [-2.8, 2.7, -1.5], [2.8, 2.7, -1.5]] },
+  hull: { length: L, beam: B, draught: 1.77, height: 8.64, deck: 0.7, stern: [0, 0.7, 11.77], cleats: [[-2.59, 2.53, 9.43], [2.59, 2.53, 9.43], [-1.26, 2.49, -10.05], [1.26, 2.49, -10.05]], fenders: [[-2.82, 2.76, 7], [2.82, 2.76, 7], [-2.84, 2.83, 3], [2.84, 2.83, 3], [-2.87, 2.9, -1.5], [2.87, 2.9, -1.5]] },
 };
 const FORM = { z0: -11.24, z1: 11.0, beam: B, bow: [[-1, 4], [0, 2.52], [.44, 1.71], [.91, 1.07], [1.45, .34], [2.06, .15], [2.55, 0]], aft: 0, fore: .4, full: 2.6, deck: { widest: .5, entry: 2.5, blunt: 2.0, stern: .95 }, water: { widest: .7, entry: 1.5, stern: .95 }, flare: [[0, 1.7], [.35, 1.1], [.7, .7]], narrow: .9 };
 export function build(k, detail) {
