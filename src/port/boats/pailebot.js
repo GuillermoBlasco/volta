@@ -1,10 +1,10 @@
 import { rod, cyl, box, put, torus, lathe, FONT } from '../../kit.js';
 import { mix, sheet, pipe } from './lines.js';
 import { loft } from './loft.js';
-import { shell, deck, bulwark, strake, inlay } from './hull.js';
+import { shell, deck, bulwark, strake } from './hull.js';
 import { Boat, pad, hoop } from './boat.js';
-import { twin, line, chain, twisted, block, shrouds, climb, pin, coil, bundle, flag, lifebuoy, porthole, drum, SPAIN, SENYERA, TARRED, HEMP, OCHRE } from './cordage.js';
-import { anchorlight, name, STEEL } from './outfit.js';
+import { twin, line, chain, twisted, block, shrouds, climb, pin, coil, bundle, flag, lifebuoy, porthole, drum, SPAIN, SENYERA, TARRED, HEMP, OCHRE, masthead } from './cordage.js';
+import { name } from './outfit.js';
 
 const WHITE = 0xe9e6dd, SHADE = 0xd5d1c5, BLUE = 0x1f549c, POLE = 0x7b4a28, SPAR = 0x5c3520, TOPMAST = 0x8f6238, DECK = 0xb4873f, CANVAS = 0xc6b995, DUCK = 0xe2dccb, RED = 0x7c2225;
 /** Masts at the deck, measured in five photographs: z of the lower mast, the length of its boom, and where its shrouds meet the rail. */
@@ -97,7 +97,7 @@ function mast(b, h, m, i) {
   for (const s of [-1, 1]) line(b, [[s * .3, RING - .2, z + .5], [s * .12, B(.7)[1], B(.7)[2]]], { r: .01, hex: 0x8d7f66 });
   for (let k = 0; k < (b.close ? 10 : 5); k++) { const q = k * 2.4 + i; line(b, [[Math.cos(q) * .27, FOOT + .95, z + Math.sin(q) * .3], [Math.cos(q) * .2, 16.4 + (k % 3), z + .15 + Math.sin(q) * .22]], { r: .011, hex: k % 3 ? 0xb9ad92 : 0x6f6350 }); }
   b.near('timber', () => [box(1.15, .16, .14, OCHRE, 0, FOOT + .88, z - .32), box(1.15, .16, .14, OCHRE, 0, FOOT + .88, z + .32), box(.14, .16, .78, OCHRE, -.45, FOOT + .88, z), box(.14, .16, .78, OCHRE, .45, FOOT + .88, z)]); if (!b.far) for (const q of [-1, 1]) for (const x of [-.48, -.16, .16, .48]) pin(b, [x, FOOT + .97, z + q * .33], b.close || x < 0 ? 2.1 : 0, 0);
-  b.near('timber', () => box(.62, .05, .62, 0x43301f, 0, FOOT + .02, z)); anchorlight(b, i === 1 ? [0, TRUCK + 1.75, top(TRUCK)[2]] : [0, TRUCK + .14, top(TRUCK)[2]]); if (i === 1) b.add('metal', rod([0, TRUCK, top(TRUCK)[2]], [0, TRUCK + 1.7, top(TRUCK)[2]], b.far ? .025 : .014, 0x4a4d50, .012, 3));
+  b.near('timber', () => box(.62, .05, .62, 0x43301f, 0, FOOT + .02, z)); masthead(b, i === 1 ? [0, TRUCK + 1.75, top(TRUCK)[2]] : [0, TRUCK + .14, top(TRUCK)[2]]); if (i === 1) b.add('metal', rod([0, TRUCK, top(TRUCK)[2]], [0, TRUCK + 1.7, top(TRUCK)[2]], b.far ? .025 : .014, 0x4a4d50, .012, 3));
   return { cap: [0, CAP + .05, z - .1], hang, tip };
 }
 

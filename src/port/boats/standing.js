@@ -1,7 +1,6 @@
 import { rod, cyl, put, box } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
-import { twin, line } from './cordage.js';
-import { anchorlight } from './outfit.js';
+import { twin, line, masthead } from './cordage.js';
 
 /** A hollow spar of oval section along [[x, y, z], ...]; `rx`, `rz` its half thickness across and along the boat, numbers or functions of 0..1; `rise` true for a spar that lies along the boat, so that rz counts upward. */
 export function spar(b, path, rx, rz, hex, { slot = 'gel', lying = false, sides = b.far ? 4 : b.close ? 22 : 12, square = 1, steps = path.length - 1 } = {}) {
@@ -24,7 +23,7 @@ export function standing(b, { mast, half: [hx, hz], hex, slot = 'gel', spreaders
   run(chain[0], tips[0]); tips.forEach((p, i) => run(p, tips[i + 1] || [hx * .4, top, z(top)], r * (1 - i * .08)));
   chain.slice(1).forEach((c, i) => run(c, [hx * .7, spreaders[Math.min(i, 1)].y - .25, z(spreaders[Math.min(i, 1)].y) + (i ? .1 : -.1)], r * .9)); if (!b.far) tips.slice(0, -1).forEach((p, i) => run(p, [hx * .7, spreaders[i + 1].y - .2, z(spreaders[i + 1].y)], r * .7));
   if (!b.far) for (const c of chain) b.add('chrome', twin(rod(c, [c[0] - (c[0] - tips[0][0]) * .04, c[1] + .55, c[2] + .02], r * 2.1, 0xc3c8cb, r * 1.6, b.close ? 8 : 5), box(.05, .06, .22, 0xaab0b3, c[0], c[1] + .02, c[2])));
-  if (wind) { b.near('metal', () => [rod([0, head, z(head)], [0, head + 1.1, z(head) - .15], .014, 0x33373a, .01, 4), rod([0, head + .1, z(head)], [.25, head + .8, z(head) - .5], .01, 0x33373a, .01, 3), box(.03, .12, .32, 0x33373a, .25, head + .85, z(head) - .5)]); anchorlight(b, [0, head + .12, z(head) + .15]); }
+  if (wind) { b.near('metal', () => [rod([0, head, z(head)], [0, head + 1.1, z(head) - .15], .014, 0x33373a, .01, 4), rod([0, head + .1, z(head)], [.25, head + .8, z(head) - .5], .01, 0x33373a, .01, 3), box(.03, .12, .32, 0x33373a, .25, head + .85, z(head) - .5)]); masthead(b, [0, head + .12, z(head) + .15]); }
   return { z, tips, head };
 }
 

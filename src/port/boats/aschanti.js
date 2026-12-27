@@ -1,4 +1,4 @@
-import { rod, cyl, box, put, lathe, FONT } from '../../kit.js';
+import { rod, cyl, box, put, lathe } from '../../kit.js';
 import { mix, sheet, pipe, curve } from './lines.js';
 import { loft, plank } from './loft.js';
 import { deck, bulwark, strake } from './hull.js';

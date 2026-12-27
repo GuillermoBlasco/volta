@@ -82,6 +82,9 @@ export function flag(b, [x, y, z], w, h, colours, { turn = .6, droop = .35 } = {
 }
 export const SPAIN = (u, v) => v > .25 && v < .75 ? 0xf2b705 : 0xb3121c, SENYERA = (u, v) => Math.floor(v * 9) % 2 ? 0xc4161c : 0xf4c20d;
 
+/** The white light at the top of a mast; from afar a few triangles are enough. */
+export function masthead(b, at, r = b.far ? .08 : .045) { b.add('glow', cyl(r, r, r * 2.4, 0xfff4dc, b.far ? 4 : 10, ...at)); }
+
 /** An orange lifebuoy with its four white bands; `turn` 0 faces along the boat. */
 export function lifebuoy(b, at, turn = 0, r = .3, hex = 0xe04a1c) { b.near('gel', () => put([torus(r, r * .23, hex), ...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return put(cyl(r * .245, r * .245, r * .3, 0xf1efe8, b.close ? 10 : 6), { at: [Math.cos(a) * r, Math.sin(a) * r, 0], rot: [0, 0, a] }); })], { at, rot: [0, turn, 0] })); }
 

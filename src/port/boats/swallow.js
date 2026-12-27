@@ -1,11 +1,11 @@
-import { rod, cyl, box, put, torus, lathe, FONT } from '../../kit.js';
+import { rod, cyl, box, put, lathe, FONT } from '../../kit.js';
 import { mix, sheet, pipe } from './lines.js';
 import { loft } from './loft.js';
 import { shell, deck, bulwark, strake } from './hull.js';
 import { Boat, pad, hoop } from './boat.js';
 import { wall } from './plating.js';
 import { twin, line, flag, SPAIN, SENYERA } from './cordage.js';
-import { anchorlight, name, STEEL } from './outfit.js';
+import { name, STEEL } from './outfit.js';
 
 const WHITE = 0xecebe5, BLUE = 0x1c4f9c, DEEP = 0x173f86, OAK = 0x9a6230, RING = 0xd8431d, RAIL = 0x2b2420, DECK = 0x7d6a52;
 
