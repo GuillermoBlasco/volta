@@ -465,7 +465,8 @@ export const GROUND = {
   revolve,
   terrace: { x: 31.2, z: 0, w: 2.2 },
   sign: { x: 23.6, z0: 16.6, z1: 26.2 },
-  gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4 },
+  /** The gates of the hall: the line of their middles, how far apart they stand; of each machine the radius of its round post, the height of its rail, and along it from the middle the post, the reader, the hinge of its wings and its end. */
+  gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4, step: 1.18, r: 0.085, high: 0.985, post: -0.66, reader: -0.47, hinge: 0.06, end: 0.7 },
   desk: { x0: 24, z0: 8.6, x1: 26.9, z1: 9.5 },
   fika: { x0: 24.6, x1: 36.6, back: 8.35, front: 5.9 },
   studio: {

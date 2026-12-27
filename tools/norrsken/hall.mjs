@@ -405,7 +405,13 @@ export function hall() {
   lobby(L, '0');
   S.slab(oblong(24, 11, X, 16.2), L.top - 0.35, 'darkslats', { up: false });
   S.wall([24, 11], [24, 16.2], L.top - 0.35, L.top, 'white');
-  for (let i = 0; i < 5; i++) L.put('gate', G.gates.x, G.gates.z0 + 0.1 + i * 1.18, PI / 2);
+  for (let i = 0; i <= G.gates.lanes; i++) {
+    const z = G.gates.z0 + 0.1 + i * G.gates.step;
+    L.put('gate', G.gates.x, z, PI / 2);
+    if (!i) continue;
+    L.put('reader', G.gates.x + G.gates.reader, z, PI / 2, { h: G.gates.high });
+    L.put('reader', G.gates.x + 0.44, z, -PI / 2, { h: G.gates.high });
+  }
   for (let i = 0; i < 6; i++) L.downlight(25.6 + i * 2.3, 13.6, 1, 0.14, L.top - 0.37);
   for (let i = 0; i < 4; i++) L.marks['lane' + i] = [G.gates.x, G.gates.z0 + 0.69 + i * 1.18];
   const D = [23.9, 24.75, 8.75, 10.95];

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { ROOT } from '../serve.mjs';
 import { library } from './things.mjs';
@@ -183,15 +184,24 @@ levels.forEach((l, a) => {
   }
 });
 /** With --only=-1,0 just these levels are lit anew. The others keep the light of the last bake, which must have had the same geometry there: their pictures are read back and shine on into the rooms that are worked out. */
-const decode = v => (v / 255) ** 2 * MOST;
+/** How the light is written: air maps hold the fourth root of each colour, 1 being MOST; light maps the cube root of how bright the strongest colour is, 1 being the brightest light of that level by day and by lamps (tops), and beside them, in tone maps, the square root of each colour's share of it. So a step is small where a wall is dim. */
+const AIR = 4,
+  BRIGHT = 3,
+  SHARE = 2,
+  code = (v, top, root) => Math.max(0, Math.min(255, Math.round((Math.max(0, v) / top) ** (1 / root) * 255))),
+  decode = (v, top, root) => (v / 255) ** root * top,
+  zipped = file => gunzipSync(fs.readFileSync(path.join(OUT, file)));
 async function earlier() {
   const n = dots.pos.length / 3,
     m = points.length / 3,
     K = { day: new Float32Array(n * 3), lamp: new Float32Array(n * 3), fixed: new Uint8Array(n), pday: new Float32Array(m * 18), plamp: new Float32Array(m * 18), still: new Uint8Array(m) };
+  const last = zipped('house.bin'),
+    { levels: written } = JSON.parse(last.toString('utf8', 12, 12 + last.readUInt32LE(0)));
   for (const [a, l] of levels.entries()) {
     if (ONLY.includes(l.id)) continue;
     const { w, h, index } = sheets[a],
-      { data, info } = await sharp(path.join(OUT, `light${l.id}.webp`)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      [{ data, info }, { data: tone }] = await Promise.all(['light', 'tone'].map(k => sharp(path.join(OUT, `${k}${l.id}.webp`)).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
+    l.tops = written.find(q => q.id === l.id).tops;
     if (info.width !== w * 2 || info.height !== h) throw new Error(`light${l.id}.webp is ${info.width} x ${info.height} and not ${w * 2} x ${h}: that level has changed, bake it too`);
     for (let i = 0; i < index.length; i++) {
       const d = index[i];
@@ -199,9 +209,10 @@ async function earlier() {
       const x = i % w,
         y = (i - x) / w;
       K.fixed[d] = 1;
-      for (let c = 0; c < 3; c++) {
-        K.day[d * 3 + c] = decode(data[(y * w * 2 + x) * 3 + c]);
-        K.lamp[d * 3 + c] = decode(data[(y * w * 2 + w + x) * 3 + c]);
+      for (const [k, light] of [K.day, K.lamp].entries()) {
+        const at = (y * w * 2 + k * w + x) * 3,
+          bright = decode(data[at + 1], l.tops[k], BRIGHT);
+        for (let c = 0; c < 3; c++) light[d * 3 + c] = bright * decode(tone[at + c], 1, SHARE);
       }
     }
     const G = grids[a];
@@ -215,8 +226,8 @@ async function earlier() {
           for (let c = 0; c < 3; c++) {
             const p = (G.first + row * G.nx + i) * 18 + q * 3 + c,
               at = (row * W + q * G.nx + i) * 3 + c;
-            K.pday[p] = decode(air[at]);
-            K.plamp[p] = decode(air[H * W * 3 + at]);
+            K.pday[p] = decode(air[at], MOST, AIR);
+            K.plamp[p] = decode(air[H * W * 3 + at], MOST, AIR);
           }
   }
   return K;
@@ -225,7 +236,6 @@ const lamps = levels.flatMap(l => l.lamps),
   kept = ONLY ? await earlier() : null,
   E = await shine({ tris: { pos, color, at: where, sheet }, dots, sheets, probes: { pos: points }, lamps, grids, rays: QUICK ? 24 : 96, passes: QUICK ? 3 : 4, kept, say: t => say(t) });
 
-const code = v => Math.max(0, Math.min(255, Math.round(Math.sqrt(Math.max(0, v) / MOST) * 255)));
 /** Evens out the noise of the rays: over each patch of a light map, four times in growing steps, but not over the edge of a shadow. */
 function calm(light, { w, index }, chart) {
   const line = QUICK ? 0.34 : 0.17,
@@ -265,7 +275,8 @@ say('light evened out');
 for (const [a, l] of levels.entries()) {
   if (ONLY && !ONLY.includes(l.id)) continue;
   const { w, h, index } = sheets[a],
-    buf = Buffer.alloc(w * 2 * h * 3),
+    even = new Float32Array(w * h * 6),
+    peaks = [[], []],
     mine = new Int32Array(w * h).fill(-1);
   l.sheet.at.forEach((q, i) => {
     for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) if (x >= 0 && y >= 0 && x < w && y < h) mine[y * w + x] = i;
@@ -274,7 +285,6 @@ for (const [a, l] of levels.entries()) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (mine[i] < 0) continue;
-      const sum = [0, 0, 0, 0, 0, 0];
       let k = 0;
       for (let R = 1; R < 5 && !k; R++)
         for (let v = -R; v <= R; v++)
@@ -287,21 +297,37 @@ for (const [a, l] of levels.entries()) {
             const g = Math.exp(-(u * u + v * v) * 0.7);
             k += g;
             for (let c = 0; c < 3; c++) {
-              sum[c] += E.day[d * 3 + c] * g;
-              sum[3 + c] += E.lamp[d * 3 + c] * g;
+              even[i * 6 + c] += E.day[d * 3 + c] * g;
+              even[i * 6 + 3 + c] += E.lamp[d * 3 + c] * g;
             }
           }
       if (!k) continue;
+      for (let c = 0; c < 6; c++) even[i * 6 + c] /= k;
+      for (const half of [0, 1]) peaks[half].push(Math.max(...even.subarray(i * 6 + half * 3, i * 6 + half * 3 + 3)));
+    }
+  l.tops = peaks.map(P => Math.min(MOST, Math.max(0.05, Float32Array.from(P).sort()[Math.floor((P.length - 1) * 0.9999)])));
+  const pictures = { light: [Buffer.alloc(w * 2 * h * 3), 97], tone: [Buffer.alloc(w * 2 * h * 3), 90] };
+  for (let i = 0; i < w * h; i++) {
+    if (mine[i] < 0) continue;
+    for (const half of [0, 1]) {
+      const own = even.subarray(i * 6 + half * 3, i * 6 + half * 3 + 3),
+        most = Math.max(...own, 1e-5),
+        at = (Math.floor(i / w) * w * 2 + half * w + (i % w)) * 3;
       for (let c = 0; c < 3; c++) {
-        buf[(y * w * 2 + x) * 3 + c] = code(sum[c] / k);
-        buf[(y * w * 2 + w + x) * 3 + c] = code(sum[3 + c] / k);
+        pictures.light[0][at + c] = code(most, l.tops[half], BRIGHT);
+        pictures.tone[0][at + c] = code(own[c], most, SHARE);
       }
     }
-  const f = path.join(OUT, `light${l.id}.webp`);
-  await sharp(buf, { raw: { width: w * 2, height: h, channels: 3 } })
-    .webp({ quality: 97, smartSubsample: true })
-    .toFile(f);
-  say(`light map ${l.id}: ${w} x ${h}, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`);
+  }
+  let size = 0;
+  for (const [name, [buf, quality]] of Object.entries(pictures)) {
+    const f = path.join(OUT, `${name}${l.id}.webp`);
+    await sharp(buf, { raw: { width: w * 2, height: h, channels: 3 } })
+      .webp({ quality, smartSubsample: true })
+      .toFile(f);
+    size += fs.statSync(f).size;
+  }
+  say(`light map ${l.id}: ${w} x ${h}, ${(size / 1024).toFixed(0)} KB, brightest ${l.tops.map(v => v.toFixed(2)).join(' by day, ')} by lamps`);
 }
 
 for (const [a, l] of levels.entries()) {
@@ -332,7 +358,7 @@ for (const [a, l] of levels.entries()) {
             ]) {
               let s = 0;
               for (const p of list) s += D[p * 18 + q * 3 + c];
-              buf[((half * H + k * nz + j) * W + q * nx + i) * 3 + c] = code(s / list.length);
+              buf[((half * H + k * nz + j) * W + q * nx + i) * 3 + c] = code(s / list.length, MOST, AIR);
             }
       }
   await sharp(buf, { raw: { width: W, height: H * 2, channels: 3 } })
@@ -391,7 +417,7 @@ const airOf = (a, p, n) => {
   return [day, lamp];
 };
 const outside = vista({ levels, library: L, lightOf, airOf });
-fs.writeFileSync(path.join(OUT, 'front.bin'), outside.file);
+fs.writeFileSync(path.join(OUT, 'front.bin'), gzipSync(outside.file, { level: 9 }));
 say(`front.bin: ${outside.faces} faces, ${outside.corners} corners, ${(outside.file.length / 1024).toFixed(0)} KB`);
 
 const parts = [],
@@ -455,6 +481,7 @@ const r2 = v => Math.round(v * 100) / 100,
         id: l.id,
         y: l.y,
         high: l.high,
+        tops: l.tops,
         solid: pack(l.solid, l),
         glass: pack(l.glass, l),
         things: by,
@@ -474,6 +501,6 @@ const json = Buffer.from(JSON.stringify(head)),
 top.writeUInt32LE(json.length + pad.length, 0);
 top.writeUInt32LE(V.length, 4);
 top.writeUInt32LE(I.length, 8);
-fs.writeFileSync(path.join(OUT, 'house.bin'), Buffer.concat([top, json, pad, V, I]));
-say(`house.bin ${((json.length + V.length + I.length) / 1e6).toFixed(1)} MB (${(json.length / 1e6).toFixed(2)} MB of it lists)`);
+fs.writeFileSync(path.join(OUT, 'house.bin'), gzipSync(Buffer.concat([top, json, pad, V, I]), { level: 9 }));
+say(`house.bin ${((json.length + V.length + I.length) / 1e6).toFixed(1)} MB, zipped ${(fs.statSync(path.join(OUT, 'house.bin')).size / 1e6).toFixed(1)}; all files ${(fs.readdirSync(OUT).reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0) / 1e6).toFixed(1)} MB`);
 process.exit(0);

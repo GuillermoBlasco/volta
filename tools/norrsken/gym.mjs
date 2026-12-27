@@ -105,7 +105,11 @@ export function gym(L, Y) {
     L.put('smith', x, z, 0);
     L.put('adjbench', x, z - 0.4, 0);
   }
-  for (const z of [5.3, 8.3]) L.put('cabletower', 41.9, z, 0);
+  for (const [x, z] of [
+    [41.9, 5.1],
+    [41.4, 7],
+  ])
+    L.put('cabletower', x, z, 0);
   for (const [x, z] of [
     [42.6, 10.2],
     [44.1, 4.6],
@@ -144,7 +148,7 @@ export function gym(L, Y) {
   L.put('medballs', 54.2, 10.4, PI / 2);
   for (let i = 0; i < 6; i++) L.put('kettlebell', 54.2, 4.3 + i * 0.26, 0, { scale: 0.85 + 0.09 * i });
   L.put('mat', 48.9, 7.2, PI / 2);
-  L.put('gymball', 53.9, 7.2, 0, { scale: 1.7, h: 0 });
+  L.put('gymball', 54, 9.1, 0, { scale: 1.7 });
   small(L);
   L.marks.treadmill = [47.7, 1.55];
   L.marks.bench = [42.9, 2.6];

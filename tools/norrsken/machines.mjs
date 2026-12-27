@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { circle } from './kit.mjs';
+import { GROUND } from '../../src/norrsken/plan.js';
 const PI = Math.PI,
   IRON = '#24282c',
   PAD = '#cbb591',
@@ -280,6 +281,43 @@ export const MACHINES = {
       for (let j = 0; j < 6; j++) {
         const C = circle(-0.5 + i * 0.2, 0.1 + j * 0.2, 0.043, 8);
         for (let k = 0; k < 3; k++) b.quad([C[0][0], C[0][1], 0.0135], [C[k * 2 + 1][0], C[k * 2 + 1][1], 0.0135], [C[k * 2 + 2][0], C[k * 2 + 2][1], 0.0135], [C[Math.min(7, k * 2 + 3)][0], C[Math.min(7, k * 2 + 3)][1], 0.0135], 'black', { color: '#3a2d22' });
+      }
+  },
+  /** A gate of the hall without what moves: a round post of brushed steel, a rail on it with a round end, a foot, the drive and two struts that show through the smoked glass (src/norrsken/gates.js). Whoever comes in walks towards -z. */
+  gate(b) {
+    const { r, high, post, hinge, end } = GROUND.gates,
+      steel = { color: '#c9c7c2' },
+      dim = { color: '#7d8786' },
+      part = (a0, y0, a1, y1, w, o, finish = 'steel') => b.box(-w, y0, -a1, w, y1, -a0, finish, o),
+      rail = (y0, y1, w, o, finish) => {
+        const P = [[w, -end], ...circle(0, -post, w, 14, 0, PI), [-w, -end]];
+        for (let i = 0; i < P.length; i++) {
+          const p = P[i],
+            q = P[(i + 1) % P.length];
+          b.quad([q[0], y0, q[1]], [p[0], y0, p[1]], [p[0], y1, p[1]], [q[0], y1, q[1]], finish, o);
+          if (i && i < P.length - 1) {
+            b.quad([P[0][0], y1, P[0][1]], [q[0], y1, q[1]], [p[0], y1, p[1]], [p[0], y1, p[1]], finish, o);
+            b.quad([P[0][0], y0, P[0][1]], [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y0, q[1]], finish, o);
+          }
+        }
+      };
+    b.at(0, 0, -post, 0, q => q.lathe([[r, 0], [r, high - 0.046]], 'steel', { sides: 36, ...steel }));
+    rail(high - 0.041, high, r + 0.002, steel, 'steel');
+    rail(high - 0.05, high - 0.041, r - 0.012, { color: '#0c0d0e' }, 'black');
+    part(post + 0.04, 0, end, 0.065, r - 0.006, steel);
+    part(end - 0.045, 0.065, end, high - 0.04, r - 0.004, steel);
+    part(hinge - 0.055, 0.065, hinge + 0.055, high - 0.05, 0.05, dim);
+    for (const a of [-0.24, 0.38]) part(a - 0.012, 0.065, a + 0.012, high - 0.05, 0.012, dim);
+    for (const s of [-1, 1]) b.rod([s * (r + 0.006), 0.09, -hinge], [s * (r + 0.006), 0.93, -hinge], 0.011, 'steel', { sides: 10, ...steel });
+  },
+  /** The black reader on the rail of a gate, with the three bows of a card that is held to it. */
+  reader(b) {
+    b.box(-0.05, 0, -0.05, 0.05, 0.022, 0.05, 'gloss', { color: '#070809', skip: 'y' });
+    for (const r of [0.0086, 0.016, 0.0234])
+      for (let i = 0; i < 6; i++) {
+        const P = t => [Math.sin(-0.72 + 0.24 * t) * r, Math.cos(-0.72 + 0.24 * t) * -r + 0.01],
+          [p, q] = [P(i), P(i + 1)];
+        b.rod([p[0], 0.0222, p[1]], [q[0], 0.0222, q[1]], 0.0013, 'white', { sides: 4, color: '#d9dde0' });
       }
   },
   fridge(b) {

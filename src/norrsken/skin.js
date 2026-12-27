@@ -9,7 +9,7 @@ attribute vec4 place; attribute vec4 face; attribute vec4 tint; attribute vec2 p
 uniform vec4 uScale; uniform vec4 uAir[2]; uniform vec4 uHigh; uniform sampler2D tAir; uniform float uTime;
 varying vec3 vP, vN, vC, vDay, vLamp; varying vec2 vU, vS; flat varying int vF; flat varying float vMap; varying float vSeed;
 /** One direction of the light in the air at height k. */
-vec3 airAt(vec2 g, float k, float side, float half_) { vec2 n = uAir[1].xy; vec2 q = clamp(g, vec2(.0), n - 1.) + .5; float rows = n.y * uAir[1].z; vec3 c = textureLod(tAir, vec2((side * n.x + q.x) / (n.x * 6.), (half_ * rows + k * n.y + q.y) / (rows * 2.)), 0.).rgb; return c * c * uScale.w; }
+vec3 airAt(vec2 g, float k, float side, float half_) { vec2 n = uAir[1].xy; vec2 q = clamp(g, vec2(.0), n - 1.) + .5; float rows = n.y * uAir[1].z; vec3 c = textureLod(tAir, vec2((side * n.x + q.x) / (n.x * 6.), (half_ * rows + k * n.y + q.y) / (rows * 2.)), 0.).rgb; c *= c; return c * c * uScale.w; }
 void air(vec3 p, vec3 n) { vec2 g = (p.xz - uAir[0].xy) / uAir[0].zw; float k = p.y < uHigh.y ? clamp((p.y - uHigh.x) / (uHigh.y - uHigh.x), 0., 1.) : p.y < uHigh.z ? 1. + (p.y - uHigh.y) / (uHigh.z - uHigh.y) : 2. + clamp((p.y - uHigh.z) / (uHigh.w - uHigh.z), 0., 1.), k0 = min(floor(k), 2.), f = k - k0; vec3 w = n * n, s = vec3(n.x > 0. ? 0. : 1., n.y > 0. ? 2. : 3., n.z > 0. ? 4. : 5.); vDay = vLamp = vec3(0.);
   for (int i = 0; i < 3; i++) { if (w[i] < .004) continue; vDay += w[i] * mix(airAt(g, k0, s[i], 0.), airAt(g, k0 + 1., s[i], 0.), f); vLamp += w[i] * mix(airAt(g, k0, s[i], 1.), airAt(g, k0 + 1., s[i], 1.), f); } }
 void main() {
@@ -36,7 +36,7 @@ float under(vec3 p, vec3 n) { float s = 1.; if (n.y < .5) return s; for (int i =
 const FRAG = `
 precision highp float; precision highp int; precision highp sampler2D;
 varying vec3 vP, vN, vC, vDay, vLamp; varying vec2 vU, vS; flat varying int vF; flat varying float vMap; varying float vSeed;
-uniform float lTick; uniform sampler2D tLight, tSigns; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
+uniform float lTick; uniform sampler2D tLight, tTone, tSigns; uniform vec2 uTops; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
 void main() {
   vec4 F = uF[vF]; int kind = int(F.x + .5); vec3 c = vC, n = normalize(vN), v = normalize(uEye - vP); float rough = F.y, metal = floor(F.z) / 10., wet = fract(F.z), ao = 1.; if (!gl_FrontFacing) n = -n; vec2 s = vec2(max(fract(F.w) * 10., .001), floor(F.w) / 100.), w = max(fwidth(vU), vec2(1e-5));
   vec3 tx = normalize(abs(n.y) > .8 ? vec3(1., 0., 0.) : cross(vec3(0., 1., 0.), n)), ty = cross(n, tx); float far = length(uEye - vP);
@@ -71,7 +71,7 @@ void main() {
   else if (kind == ${KIND.lattice}) { vec2 q = vU / s, i = floor(q), g = fract(q); float f = 1. - smoothstep(.12, .45, max(w.x / s.x, w.y / s.y)), v = (g.y - .12) / .76, t = abs(abs(g.x * 2. - 1.) - v) * .5, bar = max(1. - smoothstep(.07, .10, min(g.y, 1. - g.y)), 1. - smoothstep(.10, .13, t)); if (bar < .5 && f > .3) { if (far < 15.) discard; c *= .16; } else c *= mix(.62, 1., f) * (.86 + .28 * h1(i)) * (.9 + .2 * fb(vU * 9.)); }
   else if (kind == ${KIND.green}) { c *= .55 + .9 * fb(vU * 9.); }
   else c *= .97 + .06 * fb(vU * 2.1);
-  vec3 day = vDay, lamp = vLamp; if (vMap > .5) { vec4 o = vec4(0.); vec2 q = vec2(vS.x * .5, vS.y); vec3 a = texture2D(tLight, q).rgb, b = texture2D(tLight, q + vec2(.5, 0.)).rgb; day = a * a * uScale.w; lamp = b * b * uScale.w; }
+  vec3 day = vDay, lamp = vLamp; if (vMap > .5) { vec4 o = vec4(0.); vec2 q = vec2(vS.x * .5, vS.y); vec2 h = q + vec2(.5, 0.); float a = texture2D(tLight, q).g, b = texture2D(tLight, h).g; vec3 s = texture2D(tTone, q).rgb, t = texture2D(tTone, h).rgb; day = a * a * a * uTops.x * s * s; lamp = b * b * b * uTops.y * t * t; }
   vec3 E = day * uDay * uGain.x + lamp * uLamp * uGain.y; float nl = dot(n, uSun), sun = nl > 0. && uSunC.r > .001 ? sunAt(vP, normalize(vN)) * nl : 0.; float shade = under(vP, n); E *= shade; if (kind == ${KIND.leaf}) sun = max(sun, sunAt(vP, n) * abs(nl) * .6);
   float nv = max(dot(n, v), 0.), gloss = 1. - rough; vec3 f0 = mix(vec3(.04), c, metal), fr = f0 + (max(vec3(gloss), f0) - f0) * pow(1. - nv, 5.); vec3 r = reflect(-v, n), room = textureLod(tRoom, vec3(r.x, r.y, r.z), rough * 6.5).rgb * uRoom; float lum = dot(E, vec3(.3, .59, .11)); room *= mix(1., clamp(lum * 1.6, .06, 1.6), .75);
   vec3 hv = normalize(uSun + v); float a2 = pow(max(rough, .12), 4.), nh = max(dot(n, hv), 0.), dd = nh * nh * (a2 - 1.) + 1., spec = a2 / (3.14159 * dd * dd) * .25;
@@ -123,8 +123,8 @@ const table = () =>
     return new THREE.Vector4(KIND[f.kind], f.rough, Math.round((f.metal || 0) * 10) + (f.wet || 0), Math.round(b * 100) + Math.min(0.999, a / 10));
   });
 
-/** The skins of one level: walls, things, glass. level as the file has it, light and air: its two pictures. */
-export function skins(head, level, light, air) {
+/** The skins of one level: walls, things, glass. level as the file has it, light and tone: how bright and of which colour its walls are lit, day beside lamps; air: the light between them. */
+export function skins(head, level, light, tone, air) {
   const A = level.air,
     own = {
       uScale: { value: new THREE.Vector4(head.step * 65535, head.low, head.unit, head.most) },
@@ -132,6 +132,8 @@ export function skins(head, level, light, air) {
       uHigh: { value: new THREE.Vector4(...A.ys) },
       tAir: { value: air },
       tLight: { value: light },
+      tTone: { value: tone },
+      uTops: { value: new THREE.Vector2(...level.tops) },
       uGain: { value: new THREE.Vector2(...storey(level.id).light) },
       uF: { value: table() },
     },
