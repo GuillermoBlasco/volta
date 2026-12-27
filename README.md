@@ -38,6 +38,7 @@ Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beac
 | Use a door, dock a bike, hail a bus, sit down | `E` |
 | Open the map, then search | `M` then `/` |
 | Change view, change time of day, take a photo | `V` `T` `P` |
+| On foot, steal a car; in it, boost and slow motion | `E` `Shift` `C` |
 
 Gamepad and touch controls work too. See **Esc → Controls** or the [full key guide](docs/KEYS.md). Try [four bike hire schemes](docs/HIRE.md), [tricks and errands](docs/PLAY.md), [six street races](docs/RACES.md) or [a ride with other players](docs/TOGETHER.md).
 
@@ -98,7 +99,7 @@ Publish `dist/` as a static site only after the check passes. The check covers t
 
 The [CI workflow](.github/workflows/ci.yml) builds and checks the public site, starts it in Chrome and runs a Wrangler dry run. Pull requests do not deploy. If a merge has the exact file tree already tested in a pull request, `main` skips the second Chrome run.
 
-In the upstream repo, a passing push to `main` deploys the site and the `volta` Cloudflare Worker to https://tourbarcelona.live, then checks that the new version answers there. The routes are in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. Deployment uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`, which must be allowed to edit Workers scripts and the Workers routes of `tourbarcelona.live`. To retry, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired or was removed after publishing. The [visitor counter](.github/workflows/counter.yml) has its own workflow.
+In the upstream repo, a passing push to `main` deploys the site and the `volta` Cloudflare Worker to https://tourbarcelona.live, then checks that the new version answers there. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. Deployment uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired or was removed after publishing. The [visitor counter](.github/workflows/counter.yml) has its own workflow.
 
 </details>
 

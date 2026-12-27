@@ -1,6 +1,7 @@
 import { U, clamp } from '../data.js';
 import { Gauge, LIGHT } from './gauge.js';
 import { speaker } from './speaker.js';
+import { Engine } from './engine.js';
 
 /** How the car sounds: 'calm' is close to a real electric car, 'sport' sings under load, 'race' is raw. They are described in synth.js. */
 export const CHARACTER = 'sport';
@@ -8,7 +9,9 @@ const HEARD = 150, WAKE = 1.6, ASTERN = 1.25;
 
 /** What the car sounds like. The sound itself is made by synth.js on the audio thread; here the car is read, once a frame, and the city is muffled for whoever sits inside. */
 export class Motor {
-  constructor(sound) { this.sound = sound; this.on = false; this.character = CHARACTER; this.gauge = new Gauge(); this.desks = new WeakMap(); this.rest = 0; this.turn = 0; this.like = null; this.stone = null; this.look = 0; }
+  constructor(sound) { this.sound = sound; this.on = false; this.character = CHARACTER; this.gauge = new Gauge(); this.desks = new WeakMap(); this.rest = 0; this.turn = 0; this.like = null; this.stone = null; this.look = 0; this.engine = new Engine(sound); }
+  /** A petrol engine catches. */
+  ignite() { this.engine.ignite(); }
   start() { this.on = true; this.gauge.forget(); this.sound.one('gear', .12, { rate: .7 }); }
   stop() { this.on = false; this.sound.one('gear', .1, { rate: .62 }); }
   /** Another character, at once: LDN.drive.motor.choose('race'). */
@@ -25,13 +28,13 @@ export class Motor {
 
   /** Once a frame, also while nobody drives. live: the town can be heard. Gives the ears of the game what they should listen to instead of the bike: something that makes no noise of its own. */
   step(dt, drive, bike, live) {
-    const m = this.sound.m, d = this.desk = m && this.plug(m); if (!this.on) { if (d && this.rest > 0) { this.rest -= dt; this.tell(d, dt, drive, false); } return bike; } if (d) { this.rest = WAKE; this.tell(d, dt, drive, live && !(m.only && !m.only.test('car'))); }
+    const m = this.sound.m, d = this.desk = m && this.plug(m); this.engine.step(dt, drive, this.on && live); if (!this.on) { if (d && this.rest > 0) { this.rest -= dt; this.tell(d, dt, drive, false); } return bike; } if (d) { this.rest = WAKE; this.tell(d, dt, drive, live && !(m.only && !m.only.test('car'))); }
     const like = this.like ??= Object.create(bike, Object.fromEntries(['v', 'skid', 'effort', 'crank', 'brake', 'air', 'stand', 'jolt'].map(k => [k, { value: 0, writable: true }]))); like.v = d ? 0 : Math.min(drive.body.speed * .34, 16); return like;
   }
   tell(d, dt, drive, on) {
     const c = drive.body, S = drive.streets, m = this.sound.m, g = this.gauge, inside = on && drive.view.inside; if ((this.look -= dt) < 0) { this.look = .12; this.stone = S.wear?.(c.x, c.z)?.kind || (S.surface(c.x, c.z) === 0 ? 'asphalt' : null); }
     m.to(d.dull, inside ? -17 : 0, .05); m.to(d.low, inside ? .7 : 1, .05); const row = g.read(dt, c, { on, inside, throttle: drive.throttle || 0, revs: drive.revs || 0, wet: U.uWet.value, stone: this.stone, left: on ? this.near(drive, -1) : 0, right: on ? this.near(drive, 1) : 0 });
-    this.rivals(drive, on); d.port.postMessage(row); for (const blow of g.blows) d.port.postMessage({ blow }); g.blows.length = 0; d.queue?.();
+    this.rivals(drive, on); const character = drive.car && this.engine.spec(drive)?.petrol ? 'engine' : this.character; if (d.character !== character) { d.character = character; d.port.postMessage({ character }); } d.port.postMessage(row); for (const blow of g.blows) d.port.postMessage({ blow }); g.blows.length = 0; d.queue?.();
   }
   /** How close things are that throw the noise of the car back as it goes past: rows of parked cars with their gaps, trees and posts, traffic, houses. 0 to 1; side: -1 left, 1 right. */
   near(drive, side) {
@@ -43,7 +46,7 @@ export class Motor {
   }
   /** The other cars of a race: where they are to the ears, and how much higher or lower they sound for coming nearer or going away. */
   rivals(drive, on) {
-    const L = on ? drive.traffic.racers : [], E = this.sound.ears, c = drive.body, S = drive.streets; E.w.racing = L.length > 0;
+    const L = on ? [...drive.traffic.racers, ...drive.traffic.police] : [], E = this.sound.ears, c = drive.body, S = drive.streets; E.w.racing = drive.traffic.racers.length > 0;
     const count = Math.min(LIGHT, L.length), slots = Math.max(count, this.voices || 0); this.voices = count; this.turn = (this.turn + 1) % LIGHT;
     for (let i = 0; i < slots; i++) {
       const b = L[i]?.loose, q = b && E.hear(b.x, b.z, 5, HEARD); if (!q?.gain) { this.gauge.rival(i, { gain: 0 }); continue; } if (i === this.turn) L[i].shut = S.clear?.(E.x, E.z, b.x, b.z) === false;

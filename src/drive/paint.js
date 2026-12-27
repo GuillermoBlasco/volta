@@ -5,9 +5,11 @@ import { layerOf, sizeOf } from '../surfaces.js';
 import { v } from '../light/pass.js';
 import { COLOURS, FINISHES, FINISH_NAMES, KIND, LAMPS, PANES } from './finishes.js';
 import { AROUND, SEE_AROUND } from './reflect.js';
+import { OWN } from './body.js';
+import { dentUniforms, writeDents } from './dents.js';
 
 /** What all parts of one car share: `lit`, how strongly each lamp burns; `dirt`, 0 to 1; `at`, where the car is (x, height of the road, z) and `ahead`, the way it faces (x, z). */
-export const shared = () => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.35), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0) });
+export const shared = () => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.35), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0), dents: dentUniforms(OWN.hl, OWN.hw) });
 const ROWS = 4;
 const VERTEX = ['#include <common>', '#include <common>\nattribute vec4 aSh; varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI;'], BEGIN = ['#include <begin_vertex>', '#include <begin_vertex>\nkP = position; kN = normal; kWheel = aSh.zw; kA = aSh.x; kI = floor(aSh.y * 255. + .5);'];
 const HEAD = `varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI; uniform sampler2D tNz; uniform mediump sampler2DArray tGr; uniform float cDirt, cRun; vec2 kG; float kRo, kFilm;
@@ -39,8 +41,8 @@ const SHADE = `{ float a = kA, nv = saturate(dot(geometryNormal, geometryViewDir
 /** Road dust: what the wheels throw up low on the body and behind them, a little on whatever lies flat. */
 const FILM = `{ vec4 a = texture2D(tNz, kQ * .8), b = texture2D(tNz, kQ * 3.1); float low = exp(-max(kP.y - .17, 0.) * 5.2), top = smoothstep(.6, .97, kN.y); kFilm = clamp((low * (.25 + .95 * a.g) + top * (.05 + .16 * b.a * a.r) + (.04 + .12 * a.g) * b.r) * cDirt, 0., .8) * (1. - .5 * uWet); }`;
 
-function dress(m, s, S, { look, normal = '', coat = '', rough = '', metal = '', glow = '', spec = '', last = '', extra = '' }) {
-  Object.assign(s.uniforms, { ...grains, uWet: U.uWet, uNight: U.uNight, cDirt: S.dirt, cRun: S.run, cCar: S.at, cAhead: S.ahead, ...AROUND, ...m.userData.own });
+function dress(m, s, S, { look, normal = '', coat = '', rough = '', metal = '', glow = '', spec = '', last = '', extra = '', glass = null }) {
+  writeDents(s, { own: true, glass, share: m.isMeshPhysicalMaterial ? 1 : .35 }); Object.assign(s.uniforms, { ...S.dents.u, ...grains, uWet: U.uWet, uNight: U.uNight, cDirt: S.dirt, cRun: S.run, cCar: S.at, cAhead: S.ahead, ...AROUND, ...m.userData.own });
   s.vertexShader = s.vertexShader.replace(...VERTEX).replace(...BEGIN);
   const put = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('paint: three.js changed ' + a); s.fragmentShader = s.fragmentShader.replace(a, () => b); }, after = (n, b) => b && put(`#include <${n}>`, `#include <${n}>\n${b}`);
   put('#include <common>', `#include <common>\nuniform float uWet, uNight;\n${HEAD}\n${extra}`); after('lights_physical_pars_fragment', MIRROR); after('color_fragment', PLACE + look); after('roughnessmap_fragment', rough); after('metalnessmap_fragment', metal); after('normal_fragment_maps', normal); after('clearcoat_normal_fragment_maps', coat); after('emissivemap_fragment', glow); after('lights_physical_fragment', spec);
@@ -86,8 +88,8 @@ const SOLID = {
 };
 /** Glass is laid over the picture: what lies behind is dimmed by the alpha, and what it mirrors is added. The notes to the finishing pass (src/light/motion.js) stay those of what lies behind. */
 const PANE = {
-  extra: 'uniform vec4 cPane; uniform vec3 cTint;',
-  look: `${FILM} diffuseColor.rgb = vec3(.155, .14, .118); kFilm = clamp(kFilm * .55 + .01 + .035 * texture2D(tNz, kQ * vec2(1.1, .35)).a * cDirt, 0., .5) * cPane.y;`,
+  glass: 'film', extra: 'uniform vec4 cPane; uniform vec3 cTint;',
+  look: `${FILM} diffuseColor.rgb = vec3(.155, .14, .118); kFilm = clamp(kFilm * .55 + .01 + .035 * texture2D(tNz, kQ * vec2(1.1, .35)).a * cDirt, 0., .5) * cPane.y; { float k = dentGlass(kN); kFilm = max(kFilm, k * .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6), k); }`,
   rough: 'roughnessFactor = clamp(.03 + kFilm * .2, .03, 1.);', metal: 'metalnessFactor = 0.;', normal: '{ vec2 w = (texture2D(tNz, kQ * 1.3).rg - .5) * .004; if (uWet > .05) w += beads(kQ, smoothstep(.55, .95, kN.y), kPx) * 1.3; normal = bent(normal, kQ, w); }',
   last: `{ float nv = saturate(dot(geometryNormal, geometryViewDir)), f = pow(1. - nv, 5.), out_ = gl_FrontFacing ? 1. : .12;
     float prism = cPane.w * cos(kP.y * 1440.) * (1. - smoothstep(.001, .004, kPx));
@@ -110,6 +112,6 @@ export function finishes(S) {
   const paint = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .02 }); paint.name = 'car-paint'; paint.userData.own = { cBase: base, cHow: how }; make(paint, S, 'car-paint', PAINT);
   const over = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, panes = {};
   for (const [n, g] of Object.entries(PANES)) { const m = panes[n] = new THREE.MeshStandardMaterial({ ...over, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor }); m.name = 'car-' + n; m.userData.noShadow = true; m.userData.own = { cPane: v(new THREE.Vector4(g.through, g.film, g.mirror, g.red ? 1 : 0)), cTint: v(new THREE.Vector3(...g.tint)) }; make(m, S, 'car-pane', PANE); }
-  const stain = new THREE.MeshBasicMaterial({ ...over, color: new THREE.Color(.9, .012, .008), blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, fog: false }); stain.name = 'car-stain'; stain.userData.noShadow = true; stain.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef MANY_OUT\npc_face = pc_go = vec4(1.);\n#endif'); }; stain.customProgramCacheKey = () => 'car-stain';
+  const stain = new THREE.MeshBasicMaterial({ ...over, color: new THREE.Color(.9, .012, .008), blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, fog: false }); stain.name = 'car-stain'; stain.userData.noShadow = true; stain.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef MANY_OUT\npc_face = pc_go = vec4(1.);\n#endif'); }; stain.customProgramCacheKey = () => 'car-stain'; const lens = stain.onBeforeCompile; stain.onBeforeCompile = s => { writeDents(s, { own: true, flat: true }); Object.assign(s.uniforms, S.dents.u); lens(s); };
   return { solid, wheel, swept, paint, panes, stain, wear(i) { const c = COLOURS[i] || COLOURS[0]; base.value.set(...c.base); how.value.set(c.metal, c.flake, c.flop, 0); } };
 }
