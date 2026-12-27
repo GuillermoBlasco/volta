@@ -44,6 +44,7 @@ export default {
     { t: RIM, cam: { hand: 0.3, f: 4, fine: 4, close: 0.05, keys: [{ t: 0, p: [28.34, 1.6, 4.4], look: [27.07, 1.565, 5.36], mm: 66 }, { t: 1.5, p: [28.27, 1.6, 4.45], look: [27.07, 1.57, 5.36], mm: 68 }] } },
   ],
   words: [
+    { kind: 'place', t: 0, len: WHO, text: 'FIKA', size: .025, at: [.5, .14] },
     { kind: 'line', who: 'Núria', t: LINE.at, len: 1.0, text: 'Got a minute?' },
     { kind: 'line', who: 'Núria', t: LINE.at + 1.05, len: 2.1, text: 'We’re trying to work out how a bakery' },
     { kind: 'line', who: 'Núria', t: LINE.at + 3.2, len: beats * 0.6 - LINE.at - 3.2, hold: 1, text: 'ordered a month’s worth of croissants.' },

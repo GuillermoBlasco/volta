@@ -44,7 +44,7 @@ const lens = through([
 const until = out - 0.12;
 export default {
   id: 'door', file: '08_door', beats, set: 'house', grain: 0.6, look: LOOK, ev: 0.08,
-  cam: { hand: 0.5, f: 0, close: 0.04, keys: [{ t: 0, p, look, mm: 24 }, { t: 1, p, look, mm: 23 }, { t: 1.8, p, look, mm: 20 }] },
+  cam: { hand: [[0, 0.02], [0.35, 0.5]], f: 0, close: 0.04, keys: [{ t: 0, p, look, mm: 24 }, { t: 1, p, look, mm: 23 }, { t: 1.8, p, look, mm: 20 }] },
   play: {
     hour: MORNING, floor: 0, crowd: { share: 1.3, take: 3 },
     doors: { turn: door.turn },

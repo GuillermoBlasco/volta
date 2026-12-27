@@ -22,6 +22,7 @@ const part = (name, ...a) => async ctx => (await import('./spa_rest.js'))[name](
 
 export default {
   id: 'spa', file: '13_spa', beats, set: 'house', grain: 0.6,
+  words: [{ kind: 'place', t: .36, len: COUCH - .36, text: 'INNER FLOW', size: .023, at: [.5, .86] }],
   ev: [[0, 0.75], [0.12, 0.5], [0.42, 0]],
   look: { con: 1.42, sat: 1.12, warm: 0.12, bloom: 0.09, key: 0.3, open: 0.6 },
   cam: { hand: 0.25, f: 0, close: 0.03, keys: DIVE.map(([t, p, look]) => ({ t, p, look, mm: 22 })) },

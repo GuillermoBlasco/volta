@@ -46,10 +46,42 @@ async function verifyShot(g, id) {
   if (!result.programs || result.failed.length || g.errors.length) throw new Error([...result.failed, ...g.errors].join('\n') || 'No programs linked');
 }
 
+async function doorOverlap(g, o, total) {
+  const { toOwn } = await import('../src/norrsken/entrance.js');
+  const zoom = SHOTS.find(s => s.id === 'zoom'), flight = zoom.cam.keys.at(-1);
+  const local = ([x, y, z]) => {
+    const [a, b] = toOwn(x, z);
+    return [a, y - .16, b];
+  };
+  const count = Math.round(o.fps * .15), frames = [], keys = [];
+  for (let i = -count; i <= 0; i++) {
+    const t = (total + i) / o.fps;
+    keys.push({ t: i / o.fps, p: local(flight.p(t)), look: local(flight.look(t)), mm: flight.mm });
+  }
+  await run(g, keys => {
+    const door = FILM.shot('door');
+    return FILM.stage({ ...door, cam: { ...door.cam, keys, hand: .02 } });
+  }, keys);
+  await roll(g, g.sink(b => { frames.push(b); }), o, keys.slice(0, -1).map((_, i) => i - count));
+  await verifyShot(g, 'door overlap');
+  if (frames.length !== count || frames.some(b => b.length !== o.w * o.h * 4)) throw new Error('Incomplete door overlap');
+  let frame = 0;
+  return b => {
+    const i = frame++ - (total - count);
+    if (i < 0) return b;
+    const room = frames[i], t = (i + 1) / (count + 1), alpha = t * t * (3 - 2 * t);
+    for (let j = 0; j < b.length; j++) b[j] = Math.round(b[j] + alpha * (room[j] - b[j]));
+    return b;
+  };
+}
+
 async function shoot(o, kind, ids) {
   const failures = [];
   const dir = path.join(DIR, kind); fs.mkdirSync(dir, { recursive: true }); const todo = SHOTS.filter(s => !ids.length || ids.includes(s.id)).filter(s => ids.length || stale(s, o, kind)).sort((a, b) => b.beats * (b.cost || 1) - a.beats * (a.cost || 1)); if (!todo.length) return; const t0 = Date.now();
-  await Promise.all(Array.from({ length: Math.min(jobs, 3, todo.length) }, async (_, w) => { await new Promise(r => setTimeout(r, w * 700)); let g = await stage(); for (let s; (s = todo.shift());) { const t = Date.now(), f = path.join(dir, s.id + '.mkv'), n = Math.round(s.beats * BEAT * o.fps); try { await run(g, id => FILM.stage(id), s.id); const enc = ff(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.w}x${o.h}`, '-r', String(o.fps), '-i', '-', '-vf', 'vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', kind === 'final' ? '6' : '14', '-pix_fmt', kind === 'final' ? 'yuv444p10le' : 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', f + '.part.mkv'], s.id), url = g.sink(b => enc.stdin.write(b) ? null : new Promise(r => enc.stdin.once('drain', r))); const staged = Date.now() - t; const [info] = await Promise.all([roll(g, url, o, Array.from({ length: n }, (_, i) => i)).finally(() => enc.stdin.end()), enc.done]); if (CUT === 'norrsken') await verifyShot(g, s.id); fs.renameSync(f + '.part.mkv', f); fs.writeFileSync(f + '.txt', stampOf(s, o)); console.log(`${s.id.padEnd(12)} ${n} frames, stage ${(staged / 1000).toFixed(1)}s, ${((Date.now() - t - staged) / n).toFixed(0)} ms a frame  nearest car to lead ${info.car} m, anything to camera ${info.cam} m, about ${info.cars} vehicles and ${info.people} people`); } catch (e) { failures.push(s.id); console.log(s.id, 'FAILED', e.message.slice(0, 600)); } if ((kind === 'final' || CUT === 'norrsken') && todo.length) { await g.close(); g = await stage(); } } if (g.errors.length) console.log('page:', [...new Set(g.errors)].slice(0, 5)); await g.close(); }));
+  await Promise.all(Array.from({ length: Math.min(jobs, 3, todo.length) }, async (_, w) => { await new Promise(r => setTimeout(r, w * 700)); let g = await stage(); for (let s; (s = todo.shift());) { const t = Date.now(), f = path.join(dir, s.id + '.mkv'), n = Math.round(s.beats * BEAT * o.fps); try {
+    const blend = CUT === 'norrsken' && s.id === 'zoom' ? await doorOverlap(g, o, n) : null;
+    if (blend) { await g.close(); g = await stage(); }
+    await run(g, id => FILM.stage(id), s.id); const enc = ff(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.w}x${o.h}`, '-r', String(o.fps), '-i', '-', '-vf', 'vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', kind === 'final' ? '6' : '14', '-pix_fmt', kind === 'final' ? 'yuv444p10le' : 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', f + '.part.mkv'], s.id), url = g.sink(b => enc.stdin.write(blend ? blend(b) : b) ? null : new Promise(r => enc.stdin.once('drain', r))); const staged = Date.now() - t; const [info] = await Promise.all([roll(g, url, o, Array.from({ length: n }, (_, i) => i)).finally(() => enc.stdin.end()), enc.done]); if (CUT === 'norrsken') await verifyShot(g, s.id); fs.renameSync(f + '.part.mkv', f); fs.writeFileSync(f + '.txt', stampOf(s, o)); console.log(`${s.id.padEnd(12)} ${n} frames, stage ${(staged / 1000).toFixed(1)}s, ${((Date.now() - t - staged) / n).toFixed(0)} ms a frame  nearest car to lead ${info.car} m, anything to camera ${info.cam} m, about ${info.cars} vehicles and ${info.people} people`); } catch (e) { failures.push(s.id); console.log(s.id, 'FAILED', e.message.slice(0, 600)); } if ((kind === 'final' || CUT === 'norrsken') && todo.length) { await g.close(); g = await stage(); } } if (g.errors.length) console.log('page:', [...new Set(g.errors)].slice(0, 5)); await g.close(); }));
   if (failures.length) throw new Error(`Not joining failed shots: ${failures.join(', ')}`);
   console.log(`shots done in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

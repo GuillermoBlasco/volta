@@ -17,6 +17,7 @@ const climbing = async s => (await import('../climb.js')).climb([
 ])(s);
 export default {
   id: 'up', file: '11_up', beats, set: 'house', grain: 0.6, look: LOOK,
+  words: [{ kind: 'place', t: BEAT, len: SIGN, text: 'REMOTELY.WORKS', size: .021, wide: .16, at: [.5, .86] }],
   cam: { hand: 0.35, f: 0, close: 0.05, keys: [{ t: 0, p: [53.0, 6.52, 13.32], look: [52.02, 5.12, 11.72], mm: 32 }, { t: BEAT, p: [53.85, 7.0, 13.32], look: [53.08, 5.8, 11.72], mm: 32 }] },
   cuts: [
     { t: BEAT, cam: { hand: 0.5, f: 0, close: 0.05, keys: [{ t: 0, p: [59.2, 9.3, 12.1], look: [55.6, 7.75, 11.76], mm: 34 }, { t: BEAT, p: [60.1, 9.42, 12.1], look: [57.4, 9.05, 11.78], mm: 34 }] } },
