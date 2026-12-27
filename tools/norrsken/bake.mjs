@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { gunzipSync, gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { ROOT } from '../serve.mjs';
 import { library } from './things.mjs';
 import { house } from './house.mjs';
 import { shine } from './light.mjs';
+import { AIR, BRIGHT, MOST, SHARE, code, decode, readZipped, writeZipped } from './storage.mjs';
 import { vista } from './vista.mjs';
 import { albedo } from '../../src/norrsken/finishes.js';
 import { DEEP, TIP } from '../../src/norrsken/plan.js';
@@ -17,10 +17,9 @@ const args = process.argv.slice(2),
   t0 = Date.now(),
   say = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(6)} s`, ...a);
 fs.mkdirSync(OUT, { recursive: true });
-/** Dots a metre in the light maps, their width, and the brightest light a map can hold. */
+/** Dots a metre in the light maps and their width. */
 const DOTS = SMALL ? 5 : 8,
-  WIDE = SMALL ? 1280 : 2048,
-  MOST = 6;
+  WIDE = SMALL ? 1280 : 2048;
 /** Small or thin things that would cost much and shade little. */
 const LIGHTWEIGHT =
   /^(laptop|monitor|mug|linelamp|spot|cups|croissant|bun|till|grinder|vine|ledgefern|bulb|globe|dome|sagedome|amber|cone|kettlebell|towels|hanger|tablelamp|tree|bushes|floorbox|branch|cylinder|cube|lantern|grass|bougain|bed|pothos|holepanel)$/;
@@ -184,18 +183,11 @@ levels.forEach((l, a) => {
   }
 });
 /** With --only=-1,0 just these levels are lit anew. The others keep the light of the last bake, which must have had the same geometry there: their pictures are read back and shine on into the rooms that are worked out. */
-/** How the light is written: air maps hold the fourth root of each colour, 1 being MOST; light maps the cube root of how bright the strongest colour is, 1 being the brightest light of that level by day and by lamps (tops), and beside them, in tone maps, the square root of each colour's share of it. So a step is small where a wall is dim. */
-const AIR = 4,
-  BRIGHT = 3,
-  SHARE = 2,
-  code = (v, top, root) => Math.max(0, Math.min(255, Math.round((Math.max(0, v) / top) ** (1 / root) * 255))),
-  decode = (v, top, root) => (v / 255) ** root * top,
-  zipped = file => gunzipSync(fs.readFileSync(path.join(OUT, file)));
 async function earlier() {
   const n = dots.pos.length / 3,
     m = points.length / 3,
     K = { day: new Float32Array(n * 3), lamp: new Float32Array(n * 3), fixed: new Uint8Array(n), pday: new Float32Array(m * 18), plamp: new Float32Array(m * 18), still: new Uint8Array(m) };
-  const last = zipped('house.bin'),
+  const last = readZipped(path.join(OUT, 'house.bin')),
     { levels: written } = JSON.parse(last.toString('utf8', 12, 12 + last.readUInt32LE(0)));
   for (const [a, l] of levels.entries()) {
     if (ONLY.includes(l.id)) continue;
@@ -417,7 +409,7 @@ const airOf = (a, p, n) => {
   return [day, lamp];
 };
 const outside = vista({ levels, library: L, lightOf, airOf });
-fs.writeFileSync(path.join(OUT, 'front.bin'), gzipSync(outside.file, { level: 9 }));
+writeZipped(path.join(OUT, 'front.bin'), outside.file);
 say(`front.bin: ${outside.faces} faces, ${outside.corners} corners, ${(outside.file.length / 1024).toFixed(0)} KB`);
 
 const parts = [],
@@ -501,6 +493,6 @@ const json = Buffer.from(JSON.stringify(head)),
 top.writeUInt32LE(json.length + pad.length, 0);
 top.writeUInt32LE(V.length, 4);
 top.writeUInt32LE(I.length, 8);
-fs.writeFileSync(path.join(OUT, 'house.bin'), gzipSync(Buffer.concat([top, json, pad, V, I]), { level: 9 }));
+writeZipped(path.join(OUT, 'house.bin'), Buffer.concat([top, json, pad, V, I]));
 say(`house.bin ${((json.length + V.length + I.length) / 1e6).toFixed(1)} MB, zipped ${(fs.statSync(path.join(OUT, 'house.bin')).size / 1e6).toFixed(1)}; all files ${(fs.readdirSync(OUT).reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0) / 1e6).toFixed(1)} MB`);
 process.exit(0);
