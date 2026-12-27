@@ -42,7 +42,7 @@ export function build(k, detail) {
     for (let f = 0; f <= FLOORS; f++) {
       add('metal', bar(A, B, FOOT + f * STEP, 0.1, 0.05, 0x7f8c90));
       if (!far && f < FLOORS) add('metal', bar(A, B, FOOT + (f + 0.5) * STEP, 0.045, 0.04, 0x55636a));
-      if (f < FLOORS && f % 2 === i % 2 && (i < 2 || !f)) add('window', bar([a[0] + (b[0] - a[0]) * 0.2 + ox * 0.6, a[1] + (b[1] - a[1]) * 0.2 + oz * 0.6], [a[0] + (b[0] - a[0]) * 0.8 + ox * 0.6, a[1] + (b[1] - a[1]) * 0.8 + oz * 0.6], FOOT + (f + 0.55) * STEP, STEP * 0.6, 0.04, 0x22343c));
+      if (f < FLOORS && f % 2 === i % 2 && (i < 2 || !f)) add('room', bar([a[0] + (b[0] - a[0]) * 0.2 + ox * 0.6, a[1] + (b[1] - a[1]) * 0.2 + oz * 0.6], [a[0] + (b[0] - a[0]) * 0.8 + ox * 0.6, a[1] + (b[1] - a[1]) * 0.8 + oz * 0.6], FOOT + (f + 0.55) * STEP, STEP * 0.6, 0.04, 0x22343c));
     }
     if (!far) for (let j = 0; j <= n; j++) add('metal', box(0.045, TOP - FOOT, 0.045, 0x55636a, A[0] + ((B[0] - A[0]) * j) / n, (TOP + FOOT) / 2, A[1] + ((B[1] - A[1]) * j) / n));
   });
@@ -57,7 +57,7 @@ export function build(k, detail) {
     [nx, nz] = out(side[0], side[1], 0.03);
   for (let i = 0; i < 7; i++) {
     const t = (i + 0.7) / 7.4;
-    add('window', put(cyl(0.42, 0.42, 0.12, 0x2a3a40, far ? 7 : 16), { rot: [Math.PI / 2, 0, 0] }), [side[0][0] + (side[1][0] - side[0][0]) * t + nx, 2.2, side[0][1] + (side[1][1] - side[0][1]) * t + nz], turn + Math.PI);
+    add('room', put(cyl(0.42, 0.42, 0.12, 0x2a3a40, far ? 7 : 16), { rot: [Math.PI / 2, 0, 0] }), [side[0][0] + (side[1][0] - side[0][0]) * t + nx, 2.2, side[0][1] + (side[1][1] - side[0][1]) * t + nz], turn + Math.PI);
   }
   const a = GLASS[2],
     b = GLASS[0],

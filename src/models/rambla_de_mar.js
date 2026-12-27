@@ -26,7 +26,7 @@ export function build(k, detail) {
   for (const [s0, s1, o0, o1, top, back] of WAVES) {
     const len = s1 - s0, n = far ? 14 : 44, at = t => spot(s0 + len * t, o0 + (o1 - o0) * t), h = t => height(back ? 1 - t : t) * top, side = (t, w, y) => { const p = at(t); return [p[0] - along[1] * w, y, p[1] + along[0] * w]; }, rows = [], strip = [];
     for (let j = 0; j <= n; j++) { const t = j / n, y = h(t); rows.push([side(t, -.26, y - .95), side(t, -.07, y - .9), side(t, -.07, y - .16), side(t, -.55, y - .1), side(t, -.55, y), side(t, .55, y), side(t, .55, y - .1), side(t, .07, y - .16), side(t, .07, y - .9), side(t, .26, y - .95)]); strip.push([side(t, .2, y - .965), side(t, -.2, y - .965)]); }
-    P.paint.push(skin(rows, 0xb9bab4, { closeU: true, smooth: false })); P.glow.push(skin(strip, 0x9a938a, { smooth: false }));
+    P.paint.push(skin(rows, 0xb9bab4, { closeU: true, smooth: false })); P.glow.push(skin(strip, 0x4b453c, { smooth: false }));
     for (const t of [0, 1]) P.paint.push(put(box(.06, .8, .5, 0xa3a5a0), { at: [at(t)[0], h(t) - .5, at(t)[1]], rot: [0, -Math.atan2(along[1], along[0]), 0] }));
     for (let s = 3.4; s < len - 1.5; s += 7.4) { const t = s / len, [x, z] = at(t), y = h(t) - .9; if (!ON.some(R => inside(R, x, z))) continue; P.paint.push(put(prism([[-.36, -.15], [.36, -.15], [.36, .15], [-.36, .15]], .14, y, 0xc6c6bf), { at: [x, 0, z], rot: [0, -Math.atan2(along[1], along[0]), 0] })); if (far) continue; P.metal.push(put(box(1, .06, .6, 0x6f7779), { at: [x, .2, z], rot: [0, -Math.atan2(along[1], along[0]), 0] })); P.glow.push(put(box(.2, .08, .3, 0xfff0d6), { at: [x + along[0] * .55, .24, z + along[1] * .55], rot: [0, -Math.atan2(along[1], along[0]), 0] })); }
   }
