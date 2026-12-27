@@ -1,7 +1,7 @@
 import { axebow, steppedStern, upperDeck, wheelhouse, saloon, bulwarks, crane, field, stripe, face, plate, rail, ensign, pipe, sheet, box, cyl, rod, put, pad, Boat, WHITE, MAIN, UPPER } from '../port/boats/support.js';
 import { inlay } from '../port/boats/hull.js';
 
-const L = 55.5, B = 9.25, BLUE = 0x4d8fc4, BLACK = 0x15181f, SLATE = 0x3d4653, SHADE = 0xd3d3ce;
+const L = 55.5, B = 9.25, BLUE = 0x5c8fb8, BLACK = 0x15181f, SLATE = 0x3d4653, SHADE = 0xd3d3ce;
 export const meta = {
   id: 'yacht_power_play', name: 'Power Play', vessel: 'power-play',
   about: 'A support ship with a sky-blue axe bow. Built at Antalya in 2018 with an open deck; since 2019 she carries a landing deck and a white hangar for a helicopter.',

@@ -80,7 +80,7 @@ export function steppedStern(b, h, { hex, band = WHITE, wood = TEAK, title, port
   b.add('teak', sheet([[[-3.4, SHELF, 25.6], [3.4, SHELF, 25.6]], [[-3.4, SHELF, 27.07], [3.4, SHELF, 27.07]], [[-x1, SHELF + .001, 27.07], [x1, SHELF + .001, 27.07]], [[-x1, SHELF, 27.68], [x1, SHELF, 27.68]]], wood, true));
   const n = 6, rise = (MAIN - SHELF) / (n + 1); for (let i = 0; i < n; i++) { const y = MAIN - rise * (i + 1), z = 23.68 + i * .34; b.add('gel', box(2.44, .16, .06, band, 0, y + .1, z)); b.add(b.far ? 'gel' : 'teak', box(2.44, .05, .36, wood, 0, y, z + .17)); }
   b.add('gel', box(2.44, .2, .06, band, 0, SHELF + .1, 25.7)); if (b.far) return;
-  name(b, [-2.3, 1.78, 25.73], title, { w: 1.9, h: .62, colour: letters }); name(b, [2.3, 1.78, 25.73], port, { w: 1.7, h: .26, colour: letters });
+  name(b, [-2.3, 1.78, 25.73], title, { w: 1.8, h: .34, colour: letters, space: '0px' }); name(b, [2.3, 1.78, 25.73], port, { w: 1.4, h: .22, colour: letters, space: '0px' });
   b.add('chrome', cyl(.2, .27, .42, STEEL, 16, 2.5, SHELF + .22, 26.95), cyl(.29, .29, .07, STEEL, 16, 2.5, SHELF + .46, 26.95));
   for (const s of [-1, 1]) { for (const d of [-.32, .32]) b.add('chrome', rod([s * 3.85 + d * .7, SHELF, 27.45], [s * 3.85 + d * 1.35, SHELF + .52, 27.45], .1, STEEL, .11, 12)); b.add('chrome', pipe([[s * 1.35, MAIN, 23.9], [s * 1.35, MAIN + .95, 23.9], [s * 1.35, SHELF + 1.1, 25.8], [s * 1.35, SHELF + .1, 25.8]], .024, STEEL, 6)); }
 }
