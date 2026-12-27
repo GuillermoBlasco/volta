@@ -12,6 +12,7 @@ import { CarView } from './view.js';
 import { DriveHud } from './hud.js';
 import { Motor } from './motor.js';
 import { drawScreen } from './screen.js';
+import { stepCabin } from './cabin.js';
 import { extras } from './extras.js';
 import { Races } from './race/index.js';
 
@@ -86,6 +87,7 @@ export class Drive {
   /** Out of the car. The car stays where it is; one steps out on the side with room. quick: something else follows at once, so the camera does not travel. */
   leave(quick = false) {
     if (!this.on) return true; const c = this.body, F = this.foot; this.on = false; this.out = true; c.place(c.x, c.z, c.yaw); this.looks.giveLamp(); this.looks.park(c); this.hud.show(false); this.motor.stop(); this.traffic.riders[0] = this.traffic.bike;
+    stepCabin(this, 0);
     let best = null; for (const [a, b] of [[-.1, -1.5], [-.1, 1.5], [-3, 0], [3, 0]]) { const q = { x: c.x + c.fx * a - c.fz * b, z: c.z + c.fz * a + c.fx * b }, w = { ...q }; if (this.streets.resolve(w, .3) || this.streets.bumpPosts(w, .3) || !this.obstacles.free({ x: q.x, z: q.z, fx: c.fx, fz: c.fz, hl: .3, hw: .3 })) continue; best = q; break; }
     best ??= { x: c.x - c.fz * -1.5, z: c.z + c.fx * -1.5 }; this.bike.v = 0; F.pos.set(best.x, 0, best.z); F.yaw = this.walk.head = this.bike.camYaw = c.yaw; this.bike.look = this.bike.camPitch = 0; F.stand(); F.tell(); this.ui.root.classList.add('strolling'); if (!quick) this.glide(.8); this.walk.mark(); emit('driving', { on: false }); emit('onfoot', { on: true, free: true }); return true;
   }
@@ -136,7 +138,7 @@ export class Drive {
   /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
   map(dt) {
     if ((this.age = (this.age || 0) + dt) < (this.view.inside ? .08 : 1.2)) return; this.age = 0; const G = this.gps(), c = this.body, n = G?.next, on = !!G?.way && !!G.goal; if (!G?.mini) return;
-    drawScreen(G.mini, { kmh: Math.round(Math.abs(c.v) * 3.6), limit: this.hud.limit, gear: this.throttle || c.v > .3 ? 'D' : c.v < -.3 ? 'R' : 'P', street: G.ui?.st || '', hour: this.hour(), night: G.night, goal: on ? n.querySelector('span').textContent : '', turn: on ? n.querySelector('b').textContent : '', line: { yaw: c.yaw } });
+    drawScreen(G.mini, { kmh: Math.round(Math.abs(c.v) * 3.6), limit: this.hud.limit, gear: this.throttle || c.v > .3 ? 'D' : c.v < -.3 ? 'R' : 'P', street: G.ui?.st || '', hour: this.hour(), night: G.night, goal: on ? n.querySelector('span').textContent : '', turn: on ? n.querySelector('b').textContent : '', line: { yaw: c.yaw } }, this);
   }
   /** Somebody had to jump: those in the street have something to say about it. */
   hooted() { if (!((this.quiet ||= 0) > performance.now())) { this.quiet = performance.now() + 2600; this.street.speak?.('near', this.street.near?.(12) || [], .8); } this.leap.saved = 0; }
@@ -164,5 +166,6 @@ export class Drive {
   watch(cam, dt, I) {
     const B = this.bike; if (!I.looking) { const k = Math.exp(-dt * 3.2); B.look *= k; B.camPitch *= k; } this.looks.seat(this.view.inside); this.looks.pose(dt, this.body, { brake: this.brake, night: Math.max(U.uNight.value, this.lit > 0 ? 1.4 : 0) });
     this.view.put(cam, dt, this.body, this.looks.root, { look: B.look, tip: B.camPitch, held: I.looking }, I.back);
+    stepCabin(this, dt);
   }
 }

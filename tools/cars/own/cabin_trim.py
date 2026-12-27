@@ -30,44 +30,59 @@ def roof(k):
     mid = np.concatenate([front[-1:], piece(-.03, 1.22, 200), back[-1:]]); outer = np.concatenate([even(front, 24), even(soften(np.concatenate([mid[:1], mid[1:-1:12], mid[-1:]]), .05, 6, False), 60)[1:], even(back[::-1], 24)[1:]])
     k.sheet('headliner', strip(inner, outer, bulge(.03, .016, 13)), twin=True)
     k.solid('rubber', tube(skin.inset(inner, .012), oval(.005, .005, 8), up=(0, 1, 0), caps=False), twin=True)
-    # pillars
-    A = skin.pillar(-1.05, -.262, .066, 60); low = upper[(z < .03)]; low = np.concatenate([side[np.argmin(np.hypot(side[:, 2] + .75, side[:, 1] - .955))][None] + (0, -.03, -.02), low]); k.sheet('headliner', strip(even(A, 44), even(low, 44), bulge(.03, .011, 11)), twin=True)
-    C = skin.pillar(1.02, 1.99, .12, 60); rear = side[(side[:, 2] > 1.2) & (side[:, 1] > .99)]; rear = rear[np.argsort(rear[:, 2] * .7 - rear[:, 1])]; rear = np.concatenate([rear, [rear[-1] + (.01, -.06, .22)]]); k.sheet('headliner', strip(even(C, 36), even(rear, 36), bulge(.034, .011)), twin=True)
-    y = np.linspace(.94, 1.352, 24); post = lambda z: skin.flank(np.stack([np.full(24, z), y], 1)); k.sheet('headliner', strip(post(.352), post(.478), bulge(.04, .014)), twin=True)
-    # the black frame between lining and glass, its seal, and the bars that part the panes
+    A = skin.pillar(-1.05, -.224, .073, 60); low = upper[z < .062]
+    low = np.concatenate([side[np.argmin(np.hypot(side[:, 2] + .75, side[:, 1] - .955))][None] + (0, -.03, -.02), low])
+    k.sheet('headliner', strip(even(A, 44), even(low, 44), bulge(.034, .020, 11)), twin=True)
+    for edge in (A, low): k.solid('rubber', tube(skin.inset(edge, .012), oval(.007, .009, 10), up=skin.grad(edge)[0]), twin=True)
+    C = skin.pillar(1.02, 1.99, .12, 90); edge = upper[(upper[:, 2] > 1.13)]; end = skin.flank(even(soften([(edge[-1, 2], edge[-1, 1]), (1.635, 1.07), (1.655, 1.0), (1.97, .985)], .03, 6, False), 40)); k.sheet('headliner', strip(even(C, 54), even(np.concatenate([edge, end[1:]]), 54), bulge(.034, .012)), twin=True)
+    y = np.linspace(.94, 1.38, 24); post = lambda z: skin.flank(np.stack([np.full(24, z), y], 1)); k.sheet('headliner', strip(post(.352), post(.478), bulge(.04, .014)), twin=True)
     pane = skin.flank(even(soften(PANES, .022), 300, True)); start = lambda P: np.roll(P, -int(np.argmin(P[:, 2] + P[:, 1] * .2)), 0); O, I = even(start(side), 220, True), even(start(pane), 220, True)
     if ((O[20] - I[20]) ** 2).sum() > ((O[20] - I[-20]) ** 2).sum(): I = np.roll(I[::-1], 1, 0)
     band = np.stack([skin.inset(O + (I - O) * t, d) for t, d in ((-.15, .010), (.3, .013), (.8, .012), (1, .009), (1, .002))], 1); k.sheet('rubber', np.concatenate([band, band[:1]]), twin=True)
     k.solid('rubber', tube(skin.inset(O, .014), oval(.0055, .0055, 8), up=skin.grad(O)[0], shut=True), twin=True)
+    Z = np.linspace(-.68, .01, 36); Y = .974 + (Z + .655) * .528
+    join = lambda dy: skin.flank(np.stack([Z, Y + dy], 1))
+    k.sheet('rubber', strip(join(-.008), join(.027), [(0, .006), (.08, .018), (.4, .024), (.9, .022), (1, .014)]), twin=True)
+    front = skin.flank(np.stack([np.linspace(-.704, -.51, 22), np.linspace(.959, 1.068, 22)], 1))
+    base = skin.flank(np.stack([np.linspace(-.704, -.51, 22), np.full(22, .951)], 1))
+    k.sheet('plastic_grain', strip(base, front, bulge(.042, .027, 5)), twin=True)
     for z0, z1, y0, y1 in ((-.513, -.477, .96, 1.075), (1.157, 1.198, .985, 1.24)):
         q = lambda z: skin.flank(np.stack([np.full(8, z), np.linspace(y0, y1, 8)], 1)); k.sheet('rubber', strip(q(z0), q(z1), [(0, .002), (0, .012), (.2, .015), (.8, .015), (1, .012), (1, .002)]), twin=True)
 
 
+def hung(V, zf, d):
+    """Bends a flat thing (x, back, down) round the roof: it hangs d metres under the skin with its middle zf from the front."""
+    V = np.asarray(V, float); z = skin.bent(V[:, 0], zf) + V[:, 1]; return skin.inset(np.stack([V[:, 0], skin.top(V[:, 0], z), z], 1), d + V[:, 2])
+
+
 def visors(k):
-    for x0, x1 in ((-.545, -.165), (.165, .545)):
-        t = np.linspace(0, 1, 15); w = np.linspace(0, 1, 9); r = .5 - np.abs(np.linspace(0, 1, 15) - .5); X = x0 + (x1 - x0) * t
-        for d, turn in ((.049, 1), (.036, 0)):
-            P = np.stack([skin.inset(np.stack([X, skin.top(X, z := skin.bent(X, -.262) + .012 + (.108 - .0) * v), z], 1), .036 + (d - .036) * np.minimum(1, np.minimum(r / .035, min(v, 1 - v) / .12)) ** .4) for v in w], 1); k.sheet('headliner', P, to=(0, .8, 0) if turn else (0, 3, 0))
-        e = (x0 + x1) / 2; z = skin.bent(np.array([e]), -.262)[0] + .066; y = skin.top(e, z) - .052; k.solid('gap', put(slab(oblong(.15, .05, .008), .0012, .0005, 1), (e, y + .0005, z), (np.pi / 2 + .32, 0, 0)))
-        end = x1 - .02 if x1 < 0 else x0 + .02; k.solid('plastic_smooth', put(box(.03, .014, .018, .005), (end, skin.top(end, -.26) - .04, -.262), (.3, 0, 0)))
+    for s in (-1, 1):
+        at = (s * .352, 0, 0); hang = lambda VF, zf=-.228, d=.031: (hung(VF[0], zf, d), VF[1]); k.solid('headliner', hang(put(slab(even(oblong(.345, .098, .022, 7), 88, True), .015, .006, 4), at)))
+        k.solid('gap', hang(put(tube(np.concatenate([even(oblong(.150, .058, .010, 8), 68, True), np.full((68, 1), .0168)], 1), oval(.0009, .0009, 5), up=(0, 0, 1), shut=True), at))); k.solid('plastic_smooth', hang(put(box(.030, .006, .003, .0014, 1), (s * .352, .0255, .0167))))
+        x = s * np.linspace(.165, .545, 16); k.solid('plastic_smooth', hang(tube(np.stack([x, np.full(16, -.040), np.full(16, .002)], 1), oval(.0042, .0042, 10), up=(0, 0, 1))))
+        for e in (.172, .538): k.solid('plastic_smooth', hang(put(box(.016, .018, .022, .005, 1), (s * e, -.038, -.004))))
 
 
 def console_above(k):
     """The light console over the mirror: two lamps, their keys, and a small lens for the alarm."""
-    rot, at = (np.pi / 2 + .33, 0, 0), np.array([0, skin.top(0, -.255) - .029, -.255]); on = lambda V, x, y, z=0: put(put(V, (x, y, z)), at, rot)
-    k.solid('plastic_smooth', on(slab(oblong(.20, .092, .022), .022, .008, 4), 0, 0))
+    hang = lambda VF, x=0, y=0, h=0.: (hung(np.asarray(VF[0]) + (x, y, h), -.236, .016), VF[1]); Q = even(soften([(-.082, -.046), (.082, -.046), (.105, .046), (-.105, .046)], .024, 8), 88, True); k.solid('plastic_grain', hang(slab(Q, .036, .013, 5)))
     for s in (-1, 1):
-        k.solid('lens_clear', on(slab(oblong(.052, .05, .012), .003, .0015, 2), s * .056, .002, .0205)); k.solid('gap', on(slab(oblong(.056, .054, .014), .0008, .0002, 1), s * .056, .002, .0218))
-        k.solid('plastic_grain', on(box(.022, .017, .006, .002), s * .0125, -.018, .022))
-    k.solid('plastic_grain', on(box(.046, .02, .006, .002), 0, .014, .022))
+        k.solid('gap', hang(slab(even(oblong(.058, .050, .013), 44, True), .0010, .0003, 1), s * .056, .006, .0355)); k.solid('lens_clear', hang(slab(even(oblong(.054, .046, .011), 44, True), .0028, .0014, 2), s * .056, .006, .0355))
+        k.solid('plastic_smooth', hang(box(.021, .016, .006, .002, 1), s * .0125, .022, .036))
+    k.solid('plastic_smooth', hang(box(.046, .018, .006, .002, 1), 0, -.002, .036)); k.solid('lens_red', hang(box(.006, .003, .002, .0008, 1), 0, -.018, .0365))
+
+
+MIRROR, FACE = np.array([0, 1.222, -.352]), (.10, -.34, 0)
 
 
 def mirror(k):
-    """The mirror hangs from the windscreen; its glass is a sheet with a picture of its own (src/drive/cabin.js)."""
-    at, rot = (0, 1.262, -.43), (.1, -.3, 0); Q = even(soften([(-.118, -.026), (-.108, -.034), (.108, -.034), (.118, -.026), (.122, .02), (.108, .036), (-.108, .036), (-.122, .02)], .016, 5), 72, True)
-    k.solid('plastic_smooth', put(slab(Q, .013, .003, 3, False), at, rot)); G = np.stack([np.concatenate([Q * (1 - .35 * (1 - np.cos(a))) * (1, 1), np.full((72, 1), -.026 * np.sin(a))], 1) for a in np.linspace(0, np.pi / 2, 7)]); k.solid('plastic_smooth', put((np.concatenate([G.reshape(-1, 3), [[0, 0, -.026]]]), quads(7, 72, False, True) + [(6 * 72 + (j + 1) % 72, 6 * 72 + j, 7 * 72) for j in range(72)]), at, rot))
-    q = Q * (.955, .885); V, F = put((np.concatenate([np.concatenate([q, np.full((72, 1), .01345)], 1), [[0, 0, .01345]]]), [(j, (j + 1) % 72, 72) for j in range(72)]), at, rot); uv = np.concatenate([q, [[0, 0]]]); k.add('mirror_glass_in', V, F, uv=uv / (.2332, .062) + .5)
-    P = through([(0, 1.268, -.452), (0, 1.29, -.468), (0, 1.302, -.44), (0, 1.318, -.38)], np.linspace(0, 3, 14)); k.solid('plastic_smooth', tube(P, oval(.013, .007, 12), up=(0, .5, 1), size=np.linspace(.8, 1.7, 14))); k.solid('plastic_smooth', put(slab(oblong(.012, .008, .003), .004, .001, 1), (.0, 1.225, -.42), rot))
+    """The mirror hangs from a foot on the windscreen; its glass is a sheet with a picture of its own (src/drive/cabin.js)."""
+    on = lambda VF: put(VF, MIRROR, FACE); Q = even(soften([(-.112, -.027), (.112, -.027), (.120, .000), (.110, .032), (-.110, .032), (-.120, .000)], .024, 8), 84, True)
+    k.solid('plastic_smooth', on(slab(Q, .010, .0045, 4, False))); G = np.stack([np.concatenate([Q * (1 - .42 * (1 - np.cos(a))), np.full((84, 1), -.030 * np.sin(a))], 1) for a in np.linspace(0, np.pi / 2, 7)]); k.solid('plastic_grain', on((np.concatenate([G.reshape(-1, 3), [[0, 0, -.030]]]), quads(7, 84, False, True) + [(6 * 84 + (j + 1) % 84, 6 * 84 + j, 7 * 84) for j in range(84)])))
+    q = Q * (.962, .87); V, F = on((np.concatenate([np.concatenate([q, np.full((84, 1), .01035)], 1), [[0, 0, .01035]]]), [(j, (j + 1) % 84, 84) for j in range(84)])); uv = np.concatenate([q, [[0, 0]]]); k.add('mirror_glass_in', V, F, uv=(uv - q.min(0)) / np.ptp(q, 0))
+    glass = lambda x, z, d: skin.inset(np.stack([x, skin.top(x, z), z], -1), d); V, F = slab(even(oblong(.062, .115, .026, 8), 48, True), .026, .013, 5); z = -.452 + V[:, 1]; k.solid('plastic_grain', (glass(V[:, 0] * (1 - 1.6 * (V[:, 1] + .0575)), z, .008 + V[:, 2]), F))
+    foot = glass(np.array([0.]), np.array([-.425]), .026)[0]; back = MIRROR + spin(*FACE) @ np.array([0, .004, -.024]); P = through([foot, foot + (0, -.022, .010), back + (0, .006, -.016), back], np.linspace(0, 3, 14)); k.solid('plastic_grain', tube(P, oval(.0085, .0085, 14), up=(0, .3, 1), size=np.linspace(1.35, .95, 14)))
+    k.solid('plastic_smooth', on(put(box(.013, .010, .010, .003, 2), (0, -.030, .001))))
 
 
 X0 = lambda y: skin.wide(y, .2)
@@ -83,34 +98,35 @@ def card(k, rows, mat, z0, z1, n, arm=lambda z: 1., tuck=.014, rise=lambda z: 0.
 def doors(k):
     for front, z0, z1, n in ((True, -.95, .352, 64), (False, .478, 1.26, 40)):
         arm = (lambda z: float(skin.ss(-.62, -.36, z))) if front else (lambda z: float(skin.ss(1.12, .92, z)) * .92); lift = (lambda z: .035 * float(skin.ss(-.2, -.7, z))) if front else (lambda z: 0.)
-        P = card(k, [(SILL + .012, .034), (SILL + .009, .058), (SILL - .006, .079), (.930, .092), (.895, .097), (.868, .094)], 'dash_soft', z0, z1, n)
-        for j in (9, ): k.solid('fabric', stitches(P[1:-1, j], (-1, .5, 0)), twin=True)
+        P = card(k, [(SILL + .012, .034), (SILL + .009, .058), (SILL - .006, .079), (.930, .092), (.895, .097), (.868, .094)], 'dash_soft', max(z0, -.79), z1, n)
+        k.add('fabric', *stitches(P[1:-1, 9], (-1, .5, 0)), twin=True)
         card(k, [(.861, .090), (.856, .0945), (.832, .096), (.808, .0945), (.803, .090)], 'wood', z0, z1, n, fine=2); Z = np.linspace(z0, z1, n); edge = np.stack([X0(.7985) - np.full(n, .0935), np.full(n, .7985), Z], 1); k.solid('satin', tube(edge, oval(.003, .0024, 8)), twin=True)
         glow(k, edge + (.0005, -.0055, 0), (-1, -.35, 0), twin=True)
         card(k, [(.788, .088), (.778, .0905), (.745, .083), (.712, .079), (.690, .083, .086)], 'fabric', z0, z1, n, rise=lift, arm=arm)
-        A = card(k, [(.690, .078, .080), (.6885, .081, .110), (.6875, .083, .150), (.683, .084, .180), (.667, .085, .196), (.645, .086, .194), (.628, .086, .172), (.616, .085, .135), (.606, .083, .100)], 'leather', z0, z1, n, arm=arm, rise=lift, fine=4)
-        k.solid('fabric', stitches(A[int(n * .3):-3, 13], (-1, .6, 0)), twin=True)
-        card(k, [(.600, .079), (.590, .086), (.54, .090), (.47, .094), (.44, .118), (.425, .126), (.38, .124), (.32, .112), (.285, .09), (.24, .07)], 'plastic_grain', z0, z1, n)
-        # speaker, latch and keys
-        zs = -.60 if front else .60; face = lambda V, y, z, d, tip=0.: put(V, (X0(y) - d, y, z), (0, -np.pi / 2, tip)); r = .074 if front else .058; ys = .53
-        k.solid('satin', face(lathe([(r, -.004), (r + .004, .002), (r + .001, .0055), (r - .003, .004), (r - .003, -.002)], 48), 0, 0, 0) if 0 else put(lathe([(r, -.006), (r + .004, .002), (r + .001, .0055), (r - .003, .004), (r - .003, -.002)], 48), (X0(ys) - .092, ys, zs), (0, 0, np.pi / 2)), twin=True)
+        z1 = min(z1, 1.09); A = card(k, [(.690, .078, .080), (.6885, .081, .110), (.6875, .083, .150), (.683, .084, .180), (.667, .085, .196), (.645, .086, .194), (.628, .086, .172), (.616, .085, .135), (.606, .083, .100)], 'leather', z0, z1, n, arm=arm, rise=lift, fine=4)
+        k.add('fabric', *stitches(A[int(n * .3):-3, 13], (-1, .6, 0)), twin=True)
+        z1 = min(z1, 1.05); card(k, [(.600, .079), (.590, .086), (.54, .090), (.47, .094), (.44, .118), (.425, .126), (.38, .124), (.32, .112), (.285, .09), (.24, .07)], 'plastic_grain', z0, z1, n)
+        zs = -.60 if front else .60; r = .054; ys = .541
+        k.solid('satin', put(lathe([(r, -.006), (r + .004, .002), (r + .001, .0055), (r - .003, .004), (r - .003, -.002)], 48), (X0(ys) - .092, ys, zs), (0, 0, np.pi / 2)), twin=True)
         k.solid('plastic_smooth', put(lathe([(0, .0045), (r * .5, .004), (r - .002, .001), (r - .002, -.004)], 48), (X0(ys) - .092, ys, zs), (0, 0, np.pi / 2)), twin=True); V, F = [], []
-        for i in range(1, 9):
+        for i in range(1, 7):
             for j in range(6 * i):
-                a, q = j / (6 * i) * 2 * np.pi, i / 8.6 * r; F.append(tuple(range(len(V), len(V) + 6))); V += [(X0(ys) - .0965 - .0002 + .003 * (q / r) ** 2, ys + np.sin(a) * q + np.sin(b) * .0024, zs + np.cos(a) * q + np.cos(b) * .0024) for b in np.arange(6) * np.pi / 3]
+                a, q = j / (6 * i) * 2 * np.pi, i / 6.6 * r; F.append(tuple(range(len(V), len(V) + 6))); V += [(X0(ys) - .0965 - .0002 + .003 * (q / r) ** 2, ys + np.sin(a) * q + np.sin(b) * .0024, zs + np.cos(a) * q + np.cos(b) * .0024) for b in np.arange(6) * np.pi / 3]
         c, m = facing(V, F); k.add('gap', V, F if (m[:, 0] < 0).all() else [f[::-1] for f in F], twin=True)
         zh = -.33 if front else .70; yh = .738 + lift(zh); plate = lambda w, h, r_, t, b: slab(oblong(w, h, r_), t, b, 2); wall = lambda V, d, tip=0.: put(V, (X0(yh) - d, yh, zh), (0, -np.pi / 2, tip))
         k.solid('plastic_smooth', wall(plate(.165, .046, .02, .004, .0015), .0795), twin=True); k.solid('gap', wall(plate(.15, .034, .015, .0006, .0002), .0836), twin=True); lever = tube(np.stack([X0(yh) - .090 - .008 * np.sin(np.linspace(0, np.pi, 16) * .9), np.full(16, yh + .004), np.linspace(zh - .066, zh + .05, 16)], 1), oval(.0035, .010, 12, 3), size=np.linspace(1.05, .8, 16)); k.solid('satin', lever, twin=True)
         zk = np.linspace(-.27, -.09, 9) if front else np.linspace(.62, .69, 5); bed = np.stack([np.stack([X0(.688) - np.full(len(zk), d), np.full(len(zk), .6905 + lift(-.18)) + y, zk], 1) for d, y in ((.112, -.004), (.112, .001), (.115, .0025), (.160, .0018), (.163, .0003), (.163, -.004))], 1); bed = np.concatenate([bed[:1] - (0, .005, 0), bed, bed[-1:] - (0, .005, 0)]); k.sheet('plastic_smooth', bed, to=(0, 3, 0), twin=True)
         for q, (d, z) in enumerate([(.125, -.225), (.149, -.225), (.125, -.19), (.149, -.19), (.137, -.13)] if front else [(.137, .655)]):
-            y = .6925 + lift(z); k.solid('plastic_grain', put(box(.018, .007, .024, .0025), (X0(.688) - d, y + .0022, z), (.16, 0, 0)), twin=True); icon(k, 2 if q < 4 else 1, (X0(.688) - d, y + .0065, z - .001), (-np.pi / 2 + .16, 0, 0), .009, twin=True)
+            y = .6925 + lift(z); k.solid('plastic_grain', put(box(.018, .007, .024, .0025, 1), (X0(.688) - d, y + .0022, z), (.16, 0, 0)), twin=True); icon(k, 2 if q < 4 else 1, (X0(.688) - d, y + .0065, z - .001), (-np.pi / 2 + .16, 0, 0), .009, twin=True)
         for z in ((-.905, z1 + .004) if front else (z0 - .004,)):
-            y = np.linspace(.25, .955, 24); k.solid('rubber', tube(np.stack([X0(y) - .052, y, np.full(24, z)], 1), oval(.009, .009, 8), up=(0, 0, 1)), twin=True)
+            y = np.linspace(.25, .90 if z < -.5 else .955, 24); k.solid('rubber', tube(np.stack([X0(y) - .052, y, np.full(24, z)], 1), oval(.009, .009, 8), up=(0, 0, 1)), twin=True)
+    for z0, z1, low in ((-.93, .36, .27), (.47, 1.06, .27), (1.06, 1.30, .76)):
+        y = np.linspace(low, .955, 6); k.sheet('gap', np.stack([np.stack([X0(y) - .068, y, np.full(6, z)], 1) for z in np.linspace(z0, z1, 6)]), twin=True)
     y = np.linspace(.22, .975, 20); k.sheet('plastic_grain', np.stack([np.stack([X0(y) - d, y, np.full(20, z)], 1) for z, d in ((.352, .03), (.356, .052), (.37, .066), (.415, .07), (.46, .066), (.474, .052), (.478, .03))]), twin=True)
-    Z = np.linspace(-.97, 1.6, 40); k.sheet('satin', np.stack([np.stack([X0(.3) - np.full(40, d), np.full(40, y), Z], 1) for d, y in ((.03, .262), (.035, .270), (.10, .270), (.108, .262), (.11, .235))], 1), to=(0, 3, 0), twin=True)
+    Z = np.linspace(-.97, 1.06, 40); k.sheet('satin', np.stack([np.stack([X0(.3) - np.full(40, d), np.full(40, y), Z], 1) for d, y in ((.03, .262), (.035, .270), (.10, .270), (.108, .262), (.11, .235))], 1), to=(0, 3, 0), twin=True)
 
 
-def glow(k, P, to, twin=False, high=.0028):
+def glow(k, P, to, twin=False, high=.0035):
     """A thin line of light: a ribbon on the part of the screen's picture that is one colour."""
     n = len(P); S, _ = frame(P, to); G = np.stack([P + S * high / 2, P - S * high / 2], 1); V, F = G.reshape(-1, 3), quads(n, 2); c, m = facing(V, F); k.add('screen', V, F if (m @ np.asarray(to)).sum() > 0 else [f[::-1] for f in F], twin=twin, uv=np.tile([[.8, 1 - 754 / 768]], (2 * n, 1)))
 
@@ -130,12 +146,12 @@ def belts(k):
         k.solid('plastic_smooth', put(slab(oblong(.075, .05, .02), .014, .005, 3), (x + .008, y0 + .012, z), (0, -np.pi / 2, .2)), twin=True); k.solid('gap', put(slab(oblong(.05, .008, .003), .0008, .0002, 1), (x - .0065, y0 + .004, z), (0, -np.pi / 2, .2)), twin=True)
         k.solid('steel', put(slab(oblong(.05, .036, .008), .003, .001, 1), (float(np.interp(.70, y[::-1], X[::-1])) - .003, .70, z), (0, -np.pi / 2, 0)), twin=True); k.solid('plastic_smooth', put(slab(oblong(.052, .024, .006), .010, .003, 2), (float(np.interp(.72, y[::-1], X[::-1])) - .001, .728, z), (0, -np.pi / 2, 0)), twin=True)
     for x, z in ((.128, .27), (.13, 1.02), (.62, 1.02)):
-        k.solid('plastic_smooth', put(box(.026, .085, .05, .008, 3), (x, .575 if z < .5 else .535, z), (.25, 0, 0)), twin=True); k.solid('lens_red', put(box(.014, .004, .026, .0015), (x, .6165 if z < .5 else .5765, z + .0105), (.25, 0, 0)), twin=True)
+        k.solid('plastic_smooth', put(box(.026, .085, .05, .008, 1), (x, .575 if z < .5 else .535, z), (.25, 0, 0)), twin=True); k.solid('lens_red', put(box(.014, .004, .026, .0015, 1), (x, .6165 if z < .5 else .5765, z + .0105), (.25, 0, 0)), twin=True)
 
 
 def shelf(k):
     x = np.linspace(-.80, .80, 33); rows = [(1.33, .90), (1.345, .935), (1.37, .95), (1.5, .962), (1.7, .972), (1.93, .98)]; k.sheet('carpet', np.stack([np.stack([x, np.full(33, y) + (z > 1.4) * .012 * (1 - (x / .8) ** 2), z - .06 * (np.abs(x) / .8) ** 2 * (z > 1.4)], 1) for z, y in rows], 1), to=(0, 3, 1.6))
-    z = np.linspace(1.24, 1.98, 12); y = np.linspace(.6, .995, 8); k.sheet('plastic_grain', np.stack([np.stack([skin.wide(y, np.full(8, q)) - .05 - .04 * skin.ss(.99, .9, y), y, np.full(8, q)], 1) for q in z]), twin=True)
+    z = np.linspace(1.24, 1.98, 12); y = np.linspace(.74, 1.012, 8); k.sheet('plastic_grain', np.stack([np.stack([skin.wide(y, np.full(8, q)) - .05 - .04 * skin.ss(.99, .9, y), y, np.full(8, q)], 1) for q in z]), twin=True)
 
 
 def build(k):

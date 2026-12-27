@@ -14,9 +14,9 @@ class Kit:
             o['v'].append(V * (s, 1, 1)); o['f'] += [tuple(i + o['n'] for i in (f if s > 0 else f[::-1])) for f in F]; o['n'] += len(V)
             o['uv'].append(np.zeros((len(V), 2)) if uv is None else np.asarray(uv, float).reshape(-1, 2))
 
-    def sheet(self, mat, P, to=MIDDLE, **k):
-        """An open grid of points; its front looks towards the point `to`."""
-        F = quads(*P.shape[:2]); V = P.reshape(-1, 3); c, n = facing(V, F); self.add(mat, V, F if ((np.asarray(to) - c) * n).sum() >= 0 else [f[::-1] for f in F], **k)
+    def sheet(self, mat, P, to=MIDDLE, tol=.00025, reverse=False, **k):
+        """An open grid of points; its front looks towards the point `to`. Rows and columns that the shape does not need are left out."""
+        P = thin(P, tol); F = quads(*P.shape[:2]); V = P.reshape(-1, 3); c, n = facing(V, F); self.add(mat, V, F if (((np.asarray(to) - c) * n).sum() >= 0) != reverse else [f[::-1] for f in F], **k)
 
     def solid(self, mat, VF, **k):
         """A closed thing: its front looks outwards."""
@@ -24,13 +24,31 @@ class Kit:
 
 
 def facing(V, F):
-    A = np.array([(f[0], f[1], f[2]) if len(f) == 3 else (f[0], f[1], f[2]) for f in F]); B = np.array([(f[0], f[-2], f[-1]) for f in F]); V = np.asarray(V, float)
+    A = np.array([f[:3] for f in F]); B = np.array([(f[0], f[-2], f[-1]) for f in F]); V = np.asarray(V, float)
     n = np.cross(V[A[:, 1]] - V[A[:, 0]], V[A[:, 2]] - V[A[:, 0]]) + np.cross(V[B[:, 1]] - V[B[:, 0]], V[B[:, 2]] - V[B[:, 0]]); return V[A].mean(1), n
 
 
 def quads(n, m, shut_n=False, shut_m=False):
     i, j = np.meshgrid(np.arange(n if shut_n else n - 1), np.arange(m if shut_m else m - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); a, b = (i + 1) % n, (j + 1) % m
     return np.stack([i * m + j, i * m + b, a * m + b, a * m + j], 1).tolist()
+
+
+def needed(P, tol, far):
+    """The rows of a grid that hold its shape: the rest lies closer than tol to a straight line between two of them, and no two are farther apart than far."""
+    P = P.reshape(len(P), -1, 3); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2).max(1))]); keep, todo = {0, len(P) - 1}, [(0, len(P) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2: continue
+        t = ((s[a + 1:b] - s[a]) / max(s[b] - s[a], 1e-9))[:, None, None]; off = np.linalg.norm(P[a + 1:b] - P[a] * (1 - t) - P[b] * t, axis=2).max(1); i = int(np.argmax(off))
+        if off[i] < tol:
+            if s[b] - s[a] < far: continue
+            i = int(np.argmin(np.abs(s[a + 1:b] - (s[a] + s[b]) / 2)))
+        keep.add(a + 1 + i); todo += [(a, a + 1 + i), (a + 1 + i, b)]
+    return sorted(keep)
+
+
+def thin(P, tol=.00025, far=.075):
+    P = P[needed(P, tol, far)]; return P[:, needed(P.transpose(1, 0, 2), tol, far)]
 
 
 def norm(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -90,10 +108,10 @@ def normals(P):
 
 
 def box(w, h, d, r=.004, n=2):
-    """A box with round edges."""
-    A = np.array([w, h, d]) / 2; r = min(r, *(A * .98)); c = A - r; q = np.tan(np.linspace(-1, 1, 2 * n + 1) * np.pi / 4); half = np.concatenate([q[:n + 1], q[n:]]); side = np.concatenate([-np.ones(n + 1), np.ones(n + 1)])
+    """A box with round edges; n: steps of the rounding, 0 for sharp edges."""
+    if not n: V = np.array([(x, y, z) for x in (-w / 2, w / 2) for y in (-h / 2, h / 2) for z in (-d / 2, d / 2)]); return V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    A = np.array([w, h, d]) / 2; r = min(r, *(A * .98)); c = A - r; side = np.concatenate([-np.ones(n + 1), np.ones(n + 1)])
     V, F, m = [], [], 2 * (n + 1)
-    # each face runs over the flat middle and half of the rounding on every side
     ang = np.concatenate([np.linspace(-np.pi / 4, 0, n + 1), np.linspace(0, np.pi / 4, n + 1)]); s = np.tan(ang)
     for i in range(3):
         u, v = (i + 1) % 3, (i + 2) % 3
@@ -116,9 +134,10 @@ def frame(P, up, shut=False):
     T = norm(np.roll(P, -1, 0) - np.roll(P, 1, 0)) if shut else norm(np.gradient(P, axis=0)); U = np.broadcast_to(np.asarray(up, float), P.shape); S = norm(np.cross(T, U)); return S, norm(np.cross(S, T))
 
 
-def tube(P, section, up=(0, 1, 0), shut=False, caps=True, size=1.):
+def tube(P, section, up=(0, 1, 0), shut=False, caps=True, size=1., tol=.0002):
     """Draws a section [(side, up), ...] along a line; size swells it from place to place. up: a direction, or one for each point."""
     P = np.asarray(P, float); S, U = frame(P, up, shut); C = np.asarray(section, float); k = np.broadcast_to(size, len(P))[:, None, None]
+    if len(P) > 3: i = needed(np.concatenate([P, P[:1]]) if shut else np.stack([P, P + S * k[:, 0] * np.abs(C).max()], 1), tol, .075); i = i[:-1] if shut else i; P, S, U, k = P[i], S[i], U[i], k[i]
     G = P[:, None] + (S[:, None] * C[None, :, :1] + U[:, None] * C[None, :, 1:]) * k; n, m = G.shape[:2]; F = quads(n, m, shut, True); V = G.reshape(-1, 3)
     if caps and not shut:
         V = np.concatenate([V, P[:1], P[-1:]]); F += [(j, (j + 1) % m, n * m)[::-1] for j in range(m)] + [((n - 1) * m + j, (n - 1) * m + (j + 1) % m, n * m + 1) for j in range(m)]
@@ -148,8 +167,8 @@ def oblong(w, h, r, n=5):
     return soften([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, n)
 
 
-def stitches(P, up, step=.0075, long=.0048, thick=.0011):
-    """Stitches along a line: small spindles, half sunk in."""
+def stitches(P, up, step=.0075, long=.0052, thick=.0011):
+    """Stitches along a line: small pointed ridges without an underside."""
     L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = max(2, int(L / step)); A = even(np.concatenate([P, np.broadcast_to(np.asarray(up, float), P.shape)], 1), n); Q, U = A[:, :3], norm(A[:, 3:]); T = norm(np.gradient(Q, axis=0)); S = norm(np.cross(T, U)); h = long / 2
-    V = np.stack([Q - T * h, Q - T * h * .5 + S * thick * .7 + U * thick * .2, Q - T * h * .5 + U * thick, Q - T * h * .5 - S * thick * .7 + U * thick * .2, Q + T * h * .5 + S * thick * .7 + U * thick * .2, Q + T * h * .5 + U * thick, Q + T * h * .5 - S * thick * .7 + U * thick * .2, Q + T * h], 1)
-    f = [(0, 2, 1), (0, 3, 2), (1, 2, 5, 4), (2, 3, 6, 5), (4, 5, 7), (5, 6, 7)]; return V.reshape(-1, 3), [tuple(i + 8 * k for i in q) for k in range(n) for q in f]
+    V = np.stack([Q - T * h, Q + S * thick * .8, Q + T * h, Q - S * thick * .8, Q + U * thick], 1)
+    f = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]; return V.reshape(-1, 3), [tuple(i + 5 * k for i in q) for k in range(n) for q in f]

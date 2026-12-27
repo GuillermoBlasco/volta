@@ -106,7 +106,9 @@ def inset(p, d=0):
     """Slides points onto the skin and then d metres into the car."""
     p = np.array(p, float)
     for _ in range(12):
-        n, s = grad(p); p = p - n * np.clip(F(p) / np.maximum(s, .3), -.03, .03)[..., None]
+        gap = F(p)
+        if np.max(np.abs(gap)) < 1e-10: break
+        n, s = grad(p); p = p - n * np.clip(gap / np.maximum(s, .3), -.03, .03)[..., None]
     return p - grad(p)[0] * np.broadcast_to(d, p.shape[:-1])[..., None]
 
 
@@ -121,21 +123,24 @@ def top(x, z):
 def bent(x, zf):
     """The z of a line that runs across the car at zf in the middle and bends with the glass towards the sides."""
     z = np.array(np.broadcast_to(zf, np.shape(x)), float)
-    for _ in range(30): z = zf + sweep(z) * np.minimum(1.25, np.abs(x) / W) ** _power(z)
+    u = np.minimum(1.25, np.abs(x) / W)
+    for _ in range(30):
+        prev = z; z = zf + sweep(z) * u ** _power(z)
+        if np.max(np.abs(z - prev)) < 1e-10: break
     return z
 
 
 def across(zf, inn, n=40):
     """A line on the skin across the car, from the middle to where the pillar begins (inn metres inside the side wall)."""
-    lo, hi = 0., .9
+    lo, hi = np.zeros_like(zf), np.full_like(zf, .9, dtype=float)
     for _ in range(30):
-        m = (lo + hi) / 2; z = bent(np.array(m), zf); ok = m < wide(top(m, z), z) - inn; lo, hi = (m, hi) if ok else (lo, m)
-    x = np.linspace(0, lo, n); z = bent(x, zf); return np.stack([x, top(x, z), z], 1)
+        m = (lo + hi) / 2; z = bent(m, zf); ok = m < wide(top(m, z), z) - inn; lo, hi = np.where(ok, m, lo), np.where(ok, hi, m)
+    x = np.linspace(0, lo, n); z = bent(x, zf); return np.stack([x, top(x, z), z], -1)
 
 
 def pillar(z0, z1, inn, n=40):
     """The line on the skin beside a windscreen, from its lower to its upper corner."""
-    return np.array([across(z, inn, 2)[-1] for z in np.linspace(z0, z1, n)])
+    return across(np.linspace(z0, z1, n), inn, 2)[-1]
 
 
 def flank(Q):

@@ -1,28 +1,79 @@
-const W = 1024, H = 596;
-let made = null;
+const W = 1024, H = 580, LEFT = 302, BLACK = '#0c141b', WHITE = '#f6f7ee', DIM = '#acc1c7', MINT = '#4be4bd', GOLD = '#ffbd62';
+let made;
 
-/** The wide screen in the middle of the car, as a picture that src/drive/index.js draws on: { canvas, g, material, dirty() }. One for the whole game. */
+/** One canvas for both displays, the key symbols and the strip of light. The old car's plane takes only the top 580 rows. GLTFLoader gives the new panel top-down UVs. */
 export function screen(k) {
-  if (made) return made; const T = k.THREE, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const g = canvas.getContext('2d', { alpha: false }); g.fillStyle = '#e9ecee'; g.fillRect(0, 0, W, H);
-  const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.generateMipmaps = true;
-  const material = new T.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: map, roughness: .16 }); material.name = 'car screen'; material.userData.noShadow = true;
-  material.onBeforeCompile = s => { s.uniforms.uNight = k.U.uNight; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(.85, .2, uNight);'); }; material.customProgramCacheKey = () => 'car-screen';
-  return made = { canvas, g, material, dirty() { map.needsUpdate = true; } };
+  if (made) return made;
+  const T = k.THREE, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = 768;
+  const g = canvas.getContext('2d', { alpha: false }); g.fillStyle = BLACK; g.fillRect(0, 0, W, 768); keys(g);
+  const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.flipY = false;
+  function display(panel) {
+    const m = new T.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: map, roughness: .48 }); m.name = panel ? 'screen' : 'car screen'; m.userData.noShadow = true;
+    m.onBeforeCompile = s => {
+      s.uniforms.uNight = k.U.uNight;
+      if (!panel) s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvEmissiveMapUv.y = (1. - vEmissiveMapUv.y) * 580. / 768.;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, vEmissiveMapUv, -.55).rgb * mix(.88, .16, uNight);')
+        .replace('#include <opaque_fragment>', 'outgoingLight = mix(totalEmissiveRadiance, outgoingLight, .09);\n#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = () => m.name; return m;
+  }
+  return made = { canvas, g, material: display(false), panel: display(true), dirty() { map.needsUpdate = true; } };
 }
 export const theScreen = () => made;
 
-const LEFT = 300, INK = '#1b1d20', DIM = '#7c8288', round = (g, x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-/** Draws the live screen: speed, limit and gear on the left, the map of the game on the right, turned with the car. map: the small map of src/play/minimap.js. */
-export function drawScreen(map, { kmh, limit, gear, street, hour, night, goal, turn, line }) {
-  const S = made; if (!S) return; const g = S.g, ink = night ? '#e8eaec' : INK, paper = night ? '#15171a' : '#f1f3f4', dim = night ? '#8b9197' : DIM; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = paper; g.fillRect(0, 0, W, H);
-  const sheet = map?.sheet, B = map?.at, p = map?.p; g.save(); g.beginPath(); g.rect(LEFT, 0, W - LEFT, H); g.clip(); g.fillStyle = night ? '#1c1f23' : '#e3e2dc'; g.fillRect(LEFT, 0, W - LEFT, H); const cx = LEFT + (W - LEFT) / 2, cy = H * .68;
-  if (sheet && B && p) { const k = 2.6 * map.k / B.k / map.d, a = -line.yaw; g.translate(cx, cy); g.rotate(a); g.scale(k, k); g.drawImage(sheet, (B.x - p.x) * B.k * map.d - sheet.width / 2, (B.z - p.z) * B.k * map.d - sheet.height / 2); }
-  g.restore(); g.save(); g.translate(cx, cy); g.fillStyle = '#d4121f'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -30); g.lineTo(21, 21); g.lineTo(0, 9); g.lineTo(-21, 21); g.closePath(); g.stroke(); g.fill(); g.restore();
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = ink; g.font = "700 148px 'Archivo Narrow', sans-serif"; g.fillText(kmh, LEFT / 2, 178); g.font = "500 30px 'Cabin', sans-serif"; g.fillStyle = dim; g.fillText('km/h', LEFT / 2, 216);
-  g.font = "700 40px 'Cabin', sans-serif"; ['P', 'R', 'N', 'D'].forEach((c, i) => { g.fillStyle = c === gear ? ink : night ? '#4a4f55' : '#c3c8cc'; g.fillText(c, 66 + i * 56, 282); });
-  if (limit) { g.beginPath(); g.arc(LEFT / 2, 378, 52, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 13; g.strokeStyle = '#d4121f'; g.stroke(); g.fillStyle = INK; g.font = "800 50px 'Archivo Narrow', sans-serif"; g.fillText(limit, LEFT / 2, 396); }
-  g.fillStyle = dim; g.font = "600 32px 'Cabin', sans-serif"; g.fillText(hour, LEFT / 2, 554);
-  if (goal) { round(g, LEFT + 22, 20, W - LEFT - 44, 92, 20, night ? '#24282dee' : '#ffffffee'); g.textAlign = 'left'; g.fillStyle = ink; g.font = "700 42px 'Cabin', sans-serif"; g.fillText(turn, LEFT + 48, 80, 210); g.font = "600 34px 'Cabin', sans-serif"; g.fillStyle = dim; g.fillText(goal, LEFT + 270, 78, W - LEFT - 320); }
-  else if (street) { g.font = "700 34px 'Cabin', sans-serif"; const w = Math.min(g.measureText(street).width + 52, W - LEFT - 44); round(g, LEFT + 22, 20, w, 62, 16, night ? '#24282dee' : '#ffffffee'); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(street, LEFT + 48, 63, w - 52); }
-  S.dirty();
+function keys(g) {
+  const paths = { 1: 'M15 22v-5a10 10 0 0 1 20 0v5M10 22h30v20H10Z', 2: 'M7 36l5-19 27-4 3 23ZM16 27h17', 4: 'M25 10v30M10 25h30', 5: 'M10 25h30', 8: 'M17 25h-6v8h6l11 8V13ZM36 20q8 6 0 13', 9: 'M10 13l9-3 5 10-6 4q2 6 8 8l5-5 10 6-4 9Q14 39 10 13Z', 10: 'M28 12L15 25l13 13', 11: 'M22 12l13 13-13 13', 12: 'M11 16h28M11 25h28M11 34h28', 15: 'M12 25l10 10 17-21' };
+  g.strokeStyle = WHITE; g.lineWidth = 3.8; g.lineCap = g.lineJoin = 'round';
+  for (const [i, path] of Object.entries(paths)) { g.save(); g.translate(622 + 50 * (i % 8), 582 + 50 * Math.floor(i / 8)); g.stroke(new Path2D(path)); g.restore(); }
+  g.fillStyle = '#f8ae68'; g.fillRect(630, 708, 390, 60);
+}
+
+function text(g, s, x, y, size, color, width, align = 'center') {
+  g.font = `700 ${size}px ${size >= 60 ? "'Archivo Narrow'" : 'Cabin'}, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, width);
+}
+function limit(g, x, y, n) {
+  if (!n) return;
+  g.beginPath(); g.arc(x, y, 52, 0, Math.PI * 2); g.fillStyle = WHITE; g.fill(); g.strokeStyle = '#ed3943'; g.lineWidth = 12; g.stroke(); text(g, n, x, y + 3, 62, BLACK, 77);
+}
+function instruments(g, { kmh, gear, limit: max }, power) {
+  g.fillStyle = '#060b0f'; g.fillRect(0, H, 616, 188); limit(g, 103, 664, max);
+  text(g, kmh, 305, 664, 130, WHITE, 196); text(g, 'km/h', 453, 685, 31, DIM, 85); text(g, gear, 535, 665, 85, MINT, 63);
+  g.fillStyle = '#354951'; g.fillRect(58, 736, 498, 12); g.fillStyle = power < 0 ? MINT : GOLD; g.fillRect(215, 734, power * (power < 0 ? 157 : 341), 16);
+  g.fillStyle = WHITE; g.fillRect(212, 730, 6, 24);
+}
+function progress(g, race) {
+  const order = race.order(), t = Math.floor(race.time * 10), sec = String(Math.floor(t / 10) % 60).padStart(2, '0');
+  text(g, 'PLACE', 151, 52, 37, DIM, 240); text(g, `${order.findIndex(q => q.me) + 1}/${order.length}`, 151, 151, 136, GOLD, 244);
+  text(g, 'GATE', 151, 277, 37, DIM, 240); text(g, `${race.gate + 1}/${race.gates.length}`, 151, 364, 95, WHITE, 247);
+  text(g, `${Math.floor(t / 600)}:${sec}.${t % 10}`, 151, 501, 80, MINT, 250);
+}
+function streets(g, map, { night, goal, turn, street, line }) {
+  const w = W - LEFT, cx = LEFT + w / 2, cy = 385, { sheet, at, p } = map;
+  g.save(); g.beginPath(); g.rect(LEFT, 0, w, H); g.clip(); g.fillStyle = night ? '#222a32' : '#dbdbce'; g.fillRect(LEFT, 0, w, H);
+  if (sheet && at && p) {
+    const d = at.k * map.d, k = 2.8 * map.k / d;
+    g.save(); g.translate(cx, cy); g.rotate(-line.yaw); g.scale(k, k); g.drawImage(sheet, (at.x - p.x) * d - sheet.width / 2, (at.z - p.z) * d - sheet.height / 2); g.restore();
+  }
+  g.fillStyle = '#dc2946'; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx, cy - 40); g.lineTo(cx + 28, cy + 25); g.lineTo(cx, cy + 13); g.lineTo(cx - 28, cy + 25); g.closePath(); g.stroke(); g.fill();
+  if (goal || street) {
+    g.fillStyle = '#0c141bf5'; g.fillRect(LEFT, 0, w, goal ? 105 : 82);
+    if (goal) text(g, turn, LEFT + 20, 56, 61, MINT, 226, 'left');
+    const x = LEFT + (goal ? 268 : 22); text(g, goal || street, x, goal ? 55 : 43, 48, WHITE, W - x - 24, 'left');
+  }
+  g.restore();
+}
+
+/** Reuses the game's rotating street sheet. Negative longitudinal acceleration while moving forward fills the recovery side of the bar. */
+export function drawScreen(map, data, drive) {
+  if (!made) return;
+  const { g } = made, { kmh, limit: max, gear, hour } = data, race = drive?.races, car = drive?.body;
+  const effort = car && kmh ? car.push2 * Math.sign(car.v) : 0, power = Math.max(-1, Math.min(1, effort / (effort < 0 ? 6 : 8)));
+  g.fillStyle = BLACK; g.fillRect(0, 0, LEFT, H);
+  if (race?.state === 'go' || race?.state === 'red') progress(g, race);
+  else {
+    text(g, hour, 151, 62, 54, DIM, 254); text(g, kmh, 151, 206, 166, WHITE, 254); text(g, 'km/h', 151, 308, 42, DIM, 160);
+    limit(g, 110, 452, max); text(g, gear, max ? 225 : 151, 453, 93, MINT, 90);
+  }
+  streets(g, map, data); instruments(g, data, power); made.dirty();
 }

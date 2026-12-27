@@ -5,7 +5,7 @@ from cabin_kit import *
 from cabin_trim import glow, icon
 
 HELM, TILT = np.array([-.37, .872, -.355]), -.4
-SCREEN = dict(at=(.035, .928, -.548), rot=(-.16, -.12, 0), w=.372, h=.2107)
+SCREEN = dict(at=(.069, .928, -.548), rot=(-.16, -.12, 0), w=.372, h=.2107)
 DIALS = dict(at=(-.37, .912, -.583), rot=(-.3, 0, 0), w=.262, h=.0802)
 END = .868
 
@@ -14,28 +14,24 @@ def lip(x): return -.606 + .062 * (np.abs(x) / .8) ** 2.4
 
 
 def board(k):
-    X = np.linspace(-END, END, 85); a = np.abs(X) / .8; zb = np.sign(1) * skin.bent(np.abs(X), -1.07); yb = np.minimum(skin.top(np.abs(X), np.maximum(zb, -1.2)) - .022, .972); zl = lip(X); n = len(X); full = lambda v: np.broadcast_to(np.asarray(v, float), (n,))
+    X = np.linspace(-END, END, 85); a = np.abs(X) / .8; zb = skin.bent(np.abs(X), -1.07); yb = np.minimum(skin.top(np.abs(X), np.maximum(zb, -1.2)) - .022, .972); zl = lip(X); n = len(X); full = lambda v: np.broadcast_to(np.asarray(v, float), (n,))
     def run(mat, rows, fine=5, to=(0, 1.1, .6), ends=None):
         C = np.stack([np.stack([X, full(y), full(z)], 1) for z, y in rows]); P = through(C, np.linspace(0, len(rows) - 1, (len(rows) - 1) * fine + 1)); k.sheet(mat, P, to=to); return P
     crown = -.016 * a ** 2.2; mix = lambda t: zb + (zl - zb) * t
     pad = run('dash_soft', [(zb, yb), (mix(.25), .957 + crown * .7), (mix(.55), .9545 + crown), (mix(.8), .9475 + crown), (zl - .022, .9385 + crown), (zl - .004, .925 + crown * .8), (zl, .911 + crown * .4), (zl - .005, .9), (zl - .02, .8945), (zl - .03, .8945)], 6)
     inner = np.abs(X) < .80
-    for j in (23, 25): Q = pad[j][inner]; k.solid('fabric', stitches(Q + (0, .0001, 0), (0, 1, .35)))
+    for j in (23, 25): Q = pad[j][inner]; k.add('fabric', *stitches(Q + (0, .0001, 0), (0, 1, .35)))
     Q = pad[24][inner]; k.solid('gap', tube(Q - (0, .0009, 0), oval(.0011, .0011, 6), caps=False))
-    # the slot for the windscreen and the light sensor
     for s in (-1, 1):
-        x = np.linspace(.03, .70, 30) * s; z = skin.bent(np.abs(x), -.985); P = np.stack([x, np.interp(x, X, pad[3][:, 1]) + .0015, z], 1); y = np.array([np.interp(q, *(lambda i: (pad[:20, i, 2], pad[:20, i, 1]))(int(np.argmin(np.abs(X - p))))) for p, q in zip(x, z)]); P[:, 1] = y + .0008
+        x = np.linspace(.03, .70, 30) * s; z = skin.bent(np.abs(x), -.985); y = np.array([np.interp(q, *(lambda i: (pad[:20, i, 2], pad[:20, i, 1]))(int(np.argmin(np.abs(X - p))))) for p, q in zip(x, z)]); P = np.stack([x, y + .0008, z], 1)
         k.solid('plastic_smooth', tube(P, oval(.012, .0022, 10), caps=True)); k.solid('gap', tube(P + (0, .0012, 0), oval(.0065, .0016, 8)))
-    # the outlet: one slot from door to door, a blade in it, fins behind
     run('gap', [(zl - .026, .8945), (zl - .062, .893), (zl - .07, .878), (zl - .062, .863), (zl - .012, .8615)], 1)
-    x = np.linspace(-.815, .815, 61); k.solid('satin', tube(np.stack([x, np.full(61, .8775), lip(x) - .021], 1), oval(.009, .0016, 10))); V = [put(box(.0014, .029, .03, .0005, 1), (q, .878, lip(q) - .046), (0, .0, 0)) for q in np.arange(-.79, .80, .0205)]; k.solid('plastic_smooth', merge(*V))
-    for q in (-.66, -.12, .27, .66): k.solid('satin', put(box(.016, .0075, .016, .002), (q, .8775, lip(q) - .014)))
-    # wood, a fine line of metal, a line of light
+    x = np.linspace(-.815, .815, 61); k.solid('satin', tube(np.stack([x, np.full(61, .8775), lip(x) - .021], 1), oval(.009, .0016, 10))); V = [put(box(.0014, .029, .03, n=0), (q, .878, lip(q) - .046), (0, .0, 0)) for q in np.arange(-.79, .80, .0205)]; k.solid('plastic_smooth', merge(*V))
+    for q in (-.66, -.12, .27, .66): k.solid('satin', put(box(.016, .0075, .016, .002, 1), (q, .8775, lip(q) - .014)))
     run('wood', [(zl - .014, .8612), (zl - .004, .8595), (zl + .0015, .851), (zl + .003, .832), (zl + .0012, .811), (zl - .004, .8045), (zl - .012, .8035)], 3)
-    x = X[np.abs(X) < .826]; k.solid('satin', tube(np.stack([x, np.full(len(x), .8002), lip(x) - .0015], 1), oval(.004, .0026, 10))); glow(k, np.stack([x, np.full(len(x), .7945), lip(x) - .0075], 1), (0, -.35, 1))
+    x = X[np.abs(X) < .826]; k.solid('satin', tube(np.stack([x, np.full(len(x), .8002), lip(x) - .0015], 1), oval(.004, .0026, 10))); glow(k, np.stack([x, np.full(len(x), .7945), lip(x) + .0025], 1), (0, -.25, 1))
     low = run('dash_soft', [(zl - .022, .7955), (zl - .012, .7885), (zl - .0095, .772), (zl - .022, .735), (zl - .055, .672), (zl - .105, .60), (zl - .16, .545), (zl - .21, .52), (zl - .25, .518)], 5)
-    k.sheet('plastic_grain', np.stack([np.stack([X, full(y), full(z)], 1) for z, y in ((zl - .24, .519), (zl - .36, .50), (np.full(n, -1.06), .55), (np.full(n, -1.08), .80))]), to=(0, .3, -.6))
-    # glove box and knee panel: fine gaps, a grip
+    k.sheet('plastic_grain', np.stack([np.stack([X, full(y), full(z)], 1) for z, y in ((zl - .24, .519), (zl - .36, .50), (-1.06 + .16 * skin.ss(.58, .70, np.abs(X)), .55), (-1.08 + .17 * skin.ss(.58, .70, np.abs(X)), .80))]), to=(0, .3, -.6))
     face = lambda x, t: np.array([np.interp(x, X, low[int(t)][:, c]) if c != 0 else x for c in range(3)])
     for x0, x1, t0, t1 in ((.21, .765, 7, 29), (-.70, -.12, 13, 29)):
         E = [(x0, t0), (x1, t0), (x1, t1), (x0, t1)]; L = even(np.array(soften(np.array(E) * (1, .012), .022, 6)), 120, True) / (1, .012); G = np.stack([(lambda i, f: np.array([x, *((1 - f) * np.array([np.interp(x, X, low[i][:, c]) for c in (1, 2)]) + f * np.array([np.interp(x, X, low[min(i + 1, 40)][:, c]) for c in (1, 2)]))]))(int(t), t - int(t)) for x, t in L])
@@ -48,7 +44,7 @@ def displays(k):
         w, h, on = S['w'], S['h'], lambda V: put(V, S['at'], S['rot']); Q = even(oblong(w + .011, h + .011, r, 7), 96, True)
         k.solid('plastic_smooth', on(put(slab(Q, t, .0022, 3), (0, 0, -t)))); k.solid('satin', on(put(slab(Q * (1 + .0016 / w, 1 + .0016 / h), t * .62, .001, 2), (0, 0, -t * 1.14))))
         q = oblong(w, h, r - .004, 6); V, F = on((np.concatenate([np.concatenate([q, np.full((len(q), 1), .0004)], 1), [[0, 0, .0004]]]), [(j, (j + 1) % len(q), len(q)) for j in range(len(q))])); p = np.concatenate([q, [[0, 0]]]) / (w, h) + .5; u0, v0, u1, v1 = uv; k.add('screen', V, F, uv=np.stack([(u0 + (u1 - u0) * p[:, 0]) / 1024, 1 - (v1 - (v1 - v0) * p[:, 1]) / 768], 1))
-        k.solid('plastic_smooth', on(put(box(w * .34, h * .5, .07, .012, 3), (0, -h * .12, -.045))))
+        k.solid('plastic_smooth', on(put(box(w * .34, h * .5, .07, .012, 1), (0, -h * .12, -.045))))
 
 
 def wheel(k):
@@ -60,8 +56,7 @@ def wheel(k):
     for q in (-118, -34, 34, 118):
         i = int(np.argmin(np.abs(ang - q))); r = norm(P[i]); s = size[i] * 1.012; T = norm(P[(i + 1) % 180] - P[i - 1]); C = P[i] + np.stack([np.cos(b) * np.array([0, 0, 1.]) * .0172 * s + np.sin(b) * r * .0148 * s for b in np.arange(28) / 28 * 2 * np.pi]); k.solid('gap', tube(C, oval(.0008, .0008, 5), up=T, shut=True), node=N)
     for lo, hi in ((-32, 32), (36, 116), (-116, -36)):
-        m = (ang > lo) & (ang < hi); Q = P[m][np.argsort(ang[m])]; r = norm(Q); s = size[m][np.argsort(ang[m])][:, None]; k.solid('fabric', stitches(Q - r * .0126 * s + np.array([0, 0, 1]) * .0088 * s, -r * .8 + np.array([0, 0, .7]), .0062, .0044, .0012), node=N)
-    # the pad in the middle, softly domed, with a seam round it
+        m = (ang > lo) & (ang < hi); Q = P[m][np.argsort(ang[m])]; r = norm(Q); s = size[m][np.argsort(ang[m])][:, None]; k.add('fabric', *stitches(Q - r * .0126 * s + np.array([0, 0, 1]) * .0088 * s, -r * .8 + np.array([0, 0, .7]), .0062, .0044, .0012), node=N)
     Q = even(soften([(-.058, -.052), (.058, -.052), (.071, .012), (.062, .046), (-.062, .046), (-.071, .012)], .03, 10), 72, True); L = []
     for s, z in ((1.0, -.022), (1.0, .004), (.99, .0105), (.965, .015), (.93, .0178), (.905, .0188), (.893, .0176), (.881, .0191), (.84, .0208), (.7, .0238), (.5, .0258), (.25, .0268)): L.append(np.concatenate([Q * s + (0, -.004), np.full((72, 1), z)], 1))
     V = np.concatenate(L + [[[0, -.004, .027]]]); m = len(L); k.solid('leather', (V, quads(m, 72, False, True) + [((m - 1) * 72 + j, (m - 1) * 72 + (j + 1) % 72, m * 72) for j in range(72)]), node=N)
@@ -70,11 +65,11 @@ def wheel(k):
         k.solid('satin', tube(through([(s * .058, -.0475, .0005), (s * .105, -.0425, .001), (s * .148, -.031, .001), (s * .172, -.0165, .0)], np.linspace(0, 3, 24)), oval(.0022, .0045, 10), up=(0, .3, 1)), node=N)
         c = (s * .1135, -.003, .0062); k.solid('gap', put(slab(even(oblong(.066, .046, .014), 60, True), .0012, .0004, 1), c), node=N)
         for i, (x, y) in enumerate(((-.0215, .0115), (.0215, .0115), (-.0215, -.0115), (.0215, -.0115))):
-            k.solid('plastic_smooth', put(box(.0195, .0205, .005, .0022, 2), (c[0] + x, c[1] + y, .0082)), node=N); icon(k, (4, 5, 8, 9)[i] if s < 0 else (10, 11, 12, 15)[i], (c[0] + x, c[1] + y, .0110), (0, 0, 0), .0125, N)
+            k.solid('plastic_smooth', put(box(.0195, .0205, .005, .0022, 1), (c[0] + x, c[1] + y, .0082)), node=N); icon(k, (4, 5, 8, 9)[i] if s < 0 else (10, 11, 12, 15)[i], (c[0] + x, c[1] + y, .0110), (0, 0, 0), .0125, N)
         k.solid('satin', put(lathe([(0, -.008), (.0062, -.008), (.0070, -.0072), (.0070, .0072), (.0062, .008), (0, .008)], 24), (c[0], c[1], .0068)), node=N)
-        k.solid('gap', merge(*[put(box(.0006, .0142, .0007, .0002, 1), (c[0] + np.sin(b) * .0071, c[1], .0068 + np.cos(b) * .0071), (0, b, 0)) for b in np.linspace(-1.3, 1.3, 11)]), node=N)
+        k.solid('gap', merge(*[put(box(.0006, .0142, .0007, n=0), (c[0] + np.sin(b) * .0071, c[1], .0068 + np.cos(b) * .0071), (0, b, 0)) for b in np.linspace(-1.3, 1.3, 11)]), node=N)
         k.solid('satin', tube(through([(s * .020, -.050, .002), (s * .025, -.085, -.002), (s * .033, -.120, -.004), (s * .042, -.150, -.001)], np.linspace(0, 3, 22)), oval(.0085, .0052, 14, 2.6), up=(0, 0, 1), size=np.linspace(1, 1.15, 22)), node=N)
-    k.solid('plastic_grain', put(lathe([(0, -.03), (.052, -.03), (.056, -.02), (.056, .004), (0, .004)], 36), (0, -.004, -.012), (np.pi / 2, 0, 0)), node=N)
+    k.solid('plastic_smooth', put(lathe([(0, -.03), (.052, -.03), (.056, -.02), (.056, .004), (0, .004)], 36), (0, -.004, -.012), (np.pi / 2, 0, 0)), node=N)
 
 
 def column(k):
@@ -99,20 +94,18 @@ def middle(k):
     for s in (-1, 1): k.solid('satin', tube(np.stack([np.full(40, s * .1005), np.interp(np.linspace(-.72, .02, 40), Z, .5452 + rise), np.linspace(-.72, .02, 40)], 1), oval(.0022, .0016, 8)))
     y = .5425; k.sheet('plastic_smooth', np.stack([np.stack([np.linspace(-.094, .094, 5), np.full(5, y + r), np.full(5, z)], 1) for z, r in zip(np.linspace(-.80, -.40, 12), .045 * skin.ss(-.36, -.70, np.linspace(-.80, -.40, 12)))]), to=(0, 3, 0))
     well(k, -.40, -.225, oblong(.156, .145, .024, 8) + (0, -.312), .094, y, .020); circle = lambda z: np.stack([np.cos(q := np.arange(72) / 72 * 2 * np.pi) * .0385, np.sin(q) * .0385 + z], 1)
-    well(k, -.225, -.125, circle(-.175) - (.044, 0), .0, y, .055) if 0 else None
     for z in (-.177, -.083): well(k, z - .048, z + .046, circle(z), .094, y, .058)
-    # arm rest: a soft lid with a seam round it
-    U = np.linspace(-1, 1, 25); V = np.linspace(-1, 1, 41); e = lambda t, n: (1 - np.abs(t) ** n) ** (1 / n); top = np.stack([np.stack([U * .106 * (.93 + .07 * e(v, 5)), np.full(25, 0) + .578 + .040 * (e(U, 5) * e(v, 9)) + .004 * (1 - U ** 2), np.full(25, .218 + v * .245)], 1) for v in V]); k.sheet('leather', top, to=(0, 3, 0)); edge = np.concatenate([top[0], top[1:, -1], top[-1, ::-1][1:], top[::-1, 0][1:-1]]); k.sheet('leather', (lambda E: np.concatenate([E, E[:, :1]], 1))(np.stack([edge, edge - (0, .012, 0), (edge - (0, 0, .218)) * (.96, 1, .985) + (0, -.030, .218)])), to=(0, .56, .218)); [k.m[('body', 'leather')]['f'].__setitem__(i, f[::-1]) for i, f in enumerate(k.m[('body', 'leather')]['f']) if i >= len(k.m[('body', 'leather')]['f']) - 2 * len(edge)]
-    for j in (4, 20): k.solid('fabric', stitches(top[3:-3, j], (0, 1, 0)))
+    U = np.linspace(-1, 1, 25); V = np.linspace(-1, 1, 41); e = lambda t, n: (1 - np.abs(t) ** n) ** (1 / n); top = np.stack([np.stack([U * .106 * (.93 + .07 * e(v, 5)), np.full(25, 0) + .578 + .040 * (e(U, 5) * e(v, 9)) + .004 * (1 - U ** 2), np.full(25, .218 + v * .245)], 1) for v in V]); k.sheet('leather', top, to=(0, 3, 0)); edge = np.concatenate([top[0], top[1:, -1], top[-1, ::-1][1:], top[::-1, 0][1:-1]]); k.sheet('leather', (lambda E: np.concatenate([E, E[:, :1]], 1))(np.stack([edge, edge - (0, .012, 0), (edge - (0, 0, .218)) * (.96, 1, .985) + (0, -.030, .218)])), to=(0, .56, .218), reverse=True)
+    for j in (4, 20): k.add('fabric', *stitches(top[3:-3, j], (0, 1, 0)))
 
 
 def floor(k):
-    x = np.linspace(-.83, .83, 41); z = np.concatenate([np.linspace(-1.06, -.72, 12), np.linspace(-.66, 1.15, 24)]); Y = np.array([[.262 + .30 * float(skin.ss(-.74, -1.10, b)) + .03 * float(skin.ss(.74, .83, abs(a))) for a in x] for b in z]); k.sheet('carpet', np.stack([np.stack([x, Y[i], np.full(41, b)], 1) for i, b in enumerate(z)]), to=(0, 3, 0))
+    x = np.linspace(-.83, .83, 41); z = np.concatenate([np.linspace(-1.06, -.72, 12), np.linspace(-.66, 1.15, 24)]); Y = np.array([[.262 + .30 * float(skin.ss(-.74, -1.10, b)) + .03 * float(skin.ss(.74, .83, abs(a))) for a in x] for b in z]); k.sheet('carpet', np.stack([np.stack([x, Y[i], np.full(41, b)], 1) for i, b in enumerate(z)]), to=(0, 3, 0), tol=.002)
     for s in (-1, 1):
         for z0, z1, w in ((-.74, -.20, .46), (.42, .80, .42)):
-            Q = oblong(w, z1 - z0, .05, 8); k.solid('carpet', put(slab(Q, .008, .003, 2, False), (s * .43, .2625, (z0 + z1) / 2), (-np.pi / 2, 0, 0))); k.solid('fabric', put(tube(np.concatenate([even(Q, 80, True), np.zeros((80, 1))], 1), oval(.0035, .003, 6), up=(0, 0, 1), shut=True), (s * .43, .2700, (z0 + z1) / 2), (-np.pi / 2, 0, 0)))
+            Q = oblong(w, z1 - z0, .05, 8); k.solid('carpet', put(slab(Q, .008, .003, 2, False), (s * .43, .2625, (z0 + z1) / 2), (-np.pi / 2, 0, 0))); k.solid('fabric', put(tube(np.concatenate([even(Q, 80, True), np.zeros((80, 1))], 1), oval(.0035, .003, 5), up=(0, 0, 1), shut=True, tol=.0008), (s * .43, .2700, (z0 + z1) / 2), (-np.pi / 2, 0, 0)))
     for x, y, w, h, t in ((-.245, .425, .056, .135, -.62), (-.375, .455, .088, .070, -.52), (-.62, .39, .080, .16, -.72)):
-        on = lambda V, dx=0, dy=0, dz=0: put(put(V, (dx, dy, dz)), (x, y, -.80 if w < .085 else -.79 if h < .1 else -.86), (t, 0, 0)); k.solid('steel', on(slab(oblong(w, h, .012), .006, .002, 2))); m = int(h / .014); k.solid('rubber', merge(*[on(box(w * .76, .0055, .004, .0015, 1), 0, (i - (m - 1) / 2) * .0135, .0065) for i in range(m)]))
+        on = lambda V, dx=0, dy=0, dz=0: put(put(V, (dx, dy, dz)), (x, y, -.80 if w < .085 else -.79 if h < .1 else -.86), (t, 0, 0)); k.solid('steel', on(slab(oblong(w, h, .012), .006, .002, 2))); m = int(h / .014); k.solid('rubber', merge(*[on(box(w * .76, .0055, .004, n=0), 0, (i - (m - 1) / 2) * .0135, .0065) for i in range(m)]))
         if x > -.5: k.solid('steel', tube(np.array([(x, y, -.812), (x, y + .08, -.86), (x, y + .17, -.88)]), oval(.007, .005, 8), up=(1, 0, 0)))
 
 
