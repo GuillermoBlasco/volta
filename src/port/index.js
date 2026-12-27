@@ -1,11 +1,14 @@
 import { CAT } from '../models/index.js';
 import { hash } from '../data.js';
+import { Grid } from '../grid.js';
 import { cellOf } from '../pack.js';
 import { WATER } from '../road/water.js';
 import { Kind } from './kind.js';
 import { gangway, ropes } from './moor.js';
 import { Rigging } from './rigging.js';
 
+/** Height of the neck of each fitting ashore, where a rope lies, above its foot. */
+const GRIP = { cleat: .09, horn: .24, bollard: .34 };
 const ROPES = 85, STIR = 130, AGAIN = .3, TOGETHER = 4, MIRROR = 380, STREET = 110;
 
 /** Rocks a moored boat: small ones quickly and a lot, large ones slowly and hardly at all. Boats side by side feel the same wave one after the other. */
@@ -32,6 +35,8 @@ export class Port {
     this.kinds = new Map();
     this.cells = new Map();
     this.close = [];
+    /** What a rope can be made fast to: cleats, horns and bollards of the cells that stand. */
+    this.grips = new Grid(8);
     /** The middle of the sailing boats close by, and how many there are; null away from them. The ears listen there for halyards. */
     this.masts = null;
     this.wait = 0;
@@ -75,26 +80,42 @@ export class Port {
       if (!lists.has(boat.model)) lists.set(boat.model, []);
       lists.get(boat.model).push(boat);
     }
-    cell.moored = [];
-    cell.boatLamps = boats.filter(boat => boat.length > 22 && boat.mooring !== 'free').map(boat => ({ x: boat.edge[0], z: boat.edge[1], lamp: { reach: 9 + boat.length * .12, power: 1.3 + boat.length * .018 } }));
-    for (const o of cell.boatLamps) this.lamps?.add(o, o.x, o.z, o.x, o.z);
+    const lamps = boats.filter(boat => boat.length > 22 && boat.mooring !== 'free').map(boat => ({ x: boat.edge[0], z: boat.edge[1], lamp: { reach: 9 + boat.length * .12, power: 1.3 + boat.length * .018 } }));
+    const grips = Object.entries(GRIP).flatMap(([kind, top]) => (cell.port?.get(kind) ?? []).map(({ x, y, z }) => ({ x, z, y: y + top })));
+    const berthed = cell.berthed = { lamps, grips, moored: [] };
+    for (const o of lamps) this.lamps?.add(o, o.x, o.z, o.x, o.z);
+    for (const o of grips) this.grips.add(o, o.x, o.z, o.x, o.z);
     for (const [id, list] of lists) {
       yield;
       const kind = this.kind(id);
       kind.boats.push(...list);
-      cell.moored.push([kind, list]);
+      berthed.moored.push([kind, list]);
     }
     this.wait = 0;
   }
   *remove(cell) {
-    for (const [kind, list] of cell.moored ?? []) {
+    if (!cell.berthed) return;
+    const { lamps, grips, moored } = cell.berthed;
+    for (const [kind, list] of moored) {
       const gone = new Set(list);
       kind.boats = kind.boats.filter(boat => !gone.has(boat));
     }
-    cell.moored = null;
-    for (const o of cell.boatLamps ?? []) this.lamps?.take(o, o.x, o.z, o.x, o.z);
-    cell.boatLamps = null;
+    for (const o of lamps) this.lamps?.take(o, o.x, o.z, o.x, o.z);
+    for (const o of grips) this.grips.take(o, o.x, o.z, o.x, o.z);
+    cell.berthed = null;
     this.wait = 0;
+  }
+  /** Makes the ropes of a boat fast ashore: to the nearest cleat or bollard within reach, or else to a cleat of their own. */
+  tie(boat) {
+    boat.fast = true;
+    const reach = boat.length > 24 ? 6.5 : 2.4;
+    for (const rope of boat.ropes) {
+      if (rope.to[1] < WATER) continue;
+      const [x, , z] = rope.to, away = post => Math.hypot(post.x - x, post.z - z);
+      const [post] = [...this.grips.near(x, z, reach)].filter(post => away(post) < reach && Math.abs(post.y - rope.to[1]) < .8).sort((a, b) => away(a) - away(b));
+      if (post) rope.to = [post.x, post.y, post.z];
+      else Object.assign(rope, { to: [x, boat.deck + .1, z], cleats: boat.deck });
+    }
   }
   /** Sorts boats into near and far now and then, and rocks those close enough for it to be seen. */
   update(dt, x, z, t) {
@@ -117,6 +138,7 @@ export class Port {
     if (sort) this.masts = middle(this.close.filter(boat => /^(sail|catamaran)/.test(boat.model) && boat.d < 60));
     if (sort && this.finish) this.finish.mirrored = this.close.length ? MIRROR : STREET;
     if (sort) this.close = this.close.filter(boat => boat.d < ROPES + boat.length / 2).sort((a, b) => a.d - b.d);
+    if (sort) for (const boat of this.close) if (!boat.fast) this.tie(boat);
     this.rigging?.draw(this.close);
   }
 }

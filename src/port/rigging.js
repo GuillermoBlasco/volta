@@ -43,7 +43,15 @@ function gangway() {
 
 const from = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3(), down = new THREE.Vector3(), pull = new THREE.Matrix4(), posed = new THREE.Matrix4(), turn = new THREE.Euler();
 
-/** Mooring ropes and gangways of the boats close by, one draw call each; their upper ends follow the boats. */
+/** A plain deck cleat 34 cm long, lying along x. */
+function cleat() {
+  const parts = [new THREE.CapsuleGeometry(.022, .3, 3, 8).rotateZ(Math.PI / 2).translate(0, .1, 0)];
+  for (const x of [-.06, .06]) parts.push(new THREE.CylinderGeometry(.024, .032, .1, 8).translate(x, .05, 0));
+  parts.push(new THREE.BoxGeometry(.2, .012, .08).translate(0, .006, 0));
+  return mergeGeometries(parts.map(part => part.toNonIndexed()));
+}
+
+/** Mooring ropes, gangways and spare cleats of the boats close by, one draw call each; what is fast to a boat follows it. */
 export class Rigging {
   constructor(scene, most = 480) {
     this.most = most;
@@ -58,11 +66,15 @@ export class Rigging {
     this.planks.frustumCulled = false;
     this.planks.castShadow = this.planks.receiveShadow = true;
     this.planks.count = 0;
-    scene.add(this.mesh, this.planks);
+    this.cleats = new THREE.InstancedMesh(cleat(), new THREE.MeshStandardMaterial({ color: 0xa9adae, roughness: .38, metalness: .8 }), 160);
+    this.cleats.name = 'spare cleats';
+    this.cleats.frustumCulled = false;
+    this.cleats.count = 0;
+    scene.add(this.mesh, this.planks, this.cleats);
   }
   /** boats: placed boats with `ropes`, nearest first. */
   draw(boats) {
-    let n = 0, planks = 0;
+    let n = 0, planks = 0, cleats = 0;
     for (const boat of boats) {
       if (n + boat.ropes.length > this.most) break;
       turn.set(boat.pitch, -boat.yaw, boat.roll);
@@ -74,7 +86,8 @@ export class Rigging {
         this.planks.setMatrixAt(planks++, pull.makeBasis(along, down.set(0, 1, 0), side).setPosition(from));
       }
       const colour = COLOURS[boat.rope % COLOURS.length];
-      for (const { cleat, to, slack } of boat.ropes) {
+      for (const { cleat, to, slack, cleats: foot } of boat.ropes) {
+        if (foot !== undefined && cleats < this.cleats.instanceMatrix.count) this.cleats.setMatrixAt(cleats++, pull.makeRotationY(-boat.yaw).setPosition(to[0], foot, to[2]));
         from.set(...cleat).multiplyScalar(boat.scale).applyMatrix4(posed);
         along.set(...to).sub(from);
         side.set(-along.z, 0, along.x).normalize().multiplyScalar(boat.length > 35 ? 1.9 : 1);
@@ -88,6 +101,9 @@ export class Rigging {
     this.mesh.visible = n > 0;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
+    this.cleats.count = cleats;
+    this.cleats.visible = cleats > 0;
+    this.cleats.instanceMatrix.needsUpdate = true;
     this.planks.count = planks;
     this.planks.visible = planks > 0;
     this.planks.instanceMatrix.needsUpdate = true;
