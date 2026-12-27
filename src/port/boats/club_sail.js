@@ -1,9 +1,9 @@
 import { mirror, rod, box, cyl, ball, lathe } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
-import { strake, inlay } from './hull.js';
+import { strake } from './hull.js';
 import { Boat, pad, hoop } from './boat.js';
 import { ensign } from './outfit.js';
-import { measured, skin, stern, face } from './club_hull.js';
+import { measured, skin, stern, face, pane } from './club_hull.js';
 import { winch, clutches, hank, spiral, wheel, pedestal, stanchion, fender, hatch, anchor, sprayhood, bimini, sailbag, LINES, STEEL, WHITE, TEAK, BLACK, set } from './club_gear.js';
 import { letter, oddments } from './club_variety.js';
 
@@ -17,7 +17,7 @@ export function yacht(detail, s) {
   const b = new Boat(detail), few = b.few = s.length < 11.6, lite = b.lite = few && !b.close, h = measured({ stations: b.close ? 30 : lite ? 15 : 24, ...s.hull }, b.far), deckY = z => h.sheerZ(z) - (s.toe ?? .03), white = s.white ?? WHITE;
   skin(b, h, { stripes: s.stripes, side: s.side, slot: s.hullSlot, bottom: s.bottom, upper: s.upper });
   const aft = stern(b, h, { hex: s.sternHex ?? s.side ?? 0xf3f3f0, slot: s.sternSlot ?? s.hullSlot, ...s.stern });
-  for (const w of s.windows || []) { inlay(b, h, { off: .008, slot: 'pane', hex: 0x161d23, ...w }); if (w.recess) b.fine('gel', () => []); }
+  for (const w of s.windows || []) pane(b, h, w);
   if (s.cove) strake(b, h, { t0: s.cove.t0 ?? .05, t1: s.cove.t1 ?? .97, y: t => h.sheerTrue(t) - s.cove.y, r: [.004, s.cove.high ?? .02], slot: 'gel', hex: s.cove.hex ?? 0x33383d });
   strake(b, h, { y: t => h.sheerTrue(t) + .004, r: b.far ? .03 : s.rail ?? .022, slot: s.railSlot ?? 'gel', hex: s.railHex ?? 0xdedfdc, sides: b.close ? 8 : 5 });
   const roof = roofOf(b, s.roof, deckY, white), well = wellOf(b, h, s.cockpit, roof, deckY, white, s);
@@ -70,7 +70,7 @@ function wellOf(b, h, C, roof, deckY, white, s) {
   for (const [x0, x1, y0, y1] of C.ports || []) for (const k of [-1, 1]) { const [p, q] = k > 0 ? [x0, x1] : [-x1, -x0]; plate(p - .015, q + .015, y0 - .015, y1 + .015, .005, 'gel', 0x2b2f33); plate(p, q, y0, y1, .01, 'pane', 0x161d23); }
   if (!b.far) for (const [x, y, w = .11] of C.dials || []) { const z = wallZ(y) + .012; b.add('gel', set(pad(w, w, .03, BLACK, 0, -w / 2, 0, { soft: .01 }), { at: [x, y, z] })); b.add('pane', box(w * .78, w * .6, .008, 0x2b3a3f, x, y + .008, z + .018)); }
   if (C.slide !== false) { const z0 = roof.back - (C.garage ?? 1.35), Y = z => roof.at(0, z)[1], w = D.w / 2 + .1; if (!b.far) face(b, 'gel', [z0, roof.back - .62].map(z => [[-w, Y(z) - .015, z], [-w + .015, Y(z) + .035, z], [w - .015, Y(z) + .035, z], [w, Y(z) - .015, z]]), white, [0, 1, 0]); face(b, 'pane', [roof.back - .66, roof.back - .01].map(z => [[-w + .04, Y(z) + .022, z], [w - .04, Y(z) + .022, z]]), 0x1b2024); b.near('gel', () => both(box(.03, .04, 1.32, 0xc9ccce, w - .01, Y(roof.back - .66) + .012, roof.back - .68))); b.fine('chrome', () => pipe([[-.12, Y(roof.back) + .03, roof.back - .06], [-.12, Y(roof.back) + .06, roof.back - .06], [.12, Y(roof.back) + .06, roof.back - .06], [.12, Y(roof.back) + .03, roof.back - .06]], .008, STEEL, 6)); }
-  if (C.table) { const T = C.table, m = (T.z0 + T.z1) / 2, l = T.z1 - T.z0, y = sole + (T.h ?? .7); b.add(b.far ? 'gel' : 'timber', b.far ? box(T.w, .05, l, 0xb08a5c, 0, y, m) : [pad(T.w * .42, .035, l, 0xb98f5e, 0, y, m, { soft: .01 }), both(set(pad(T.leaf ?? .3, .028, l * .96, 0xb98f5e, 0, 0, 0, { soft: .01 }), { at: [T.w * .23, y - (T.leaf ?? .3) / 2 + .02, m], rot: [0, 0, Math.PI / 2 + .04] }))]); if (!b.far) { b.add('gel', pad(T.w * .36, y - sole, l * .62, white, 0, sole, m, { soft: .05, taper: -.12 })); b.add('chrome', both(pipe([[T.w * .16, y + .03, T.z0 + .1], [T.w * .16, y + .1, T.z0 + .14], [T.w * .16, y + .1, T.z1 - .14], [T.w * .16, y + .03, T.z1 - .1]], .011, STEEL, b.close ? 7 : 4))); b.fine('timber', () => [-.28, .28].map(k => set(hoop(.045, .006, 0x6f4e2c, 14, 5), { at: [0, y + .036, m + l * k], rot: [Math.PI / 2, 0, 0] }))); } }
+  if (C.table) { const T = C.table, m = (T.z0 + T.z1) / 2, l = T.z1 - T.z0, y = sole + (T.h ?? .7); b.add(b.far ? 'gel' : 'timber', b.far ? box(T.w, .05, l, 0xb08a5c, 0, y, m) : [pad(T.w * .42, .035, l, 0xb98f5e, 0, y, m, { soft: .01 }), both(set(box(T.leaf ?? .3, .028, l * .96, 0xb98f5e), { at: [T.w * .23, y - (T.leaf ?? .3) / 2 + .02, m], rot: [0, 0, Math.PI / 2 + .04] }))]); if (!b.far) { b.add('gel', pad(T.w * .36, y - sole, l * .62, white, 0, sole, m, { soft: .05, taper: -.12 })); b.add('chrome', both(pipe([[T.w * .16, y + .03, T.z0 + .1], [T.w * .16, y + .1, T.z0 + .14], [T.w * .16, y + .1, T.z1 - .14], [T.w * .16, y + .03, T.z1 - .1]], .011, STEEL, b.close ? 7 : 4))); b.fine('timber', () => [-.28, .28].map(k => set(hoop(.045, .006, 0x6f4e2c, 14, 5), { at: [0, y + .036, m + l * k], rot: [Math.PI / 2, 0, 0] }))); } }
   for (const [x, z, R = .45, foot] of C.wheels || []) { const hub = (foot ?? sole) + (C.hub ?? .86); wheel(b, [x, hub, z], R, { cover: C.covers, ...C.wheel }); if (C.stand !== false) pedestal(b, [x, foot ?? sole, z - .28], hub - .02, { throttle: x > 0 ? 1 : 0, ...C.pod }); }
   if (s.cushions && !b.far) for (const side of [-1, 1]) for (const [a, c] of [[0, .5], [.5, 1]]) { const za = mix(front + .1, back - .12, a), zc = mix(front + .1, back - .12, c) - .02, m = (za + zc) / 2, w = inn(m) - knee(m) - .14; b.add('cloth', pad(w, .07, zc - za, s.cushions, side * (knee(m) + .04 + w / 2), seat(m) + .014, m, { soft: .025 })); }
   return { ...C, inn, edge, out, top, knee, seat, end, wide, wallZ, lip };
@@ -84,9 +84,9 @@ function decks(b, h, s, roof, well, deckY) {
   if (ze > well.back + .05) lay([well.back, mix(well.back, well.end, .5), well.closed ? well.end : ze], inner, edge, 'gel', DECK);
   if (well.closed) lay(steps(well.end, ze, 3), () => 0, edge, 'gel', DECK);
   if (b.far) return;
-  const m = .11; if (s.teakDeck) { const f = fore.filter(z => edge(z) > m + .12 && z < front - .03); lay(f, () => 0, z => edge(z) - m, 'teak', TEAK, .008); lay(side.filter(z => z > front - .03), z => inner(z) + .06, z => edge(z) - m, 'teak', TEAK, .008); }
+  const m = .11; if (s.teakDeck) { const f = [...fore.filter(z => edge(z) > m + .12 && z < front - .1), front - .02], q = [front - .02, ...side.filter(z => z > front + .1)]; if (well.closed) lay(steps(well.end + .04, ze - .1, 3), () => 0, z => edge(z) - m, 'teak', TEAK, .008); lay(f, () => 0, z => edge(z) - m, 'teak', TEAK, .008); lay(q, z => inner(z) + .06, z => edge(z) - m, 'teak', TEAK, .008); }
   else if (!s.plainDeck) { const f = fore.filter(z => edge(z) > m + .12 && z < front - .03); lay(f, () => .012, z => edge(z) - m, 'gel', 0xd9d7ce, .005); for (const [a, c] of [[0, .36], [.37, .68], [.69, 1]]) lay(steps(mix(front, well.back, a), mix(front, well.back, c), 5), z => inner(z) + .07, z => Math.max(inner(z) + .08, edge(z) - m), 'gel', 0xd9d7ce, .005); }
-  if (s.locker) { const [z0, z1] = s.locker, w = z => Math.max(.05, edge(z) - .16), L = [z0, mix(z0, z1, .5), z1]; lay(L, () => 0, w, 'gel', DECK, .014); b.fine('gel', () => both([pipe(L.map(z => [w(z), deckY(z) + .016, z]), .004, 0x8a8d8c, 3), pipe([[0, deckY(z1) + .016, z1], [w(z1), deckY(z1) + .016, z1]], .004, 0x8a8d8c, 3)])); }
+  if (s.locker) { const [z0, z1] = s.locker, w = z => Math.max(.05, edge(z) - .16), L = [z0, mix(z0, z1, .5), z1]; lay(L, () => 0, w, s.teakDeck ? 'teak' : 'gel', s.teakDeck ? 0xa98a62 : DECK, .014); b.fine('gel', () => both([pipe(L.map(z => [w(z), deckY(z) + .016, z]), .004, 0x8a8d8c, 3), pipe([[0, deckY(z1) + .016, z1], [w(z1), deckY(z1) + .016, z1]], .004, 0x8a8d8c, 3)])); }
 }
 
 /** Pulpit, pushpit, stanchions, gates and two wires a side, at the places the drawings give. */
@@ -113,7 +113,7 @@ function standing(b, h, s, roof, deckY) {
   const R = s.rig, foot = R.foot ?? roof.at(0, R.z)[1], tall = R.top - foot, rake = R.rake ?? .012, lean = y => R.z + (y - foot) * rake, hex = R.hex ?? 0xc9cdd0, r = R.r, k = b.far ? 1.9 : 1, sides = b.far ? 4 : b.close ? 18 : 10, taper = y => { const u = (y - foot) / tall; return u < .72 ? 1 : mix(1, .62, (u - .72) / .28); };
   const oval = (y, q = 1) => Array.from({ length: sides + 1 }, (_, i) => { const a = i / sides * Math.PI * 2; return [Math.cos(a) * r * .68 * k * q * taper(y), y, lean(y) + Math.sin(a) * r * 1.15 * k * q * taper(y)]; });
   b.add('gel', sheet([...(b.far ? [foot, R.top] : [foot, foot + tall * .72, foot + tall * .86, R.top]).map(y => oval(y)), oval(R.top + .005, .02)], hex, true, true));
-  const wire = (p, q, w = .005) => b.add('chrome', rod(p, q, b.close ? w : w * 1.35, 0xa9afb2, b.close ? w : w * 1.35, b.close ? 6 : 3)), pair = (p, q, w) => { wire(p, q, w); wire([-p[0], p[1], p[2]], [-q[0], q[1], q[2]], w); }, on = (y, x = 0, z = 0) => [x, y, lean(y) + z];
+  const gauge = s.length > 20 ? 2.4 : 1, wire = (p, q, w0 = .005, w = w0 * gauge) => b.add('chrome', rod(p, q, b.close ? w : w * 1.35, 0xa9afb2, b.close ? w : w * 1.35, b.close ? 6 : 3)), pair = (p, q, w) => { wire(p, q, w); wire([-p[0], p[1], p[2]], [-q[0], q[1], q[2]], w); }, on = (y, x = 0, z = 0) => [x, y, lean(y) + z];
   const tips = R.spreaders.map(([y, x, sweep]) => [x, y + x * .05, lean(y) + sweep]);
   for (const [i, t] of tips.entries()) b.add('gel', both(b.far ? rod(on(R.spreaders[i][0]), t, .045, hex, .04, 3) : sheet([0, 1].map(u => { const c = on(R.spreaders[i][0], r * .5).map((v, q) => mix(v, t[q], u)), w = mix(.085, .04, u); return Array.from({ length: 7 }, (_, j) => { const a = j / 6 * Math.PI * 2; return [c[0], c[1] + Math.sin(a) * .014, c[2] + Math.cos(a) * w]; }); }), hex, true, true)));
   const tack = [0, ...R.stem], head = on(R.hang, 0, -r * 1.1), along = u => tack.map((v, q) => mix(v, head[q], u)), fat = R.genoa ?? .075;

@@ -62,6 +62,22 @@ export function stern(b, h, { gap = 0, low = 1, bulge = .04, hex = 0xf3f3f0, slo
   face(b, 'gel', [-h.depth * .95, bottom].map(y => Array.from({ length: 5 }, (_, j) => at(mix(-1, 1, j / 4) * h.halfAt(1, y), y))), 0x2a3036, [0, 0, 1]);
   if (!gap) { face(b, 'gel', [[-1, -.5, 0, .5, 1].map(u => [u * h.halfAt(1, S), S - .02, h.zAt(1, S) - .05]), [-1, -.5, 0, .5, 1].map(u => { const p = at(u * h.halfAt(1, S), S); return [p[0], S + .004, p[2]]; })], hex); face(b, slot, levels(bottom, S).map(y => { const w = h.halfAt(1, y); return Array.from({ length: m + 1 }, (_, j) => at(mix(-w, w, j / m), y)); }), hex, [0, 0, 1]); return at; }
   strip(bottom, S, gap, undefined, true); face(b, slot, levels(bottom, low).map(y => { const w = Math.min(gap, h.halfAt(1, y)); return Array.from({ length: m + 1 }, (_, j) => at(mix(-w, w, j / m), y)); }), hex, [0, 0, 1]);
-  if (seam && !b.far) { const lift = ([x, y, z]) => [x, y, z + .004], w = .012, line = pts => b.add('gel', sheet([pts.map(([x, y]) => lift(at(x - w / 2, y - w / 2))), pts.map(([x, y]) => lift(at(x + w / 2, y + w / 2)))], 0x4a4f54), sheet([pts.map(([x, y]) => lift(at(x - w / 2, y - w / 2))), pts.map(([x, y]) => lift(at(x + w / 2, y + w / 2)))], 0x4a4f54, true)); const x = gap - .015, f = Math.max(bottom + .06, .3), xf = Math.min(x, h.halfAt(1, f) - .05); line([[-xf, f], [-mix(xf, x, .8), mix(f, low, .35)], [-x, low]]); line([[xf, f], [mix(xf, x, .8), mix(f, low, .35)], [x, low]]); line([[-xf, f], [0, f], [xf, f]]); }
+  if (seam && !b.far) { const lift = ([x, y, z]) => [x, y, z + .009], w = .012, line = way => { const pts = way.flatMap((p, i) => i ? [.125, .25, .375, .5, .625, .75, .875, 1].map(u => way[i - 1].map((v, k) => mix(v, p[k], u))) : [p]); b.add('gel', sheet([pts.map(([x, y]) => lift(at(x - w / 2, y - w / 2))), pts.map(([x, y]) => lift(at(x + w / 2, y + w / 2)))], 0x4a4f54), sheet([pts.map(([x, y]) => lift(at(x - w / 2, y - w / 2))), pts.map(([x, y]) => lift(at(x + w / 2, y + w / 2)))], 0x4a4f54, true)); }; const x = gap - .015, f = Math.max(bottom + .06, .3), xf = Math.min(x, h.halfAt(1, f) - .05); line([[-xf, f], [-mix(xf, x, .8), mix(f, low, .35)], [-x, low]]); line([[xf, f], [mix(xf, x, .8), mix(f, low, .35)], [x, low]]); line([[-xf, f], [0, f], [xf, f]]); }
   return at;
+}
+
+/**
+ * A window let into the topsides, straight-edged as on yachts of today: from z0 to z1 between the heights `low` and `high`, its ends leaning by `lean`. It follows every facet of the skin,
+ * so that nothing of it sinks. `round` cuts its corners by that much; close by it wears a frame. `side` 1 or -1 puts it on one side only.
+ */
+export function pane(b, h, { z0, z1, low, high, lean = 0, round = .03, hex = 0x161d23, frame = 0x2b2f33, slot = 'pane', side }) {
+  const lo = curve(low), hi = curve(high), mid = (lo((z0 + z1) / 2) + hi((z0 + z1) / 2)) / 2, joints = h.stations.map(t => h.zAt(t, mid));
+  const patch = (grow, lift, name, colour) => {
+    const a = z0 - grow, c = z1 + grow, zs = b.far ? [a, c] : [a, a + round, ...joints.filter(z => z > a + round + .01 && z < c - round - .01), c - round, c];
+    const rows = [0, .5, 1].map(u => zs.map((z, i) => { const cut = !b.far && (i === 0 || i === zs.length - 1) ? round : 0, y = mix(lo(z) - grow + cut, hi(z) + grow - cut, u), q = z + lean * (u - .5), t = h.tAt(q, y), p = h.at(t, y), o = h.out(t, y); return [p[0] + o[0] * lift, p[1] + o[1] * lift, p[2] + o[2] * lift]; }));
+    let g = sheet(rows, colour, true); if (side) { const own = g.attributes; if (side < 0) for (const at of [own.position, own.normal]) for (let i = 0; i < at.count; i++) at.setX(i, -at.getX(i)); if (side < 0) for (const at of [own.position, own.normal]) for (let i = 0; i < at.count; i += 3) { const p = [at.getX(i + 1), at.getY(i + 1), at.getZ(i + 1)]; at.setXYZ(i + 1, at.getX(i + 2), at.getY(i + 2), at.getZ(i + 2)); at.setXYZ(i + 2, ...p); } }
+    b.add(name, side ? g : mirror(g));
+  };
+  if (frame !== null && !b.far) patch(.014, .005, 'gel', frame);
+  patch(0, b.far ? .05 : .01, slot, hex);
 }
