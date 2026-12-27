@@ -192,6 +192,15 @@ export class Quay {
     yield* this.mounds.add(c);
     c.port = lists;
     for (const [kind, L] of lists) this.crowds.get(kind).join(L);
+    this.shine(c, lists);
+  }
+  /** Lamps light the ground at night. The columns join the street lamps of the cell, which also gives them a halo at head height; props.js takes them away with the others. */
+  shine(c, lists) {
+    const grid = this.props.lampGrid,
+      columns = lists.get('column') || [];
+    c.portLamps = [...(lists.get('mast') || []), ...(lists.get('floodlight') || [])];
+    c.K.lamp.push(...columns);
+    for (const o of [...columns, ...c.portLamps]) grid.add(o, o.x, o.z, o.x, o.z);
   }
   /** Hedges go to the greenery that this cell has already; it takes them away with its own plants. */
   plant(c, hedges) {
@@ -209,6 +218,7 @@ export class Quay {
       this.crowds.get(kind).leave(L);
       yield;
     }
-    c.port = null;
+    for (const o of c.portLamps || []) this.props.lampGrid.take(o, o.x, o.z, o.x, o.z);
+    c.port = c.portLamps = null;
   }
 }

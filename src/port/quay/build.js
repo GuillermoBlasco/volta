@@ -139,7 +139,7 @@ export function buildWalk(mine, solid, flat, wall) {
       face(-q.w - WALK.margin, false);
       const curb = (v, w, h) => {
         const [a, b] = [q.at(u0, v), q.at(u1, v)];
-        solid.beam([a[0], y(u0) + h / 2 + lift, a[1]], [b[0], y(u1) + h / 2 + lift, b[1]], w, h);
+        solid.beam([a[0], y(u0) + h / 2 - 0.1 + lift, a[1]], [b[0], y(u1) + h / 2 - 0.1 + lift, b[1]], w, h + 0.2);
       };
       solid.use(0xb5b0a4, 'plain');
       curb(-q.w - WALK.margin + 0.25, 0.5, 0.45);
