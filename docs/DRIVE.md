@@ -48,6 +48,10 @@ node tools/cars/own/pack.mjs work/car/body.glb work/car/mid.glb work/car/cabin.g
 
 **Other players** see the car (`others.js`): where it is and points, its front wheels, brake lamps and a flash of the headlamps, the name above it and a point on both maps. `car_own` is fetched when the first of them drives near; until it is there, the electric car of the traffic stands in (`traffic.guests`). One drives through other players and their cars, because the net tells too late where they are to bump into them; they fade while that happens. The traffic brakes for them (`traffic.riders`).
 
+## Driving film
+
+Keep the original cut with its synced motor and tyre track. Mix in street noise, a horn, the countdown and rain with `node tools/drive/dub.mjs work/motor.mp4 work/film.mp4 4.333333 21.433333 26.783333`. The three times in seconds are the green light, the first wet shot and the switch to the rainy cabin in the Model 3 cut. The tool uses FFmpeg and ffprobe. It copies the picture unchanged and writes a stereo AAC track. Always start from the original, not an earlier mix.
+
 ## Checks
 
     node --test tools/drive/body.test.mjs                   # how it drives and what it touches, without the game
