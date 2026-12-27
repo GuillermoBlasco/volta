@@ -1,0 +1,46 @@
+name: Counter
+# The counter is a program of its own on a server of its own: nothing of the site is made from it, and a change to the site cannot break it.
+on:
+  pull_request:
+    paths: ['counter/**', '.github/workflows/counter.yml', '.nvmrc']
+  push:
+    branches: [main]
+    paths: ['counter/**', '.github/workflows/counter.yml', '.nvmrc']
+permissions:
+  contents: read
+concurrency:
+  group: counter-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  counter:
+    name: Test the visitor counter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway database that only this job can reach
+          POSTGRES_DB: counter
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 15
+    defaults:
+      run:
+        working-directory: counter
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            counter
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: counter/package-lock.json
+      - run: npm ci
+      - run: node test.mjs
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/counter
