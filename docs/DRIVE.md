@@ -17,7 +17,8 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `view.js` | From behind (as fast as 180 km/h it hangs back and opens up), and from the driver's seat |
 | `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
 | `others.js` | The cars of the other players |
-| `hud.js`, `motor.js` | The speed limit beside the speed, buttons for fingers; sounds |
+| `hud.js` | The speed limit beside the speed, buttons for fingers |
+| `motor.js`, `gauge.js`, `synth.js`, `worklet.js` | How the car sounds. `gauge.js` reads the wheels, springs and pedals into one row of numbers, `synth.js` makes the sound of them on the audio thread (`worklet.js`), `motor.js` joins the two and holds `CHARACTER`: `calm`, `sport` or `race` |
 
 **The model** is `car_own`: the body of `car_electric`, drawn finer, with a glass roof, front wheels that turn and an inside (`tools/cars/cockpit.mjs`). `node tools/cars/bake.mjs car_own`. No badge and no name on it: see CONTRIBUTING. It is fetched when somebody first drives, not at the start.
 
@@ -34,6 +35,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 ## Checks
 
     node --test tools/drive/body.test.mjs                   # how it drives and what it touches, without the game
+    node tools/drive/listen.mjs work/car-sound              # how it sounds: drives as WAV files with a page to compare the three characters
     node tools/drive/tour.mjs <url> [minutes] [wild|calm]   # drives by itself from goal to goal; ends with 1 if anybody was under the car or anything was driven through
     node tools/drive/others.mjs <folder> [9]                # two browsers in one street, one drives; then robots in cars all round
     node tools/drive/speed.mjs <url> diagonal 180 time      # does the city keep up at a given speed

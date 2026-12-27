@@ -35,7 +35,7 @@ export class Drive {
     wrap(this.traffic, 'update', (was, dt, at, ...a) => { this.beside(dt, at); was(dt, at, ...a); });
     wrap(this.traffic, 'clear', was => { this.obstacles.clear(); was(); });
     wrap(this.foot, 'key', (was, k) => this.on ? this.key(k) : was(k));
-    wrap(this.sound, 'update', (was, dt, b, ...a) => was(dt, this.on ? this.motor.ears(this.body, b, this.revs) : b, ...a));
+    wrap(this.sound, 'update', (was, dt, b, ...a) => was(dt, this.motor.step(dt, this, b, a[1]), ...a));
     this.foot.more.push({ key: k => k === 'use' && this.offer(true), hint: () => this.offer(false) });
     addEventListener('keydown', e => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || this.mode() !== 'ride' || this.busy()) return;
@@ -130,7 +130,7 @@ export class Drive {
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
     const kind = this.streets.surface(c.x, c.z), world = { kind, ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
-    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, (blow, t, what) => { if (blow > worst) worst = blow; if (blow > .4) this.struck(blow, t, what); }); }
+    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, (blow, t, what) => { this.motor.rub(c, t, what); if (blow > worst) worst = blow; if (blow > .4) this.struck(blow, t, what); }); }
     if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
   }
   /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
@@ -141,7 +141,7 @@ export class Drive {
   /** Somebody had to jump: those in the street have something to say about it. */
   hooted() { if (!((this.quiet ||= 0) > performance.now())) { this.quiet = performance.now() + 2600; this.street.speak?.('near', this.street.near?.(12) || [], .8); } this.leap.saved = 0; }
   struck(blow, t, what) {
-    const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(blow, what === 'wall'); } this.sparks(blow, t);
+    const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(this, blow, t, what); } this.sparks(blow, t);
     if (what !== 'wall' && blow > 1.5) emit('crashed', { x: t.x, z: t.z, blow });
   }
   /** Metal on stone, where it touches. */
