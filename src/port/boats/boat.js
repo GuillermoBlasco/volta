@@ -29,4 +29,6 @@ export function pad(w, h, d, hex, x = 0, y = 0, z = 0, { soft = Math.min(w, h, d
   for (let j = 1; j < 7; j++) for (const q of [0, j + 1, j]) push(L[3][q], [0, 1, 0]);
   return geometry(P, N, hex);
 }
+/** A plain ring of about 200 triangles, lying in the xy plane: life rings, tyres, handles. */
+export const hoop = (R, r, hex, round = 18, sides = 6) => paint(new THREE.TorusGeometry(R, r, sides, round), hex);
 export { paint, copy, put, hash, THREE };

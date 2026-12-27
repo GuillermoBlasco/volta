@@ -24,7 +24,7 @@ export function vAt(p, z) { let a = 0, b = SIDE; for (let i = 0; i < 22; i++) { 
 
 /** The values of v at which outlines are drawn; the same everywhere, so that what lies on an edge follows it exactly. */
 export const grid = (far, extra = [], corner = 0) => {
-  const u = []; const nose = far ? 4 : 11, side = far ? 2 : 8, bend = far ? corner > 1 ? 3 : 1 : corner > 1 ? 9 : 3;
+  const u = []; const nose = far ? 3 : 11, side = far ? 2 : 8, bend = far ? corner > 1 ? 3 : 1 : corner > 1 ? 9 : 3;
   for (let i = 0; i <= nose; i++) u.push(NOSE * i / nose);
   for (let i = 1; i <= side; i++) u.push(mix(NOSE, SIDE, i / side));
   for (let i = 1; i <= bend; i++) u.push(mix(SIDE, SIDE + (1 - SIDE) * .7, i / bend));

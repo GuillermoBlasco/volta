@@ -6,7 +6,7 @@ const L = 16.02, B = 4.08;
 export const meta = {
   id: 'yacht_hardtop_16', name: 'Sports yacht, 16 m',
   about: 'Low, fast and thirsty: at full speed a boat of this kind burns more than two hundred litres in an hour.',
-  kind: 'boat', tints: ['#f3f3f0', '#1f3150', '#f3f3f0', '#6d757c', '#14181d', '#f3f3f0'],
+  kind: 'boat', tints: ['#f3f3f0', '#152238', '#f3f3f0', '#6d757c', '#14181d', '#f3f3f0'],
   hull: moorings({ length: L, beam: B, draught: 1.1, height: 4.9, deck: 1.05, z1: 6.7, platform: 8, sternHalf: 1.75, sternY: 1.45, bowZ: -7, bowHalf: .6, bowY: 2.05, sideY: 1.6 }),
 };
 export function build(k, detail) {

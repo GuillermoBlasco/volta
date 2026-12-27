@@ -17,7 +17,7 @@ export function lines(spec, far) {
   const { z0, z1, beam, narrow = .9, depth = .5, bilge = 1.6, stem = .02, knuckle } = spec, half = beam / 2;
   const sheer = curve(spec.sheer), bow = curve(spec.bow || 0), aft = curve(spec.aft || 0), flare = curve(spec.flare || 1);
   const above = breadth(spec.deck || {}), below = breadth({ widest: .66, entry: 1.7, stern: .9, ...spec.water }), step = knuckle && curve(knuckle.y);
-  const count = far ? spec.farStations || 14 : spec.stations || 44, stations = [];
+  const count = far ? spec.farStations || (beam < 7 ? 10 : 14) : spec.stations || 44, stations = [];
   for (let i = 0; i <= count; i++) { const u = i / count; stations.push(u ** 1.35); }
   if (spec.breaks) for (const t of spec.breaks) if (!stations.some(s => Math.abs(s - t) < .002)) stations.push(t);
   stations.sort((a, b) => a - b);

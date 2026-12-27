@@ -23,13 +23,13 @@ export function cruiser(detail, s) {
   if (dk.break) deck(b, h, { t0: dk.break, y: dk.aft, inset: .06, edge: .12 });
   bulwark(b, h, { t1: 1, y: t => t < (dk.break ?? 1) ? h.sheerTrue(t) - (dk.step ?? .12) - .02 : dk.aft, hex: white, cap: s.cap || 'gel', capHex: s.capHex ?? white, capWide: .02, capHigh: .03 });
   strake(b, h, { y: t => h.sheerTrue(t) - (s.rub ?? .1), r: b.far ? .03 : .024 });
-  if (!b.far) for (const y of s.sprays || [.42]) strake(b, h, { t0: .12, t1: .97, y: t => y + (1 - t) ** 3 * .9, r: [.05, .06], slot: 'gel', hex: 0xe9e9e5 });
+  if (!b.far) for (const y of s.sprays || [.42]) strake(b, h, { t0: .12, t1: .97, y: t => y + (1 - t) ** 3 * .9, r: [.05, .06], slot: s.hullSlot || 'hull', hex: s.side ?? 0xffffff });
   for (const w of s.windows || []) inlay(b, h, { hex: glass, ...w });
   // bathing platform and stairs from the cockpit
   const half = h.halfAt(1, .5) * (P.wide ?? .97), py = P.y ?? .42;
   slab(b, { front: z1 - .3, back: L / 2, half, aft: half * .94, nose: .02, square: 40, corner: Math.min(.5, P.long * .4) }, py, { thick: P.thick ?? .24, soft: .06, hex: P.hex ?? white, under: 0x8f9396, top: { margin: .07 } });
   const drop = dk.aft - py; for (const side of P.stairs ?? [-1, 1]) stairs(b, [side * (half - .45), py, z1 + .1 + Math.min(1.0, P.long - .35)], .62, Math.min(1.0, P.long - .35), drop, { n: Math.max(3, Math.round(drop / .24)), hex: white });
-  b.near('gel', () => { const y0 = py + .1, y1 = dk.aft + .32, w = half - .86; return [put(pad(w * 2, y1 - y0, .16, P.doorHex ?? s.side ?? white, 0, 0, 0, { soft: .05 }), { at: [0, y0, z1 + .16], rot: [0, 0, 0] })]; });
+  b.near(P.doorHex ? 'gel' : s.hullSlot || 'hull', () => { const y0 = py + .1, y1 = dk.aft + .32, w = half - .86; return [put(pad(w * 2, y1 - y0, .16, P.doorHex ?? s.side ?? 0xffffff, 0, 0, 0, { soft: .05 }), { at: [0, y0, z1 + .16], rot: [0, 0, 0] })]; });
   if (P.underglow !== false) strip(b, [[-half * .8, py - .1, L / 2 + .012], [half * .8, py - .1, L / 2 + .012]], .012, 0x8fd8e6, false);
   // the deckhouse
   const H = s.house, low = { front: H.front, back: H.back, half: H.half, aft: H.aftHalf ?? H.half, nose: H.nose ?? H.half * 1.1, square: H.square ?? 2.5, corner: .12 }, high = { ...low, front: H.front + H.rake, half: H.half - (H.tumble ?? .22), aft: (H.aftHalf ?? H.half) - (H.tumble ?? .22), nose: (H.nose ?? H.half * 1.1) * .92, back: H.back + (H.backRake ?? 0) };

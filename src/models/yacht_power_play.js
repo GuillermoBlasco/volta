@@ -7,4 +7,4 @@ export const meta = {
   about: 'Not a yacht but its helper: she carries the boats, the toys and the landing deck that a large yacht has no room for.',
   kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.2, height: 14, deck: 2.1, z1: 27.4, platform: 27.75, sternHalf: 3.9, sternY: 2.8, bowZ: -22, bowHalf: 2.2, bowY: 7, sideY: 2.8, fenders: 4 }),
 };
-export const build = (k, detail) => support(detail, { length: L, beam: B, title: 'POWER PLAY', port: 'GEORGE TOWN', c: { bow: 0x4a86a8, panel: 0xf0f0ee, frame: 0x14171a, aft: 0x17191c, stern: 0x6fa6c2, house: 0xf0f0ee, roof: 0x1d2429 } });
+export const build = (k, detail) => support(detail, { length: L, beam: B, title: 'POWER PLAY', port: 'GEORGE TOWN', c: { bow: 0x4a86a8, panel: 0xf0f0ee, frame: 0x14171a, aft: 0x17191c, stern: 0x4a86a8, house: 0xf0f0ee, roof: 0x1d2429 } });
