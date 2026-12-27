@@ -9,7 +9,8 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | File in `src/drive/` | What |
 |---|---|
 | `index.js` | `Drive`: in and out, keys, one step of the world, what the rest of the game is told. Wraps `bike.update`, `bike.camera`, `bike.place`, `foot.key`, `traffic.update` |
-| `body.js` | How the car moves: motor, brakes, tyres, the handbrake, blows. No three.js. `OWN` holds the measures: top 50 m/s, 0 to 100 km/h in under 4 s. `GROUND`: what each surface holds |
+| `body.js` | Four wheels with their own speed, grip and springs. Motor, brakes, handbrake and blows. No three.js. `OWN` holds the measures: top 50 m/s, 0 to 100 km/h in 3.5 to 4.5 s. `GROUND`: what each surface holds |
+| `under.js`, `rough.js` | Height and surface under each wheel, including kerbs, dropped kerbs and setts |
 | `touch.js` | Where the outline of a car touches a wall, a post, another vehicle. No three.js |
 | `obstacles.js` | What is solid. A vehicle hit at more than 6 km/h leaves its lane and slides (`traffic.loose`) until it stands; it is towed away when nobody looks. Scooters and cargo bikes are moved aside, never hit |
 | `leap.js` | Nobody is run over: walkers in the way leap aside in time. If a wall stops them the car brakes |
@@ -18,7 +19,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
 | `others.js` | The cars of the other players |
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
-| `motor.js`, `gauge.js`, `synth.js`, `worklet.js` | How the car sounds. `gauge.js` reads the wheels, springs and pedals into one row of numbers, `synth.js` makes the sound of them on the audio thread (`worklet.js`), `motor.js` joins the two and holds `CHARACTER`: `calm`, `sport` or `race` |
+| `motor.js`, `gauge.js`, `synth.js`, `speaker.js`, `worklet.js` | `gauge.js` reads the wheels, springs and pedals. `speaker.js` runs the same `synth.js` on the audio thread or, on plain HTTP without AudioWorklet, in a worker. `motor.js` connects it to the mixer and holds `CHARACTER`: `calm`, `sport` or `race` |
 
 **The model** is `car_own`: the body of `car_electric`, drawn finer, with a glass roof, front wheels that turn and an inside (`tools/cars/cockpit.mjs`). `node tools/cars/bake.mjs car_own`. No badge and no name on it: see CONTRIBUTING. It is fetched when somebody first drives, not at the start.
 

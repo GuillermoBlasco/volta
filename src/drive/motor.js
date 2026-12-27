@@ -1,6 +1,6 @@
 import { U, clamp } from '../data.js';
 import { Gauge, LIGHT } from './gauge.js';
-import synth from './worklet.js?worker&url';
+import { speaker } from './speaker.js';
 
 /** How the car sounds: 'calm' is close to a real electric car, 'sport' sings under load, 'race' is raw. They are described in synth.js. */
 export const CHARACTER = 'sport';
@@ -12,14 +12,14 @@ export class Motor {
   start() { this.on = true; this.gauge.forget(); this.sound.one('gear', .12, { rate: .7 }); }
   stop() { this.on = false; this.sound.one('gear', .1, { rate: .62 }); }
   /** Another character, at once: LDN.drive.motor.choose('race'). */
-  choose(name) { this.character = name; this.desk?.node?.port.postMessage({ character: name }); }
+  choose(name) { this.character = name; this.desk?.port.postMessage({ character: name }); }
 
   /** The synthesiser at the mixer m: made when it is first needed. Null until it is there, and for good where the browser has none. */
   plug(m) {
-    let d = this.desks.get(m); if (d) return d.node ? d : null; if (!this.on) return null; this.desks.set(m, d = {}); const c = m.c; if (!c.audioWorklet) return null;
-    c.audioWorklet.addModule(synth).then(() => {
-      const node = new AudioWorkletNode(c, 'volta-car', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { character: this.character } }), dull = c.createBiquadFilter(), low = c.createGain();
-      dull.type = 'highshelf'; dull.frequency.value = 650; dull.gain.value = 0; m.town.disconnect(); m.town.connect(dull).connect(low).connect(m.lim); node.connect(m.lim); node.connect(m.selfVerb); Object.assign(d, { dull: dull.gain, low: low.gain, node });
+    let d = this.desks.get(m); if (d) return d.node ? d : null; if (!this.on) return null; this.desks.set(m, d = {}); const c = m.c;
+    speaker(c, this.character).then(output => {
+      const dull = c.createBiquadFilter(), low = c.createGain();
+      dull.type = 'highshelf'; dull.frequency.value = 650; dull.gain.value = 0; m.town.disconnect(); m.town.connect(dull).connect(low).connect(m.lim); output.node.connect(m.lim); output.node.connect(m.selfVerb); Object.assign(d, output, { dull: dull.gain, low: low.gain });
     }).catch(e => console.warn('the car is silent:', e.message)); return null;
   }
 
@@ -31,7 +31,7 @@ export class Motor {
   tell(d, dt, drive, on) {
     const c = drive.body, S = drive.streets, m = this.sound.m, g = this.gauge, inside = on && drive.view.inside; if ((this.look -= dt) < 0) { this.look = .12; this.stone = S.wear?.(c.x, c.z)?.kind || (S.surface(c.x, c.z) === 0 ? 'asphalt' : null); }
     m.to(d.dull, inside ? -17 : 0, .05); m.to(d.low, inside ? .7 : 1, .05); const row = g.read(dt, c, { on, inside, throttle: drive.throttle || 0, revs: drive.revs || 0, wet: U.uWet.value, stone: this.stone, left: on ? this.near(drive, -1) : 0, right: on ? this.near(drive, 1) : 0 });
-    this.rivals(drive, on); d.node.port.postMessage(row); for (const blow of g.blows) d.node.port.postMessage({ blow }); g.blows.length = 0;
+    this.rivals(drive, on); d.port.postMessage(row); for (const blow of g.blows) d.port.postMessage({ blow }); g.blows.length = 0; d.queue?.();
   }
   /** How close things are that throw the noise of the car back as it goes past: rows of parked cars with their gaps, trees and posts, traffic, houses. 0 to 1; side: -1 left, 1 right. */
   near(drive, side) {
@@ -43,8 +43,9 @@ export class Motor {
   }
   /** The other cars of a race: where they are to the ears, and how much higher or lower they sound for coming nearer or going away. */
   rivals(drive, on) {
-    const L = on ? drive.traffic.racers : [], E = this.sound.ears, c = drive.body, S = drive.streets; E.w.racing = L.length > 0; this.turn = (this.turn + 1) % LIGHT;
-    for (let i = 0; i < LIGHT; i++) {
+    const L = on ? drive.traffic.racers : [], E = this.sound.ears, c = drive.body, S = drive.streets; E.w.racing = L.length > 0;
+    const count = Math.min(LIGHT, L.length), slots = Math.max(count, this.voices || 0); this.voices = count; this.turn = (this.turn + 1) % LIGHT;
+    for (let i = 0; i < slots; i++) {
       const b = L[i]?.loose, q = b && E.hear(b.x, b.z, 5, HEARD); if (!q?.gain) { this.gauge.rival(i, { gain: 0 }); continue; } if (i === this.turn) L[i].shut = S.clear?.(E.x, E.z, b.x, b.z) === false;
       const away = ((b.vx - c.vx) * (b.x - E.x) + (b.vz - c.vz) * (b.z - E.z)) / q.d; this.gauge.rival(i, { gain: q.gain * (L[i].shut ? .4 : 1), low: q.low * (L[i].shut ? .2 : 1), pan: q.pan, pitch: 1 / (1 + clamp(away, -90, 90) / 343 * ASTERN) }, b);
     }
