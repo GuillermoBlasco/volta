@@ -11,7 +11,8 @@ const gapOf = length => length >= 40 ? 3.2 : length >= 24 ? 2.2 : length >= 13 ?
 const FENDER = .32;
 
 /**
- * Where a boat lies at a berth of berths.json. `length` and `beam` are those of the boat in metres.
+ * Where a boat lies at a berth of berths.json. `length` and `beam` are those of the boat in metres. A berth with `bowIn` holds a
+ * boat that points at the pontoon, although the bearing of the berth always leads away from it.
  * @returns {{x: number, z: number, bearing: number}} the middle of the boat
  */
 export function lie(berth, length, beam) {
@@ -20,8 +21,8 @@ export function lie(berth, length, beam) {
     const away = (berth.side === 'starboard' ? -1 : 1) * (beam / 2 + FENDER);
     return { x: berth.x + right[0] * away, z: berth.z + right[1] * away, bearing: berth.bearing };
   }
-  const out = gapOf(length) + length / 2;
-  return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: berth.bearing };
+  const out = Math.max(FENDER, berth.gap ?? gapOf(length)) + length / 2;
+  return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: (berth.bearing + (berth.bowIn ? 180 : 0)) % 360 };
 }
 
 /** A point of the boat (starboard, up, aft) on the map while it lies still. */
@@ -41,7 +42,6 @@ export function ropes(boat, hull, water) {
   const { ahead, right } = heading(boat.bearing), s = boat.scale ?? 1, edge = boat.edge, deck = boat.deck + .12;
   const cleats = hull.cleats, end = Math.max(...cleats.map(c => c[2])), front = Math.min(...cleats.map(c => c[2]));
   const aft = cleats.filter(c => c[2] > end - .8), bow = cleats.filter(c => c[2] < front + .8);
-  const ashore = (along, back = .35) => [edge[0] + right[0] * along - ahead[0] * back, deck, edge[1] + right[1] * along - ahead[1] * back];
   if (boat.mooring === 'alongside') {
     const touch = boat.side === 'starboard' ? 1 : -1;
     const quay = z => [edge[0] - ahead[0] * z + right[0] * touch * .4, deck, edge[1] - ahead[1] * z + right[1] * touch * .4];
@@ -54,15 +54,16 @@ export function ropes(boat, hull, water) {
       { cleat: stern, to: quay(stern[2] * s - reach * 1.8), slack: .2 },
     ];
   }
-  const lines = [];
-  for (const cleat of aft) {
+  const lines = [], out = boat.bowIn ? -1 : 1, [held, free] = boat.bowIn ? [bow, aft] : [aft, bow];
+  const ashore = (along, back = .35) => [edge[0] + right[0] * along - ahead[0] * back * out, deck, edge[1] + right[1] * along - ahead[1] * back * out];
+  for (const cleat of held) {
     const side = Math.sign(cleat[0]) || 1, spread = Math.abs(cleat[0]) * s;
     lines.push({ cleat, to: ashore(side * (spread + .7)), slack: .22 });
     if (hull.length * s > 24) lines.push({ cleat, to: ashore(-side * spread * .45), slack: .3 });
   }
-  for (const cleat of bow) {
+  for (const cleat of free) {
     const reach = 3 + hull.length * s * .22, start = aboard(boat, cleat, water);
-    lines.push({ cleat, to: [start[0] + ahead[0] * reach + right[0] * Math.sign(cleat[0]) * .8, water - 1.2, start[2] + ahead[1] * reach + right[1] * Math.sign(cleat[0]) * .8], slack: .12 });
+    lines.push({ cleat, to: [start[0] + ahead[0] * reach * out + right[0] * Math.sign(cleat[0]) * .8, water - 1.2, start[2] + ahead[1] * reach * out + right[1] * Math.sign(cleat[0]) * .8], slack: .12 });
   }
   return lines;
 }

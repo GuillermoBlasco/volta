@@ -91,6 +91,8 @@ export const VIEWS = {
   roofnight: { from: [40, e(19.5), 6.6], at: [43, 20.4, 22], fov: 74, levels: [5, 8], hour: 'night' },
   roofrain: { from: [27.6, e(19.5), 3], at: [8, 20.3, 4.4], fov: 66, levels: [5, 8], wet: 1 },
   roofwalk: { from: [36, e(19.5), 2.4], at: [58, 20.4, 4.8], fov: 70, levels: [5, 8] },
+  roofmarina: { from: [44, e(19.5), 25.4], at: [52, 14, 90], fov: 74, levels: [5, 8] },
+  roofport: { from: [44, e(19.5), 25.4], at: [-20, 17, 80], fov: 74, levels: [5, 8] },
   roofend: { from: [79.4, e(19.5), 2.2], at: [92, 20.2, 7.4], fov: 74, levels: [5] },
   roofhouse: { from: [41, e(19.5), 20.6], at: [33, 20.8, 14], fov: 74, levels: [5, 8] },
 };

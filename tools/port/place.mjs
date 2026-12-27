@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../serve.mjs';
+import { project } from '../../src/city.js';
 import { heading, lie } from '../../src/port/moor.js';
 
 /** Puts a boat into every berth that has one: node tools/port/place.mjs. Named yachts first, where they were seen; then boats of the size and kind the orthophoto shows; then a believable rest. */
@@ -61,8 +62,8 @@ function put(berth, meta, scale, extra) {
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale, at = lie(berth, length, beam), ring = outline(at, length, beam);
   if (placed.some(p => Math.hypot(p.at.x - at.x, p.at.z - at.z) < (p.length + length) / 2 + 2 && touch(p.ring, ring))) return false;
   placed.push({ at, ring, length, model: meta.id, entry: {
-    id: berth.id, model: meta.id, x: +at.x.toFixed(2), z: +at.z.toFixed(2), bearing: +berth.bearing.toFixed(1), scale: +scale.toFixed(3),
-    edge: [+berth.x.toFixed(2), +berth.z.toFixed(2)], deck: berth.deck, mooring: berth.mooring, ...(berth.side && { side: berth.side }), ...extra,
+    id: berth.id, model: meta.id, x: +at.x.toFixed(2), z: +at.z.toFixed(2), bearing: +at.bearing.toFixed(1), scale: +scale.toFixed(3),
+    edge: [+berth.x.toFixed(2), +berth.z.toFixed(2)], deck: berth.deck, mooring: berth.mooring, ...(berth.side && { side: berth.side }), ...(berth.bowIn && { bowIn: true }), ...extra,
   } });
   taken.add(berth.id);
   return true;
@@ -73,8 +74,9 @@ function berthFor(vessel, meta) {
   const seen = vessel.observed, free = berths.filter(b => !taken.has(b.id) && b.marina === seen.marina && b.length >= meta.hull.length * .97 && b.beam >= meta.hull.beam * .97);
   const named = free.find(b => b.id === seen.berth);
   if (named) return [named, 'berth'];
-  if (seen.x !== undefined) {
-    const [near] = free.map(b => [Math.hypot(b.x - seen.x, b.z - seen.z), b]).sort((a, b) => a[0] - b[0]);
+  if (seen.lat != null) {
+    const [x, z] = project(seen.lat, seen.lon), middle = b => lie(b, meta.hull.length, meta.hull.beam);
+    const [near] = free.map(b => [Math.hypot(middle(b).x - x, middle(b).z - z), b]).sort((a, b) => a[0] - b[0]);
     if (near && near[0] < 60) return [near[1], 'position'];
   }
   const [tight] = free.sort((a, b) => a.length - b.length);
