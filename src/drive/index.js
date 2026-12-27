@@ -187,6 +187,7 @@ export class Drive {
     for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
     for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone, ...this.chase.units]) T.riders.push(r.outline);
+    for (const v of T.patrol) { const k = T.types[v.t]; T.riders.push({ x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: k.L / 2, hw: k.w, v: v.v, drive: true }); }
     if (this.out) { const { x, z, fx, fz, hl, hw } = this.mine; T.riders.push({ x, z, fx, fz, hl, hw, v: 0, drive: true }); }
     if (this.hushed) this.leap.blocked = false; else if (this.on || T.loose.length || this.chase.units.length) this.leap.update(dt, [...(this.on ? [this.body] : []), ...T.loose.map(v => v.loose).filter(b => b.speed > 1.5), ...this.chase.units.map(u => u.body).filter(b => b.speed > 1.5)]); T.eye = this.on ? this.body : null;
   }

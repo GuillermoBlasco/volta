@@ -54,18 +54,31 @@ export class Bike {
   }
   /** Something is in the way of the back wheel: she lifts it round towards the open side, where the normal n of the obstacle points. */
   swing(n, dt) { if (Math.sin(this.yaw) * n.nx - Math.cos(this.yaw) * n.nz > .05) this.yaw += clamp(angleTo(this.yaw, Math.atan2(-n.nx, n.nz)), -1, 1) * 2.4 * dt; }
+  steps(dt) {
+    const maxSpeed = Math.abs(this.v) + (4.6 * 1.45 + 9.81) * dt;
+    return Math.max(1, Math.ceil(dt / .02), Math.ceil(maxSpeed * dt / .2));
+  }
   update(dt, I, bus) {
-    const walk = this.backing(dt, I);
-    const surf = this.s.surface(this.pos.x, this.pos.z), grass = surf === 2 || surf === 3; this.stand = damp(this.stand, I.sprint && I.go ? 1 : 0, 5, dt); const top = lerp(CRUISE, SPRINT, this.stand) * (grass ? .7 : 1), [ux, uz] = this.fwd(), hill = rise(this.pos.x, this.pos.z, ux, uz, .56); this.slope = damp(this.slope, Math.atan(hill), 14, dt); this.effort = damp(this.effort, I.go ? 1 : 0, 4, dt);
+    const walk = this.backing(dt, I), n = this.steps(dt);
+    let surf, grass, rate;
+    for (let i = 0; i < n; i++) {
+      surf = this.s.surface(this.pos.x, this.pos.z);
+      grass = surf === 2 || surf === 3;
+      rate = this.move(dt / n, I, bus, walk, grass, i === 0 && I.hop);
+    }
+    this.bump = damp(this.bump, 0, 9, dt); this.feel.update(dt, I, surf, rate, bus); this.pitch = damp(this.pitch, this.air > 0 ? clamp(this.vy * .07, -.16, .2) : I.brake && this.v > 1 ? -.012 : 0, 9, dt);
+    this.pose(dt, surf, grass);
+  }
+  move(dt, I, bus, walk, grass, hop) {
+    this.stand = damp(this.stand, I.sprint && I.go ? 1 : 0, 5, dt); const top = lerp(CRUISE, SPRINT, this.stand) * (grass ? .7 : 1), [ux, uz] = this.fwd(), hill = rise(this.pos.x, this.pos.z, ux, uz, .56); this.slope = damp(this.slope, Math.atan(hill), 14, dt); this.effort = damp(this.effort, I.go ? 1 : 0, 4, dt);
     if (this.air <= 0) { let a = I.go ? Math.min(4.6 * (1 + this.stand * .45) * clamp(1.08 - this.v / top, 0, 1), lerp(POWER, MOTOR, this.stand) / Math.max(this.v, .8)) : 0; if (!walk && (I.go || Math.abs(this.v) > .3)) a -= 9.81 * Math.sin(Math.atan(hill)); /* standing still she holds the brake; on foot the hill only slows her, below */ a -= .055 + this.v * this.v * DRAG + (grass ? .35 : 0) * clamp(this.v, 0, 1); if (I.brake) { a -= this.v > .05 ? 7.6 : 0; if (this.v < .15) a = Math.max(a, -1); } if (I.skid && this.v > 2) a -= 3.4; this.v += a * dt; if (walk) this.v = damp(this.v, -WALK * clamp(1.1 + hill * 2.5, .6, 1), 9, dt); else if (this.v < 0) this.v = Math.min(0, this.v + 6 * dt); else if (I.brake && this.v < .1 && !I.go) this.v = damp(this.v, 0, 3, dt); }
     this.skid = damp(this.skid, I.skid && this.v > 2 ? 1 : 0, 8, dt);
     // steer sets a lean; the lean sets the turn, as on a real bike
     const lim = lerp(.62, .085, clamp(this.v / 9, 0, 1) ** .55) * Math.min(1, 9 / Math.max(this.v, 1)) ** .7; this.steer = damp(this.steer, I.steer * lim, 5.5, dt); const rate = this.v * Math.tan(this.steer) / 1.11 * (1 + this.skid * .7); this.yaw += (this.air > 0 ? 0 : rate) * dt; this.slip = damp(this.slip, this.skid * Math.sign(this.steer) * .5, 5, dt);
     const [fx, fz] = this.fwd(); const ox = this.pos.x, oz = this.pos.z; this.pos.x += fx * this.v * dt; this.pos.z += fz * this.v * dt; const h = this.s.resolve(this.pos, .42) || this.s.bumpPosts(this.pos, .3); if (h && walk) this.swing(h, dt); else if (h) { const into = -(fx * h.nx + fz * h.nz) * Math.sign(this.v || 1); if (into > .55) { if (this.v > 2.5) bus('bump', this.v); this.v *= -.12; } else if (into > 0) { this.v *= 1 - into * 1.6 * dt * 6; this.yaw += angleTo(this.yaw, Math.atan2(h.nx, -h.nz)) * clamp(into, 0, .4) * dt * 3; } } const gone = Math.hypot(this.pos.x - ox, this.pos.z - oz); this.dist += gone; this.paces = (this.paces || 0) + (walk ? gone : 0); this.stuck = walk && gone < .25 * WALK * dt ? (this.stuck || 0) + dt : 0;
-    const g = wheelHeight(this.s, this.pos.x + fx * .3, this.pos.z + fz * .3); if (I.hop && this.air <= 0 && this.y <= g + .03) { this.vy = 2.9; this.air = .01; bus('hop'); }
+    const g = wheelHeight(this.s, this.pos.x + fx * .3, this.pos.z + fz * .3); if (hop && this.air <= 0 && this.y <= g + .03) { this.vy = 2.9; this.air = .01; bus('hop'); }
     if (this.air > 0) { this.air += dt; this.vy -= 9.81 * dt; this.y += this.vy * dt; if (this.y <= g && this.vy < 0) { this.y = g; this.air = 0; this.bump = -Math.min(.07, -this.vy * .02); bus('land'); } } else this.y = damp(this.y, g, 22, dt);
-    this.bump = damp(this.bump, 0, 9, dt); this.feel.update(dt, I, surf, rate, bus); this.pitch = damp(this.pitch, this.air > 0 ? clamp(this.vy * .07, -.16, .2) : I.brake && this.v > 1 ? -.012 : 0, 9, dt);
-    this.pose(dt, surf, grass);
+    return rate;
   }
   pose(dt, surf = 1, grass = false) {
     const f = this.feel.frame(dt), turn = this.steer * 1.15 + f.fork; const R = this.root; R.position.set(this.pos.x, this.y + f.y, this.pos.z); R.rotation.set(this.pitch + f.pitch, -this.yaw - this.slip, -this.lean - f.roll); this.fork.rotation.y = -turn; this.fw.rotation.x -= this.v * dt / RW; this.rw.rotation.x -= this.skid > .5 ? 0 : this.v * dt / RW; this.cr.rotation.x = -this.crank; this.roll = (this.roll || 0) + (this.skid > .5 ? .4 : 1) * this.v * dt / (this.radius || RW); this.leg = damp(this.leg ?? 1, this.locked ? 0 : 1, 9, dt); this.fine(); this.m?.tick(U.uTime.value, { steer: turn, roll: this.roll, crank: this.crank, brake: this.brake, ride: this.leg });
