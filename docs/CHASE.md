@@ -2,6 +2,8 @@
 
 How cars break, how one gets hold of somebody else's, and what the Guàrdia Urbana does about it. Driving itself is in [DRIVE](DRIVE.md), races are in [RACES](RACES.md).
 
+![A police car alongside at heat 3, a roadblock with a strip of spikes, a race at 176 km/h, a crashed car, two police cars under the sign of a bakery, and an escape](chase-look.webp)
+
 ## Damage
 
 Every body that can be hit has a `damage` (`src/drive/damage.js`): eight **dents**, one for each place round the car, and one number for its **wear**, 0 to 1. `Obstacles.settle` hurts both sides of every blow.
