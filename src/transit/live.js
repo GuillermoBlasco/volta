@@ -1,5 +1,6 @@
 // The living map: lines in their colours and every train and bus where it is at this second, on the big map (M). The view from the air is in live-air.js and shares the signs below.
 import { net, T, runs, departures, place, path, track, point } from './timetable.js';
+import { phone } from '../lean.js';
 import { now, text, isReal, moment } from './clock.js';
 import { emit, on } from '../play/bus.js';
 import { SANS as FONT } from '../type.js';
@@ -135,7 +136,7 @@ export class Live {
 
   // what moves, on a sheet of its own
   frame(dt) {
-    const M = this.map, w = innerWidth, h = innerHeight, d = Math.min(2, M.gps.tiles.density), c = this.c, g = this.g, night = M.gps.night; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); this.top.classList.toggle('off', !this.going); if (!this.going) return;
+    const M = this.map, w = innerWidth, h = innerHeight, d = Math.min(phone ? 2 : 3, M.gps.tiles.density), c = this.c, g = this.g, night = M.gps.night; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); this.top.classList.toggle('off', !this.going); if (!this.going) return;
     const clock = now(), k = M.k, K = k * d, cx = w * d / 2, cy = h * d / 2; this.fade = Math.min(1, this.fade + dt * 2.5); this.hits = []; this.tell(clock);
     if (this.follow) { const r = this.follow = runs(clock).find(q => q.id === this.follow.id) || null; if (r) { place(r, r.line.length / 2, this.p); const s = this.near ? 1 - Math.exp(-dt * 7) : 1 - Math.exp(-dt * 3.2); if (!this.near && Math.hypot(this.p.x - M.x, this.p.z - M.z) * k < 6) this.near = true; if (this.near) { M.x = this.p.x; M.z = this.p.z; } else { M.x += (this.p.x - M.x) * s; M.z += (this.p.z - M.z) * s; } M.dirty = true; } }
     const x0 = M.x - w / 2 / k, x1 = M.x + w / 2 / k, z0 = M.z - h / 2 / k, z1 = M.z + h / 2 / k, pad = 100 + 30 / k, W = this.whole, L = [], B = []; this.room.clear(); const wide = (k < .13 ? 2.6 : k < .4 ? 3.4 : k < 1.2 ? 4.4 : 5.4) * d, p = this.p;

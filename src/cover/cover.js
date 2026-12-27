@@ -3,10 +3,12 @@ import { coverChooser } from './chooser.js';
 import { dressCover, forgetPeople } from './person.js';
 import { BRANDS, hire } from '../hire/brands.js';
 import { schemeRow } from './scheme.js';
+import { density } from '../screen.js';
 
 /** The O of VOLTA: one panot, the cement tile of Barcelona, after the Escofet drawing (millimetres of a tile of 200). While the game loads it makes one full turn, and its circles are carved into the stone, a quarter at a time: what is loaded lies deep and dark, the rest is only marked.
  *  const o = panot(canvas); o.set(0..1) */
 function panot(cv) {
+  if (cv.clientWidth) cv.width = cv.height = Math.min(640, Math.round(cv.clientWidth * density()));
   const n = cv.width, cap = v => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a) * t; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, W = 9, C = Array.from({ length: W * W }, rnd);
   const H = new Float32Array((n + 1) ** 2), G = new Float32Array((n + 1) ** 2), groove = (x, y) => { const r = Math.hypot(x, y), c = Math.abs(r - 32.4); return r > 32.4 ? Math.min(c, Math.abs(Math.hypot(Math.abs(x) - 32.5, Math.abs(y) - 32.5) - 29.3)) : c; };
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i + .5) / n * 200 - 100, y = (j + .5) / n * 200 - 100, k = cap(1 - groove(x * .86, y * .86) / 8.3), e = 100 - Math.max(Math.abs(x), Math.abs(y)), u = i / n * (W - 1.01), v = j / n * (W - 1.01), a = u | 0, b = v | 0, q = mix(mix(C[b * W + a], C[b * W + a + 1], u - a), mix(C[(b + 1) * W + a], C[(b + 1) * W + a + 1], u - a), v - b), z = j * (n + 1) + i; G[z] = k; H[z] = -(k * .72 + k * k * .28) * 4.6 - 3.4 * cap(1 - (e + q * 1.4 - .7) / 5) ** 1.6 + q * .5 + (rnd() - .5) * .14; }

@@ -2,6 +2,7 @@
 import { rimOf } from './blips.js';
 import { SANS } from '../type.js';
 import { at } from './ways.js';
+import { phone } from '../lean.js';
 const W = 250, H = 164, TILT = .62, EYE = 420, R = 330, FOOT = H * .72, FW = 330, FH = 250, FV = 190; // CSS pixels: the card, its tilt (radians), the distance of the eye, half the turning sheet, where the rider stands; the turned but not yet tilted part of it: width, height, rows ahead of the rider
 /** Where a logo may move to, in its own widths, when its place is taken: the nearest first. */
 const ROUND = [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, 0], [-2, 0], [2, -1], [-2, -1], [0, -2], [1, -2], [-1, -2]];
@@ -15,7 +16,12 @@ export function riderDot(g, x, y, d, alpha) {
 export class MiniMap {
   constructor(gps) {
     this.gps = gps; const e = this.el = document.createElement('button'); e.className = 'gps-mini'; e.title = 'City map (M)'; e.setAttribute('aria-label', 'Open the city map'); e.innerHTML = '<canvas class="gps-signs"></canvas>';
-    this.d = Math.min(2, Math.max(1, devicePixelRatio || 1)); this.sheet = document.createElement('canvas'); this.flat = document.createElement('canvas'); this.flat.width = FW * this.d; this.flat.height = FH * this.d; this.f = this.flat.getContext('2d', { alpha: false }); this.wait = 0; this.odd = false; this.signs = e.lastChild; this.sheet.width = this.sheet.height = R * 2 * this.d; this.signs.width = W * this.d; this.signs.height = H * this.d; this.g = this.sheet.getContext('2d', { alpha: false }); this.s = this.signs.getContext('2d'); this.k = 1; this.turn = 0; this.at = null; this.names = []; this.text = new Map(); this.t = 0; this.age = 9; this.asked = 0;
+    this.sheet = document.createElement('canvas'); this.flat = document.createElement('canvas'); this.f = this.flat.getContext('2d', { alpha: false }); this.wait = 0; this.odd = false; this.signs = e.lastChild; this.g = this.sheet.getContext('2d', { alpha: false }); this.s = this.signs.getContext('2d'); this.k = 1; this.turn = 0; this.at = null; this.names = []; this.text = new Map(); this.t = 0; this.age = 9; this.asked = 0; this.fit();
+  }
+  /** As sharp as the screen, whichever one the window is on; the game asks before each update, the film keeps a density of its own. A phone shows the map smaller than it is drawn, so 2 dots to a CSS pixel are enough there. */
+  fit() {
+    const d = Math.min(this.gps.tiles.fit(), phone ? 2 : 3); if (d === this.d) return;
+    this.d = d; for (const [c, w, h] of [[this.sheet, R * 2, R * 2], [this.flat, FW, FH], [this.signs, W, H]]) { c.width = Math.round(w * d); c.height = Math.round(h * d); } this.text.clear(); this.at = null;
   }
   /** World place to card: turned with the rider, then tilted away from the eye as the browser does it. Gives x, y from the rider's spot, and how large things are there. */
   place(x, z) { const p = this.p, dx = (x - p.x) * this.k, dz = (z - p.z) * this.k, u = dx * this.c + dz * this.n, v = -dx * this.n + dz * this.c, w = EYE / (EYE - v * this.st); return [u * w, v * this.ct * w, w]; }

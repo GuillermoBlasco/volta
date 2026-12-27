@@ -87,7 +87,8 @@ const DO = {
     dpr = density; W = new Ways(graph); N = new Names(W, hoods); postMessage({ is: 'ways' });
     const [f, l] = await Promise.allSettled([drawn(base), heights(base)]); if (f.status === 'fulfilled') F = f.value; else console.warn('map: no drawing of the city', f.reason); if (l.status === 'fulfilled') { L = l.value; W.climbs(L); } postMessage({ is: 'ready', map: !!F, land: !!L });
   },
-  tile({ key, level, x, z, night }) { const t = performance.now(), picture = paint(level, x, z, night); postMessage({ is: 'tile', key, picture, ms: performance.now() - t }, [picture]); },
+  tile({ key, level, x, z, night }) { const t = performance.now(), picture = paint(level, x, z, night); postMessage({ is: 'tile', key, picture, density: dpr, ms: performance.now() - t }, [picture]); },
+  density({ density }) { dpr = density; },
   way({ id, from, to, mode, heading }) { postMessage({ is: 'way', id, way: W.find(from, to, mode, heading) }); },
   names({ id, box, k, most, big }) { postMessage({ is: 'names', id, list: N.choose(box, k, dpr, most, big) }); },
   places({ base, list }) { known = this.learn(base, list); },
