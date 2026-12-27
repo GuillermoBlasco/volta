@@ -5,17 +5,18 @@ import { PLANTS } from '../../green/place.js';
 import { Still } from '../../still.js';
 import { pack } from '../../world.js';
 import { Batch, ORIGIN } from './batch.js';
-import { buildCabins, buildDeck, buildGangway, buildParapets, buildWalk } from './build.js';
+import { buildBenches, buildCabins, buildDeck, buildGangway, buildParapets, buildShipside, buildWalk } from './build.js';
 import { along, edges } from './edges.js';
 import { doorways, Floor, gangways, outside, pontoons, walk } from './floor.js';
-import { buildFront, frontMat, Front } from './front.js';
+import { buildFront, frontMat, Front, soffit } from './front.js';
 import { Flat, flatMat, layGround } from './ground.js';
 import { Mounds } from './mounds.js';
 import { PARTS } from './parts.js';
 import { FENCES, FLOODLIGHTS, GROUND, LIGHTS, MASTS, MOUNDS, QUAY, WALK } from './plan.js';
 
 /** Low lights that only brighten the boards round them: how far in metres, and how brightly beside a street lamp of 4 to 5. */
-const LOW = { pedestal: { reach: 11, power: 1.5 }, cabinet: { reach: 8, power: 1 } };
+const LOW = { pedestal: { reach: 11, power: 1.5 }, cabinet: { reach: 8, power: 1 } },
+  SOFFIT = { reach: 9, power: 1.6 };
 const BOX = [600, 620, 2000, 3400],
   RAD = Math.PI / 180,
   inBox = c => c.x > BOX[0] - 256 && c.x < BOX[2] + 256 && c.z > BOX[1] - 256 && c.z < BOX[3] + 256;
@@ -177,6 +178,8 @@ export class Quay {
     yield;
     buildCabins(mine, solid, wall);
     buildParapets(mine, solid, wall);
+    buildBenches(mine, solid, wall);
+    buildShipside(mine, solid, wall);
     for (const f of FENCES)
       for (let i = 1; i < f.line.length; i++) {
         const [a, b] = [f.line[i - 1], f.line[i]];
@@ -201,6 +204,7 @@ export class Quay {
     const grid = this.props.lampGrid,
       columns = lists.get('column') || [];
     const low = Object.entries(LOW).flatMap(([kind, lamp]) => (lists.get(kind) || []).map(o => ({ x: o.x, z: o.z, lamp })));
+    low.push(...soffit().filter(([x, z]) => cellOf(x) === c.cx && cellOf(z) === c.cz).map(([x, z]) => ({ x, z, lamp: SOFFIT })));
     c.portLamps = [...(lists.get('mast') || []), ...(lists.get('floodlight') || []), ...low];
     c.K.lamp.push(...columns);
     for (const o of [...columns, ...c.portLamps]) grid.add(o, o.x, o.z, o.x, o.z);

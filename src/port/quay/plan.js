@@ -8,25 +8,25 @@ export const DECK = { float: -1.15, concrete: -0.85, pier: 0.12, quay: 0.12 };
 
 /** Centre line and width of everything that floats or stands on piles. */
 export const PONTOONS = [
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[977.5, 998.3], [988.5, 1005]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[987.3, 1007.2], [1038.2, 1042.2]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.6, line: [[1038.6, 1042.2], [1034.4, 1052.4]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[1034.4, 1051.7], [1063.2, 1070.4]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.6, line: [[1062.6, 1070.2], [1042, 1102.6]] },
-  { id: 'A', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[1059, 1077.8], [1081.6, 1090.4]] },
-  { id: 'B', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[949, 1048], [961.4, 1055.6]] },
-  { id: 'B', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[960.4, 1051.2], [1042.6, 1101.9]] },
-  { id: 'C', marina: 'reial-club-maritim', kind: 'float', width: 2.3, line: [[927.6, 1085.8], [1042.4, 1158]] },
-  { id: 'D', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[909.4, 1118.8], [902.4, 1129.3]] },
-  { id: 'D', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[907, 1122.4], [1008.4, 1181.8]] },
-  { id: 'E', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[899, 1140.2], [887.2, 1159.2]] },
-  { id: 'E', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[893.6, 1149.2], [983, 1203.6]] },
-  { id: 'F', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[886.8, 1176.4], [873, 1198.6]] },
-  { id: 'F', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[879.8, 1187.4], [986.4, 1251.6]] },
-  { id: 'G', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[856, 1226.4], [941.6, 1278.4]] },
-  { id: 'H', marina: 'reial-club-nautic', kind: 'float', width: 2.2, line: [[998, 1176.2], [963.6, 1237.4]] },
-  { id: 'H', marina: 'reial-club-nautic', kind: 'float', width: 2.4, line: [[955, 1232.4], [931.6, 1271]] },
-  { id: 'raft', marina: 'reial-club-maritim', kind: 'float', width: 6.6, line: [[1031, 857], [1050.4, 853.7]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[977.5, 998.3], [988.5, 1005]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[987.3, 1007.2], [1038.2, 1042.2]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.6, line: [[1038.6, 1042.2], [1034.4, 1052.4]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[1034.4, 1051.7], [1063.2, 1070.4]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.6, line: [[1062.6, 1070.2], [1042, 1102.6]] },
+  { id: 'A', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[1059, 1077.8], [1081.6, 1090.4]] },
+  { id: 'B', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[949, 1048], [961.4, 1055.6]] },
+  { id: 'B', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[960.4, 1051.2], [1042.6, 1101.9]] },
+  { id: 'C', marina: 'reial-club-nautic', kind: 'float', width: 2.3, line: [[927.6, 1085.8], [1042.4, 1158]] },
+  { id: 'D', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[909.4, 1118.8], [902.4, 1129.3]] },
+  { id: 'D', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[907, 1122.4], [1008.4, 1181.8]] },
+  { id: 'E', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[899, 1140.2], [887.2, 1159.2]] },
+  { id: 'E', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[893.6, 1149.2], [983, 1203.6]] },
+  { id: 'F', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[886.8, 1176.4], [873, 1198.6]] },
+  { id: 'F', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[879.8, 1187.4], [986.4, 1251.6]] },
+  { id: 'G', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[856, 1226.4], [941.6, 1278.4]] },
+  { id: 'H', marina: 'reial-club-maritim', kind: 'float', width: 2.2, line: [[998, 1176.2], [963.6, 1237.4]] },
+  { id: 'H', marina: 'reial-club-maritim', kind: 'float', width: 2.4, line: [[955, 1232.4], [931.6, 1271]] },
+  { id: 'raft', marina: 'reial-club-nautic', kind: 'float', width: 6.6, line: [[1031, 857], [1050.4, 853.7]] },
   { id: 'P', marina: 'port-vell', kind: 'concrete', width: 5.2, line: [[1390.2, 867.5], [1262, 906]] },
   { id: 'P', marina: 'port-vell', kind: 'concrete', width: 5.6, line: [[1254.4, 885.4], [1268.8, 933.2]] },
   { id: 'N', marina: 'port-vell', kind: 'concrete', width: 3.4, line: [[1226.6, 701.8], [1252.6, 718]] },
@@ -60,10 +60,10 @@ export const PONTOONS = [
 
 /** Bridges from the quay down to the pontoons: from a point on land to a point on the deck. gate: a frame with a door at the top, which stands open. */
 export const GANGWAYS = [
-  { marina: 'reial-club-maritim', width: 1.4, from: [1083.1, 1091.2], to: [1076.4, 1087.4], y: DECK.float, gate: true },
-  { marina: 'reial-club-maritim', width: 1.5, from: [1044.2, 1159.1], to: [1036.8, 1154.5], y: DECK.float, gate: true },
-  { marina: 'reial-club-nautic', width: 1.5, from: [988, 1252.6], to: [980.4, 1248], y: DECK.float, gate: true },
-  { marina: 'reial-club-maritim', width: 1.5, from: [1052, 853.4], to: [1045.4, 854.5], y: DECK.float },
+  { marina: 'reial-club-nautic', width: 1.4, from: [1083.1, 1091.2], to: [1076.4, 1087.4], y: DECK.float, gate: true },
+  { marina: 'reial-club-nautic', width: 1.5, from: [1044.2, 1159.1], to: [1036.8, 1154.5], y: DECK.float, gate: true },
+  { marina: 'reial-club-maritim', width: 1.5, from: [988, 1252.6], to: [980.4, 1248], y: DECK.float, gate: true },
+  { marina: 'reial-club-nautic', width: 1.5, from: [1052, 853.4], to: [1045.4, 854.5], y: DECK.float },
   { marina: 'port-vell', width: 2.4, from: [1391.8, 867], to: [1385, 869.1], y: DECK.concrete, gate: true },
   { marina: 'port-vell', width: 1.5, from: [1241.6, 707.4], to: [1238.6, 709.2], y: DECK.concrete },
   { marina: 'port-vell', width: 1.5, from: [1321.6, 757.6], to: [1319.4, 760], y: DECK.concrete },
@@ -123,6 +123,10 @@ export const GROUND = [
   { name: 'dock south-east', hex: 0x9d978b, joint: 5, turn: 10, ring: [[1444.6, 1046], [1439, 1084], [1429.4, 1140], [1415, 1213], [1426.6, 1211], [1432.8, 1171], [1441, 1126], [1448.6, 1086], [1452.6, 1062], [1456.2, 1046.4]] },
   { name: 'planks east', hex: 0x55585a, joint: 0.145, turn: 164, ring: [[1390.8, 867.2], [1402.6, 905.6], [1420.2, 962.8], [1436.8, 1018], [1444.6, 1045.8], [1447, 1045.8], [1439, 1017.4], [1422.4, 962.2], [1404.8, 905], [1393, 866.6]] },
   { name: 'planks south-east', hex: 0x55585a, joint: 0.145, turn: 10, ring: [[1439, 1084], [1429.4, 1140], [1415, 1213], [1417.2, 1213.4], [1431.6, 1140.4], [1441.2, 1084.4]] },
+  { name: 'plaza south', hex: 0x84827d, joint: 5, turn: 26, ring: [[1612.4, 2137], [1677.7, 2168.2], [1640.4, 2243.6], [1575.6, 2212.5]] },
+  { name: 'plaza band', hex: 0xa6a094, joint: 1.2, turn: 26, ring: [[1611, 2140], [1676.3, 2171.2], [1677.7, 2168.2], [1612.4, 2137]] },
+  { name: 'plaza middle', hex: 0x857d70, joint: 4, turn: 26, ring: [[1612.4, 2137], [1677.7, 2168.2], [1689, 2146], [1702, 2121], [1716, 2098], [1725, 2084], [1716, 2070], [1694, 2069], [1650, 2064], [1637, 2084], [1624, 2112]] },
+  { name: 'plaza edge', hex: 0x9d988d, joint: 2, turn: 26, ring: [[1677.7, 2168.2], [1682, 2170], [1702, 2126], [1727, 2086], [1723, 2084], [1698, 2124]] },
   { name: 'ramp north', hex: 0xb0603f, joint: 0, turn: 0, ring: [[1107, 742], [1112, 752], [1126, 790], [1135.6, 815], [1135, 831], [1120.6, 841], [1121, 825], [1112.6, 780]] },
   { name: 'ramp west', hex: 0xa8664a, joint: 0.6, turn: 30, ring: [[1054, 832], [1062, 840], [1077, 886], [1092, 862], [1099, 872], [1075, 906]] },
   { name: 'ramp east', hex: 0xb0603f, joint: 0, turn: 0, ring: [[1150, 834], [1154, 846], [1133, 876], [1128.6, 862]] },
@@ -161,3 +165,15 @@ export const MASTS = { along: 'walk', from: 96, step: 29, bearing: 296 };
 
 /** The parapets on the outer arm of the breakwater, beyond the raised walk: line, height, thickness. */
 export const PARAPETS = [{ line: [[1462, 2606], [1438, 2690], [1405, 2806], [1283.6, 3236]], y1: 3.4, width: 1.4 }];
+
+/** What serves the largest berth, on the Moll d'Espanya: the edge its fenders hang on, and the place on the edge where the stair to the ship and the gatehouse stand. */
+export const SHIPSIDE = { edge: [[1218.8, 986], [1247.2, 1083]], fenders: 7, stair: [1238.95, 1055] };
+
+/** Long low benches of white concrete that curve over the square south of Hotel W: middle lines [x, z]. */
+export const BENCHES = [
+  [[1707, 2084], [1698, 2083.4], [1690, 2084]], [[1686, 2085], [1677, 2089], [1668.6, 2095.4]], [[1664.4, 2099.6], [1658, 2108], [1654, 2117], [1652, 2125.6]],
+  [[1650.6, 2131], [1651, 2139], [1653, 2147]], [[1618.8, 2157.6], [1624, 2160.4], [1628.6, 2164.6]], [[1637.8, 2174.6], [1642, 2182], [1645, 2191]], [[1645, 2206], [1644, 2213.6], [1641.6, 2221]],
+];
+
+/** Quay faces behind the two ends of the Rambla de Mar, which stands on piles before them. */
+export const ABUTMENTS = [[[799.6, 1242.6], [797.1, 1251.6]], [[1010.9, 1367.5], [1024, 1376.6]], [[1024, 1376.6], [1051.4, 1391.6]]];

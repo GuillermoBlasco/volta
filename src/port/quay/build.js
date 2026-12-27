@@ -1,6 +1,6 @@
 import { hash } from '../../data.js';
 import { walk } from './floor.js';
-import { CABINS, PARAPETS, QUAY, WALK } from './plan.js';
+import { ABUTMENTS, BENCHES, CABINS, PARAPETS, QUAY, SHIPSIDE, WALK } from './plan.js';
 
 const WATER = -1.7,
   PLANK = 0.145,
@@ -209,4 +209,76 @@ export function buildParapets(mine, solid, wall) {
         for (const s of [-1, 1]) wall(p[0] + (s * width) / 2, p[1], q[0] + (s * width) / 2, q[1]);
       }
     }
+}
+
+export function buildBenches(mine, solid, wall) {
+  solid.use(0x9a9488, 'plain');
+  for (const [a, b] of ABUTMENTS) if (mine(...a)) solid.beam([a[0], WATER + 0.4, a[1]], [b[0], WATER + 0.4, b[1]], 0.5, 2.6);
+  for (const line of BENCHES)
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]];
+      if (!mine(...a)) continue;
+      solid.use(0xd9d6cd, 'plain');
+      solid.beam([a[0], QUAY + 0.26, a[1]], [b[0], QUAY + 0.26, b[1]], 0.9, 0.42);
+      solid.use(0x55524c, 'plain');
+      solid.beam([a[0], QUAY + 0.05, a[1]], [b[0], QUAY + 0.05, b[1]], 0.6, 0.14);
+      wall(...a, ...b);
+    }
+}
+
+/** Fenders, a stair with a bridge to the ship and the gatehouse beside it at the largest berth. */
+export function buildShipside(mine, solid, wall) {
+  const { edge, fenders, stair } = SHIPSIDE,
+    [a, b] = edge,
+    length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    ux = (b[0] - a[0]) / length,
+    uz = (b[1] - a[1]) / length,
+    at = (p, u, v) => [p[0] + ux * u + uz * v, p[1] + uz * u - ux * v],
+    box = (u0, u1, v, y0, y1, width) => {
+      const [p, q] = [at(stair, u0, v), at(stair, u1, v)];
+      solid.beam([p[0], (y0 + y1) / 2, p[1]], [q[0], (y0 + y1) / 2, q[1]], width, y1 - y0);
+    };
+  for (let i = 0; i < fenders; i++) {
+    const p = at(a, ((i + 0.5) / fenders) * length, 0.46);
+    if (!mine(...p)) continue;
+    const ends = [-1.15, 1.15].map(u => [p[0] + ux * u, p[1] + uz * u]);
+    solid.use(0x17191b, 'rubber');
+    for (let k = 0; k < 4; k++) {
+      const turn = (k * Math.PI) / 4,
+        [w, h] = [Math.abs(Math.cos(turn)) * 0.84 + 0.05 + Math.abs(Math.sin(turn)) * 0.3, Math.abs(Math.sin(turn)) * 0.84 + 0.05 + Math.abs(Math.cos(turn)) * 0.3];
+      solid.beam([ends[0][0], WATER + 0.12, ends[0][1]], [ends[1][0], WATER + 0.12, ends[1][1]], w, h);
+    }
+    solid.use(0x8b8f91, 'metal');
+    for (const e of ends) solid.post(e[0] - uz * 0.3, WATER + 0.3, QUAY, e[1] + ux * 0.3, 0.035);
+  }
+  if (!mine(...stair)) return;
+  const steps = 13,
+    top = 2.75;
+  solid.use(STEEL, 'metal');
+  for (let i = 0; i < steps; i++) box(-4.2 + i * 0.27, -3.94 + i * 0.27, -1.1, QUAY + ((i + 0.6) * top) / steps, QUAY + ((i + 1) * top) / steps, 1.1);
+  box(-0.7, 0.9, -1.1, QUAY + top - 0.08, QUAY + top, 1.3);
+  for (const u of [-0.62, 0.82]) for (const v of [-1.68, -0.52]) box(u - 0.04, u + 0.04, v, QUAY, QUAY + top + 1.05, 0.08);
+  box(-0.7, 0.9, -1.72, QUAY + top + 1, QUAY + top + 1.05, 0.05);
+  const bridge = [at(stair, 0.1, -0.45), at(stair, 0.1, 1.1)];
+  solid.beam([bridge[0][0], QUAY + top - 0.04, bridge[0][1]], [bridge[1][0], QUAY + top + 0.1, bridge[1][1]], 0.9, 0.08);
+  for (const v of [-1.66, -0.56]) {
+    const [p, q] = [at(stair, -4.2, v), at(stair, -0.66, v)];
+    solid.beam([p[0], QUAY + 1.05, p[1]], [q[0], QUAY + top + 1, q[1]], 0.05, 0.05);
+    solid.beam([p[0], QUAY + 0.55, p[1]], [q[0], QUAY + top + 0.5, q[1]], 0.03, 0.03);
+    for (let i = 0; i < 5; i++) {
+      const f = i / 4,
+        r = at(stair, -4.2 + 3.54 * f, v);
+      solid.post(r[0], QUAY + top * f, QUAY + 1.05 + (top - 0.05) * f, r[1], 0.045);
+    }
+  }
+  solid.use(0xe9e8e3, 'paint');
+  box(-8.4, -6.1, -2.4, QUAY + 0.08, 2.5, 2.2);
+  solid.use(0x2b3f52, 'paint');
+  box(-8.7, -5.8, -2.4, 2.5, 2.62, 2.9);
+  solid.use(0x1c2327, 'glass');
+  box(-8.1, -6.4, -2.4, 1.15, 2.15, 2.24);
+  box(-6.12, -6.05, -2.4, 1.15, 2.15, 1.5);
+  solid.use(0xfff1d6, 'glow');
+  box(-8, -6.5, -1.2, 2.42, 2.48, 0.2);
+  for (const [u, v, w, z] of [[-8.4, -3.5, -6.1, -3.5], [-6.1, -3.5, -6.1, -1.3], [-6.1, -1.3, -8.4, -1.3], [-8.4, -1.3, -8.4, -3.5], [-4.2, -1.7, 0.9, -1.7], [-4.2, -0.5, 0.9, -0.5]]) wall(...at(stair, u, v), ...at(stair, w, z));
 }
