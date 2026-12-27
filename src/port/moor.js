@@ -1,0 +1,68 @@
+const RAD = Math.PI / 180;
+
+/** Unit vectors on the map (x east, z south) of a bearing in degrees: where the bow points, and what lies to starboard. */
+export const heading = bearing => {
+  const s = Math.sin(bearing * RAD), c = Math.cos(bearing * RAD);
+  return { ahead: [s, -c], right: [c, s] };
+};
+
+/** Metres of water between the stern and the quay: a big yacht keeps clear of the wall and bridges the gap with its gangway. */
+const gapOf = length => length >= 40 ? 3.2 : length >= 24 ? 2.2 : length >= 13 ? 1.4 : .8;
+const FENDER = .32;
+
+/**
+ * Where a boat lies at a berth of berths.json. `length` and `beam` are those of the boat in metres.
+ * @returns {{x: number, z: number, bearing: number}} the middle of the boat
+ */
+export function lie(berth, length, beam) {
+  const { ahead, right } = heading(berth.bearing);
+  if (berth.mooring === 'alongside') {
+    const away = (berth.side === 'starboard' ? -1 : 1) * (beam / 2 + FENDER);
+    return { x: berth.x + right[0] * away, z: berth.z + right[1] * away, bearing: berth.bearing };
+  }
+  const out = gapOf(length) + length / 2;
+  return { x: berth.x + ahead[0] * out, z: berth.z + ahead[1] * out, bearing: berth.bearing };
+}
+
+/** A point of the boat (starboard, up, aft) on the map while it lies still. */
+export function aboard(boat, [x, y, z], water) {
+  const { ahead, right } = heading(boat.bearing), s = boat.scale ?? 1;
+  return [boat.x + (right[0] * x - ahead[0] * z) * s, water + y * s, boat.z + (right[1] * x - ahead[1] * z) * s];
+}
+
+/**
+ * The ropes of a moored boat: each from a cleat aboard to a point ashore, or to one under water, where the Mediterranean way
+ * of mooring keeps the bow with a ground line.
+ * @param boat an entry of placements.json
+ * @param hull `meta.hull` of its model
+ * @returns {{cleat: number[], to: number[], slack: number}[]}
+ */
+export function ropes(boat, hull, water) {
+  const { ahead, right } = heading(boat.bearing), s = boat.scale ?? 1, edge = boat.edge, deck = boat.deck + .12;
+  const cleats = hull.cleats, end = Math.max(...cleats.map(c => c[2])), front = Math.min(...cleats.map(c => c[2]));
+  const aft = cleats.filter(c => c[2] > end - .8), bow = cleats.filter(c => c[2] < front + .8);
+  const ashore = (along, back = .35) => [edge[0] + right[0] * along - ahead[0] * back, deck, edge[1] + right[1] * along - ahead[1] * back];
+  if (boat.mooring === 'alongside') {
+    const touch = boat.side === 'starboard' ? 1 : -1;
+    const quay = z => [edge[0] - ahead[0] * z + right[0] * touch * .4, deck, edge[1] - ahead[1] * z + right[1] * touch * .4];
+    const near = list => list.reduce((a, b) => a[0] * touch > b[0] * touch ? a : b);
+    const stern = near(aft), stem = near(bow), reach = Math.min(6, hull.length * s * .22);
+    return [
+      { cleat: stem, to: quay(stem[2] * s - reach), slack: .25 },
+      { cleat: stern, to: quay(stern[2] * s + reach), slack: .25 },
+      { cleat: stem, to: quay(stem[2] * s + reach * 1.8), slack: .2 },
+      { cleat: stern, to: quay(stern[2] * s - reach * 1.8), slack: .2 },
+    ];
+  }
+  const lines = [];
+  for (const cleat of aft) {
+    const side = Math.sign(cleat[0]) || 1, spread = Math.abs(cleat[0]) * s;
+    lines.push({ cleat, to: ashore(side * (spread + .7)), slack: .22 });
+    if (hull.length * s > 24) lines.push({ cleat, to: ashore(-side * spread * .45), slack: .3 });
+  }
+  for (const cleat of bow) {
+    const reach = 3 + hull.length * s * .22, start = aboard(boat, cleat, water);
+    lines.push({ cleat, to: [start[0] + ahead[0] * reach + right[0] * Math.sign(cleat[0]) * .8, water - 1.2, start[2] + ahead[1] * reach + right[1] * Math.sign(cleat[0]) * .8], slack: .12 });
+  }
+  return lines;
+}
