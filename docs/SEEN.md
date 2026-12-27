@@ -20,6 +20,8 @@ The camera uses its actual position, including the third-person offset. Outside 
 - Set `userData.town` only when the shader already hides the part of the horizon covered by live cells.
 - `screen.ask` in `land.js` can accept a batch, reject an object, or defer to the normal frustum test. Leave `visible` and `layers` alone so shadow passes and secondary cameras keep their objects.
 
+- A landmark hides nothing by itself. `meta.hides`, a list of `[outline, height]` with outlines of [x, z] in metres from `meta.at`, says what of it does (`Seen.hide`). Keep the outlines convex and inside the walls.
+
 ## Checking
 
 Run `node tools/seen-check.mjs` for the worker checks. For the browser, build with `PUBLIC=1 npx vite build`, serve the build and run `node tools/seen-views.mjs URL`. Pass space-separated zero-based place numbers after the URL to check a subset. The test stops the simulation, turns the camera in 45° steps and compares RGBA pixels with `LDN.cells.seen.on` enabled and disabled. Both passes use the same terrain geometry, shadow maps and previous colour and depth buffers. Measure shadow work separately with a forced update.
