@@ -1,6 +1,7 @@
 // Tries the numbers of the pigeon's mischief without a browser: how a drop falls, where it lands, what it meets, what that is worth. node tools/mischief-check.mjs
-import assert from 'node:assert/strict'; globalThis.self ??= globalThis; // src/net.js expects a window
+import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; globalThis.self ??= globalThis; // src/net.js expects a window
  const { fall, aim, part } = await import('../src/pigeon/drop.js'); const { worth, WORTH, spared } = await import('../src/pigeon/points.js'); const { HELD, bite } = await import('../src/pigeon/held.js'); const { things } = await import('../src/people/things.js');
+const { loadArt } = await import('../src/art/library.js'); await loadArt(async f => { const b = await readFile(new URL('../public/' + f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); });
 const level = h => (a, b) => { if (b.y > h) return null; const k = (a.y - h) / (a.y - b.y); return { x: a.x + (b.x - a.x) * k, y: h, z: a.z + (b.z - a.z) * k }; };
 const tests = { 
   'falls 0.5 to 3 s from the heights one flies at'() { for (const [h, lo, hi] of [[3, .5, 1], [10, 1.2, 1.8], [25, 2, 3]]) { const r = aim({ x: 0, y: h, z: 0, vx: 9, vy: 0, vz: 0 }, level(0)); assert(r.t > lo && r.t < hi, `${h} m: ${r.t.toFixed(2)} s`); } },

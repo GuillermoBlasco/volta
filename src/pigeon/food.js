@@ -1,18 +1,16 @@
 // Food that lies about: under terraces, by the bins, on tables, and what an old lady throws. It is laid out afresh round the bird from the lists of the moment, because parts of the city come and go.
 import * as THREE from 'three'; import { hash, project } from '../data.js'; import { KERB } from '../ground.js'; import { district } from '../facade/quarters.js';
-import { merge, box, rbox, ball, cyl, lathe, tube, torus, rod } from '../shapes.js';
+import { shape } from '../art/library.js';
 const FAR = 85, AGAIN = 80, TABLE = .74;
-const bits = (n, r, f, seed) => Array.from({ length: n }, (_, i) => { const a = hash(i, seed) * 6.283, d = Math.sqrt(hash(i, seed + 1)) * r; return f(Math.cos(a) * d, Math.sin(a) * d, i, hash(i, seed + 2)); });
-const croissant = whole => { const P = [], n = 7, end = whole ? n : 4; for (let i = 0; i < end; i++) { const a = -1.15 + i / (n - 1) * 2.3, r = .013 + .017 * Math.sin((i + .6) / n * Math.PI); P.push(ball(1, i & 1 ? 0xc07a34 : 0xd2913f).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.sin(a) * .058, r * .85, .05 - Math.cos(a) * .058), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(.0165, r, r * 1.12)))); } if (!whole) P.push(cyl(.024, .026, .008, 0xf0dcae, 10, .012, .023, -.008, 0, 0, Math.PI / 2)); return P; };
-/** id: name on the card, how much it fills, what colour it gives the drop, how many may be seen at once. */
+/** id: name on the card, how much it fills, what colour it gives the drop. Its shape is the model of that name in the art kit `food`. */
 export const LYING = {
-  crumbs: { name: 'Crumbs', fill: 9, mix: 0xe6d3a4, parts: () => bits(16, .13, (x, z, i, k) => box(.007 + k * .014, .006 + k * .008, .008 + k * .01, i % 3 ? 0xd9b377 : 0xb98546, x, .005, z, 0, k * 6), 3) },
-  chips: { name: 'Patates fregides', fill: 18, mix: 0xe9c24c, parts: () => bits(9, .1, (x, z, i, k) => rbox(.011, .01, .05 + k * .03, .003, i % 4 ? 0xe5b647 : 0xc98f31, x, .008 + (i % 3) * .008, z, 0, k * 6), 13) },
-  churro: { name: 'A bit of churro', fill: 20, mix: 0x7a4a26, parts: () => [tube([[-.07, .012, .01], [-.02, .013, -.014], [.03, .012, .006], [.07, .013, -.01]], .011, 0xb9793a, 10, 6), tube([[-.03, .012, .05], [.01, .012, .055], [.04, .012, .04]], .01, 0xa8692f, 6, 6), ...bits(9, .08, (x, z) => box(.004, .003, .004, 0xfaf6ea, x, .003, z), 23)] },
-  croissant: { name: 'Half a croissant', fill: 26, mix: 0xd9b06a, parts: () => croissant(false) },
-  seeds: { name: 'Seeds', fill: 14, mix: 0xcfc08a, parts: () => bits(34, .24, (x, z, i, k) => box(.006, .005, .009, [0xd9a93c, 0xc8b27a, 0x6b4a2c][i % 3], x, .004, z, 0, k * 6), 33) },
-  curry: { name: 'Curry from the bin', fill: 28, mix: 0xd98a16, parts: () => [rbox(.17, .035, .13, .01, 0xc9ccd0, 0, .018, 0), box(.15, .006, .11, 0xd98a16, 0, .035, 0), ...bits(12, .05, (x, z, i, k) => ball(.008 + k * .008, i % 3 ? 0xf0dfae : 0xa9551c, x, .038, z), 43), ...bits(8, .05, (x, z) => box(.012, .004, .009, 0xe0a02c, x + .13, .003, z), 44)] },
-  paella: { name: 'Rice from the paella', fill: 32, mix: 0xe8b52a, parts: () => [lathe([[0, 0], [.15, .002], [.172, .032], [.166, .032], [.147, .01], [0, .01]], 0x2c2d30, 22), cyl(.15, .15, .012, 0xe2ac2e, 22, 0, .018, 0), torus(.02, .005, 0xb8b9ba, .19, .03, 0, Math.PI / 2), torus(.02, .005, 0xb8b9ba, -.19, .03, 0, Math.PI / 2), ...bits(26, .13, (x, z, i, k) => ball(.007 + k * .004, i % 5 ? 0xefc552 : 0x5d8a3a, x, .026, z), 53), ...bits(5, .1, (x, z, i, k) => torus(.017, .006, 0xe8744a, x, .031, z, Math.PI / 2, 0, k * 6), 63), rod([.06, .03, .02], [.15, .06, .1], .005, 0xd8c79a)] },
+  crumbs: { name: 'Crumbs', fill: 9, mix: 0xe6d3a4 },
+  chips: { name: 'Patates fregides', fill: 18, mix: 0xe9c24c },
+  churro: { name: 'A bit of churro', fill: 20, mix: 0x7a4a26 },
+  croissant: { name: 'Half a croissant', fill: 26, mix: 0xd9b06a },
+  seeds: { name: 'Seeds', fill: 14, mix: 0xcfc08a },
+  curry: { name: 'Curry from the bin', fill: 28, mix: 0xd98a16 },
+  paella: { name: 'Rice from the paella', fill: 32, mix: 0xe8b52a },
 };
 const TERRACE = ['crumbs', 'crumbs', 'chips', 'croissant', 'churro', 'crumbs'], KINDS = Object.keys(LYING), MAX = 36;
 
@@ -20,7 +18,7 @@ export class Food {
   /** o: { scene, props, streets, place } */
   constructor(o) {
     Object.assign(this, o); this.items = []; this.eaten = new Map(); this.t = 0; this.at = -9; this.thrown = []; this.meshes = {}; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }); m.name = 'food';
-    for (const id of KINDS) { const q = this.meshes[id] = new THREE.InstancedMesh(merge(LYING[id].parts().map(g => g.index ? g.toNonIndexed() : g)), m, MAX); q.name = 'food-' + id; q.count = 0; q.frustumCulled = false; q.receiveShadow = true; o.scene.add(q); } this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.P = new THREE.Vector3(); this.S = new THREE.Vector3(1.25, 1.25, 1.25); this.U = new THREE.Vector3(0, 1, 0);
+    for (const id of KINDS) { const q = this.meshes[id] = new THREE.InstancedMesh(shape('food', id), m, MAX); q.name = 'food-' + id; q.count = 0; q.frustumCulled = false; q.receiveShadow = true; o.scene.add(q); } this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.P = new THREE.Vector3(); this.S = new THREE.Vector3(1.25, 1.25, 1.25); this.U = new THREE.Vector3(0, 1, 0);
   }
   /** What there is to eat round x, z: crumbs by the tables, something on a table now and then, and what falls beside a bin. */
   lay(x, z) {

@@ -828,6 +828,28 @@ export const CREDITS = [
   ]
  },
  {
+  "id": "tx-art-granite",
+  "name": "Granite 005 B",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Granite005B",
+  "changed": "made smaller and paler, brought to one mean colour, as the stone of the ledges and steps",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-art-tread-plate",
+  "name": "Diamond Plate 001",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/DiamondPlate001",
+  "changed": "made smaller, brought to one mean colour, roughness and metal joined, as the deck of the steel ramps",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
   "id": "tx-asphalt-02",
   "name": "Asphalt 02",
   "by": "Rob Tuytel",
