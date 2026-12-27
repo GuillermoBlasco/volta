@@ -92,7 +92,7 @@ export function clutter(b, { deckY, edge, stern, rail, fore, gate, bucket, top =
   if (b.few) return [
     [flag(b, [rail - .35, y + .2, stern], flags[0]), flag(b, [rail - .35, y + .2, stern], flags[2]), []],
     [buoy(b, [-rail + .02, y + .42, stern - .3], Math.PI / 2, 0xe8b21c), spare(b, [-rail + .42, y + .62, stern + .06]), []],
-    [[], bicycle([.3, f[1], f[2]], 0x2f7a4a, .2), upturned(f), []],
+    [[], bicycle([.3, f[1], f[2]], 0x2f7a4a, .2), upturned(f), [], [], []],
     [towels(up(gate[0]), up(gate[1])), [], board([-(edge(gate[0])[0] + .02), deckY(gate[0]) + .42, gate[0]], 0x3aa6a0, { long: sup }), []],
     [hose(b, [rail + .01, y + top, stern - .42], 0x3f8f5a), cable(b, [rail + .01, y + top, stern - .42])],
     [cleaning([bucket[0], deckY(bucket[1]) + .01, bucket[1]]), [], crate([-bucket[0], deckY(bucket[1]) + .01, bucket[1]])],
@@ -100,7 +100,7 @@ export function clutter(b, { deckY, edge, stern, rail, fore, gate, bucket, top =
   return [
     [flag(b, [rail - .35, y + .2, stern], flags[0]), flag(b, [rail - .35, y + .2, stern], flags[0]), flag(b, [rail - .35, y + .2, stern], flags[1]), flag(b, [rail - .35, y + .2, stern], flags[2]), flag(b, [rail - .35, y + .2, stern], flags[3]), []],
     [buoy(b, [-rail + .02, y + .42, stern - .3], Math.PI / 2, 0xe8b21c), buoy(b, [-rail + .02, y + .42, stern - .3], Math.PI / 2, 0xe9e6dc), spare(b, [-rail + .42, y + .62, stern + .06]), barbecue([-rail - .1, y + .72, stern - .3])],
-    [[], bicycle([.42, f[1], f[2]], 0x2f7a4a, .2), upturned(f), [bicycle([.3, f[1], f[2] + .1], 0xb3242c, .1), bicycle([-.25, f[1], f[2]], 0x23262b, -.1)], []],
+    [[], bicycle([.42, f[1], f[2]], 0x2f7a4a, .2), upturned(f), [], [bicycle([.3, f[1], f[2] + .1], 0xb3242c, .1), bicycle([-.25, f[1], f[2]], 0x23262b, -.1)], [], [], []],
     [towels(up(gate[0]), up(gate[1])), [], board([-(edge(gate[0])[0] + .02), deckY(gate[0]) + .42, gate[0]], 0x3aa6a0, { long: sup }), towels(down(up(gate[0])), down(up(gate[1])), [0xc7522a, 0x2f5fa8]), []],
     [hose(b, [rail + .01, y + top, stern - .42], 0x3f8f5a), cable(b, [rail + .01, y + top, stern - .42]), ropes(b, [rail + .03, y + top, stern - .4], 0x2f5fa8, { long: .4, turn: Math.PI / 2 }), [hose(b, [rail + .01, y + top, stern - .42], 0x2f5fa8), cable(b, [-rail - .01, y + top, stern - .6], 0x1f2124)]],
     [cleaning([bucket[0], deckY(bucket[1]) + .01, bucket[1]]), [], crate([-bucket[0], deckY(bucket[1]) + .01, bucket[1]]), cleaning([-bucket[0] - .25, deckY(bucket[1]) + .01, bucket[1]], 0xb3242c), []],

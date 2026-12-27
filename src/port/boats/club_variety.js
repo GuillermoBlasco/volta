@@ -10,7 +10,9 @@ const DICE = `float dice(float which) {
 #else
   vec2 berth = vec2(3., 5.);
 #endif
-  return fract(sin(dot(mod(berth, 977.), vec2(12.9898, 4.1414)) + which * 7.31) * 43758.5453);
+  vec3 p = fract(vec3(mod(berth, 977.), which * 17. + 3.) * vec3(.1031, .1030, .0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
 }`;
 
 /** Names a sailor of this coast could give, invented for the game; a boat takes one of them by the place where it lies. */
@@ -56,13 +58,13 @@ function lettering(ink) {
 }
 
 /**
- * Name with port of registry, and registration number, on flat cards. Each card: { at, w, turn, tilt, number }: w its width in metres, `number` for the
+ * Name with port of registry, and registration number, on flat cards. Each card: { at, w, turn, tilt, number }: w about the width of the longest name in metres, `number` for the
  * registration instead of the name; turn 0 faces aft. All cards of a boat are one draw call and show the same boat.
  */
 export function letter(b, cards, ink = 0x1c2430) {
   if (b.far) return;
   const made = cards.map(({ at, w, turn = 0, tilt = 0, number = false }) => {
-    const long = number ? 384 : 640, g = new THREE.PlaneGeometry(w, w * 64 / long).toNonIndexed(), uv = g.attributes.uv;
+    const long = number ? 384 : 640, wide = number ? w : w * 1.3, g = new THREE.PlaneGeometry(wide, wide * 64 / long).toNonIndexed(), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, ((number ? 640 : 0) + uv.getX(i) * long) / 1024);
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, turn, 0, 'YXZ')).setPosition(...at));
     return g;
@@ -77,7 +79,7 @@ function various() {
   mixed.name = 'oddments of the club boats';
   mixed.userData.noShadow = true;
   mixed.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aOnly;\n${DICE}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nif (abs(floor(dice(aOnly.x) * aOnly.z) - aOnly.y) > .5) transformed = vec3(0.);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aOnly;\n${DICE}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nif (abs(floor(dice(aOnly.x) * aOnly.z) - aOnly.y) > .5) transformed = vec3(0.);');
   };
   mixed.customProgramCacheKey = () => 'club oddments';
   return mixed;
@@ -92,11 +94,20 @@ export function oddments(b, dice) {
   const shapes = [];
   dice.forEach((options, which) => options.forEach((option, n) => {
     for (const shape of [option].flat(4).filter(Boolean)) {
-      const g = shape.index ? shape.toNonIndexed() : shape.clone(), only = new Float32Array(g.attributes.position.count * 3);
-      for (let i = 0; i < only.length; i += 3) only.set([which + 2, n, options.length], i);
-      g.setAttribute('aOnly', new THREE.BufferAttribute(only, 3));
+      const g = shape.index ? shape.toNonIndexed() : shape.clone(), only = new Uint8Array(g.attributes.position.count * 4);
+      for (let i = 0; i < only.length; i += 4) only.set([which + 2, n, options.length, 0], i);
+      g.setAttribute('aOnly', new THREE.BufferAttribute(only, 4));
       shapes.push(g);
     }
   }));
-  if (shapes.length) b.extra.push({ geo: merge(shapes), mat: various() });
+  if (shapes.length) b.extra.push({ geo: small(merge(shapes)), mat: various() });
+}
+
+/** The same shape in half the memory: normals in bytes, colours in half words, no picture coordinates. */
+function small(g) {
+  const pack = (from, Kind, most) => { const a = new Kind(from.count * 4); for (let i = 0; i < from.count; i++) { a[i * 4] = from.getX(i) * most; a[i * 4 + 1] = from.getY(i) * most; a[i * 4 + 2] = from.getZ(i) * most; a[i * 4 + 3] = most; } return new THREE.BufferAttribute(a, 4, true); };
+  g.setAttribute('normal', pack(g.attributes.normal, Int8Array, 127));
+  g.setAttribute('color', pack(g.attributes.color, Uint16Array, 65535));
+  g.deleteAttribute('uv');
+  return g;
 }
