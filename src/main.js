@@ -36,14 +36,15 @@ import { Horizon } from './horizon.js'; import { FarGround } from './far-ground.
 import { Pace } from './pace.js'; import { Press } from './squeeze.js'; import { rooms } from './facade/shops.js'; import { LOGO } from './facade/brands.js'; import { pic } from './green/forest.js';
 import { shopDetail, wallSurface } from './facade/surface.js';
 import { settleDown, look as nearGround } from './settle.js';
-import { shedAll, phone, sunMap } from './lean.js';
+import { shedAll, phone, sunMap } from './lean.js'; import { Dots } from './screen.js';
 import { loadArt } from './art/library.js';
 import { loadLand, asleep, lies, lift, lower, strike } from './land.js';
 import { Seen } from './seen.js';
 import { Schemes } from './hire/index.js'; import { houseFront } from './norrsken/front.js'; import { forMe, me } from './together/me.js'; import { Wardrobe } from './together/wardrobe.js'; import { riseOf } from './sticky.js'; import { Firsts, brace, through } from './firsts.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui'), wait = () => new Promise(r => setTimeout(r));
-const FILM = /[?&]film/.test(location.search), Q = { low: { dpr: 1, share: .66, ms: 0, ao: false, sh: 2048, cars: .6, far: 900 }, medium: { dpr: 1, share: .85, ms: 4, ao: true, sh: 3072, cars: .85, far: 1300 }, high: { dpr: 1.5, share: .8, ms: 4, ao: true, sh: 4096, cars: 1, far: 2000 } }; /* share: how large the world is drawn, of the finished picture's width; the memory of the pictures before makes up for the rest (src/light/steady.js) */
+const FILM = /[?&]film/.test(location.search), Q = { low: { dpr: 1, out: 1, share: .66, ms: 0, ao: false, sh: 2048, cars: .6, far: 900 }, medium: { dpr: 1, out: 1.5, share: .85, ms: 4, ao: true, sh: 3072, cars: .85, far: 1300 }, high: { dpr: 1.5, out: Infinity, share: .8, ms: 4, ao: true, sh: 4096, cars: 1, far: 2000 } }; /* The world is drawn with share x dpr dots to a CSS pixel. The memory of the pictures before (src/light/steady.js) brings it up to the finished picture: out dots to a CSS pixel, or as many as the screen has. */
+const MOST = 3840 * 2160; // dots of a finished picture; only Ultra goes beyond them
 let waterMirror, port, firsts, cells, horizon, farGround, workingPort, press, mode = 'load', q = Q.high, renderer, scene, camera, finish, sky, ground, city, streets, props, bike, traffic, ui, world, life, game, street, play, foot, after, below = null; const sound = new Sound();
 const I = { steer: 0, go: false, brake: false, brakeHeld: 0, sprint: false, skid: false, hop: false, back: false, looking: false }, K = {}, touch = { on: false, x: 0, steer: 0 };
 
@@ -58,32 +59,33 @@ const A = {
 };
 let roads, back = 'ride', auto = true, fly = null, frames = 0, change = null, resized = false; const pace = new Pace();
 
-function nativeRatio(w, h) {
+const dots = new Dots(canvas, () => resized = true);
+/** The largest picture of this shape that the graphics card can hold and that has no more than `most` dots. */
+function fitted([w, h], most) {
   const gl = renderer.getContext();
-  if (!nativeRatio.limits) {
+  if (!fitted.limits) {
     const side = Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-    nativeRatio.limits = Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS), n => Math.min(n, side));
+    fitted.limits = Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS), n => Math.min(n, side));
   }
-  const [width, height] = nativeRatio.limits;
-  return Math.min(devicePixelRatio, width / w, height / h);
+  const k = Math.min(1, fitted.limits[0] / w, fitted.limits[1] / h, Math.sqrt(most / (w * h)));
+  return k < 1 ? [w, h].map(n => Math.max(1, Math.floor(n * k))) : [w, h];
+}
+/** Gives the canvas this size and returns the one it has got: a card that runs out of memory hands over fewer dots. */
+function drawInto([w, h]) {
+  const gl = renderer.getContext(), at = [w, h].join();
+  if (quality.at !== at) {
+    quality.at = at; renderer.setDrawingBufferSize(w, h, 1);
+    const k = Math.min(gl.drawingBufferWidth / w, gl.drawingBufferHeight / h); if (k > 0 && k < 1) renderer.setDrawingBufferSize(Math.floor(w * k), Math.floor(h * k), 1);
+  }
+  return [canvas.width, canvas.height];
 }
 function quality(k, self) {
-  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), level = k === 'ultra' ? 'high' : k, native = k === 'ultra' && !FILM;
-  const preset = native ? { ...Q.high, dpr: nativeRatio(w, h), share: 1 } : Q[level];
-  q = self ? { ...preset, ms: q.ms } : preset;
-  const d = Math.min(devicePixelRatio, q.dpr), sharp = native ? d : Math.max(d, Math.min(devicePixelRatio, (phone ? Q.medium : Q.high).dpr));
-  quality.dpr = devicePixelRatio;
-  const size = [w, h, sharp].join();
-  if (quality.at !== size) {
-    quality.at = size;
-    renderer.setDrawingBufferSize(w, h, sharp);
-    if (native) {
-      const gl = renderer.getContext(), ratio = Math.min(gl.drawingBufferWidth / w, gl.drawingBufferHeight / h);
-      if (ratio > 0 && (gl.drawingBufferWidth < canvas.width || gl.drawingBufferHeight < canvas.height)) renderer.setDrawingBufferSize(w, h, ratio);
-    }
-  }
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), level = k === 'ultra' ? 'high' : k, native = k === 'ultra' && !FILM, small = (phone || FILM) && !native, preset = native ? { ...Q.high, dpr: devicePixelRatio, share: 1 } : Q[level];
+  q = self ? { ...preset, ms: q.ms } : preset; quality.dpr = devicePixelRatio;
+  const d = Math.min(devicePixelRatio, q.dpr), sharp = Math.max(d, Math.min(devicePixelRatio, (phone ? Q.medium : Q.high).dpr));
+  const [cw, ch] = drawInto(small ? [w, h].map(n => Math.floor(n * sharp)) : fitted(dots.size, native ? Infinity : Math.max(MOST, w * h * sharp ** 2)));
+  const out = Math.min(1, (small ? d : q.out) * w / cw), [W, H] = [cw, ch].map(n => Math.max(2, Math.round(n * out))), share = !finish.remembers ? 1 : native ? 1 : q.share * d * w / W;
   camera.aspect = w / h; camera.updateProjectionMatrix(); shopDetail.value = level === 'high' && !FILM; finish.ao = q.ao; finish.level = { low: 0, medium: 1, high: 2 }[level];
-  const W = Math.max(2, native ? renderer.getContext().drawingBufferWidth : Math.round(w * d)), H = Math.max(2, native ? renderer.getContext().drawingBufferHeight : Math.round(h * d)), share = finish.remembers ? q.share : 1;
   finish.resize(Math.max(2, Math.round(W * share)), Math.max(2, Math.round(H * share)), q.ms, W, H);
   const s = sky.sun.shadow, sh = phone ? 1024 : q.sh; if (s.mapSize.x !== sh || !s.map) { s.mapSize.set(sh, sh); s.map?.depthTexture?.dispose(); s.map?.dispose(); s.map = sunMap(sh); s.needsUpdate = renderer.shadowMap.needsUpdate = true; /* an empty shadow map must be drawn before anything is lit by it, whoever saves shadows in this frame: without it the whole city was missing for a frame */ } sky.res = sh; if (traffic) traffic.density = +ui.saved.city * q.cars; props?.clutter?.quality(finish.level); quality.k = k; }
 function put(g, yaw) { // join the side of the road that traffic keeps to
@@ -259,7 +261,7 @@ function sim(dt) {
   play?.step(dt, clock); if (mode === 'ride') after?.update(dt, { x: p.x, z: p.z, yaw: bike.yaw }, bike.v); pigeon?.update(dt, live && mode !== 'aloft'); walk?.step(dt); if (mode === 'ride') foot?.door?.step(dt); const at = pigeon?.on ? pigeon.at : p; traffic.left = traffic.people.left = pigeon?.on ? p : null; traffic.bf = bike.fwd(); traffic.bv = Math.abs(bike.v); const buried = below?.on && !below.norrsken?.open; if (live && !buried) traffic.update(dt, mode === 'still' ? camera.position : at, clock, mode !== 'aloft'); ground.update(live ? dt : 0); if (buried); else if (live && mode !== 'still') life.update(dt, at.x, at.z, clock, mode === 'aloft', Math.abs(bike.v)); else if (mode === 'still') life.update(dt, camera.position.x, camera.position.z, clock, false, 0); if (!buried) { const eye = live && mode !== 'still' ? at : camera.position; port.update(dt, eye.x, eye.z, clock); } if (live && !below?.on) street.update(dt, clock, mode === 'ride' && !fly && !foot?.active && !pigeon?.on);
 }
 function render(raw, dt) {
-  if (resized || (quality.k === 'ultra' && !FILM && quality.dpr !== devicePixelRatio)) { resized = false; quality(quality.k, true); }
+  if (resized || (!FILM && quality.dpr !== devicePixelRatio)) { resized = false; quality(quality.k, true); }
   if (change) { quality(change, true); ui.saved.pace = change; ui.save(); change = null; } // before the picture, never after it: a change of size wipes the canvas
   const p = pigeon?.on ? pigeon.at : bike.pos, live = mode !== 'pause';
   // camera

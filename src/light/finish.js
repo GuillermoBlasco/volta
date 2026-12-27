@@ -72,6 +72,7 @@ export class Finish {
   alike(w, h, samples = this.rt?.samples ?? 0) { return alike(w, h, samples); }
   /** w, h: the size the world is drawn in. W, H: the size of the finished picture; larger only while it remembers. */
   resize(w, h, samples, W = w, H = h) {
+    U.uTall.value = this.remembers ? h : this.r.domElement.height; // the film goes by its finished picture
     for (const t of this.all || []) t.dispose(); const a = this.all = [], T = (w, h, o) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { depthBuffer: false, type: HF, ...o }); a.push(t); return t; }, x = w >> 1, y = h >> 1;
     a.push(this.rt = this.alike(w, h, this.remembers ? 0 : samples)); this.z = T(x, y, { ...NEAREST, type: THREE.FloatType, format: THREE.RedFormat }); this.a = T(x, y, NEAREST); this.a2 = T(x, y, NEAREST); this.mir = T(x, y); this.str = T(x, y); this.air = T(x, y); this.air2 = T(x, y); this.join = T(w, h);
     this.old = this.remembers ? [T(W, H), T(W, H)] : null; this.far = T(Math.ceil(x / TILE), Math.ceil(y / TILE), NEAREST); this.far2 = T(this.far.width, this.far.height, NEAREST); this.glass = this.remembers ? T(W, H) : null; this.out = T(W, H, { type: THREE.UnsignedByteType });

@@ -1,8 +1,9 @@
 // Drivers with a temper. Held up behind you they toot, then lean on the horn and flash their lights, then shout. They also let you know when you cut them up or ride through a red light in front of them.
-import * as THREE from 'three'; import { lies } from '../land.js'; import { clamp, damp, hash } from '../data.js'; import { on, emit } from './bus.js';
+import * as THREE from 'three'; import { lies } from '../land.js'; import { clamp, damp, hash, U } from '../data.js'; import { on, emit } from './bus.js';
 const KIND = { taxi_bcn: 'taxi', moto_scooter: 'scooter', car_hatch: 'small', car_small: 'small', car_electric: 'small', cargo_bike: '' }, PATIENCE = { taxi: .65, small: 1, big: 1.1, bus: 1.7, scooter: 1.2 };
 export const horn = T => KIND[T.id] ?? (T.L > 6 ? 'bus' : 'big');
 const TOOT = 1.5, LONG = 4, SHOUT = 7; // seconds held up behind you
+const GLOW = 1.2; // metres across the glow of a flashed headlamp
 /** A driver as somebody who can shout: sits in the car and moves with it. */
 class Driver { constructor(v, kind) { this.v = v; this.kind = kind; this.id = 'driver'; this.voice = kind === 'scooter' ? 'y' : v.hue < .5 ? 'm' : v.hue < .8 ? 'f' : 'o'; this.tall = kind === 'bus' ? 2.6 : 1.75; } get x() { return this.v.x; } get z() { return this.v.z; } get gone() { return this.v.gone; }
   fits(l) { return (/taxi/.test(l.text) ? this.kind === 'taxi' : true) && (/scooter/.test(l.text) ? this.kind === 'scooter' : true) && (/from a (rental )?car/.test(l.text) ? this.kind !== 'scooter' && this.kind !== 'bus' : true); } }
@@ -10,7 +11,8 @@ class Driver { constructor(v, kind) { this.v = v; this.kind = kind; this.id = 'd
 export class Honk {
   constructor({ scene, traffic, voices, sound }) {
     Object.assign(this, { traffic, voices, sound }); this.t = 0; this.due = []; this.lit = []; this.last = []; this.k = 1; this.st = new WeakMap(); this.log = []; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.18, '#fffbe6d0'); r.addColorStop(.5, '#ffeec040'); r.addColorStop(1, '#ffeec000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3).setUsage(THREE.DynamicDrawUsage)); const m = this.glow = new THREE.Points(q, lies(new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 1.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }))); m.material.color.setScalar(2.2); m.name = 'flashed-lights'; m.frustumCulled = false; m.visible = false; m.castShadow = m.receiveShadow = false; scene.add(m);
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3).setUsage(THREE.DynamicDrawUsage)); const m = this.glow = new THREE.Points(q, lies(new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }))); m.material.color.setScalar(2.2); m.name = 'flashed-lights'; m.frustumCulled = false; m.visible = false; m.castShadow = m.receiveShadow = false; scene.add(m);
+    m.onBeforeRender = (r, s, cam) => { m.material.size = GLOW * cam.projectionMatrix.elements[5] * U.uTall.value / r.domElement.height; }; // three.js measures points by the canvas and forgets the lens
     for (const T of traffic.types) for (const c of [T.fleet?.a, T.fleet?.b]) if (c?.root) c.root.rotation.order = 'YXZ'; // so that a nose that dips under braking dips forwards, whichever way the car points
     on('redlight', () => this.crossed()); on('finger', () => { const L = this.close(18).filter(v => horn(this.kindOf(v))); L.slice(0, 2).forEach((v, i) => this.blow(v, 'finger', i === 0, .25 + i * .5)); });
   }
