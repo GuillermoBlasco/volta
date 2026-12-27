@@ -9,6 +9,7 @@ import { Obstacles } from './obstacles.js';
 import { Leap } from './leap.js';
 import { CarLook } from './look.js';
 import { CarView } from './view.js';
+import { Shots } from './shots.js';
 import { DriveHud } from './hud.js';
 import { Motor } from './motor.js';
 import { drawScreen } from './screen.js';
@@ -22,9 +23,10 @@ const KEYS = '<kbd>W</kbd> <kbd>S</kbd> go and brake, <kbd>A</kbd> <kbd>D</kbd> 
 export class Drive {
   /** o: { scene, bike, foot, walk, pigeon, traffic, streets, street, cells, ground, ui, sound, I, K, keys, fx, gps(), hour(), glide(seconds), mode(), busy(), prepare(object), arrive(x, z), saved(), save(), now(): the clock of the lights } */
   constructor(o) {
-    Object.assign(this, o); this.on = false; this.out = false; this.body = new CarBody(OWN); this.looks = null; this.view = new CarView(this.bike.feel);
+    Object.assign(this, o); this.on = false; this.out = false; this.body = new CarBody(OWN); this.looks = null; this.view = new CarView(this.bike.feel, this.ui.saved);
     this.obstacles = new Obstacles(o); this.leap = new Leap({ people: this.traffic.people, bodies: this.street.bodies, streets: this.streets }); this.hud = new DriveHud(this.ui, this); this.motor = new Motor(this.sound);
     this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
+    this.shots = new Shots(this);
   }
   hook() {
     const wrap = (o, n, f) => { const was = o[n].bind(o); o[n] = (...a) => f(was, ...a); }, B = this.bike;
@@ -79,6 +81,7 @@ export class Drive {
     if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(); } this.walk.begin(true); if (!this.walk.free) return;
     if (from !== 'pigeon') this.glide(own ? .7 : 1.1);
     this.on = true; this.out = false; this.sink(); this.stand(g.x, g.z, g.yaw); this.looks.takeLamp(this.bike.lampL);
+    this.view.choose(this.saved().carView); this.hud.inside(this.view.inside);
     this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Hold and slide to steer' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
   }
   /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
@@ -123,7 +126,7 @@ export class Drive {
     return { go: pad ? pad.go : I.go ? 1 : 0, brake: pad ? pad.brake : I.brake ? 1 : 0, steer: I.steer, hold: !!this.keys.held.hop || !!this.K.skid };
   }
   update(dt, I) {
-    if (!(dt > 0)) return this.tell(); const c = this.body, P = this.bike.pos, h = this.hands(I);
+    if (!(dt > 0)) return this.tell(); const c = this.body, P = this.bike.pos, h = this.shots.hands(dt, this.hands(I));
     if (Math.hypot(P.x - c.x, P.z - c.z) > .002) { c.x = P.x; c.z = P.z; c.vx *= .4; c.vz *= .4; }
     if ((this.scan = (this.scan || 0) - dt) < 0) { this.scan = .1; this.limit = clamp((this.road() - 60) / 2.4, 8, OWN.top); }
     if (this.held) { this.revs = h.go; h.go = h.brake = 0; h.hold = true; } else this.revs = 0;
@@ -164,5 +167,6 @@ export class Drive {
   watch(cam, dt, I) {
     const B = this.bike; if (!I.looking) { const k = Math.exp(-dt * 3.2); B.look *= k; B.camPitch *= k; } this.looks.seat(this.view.inside); this.looks.pose(dt, this.body, { brake: this.brake, night: Math.max(U.uNight.value, this.lit > 0 ? 1.4 : 0) });
     this.view.put(cam, dt, this.body, this.looks.root, { look: B.look, tip: B.camPitch, held: I.looking }, I.back);
+    this.shots.film(cam, dt);
   }
 }
