@@ -19,7 +19,7 @@ export function wallTouch(o, x1, z1, x2, z2) {
     const m = h - Math.min(p * s, q * s);
     if (m < depth) { depth = m; nu = n[0] * s; nv = n[1] * s; at = inside(p * s < q * s ? 0 : 1); }
   }
-  const nose = Math.abs(nu) > Math.abs(nv), slant = Math.min(Math.abs(nu), Math.abs(nv)) / FLAT; // a whole bumper against a wall does not turn the car, a corner does
+  const nose = Math.abs(nu) > Math.abs(nv), slant = Math.min(Math.abs(nu), Math.abs(nv)) / FLAT;
   if (slant < 1) { const [p, d, h] = nose ? [v1, dv, hw] : [u1, du, hl], cut = s => Math.abs(d) < 1e-6 ? .5 : clamp((s * h - p) / d, 0, 1), mid = inside((cut(-1) + cut(1)) / 2); at = at.map((q, i) => mid[i] + (q - mid[i]) * slant); }
   return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, side, x: o.x + at[0] * fx - at[1] * fz, z: o.z + at[0] * fz + at[1] * fx };
 }
@@ -33,7 +33,7 @@ export function postTouch(o, x, z, r) {
   if (d > 1e-6) { if (d >= r) return null; nu = du / d; nv = dv / d; depth = r - d; }
   else if (hl - Math.abs(u) < hw - Math.abs(v)) { nu = u > 0 ? -1 : 1; nv = 0; depth = hl - Math.abs(u) + r; }
   else { nu = 0; nv = v > 0 ? -1 : 1; depth = hw - Math.abs(v) + r; }
-  return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, thin: r < THIN, side: (v > 0 ? -1 : 1) * (hw + r - Math.abs(v)), x: o.x + pu * fx - pv * fz, z: o.z + pu * fz + pv * fx };
+  return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, thin: r < THIN, radius: r, side: (v > 0 ? -1 : 1) * (hw + r - Math.abs(v)), x: o.x + pu * fx - pv * fz, z: o.z + pu * fz + pv * fx };
 }
 
 const corners = o => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [o.x + o.fx * o.hl * a - o.fz * o.hw * b, o.z + o.fz * o.hl * a + o.fx * o.hw * b]);

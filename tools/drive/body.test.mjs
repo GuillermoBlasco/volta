@@ -1,13 +1,13 @@
 // How the car drives, without the game: node --test tools/drive/body.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { CarBody, LooseBody, GROUND } from '../../src/drive/body.js'; import { wallTouch, postTouch, carTouch } from '../../src/drive/touch.js'; import { Obstacles } from '../../src/drive/obstacles.js'; import { Grid } from '../../src/grid.js';
+import { CarBody, LooseBody, GROUND, RADIUS } from '../../src/drive/body.js'; import { wallTouch, postTouch, carTouch } from '../../src/drive/touch.js'; import { Obstacles } from '../../src/drive/obstacles.js'; import { Grid } from '../../src/grid.js';
 const DT = 1 / 60, ROAD = { ground: GROUND[0] };
 const run = (c, sec, hands, world = ROAD, each) => { for (let t = 0; t < sec; t += DT) { c.drive(DT, hands, world); if (each?.(t + DT)) return t + DT; } return sec; };
 const at = v => { const c = new CarBody(); c.vz = -v; return c; };
 
-test('0 to 100 km/h in 3 to 4.5 s, 0 to 180 in under 14 s, and never past the top', () => {
-  const c = new CarBody(), quick = run(c, 20, { go: 1 }, ROAD, () => c.v > 27.78); assert.ok(quick > 3 && quick < 4.5, `0-100 in ${quick.toFixed(1)} s`);
-  const all = quick + run(c, 20, { go: 1 }, ROAD, () => c.v > 48.5); assert.ok(all < 14, `0-175 in ${all.toFixed(1)} s`); run(c, 20, { go: 1 }); assert.ok(c.v <= 50.1, `${c.v}`);
+test('0 to 100 km/h in 3.5 to 4.5 s, 0 to 180 in under 14 s, and never past the top', () => {
+  const c = new CarBody(), quick = run(c, 20, { go: 1 }, ROAD, () => c.v >= 100 / 3.6); assert.ok(quick >= 3.5 && quick <= 4.5, `0-100 in ${quick.toFixed(1)} s`);
+  const all = quick + run(c, 20, { go: 1 }, ROAD, () => Math.round(c.v * 3.6) === 180); assert.ok(all < 14, `0-180 in ${all.toFixed(1)} s`); run(c, 20, { go: 1 }); assert.ok(c.v >= 49.9 && c.v <= 50, `${c.v}`);
 });
 test('100 to 0 km/h in 34 to 40 m, straight, no wheel locked for long', () => { const c = at(27.78); let locked = 0; run(c, 8, { brake: 1 }, ROAD, () => { if (c.v > 5 && c.wheels.some(w => w.rate === 0)) locked++; return c.v < .05; }); assert.ok(-c.z > 34 && -c.z < 40, `${-c.z}`); assert.ok(Math.abs(c.x) < .05); assert.ok(locked < 4, `${locked} steps locked`); });
 test('held brake at a stop goes backwards, no faster than walking the dog by car', () => { const c = new CarBody(); run(c, 6, { brake: 1 }); assert.ok(c.v < -5 && c.v > -9.1, `${c.v}`); });
@@ -37,36 +37,72 @@ test('how far to the side it would have to go is told with every touch', () => {
 /** A street with nothing in it but these posts [x, z, r]. */
 const street = posts => { const P = new Grid(12), none = { near: () => [] }; for (const q of posts) P.add(q, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]); return new Obstacles({ streets: { posts: P, solid: none, sw: [], parking: { boxes: none } }, traffic: { v: [], loose: [], racers: [], types: [] } }); };
 test('a gap narrower than the car does not swallow it, however long one pushes', () => { for (const wide of [1.5, 1.7, 1.8]) { const c = at(8), O = street([[-wide / 2 - .1, -8, .1], [wide / 2 + .1, -8, .1], [-wide / 2 - .1, -9, .1], [wide / 2 + .1, -9, .1]]); let run_ = 0, worst = 0; for (let t = 0; t < 8; t += DT) { c.drive(DT, { go: 1, steer: Math.sin(t) }, ROAD); O.settle(c, () => {}); const deep = Math.max(0, ...[...O.still(c)].map(q => Math.min(q.depth, Math.abs(q.side)))); run_ = deep > .06 ? run_ + 1 : 0; worst = Math.max(worst, run_); } assert.ok(worst <= 6, `${wide} m: ${worst} steps inside`); } });
-test('a thin post at the edge of the bonnet is passed, one in the middle stops the car, and whoever pushes on comes off it', () => {
-  const go = (x, sec, gas) => { const c = at(14), O = street([[x, -10, .1]]); let slow = 99; run(c, sec, { go: gas }, ROAD, () => { O.settle(c, () => {}); slow = Math.min(slow, c.speed); }); return { c, slow }; };
-  assert.ok(-go(.75, 2.5, .5).c.z > 14); const hit = go(0, 1, .5); assert.ok(hit.slow < 1.5 && -hit.c.z < 8, `${hit.slow} ${hit.c.z}`); const on = go(0, 5, 1).c; assert.ok(-on.z > 12, `${on.z}`); assert.ok(Math.abs(on.yaw) < .9, `${on.yaw}`); assert.ok(-go(0, 5, 0).c.z < 8, 'nobody at the pedals: it stays');
+test('solid signs, bins and lamps: the edge scrapes past, a direct hit stops the car until the driver pushes on', () => {
+  for (const radius of [.1, .24, .3]) {
+    const go = (x, sec, gas) => {
+      const c = at(14), O = street([[x, -10, radius]]); let slow = 99;
+      run(c, sec, { go: gas }, ROAD, () => {
+        O.settle(c, () => {}); slow = Math.min(slow, c.speed);
+        for (const t of O.still(c)) assert.ok(t.depth < .02, `${t.depth} m into a post of radius ${radius}`);
+      });
+      return { c, slow };
+    };
+    assert.ok(-go(.65 + radius, 2.5, .5).c.z > 14); const hit = go(0, 1, .5); assert.ok(hit.slow < 1.5 && -hit.c.z < 8, `${hit.slow} ${hit.c.z}`);
+    const on = go(0, 5, 1).c; assert.ok(-on.z > 12, `${on.z}`); assert.ok(Math.abs(on.yaw) < .9, `${on.yaw}`); assert.ok(-go(0, 5, 0).c.z < 8, 'nobody at the pedals: it stays');
+  }
 });
 
-const slipOf = c => Math.atan2(c.slide, Math.max(1, Math.abs(c.v))), rolling = (v, yaw = 0) => { const c = new CarBody(); c.yaw = yaw; c.turn(); c.vx = c.fx * v; c.vz = c.fz * v; c.rest(); for (const w of c.wheels) w.rate = v / .345; return c; };
+const slipOf = c => Math.atan2(c.slide, Math.max(1, Math.abs(c.v)));
 /** A road that ends at a kerb 12 cm high, z0 metres along. */
-const kerb = z0 => ({ kind: (x, z) => z < z0 ? 1 : 0, height: (x, z) => z < z0 ? .12 : z - z0 < .262 ? .12 + Math.sqrt(.345 ** 2 - (z - z0) ** 2) - .345 : 0, rough: () => 0 });
+const kerb = z0 => ({ kind: (x, z) => z < z0 ? 1 : 0, height: (x, z) => z < z0 ? .12 : z - z0 < RADIUS ? Math.max(0, .12 + Math.sqrt(RADIUS ** 2 - (z - z0) ** 2) - RADIUS) : 0, rough: () => 0 });
 test('holds .95 to 1.15 g in a dry corner, less in the wet and less on grass', () => {
-  const hold = (v, world) => { const c = rolling(v); let g = 0, n = 0; for (let t = 0; t < 6; t += DT) { c.drive(DT, { steer: 1, go: c.speed < v ? 1 : .3 }, world); if (t > 3) { g += Math.abs(c.spin * c.speed) / 9.81; n++; } } return g / n; };
+  const hold = (v, world) => { const c = at(v); let g = 0, n = 0; for (let t = 0; t < 6; t += DT) { c.drive(DT, { steer: 1, go: c.speed < v ? 1 : .3 }, world); if (t > 3) { g += Math.abs(c.spin * c.speed) / 9.81; n++; } } return g / n; };
   for (const v of [12, 20, 30]) { const g = hold(v, ROAD); assert.ok(g > .95 && g < 1.15, `${v} m/s: ${g.toFixed(2)} g`); } assert.ok(hold(20, { ground: GROUND[0], wet: 1 }) < .92); assert.ok(hold(20, { ground: GROUND[2] }) < .7);
 });
 test('the outer wheels carry the corner, the front ones the braking, and all four the weight', () => {
-  const c = rolling(22); run(c, 1.5, { steer: 1, go: .4 }); const [a, b, d, e] = c.wheels; assert.ok(a.load > b.load + .5 && d.load > e.load + .5, `${c.wheels.map(w => w.load.toFixed(2))}`); assert.ok(c.lean < -.03 && c.lean > -.09, `leans out by ${c.lean}`);
-  assert.ok(Math.abs(c.wheels.reduce((s, w) => s + w.n, 0) / (c.mass * 9.81) - 1) < .06); const s = rolling(28); run(s, .8, { brake: 1 }); assert.ok(s.wheels[0].load > s.wheels[2].load + .4); assert.ok(s.pitch < -.01, `dives by ${s.pitch}`);
+  const c = at(22); run(c, 1.5, { steer: 1, go: .4 }); const [a, b, d, e] = c.wheels; assert.ok(a.load > b.load + .5 && d.load > e.load + .5, `${c.wheels.map(w => w.load.toFixed(2))}`); assert.ok(c.lean < -.03 && c.lean > -.09, `leans out by ${c.lean}`);
+  assert.ok(Math.abs(c.wheels.reduce((s, w) => s + w.n, 0) / (c.mass * 9.81) - 1) < .06); const s = at(28); run(s, .8, { brake: 1 }); assert.ok(s.wheels[0].load > s.wheels[2].load + .4); assert.ok(s.pitch < -.01, `dives by ${s.pitch}`);
 });
-test('lifting in a fast corner tightens it a little and does not spin the car', () => { const c = rolling(25); run(c, 1.5, { steer: 1, go: .6 }); let most = 0; run(c, 2, { steer: 1 }, ROAD, () => { most = Math.max(most, Math.abs(slipOf(c))); }); assert.ok(most < .24, `slides by ${(most * 57.3).toFixed(0)} degrees`); assert.ok(c.speed > 12); });
+test('lifting in a fast corner tightens it a little and does not spin the car', () => { const c = at(25); run(c, 1.5, { steer: 1, go: .6 }); let most = 0; run(c, 2, { steer: 1 }, ROAD, () => { most = Math.max(most, Math.abs(slipOf(c))); }); assert.ok(most < .24, `slides by ${(most * 57.3).toFixed(0)} degrees`); assert.ok(c.speed > 12); });
 test('a right angle at the handbrake from 65 km/h, caught by letting go of the keys', () => {
-  const c = rolling(18); let most = 0; for (let t = 0; t < 3.2; t += DT) { const h = { steer: t < 1.2 ? 1 : 0, hold: t > .25 && t < .95, go: t > 1.05 ? 1 : 0 }; c.drive(DT, h, ROAD); most = Math.max(most, Math.abs(slipOf(c))); }
-  assert.ok(most > .4 && most < 1.2, `${(most * 57.3).toFixed(0)} degrees`); assert.ok(Math.abs(slipOf(c)) < .05 && Math.abs(c.spin) < .05, 'straight again'); assert.ok(c.yaw > .75 && c.yaw < 2, `turned by ${(c.yaw * 57.3).toFixed(0)} degrees`); assert.ok(c.v > 15, 'and away');
+  for (const side of [-1, 1]) {
+    const c = at(18); let most = 0, locked = 0;
+    for (let i = 0; i < 210; i++) {
+      const t = i * DT; c.drive(DT, { steer: t < 2.15 ? side : 0, hold: t > .25 && t < .95, go: t > 1.05 ? 1 : 0 }, ROAD);
+      most = Math.max(most, Math.abs(slipOf(c)));
+      if (c.wheels[2].rate === 0 && c.wheels[3].rate === 0) { locked += DT; assert.ok(c.wheels[2].slip > 8 && c.wheels[3].slip > 8); }
+    }
+    assert.ok(locked > .5 && locked < .8); assert.ok(most > .4 && most < 1.2, `${(most * 57.3).toFixed(0)} degrees`);
+    assert.ok(Math.abs(slipOf(c)) < .05 && Math.abs(c.spin) < .05, 'straight again'); assert.ok(Math.abs(c.yaw * side - Math.PI / 2) < .1, `turned by ${(c.yaw * 57.3).toFixed(0)} degrees`); assert.ok(c.v > 15, 'and away');
+  }
 });
 test('up a kerb at 50 km/h: the wheels take it one axle after the other, the body follows, and it settles 12 cm higher', () => {
-  const c = rolling(13.9), under = kerb(-8); let push = 0, air = 0, late = 0; run(c, 3, { go: .1 }, { ground: GROUND[0], under }, t => { push = Math.max(push, ...c.wheels.map(w => w.up)); air = Math.max(air, c.y - .12); if (t > 2.2) late = Math.max(late, Math.abs(c.heave), Math.abs(c.pitch)); });
+  const c = at(50 / 3.6), under = kerb(-8); let push = 0, air = 0, late = 0, split = 0;
+  run(c, 3, { go: .1 }, { ground: GROUND[0], under }, t => {
+    if (c.wheels[0].ground === 1 && c.wheels[2].ground === 0) split += DT;
+    push = Math.max(push, ...c.wheels.map(w => w.up)); air = Math.max(air, c.y - .12); if (t > 2.2) late = Math.max(late, Math.abs(c.heave), Math.abs(c.pitch));
+  });
+  assert.ok(split > .17 && split < .23); assert.deepEqual(c.wheels.map(w => w.ground), [1, 1, 1, 1]);
   assert.ok(push > .04 && push < .14, `spring in by ${push}`); assert.ok(air < .12, `hops ${air} m`); assert.ok(late < .01, `still swings by ${late}`); assert.ok(Math.abs(c.y - .12) < .01 && Math.abs(c.yaw) < .02 && c.v > 11, `${c.y} ${c.yaw} ${c.v}`);
 });
+test('off a kerb: each axle unloads, the wheels land and the body settles', () => {
+  const c = at(50 / 3.6), edge = kerb(-8), under = { kind: (x, z) => edge.kind(x, -16 - z), height: (x, z) => edge.height(x, -16 - z), rough: edge.rough };
+  const air = new Set();
+  run(c, 3, { go: .1 }, { under }, () => {
+    for (const w of c.wheels) if (!w.load) { air.add(w); assert.equal(w.slip, 0); }
+  });
+  assert.equal(air.size, 4); assert.ok(c.wheels.every(w => Math.abs(w.load - 1) < .1 && Math.abs(w.up) < .01)); assert.ok(Math.abs(c.heave) < .01);
+});
+test('each wheel reports its own surface, and a single kind still works on level ground', () => {
+  const c = at(12), under = { kind: (x, z) => (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0), height: () => 0, rough: () => 0 };
+  c.drive(DT, {}, { under }); assert.deepEqual(c.wheels.map(w => w.ground), [0, 1, 2, 3]);
+  c.drive(DT, {}, { kind: 4, ground: GROUND[4] }); assert.deepEqual(c.wheels.map(w => w.ground), [4, 4, 4, 4]);
+});
 test('no force from nowhere: with no pedal pressed it never gains speed, whatever the wheel and the road do', () => {
-  const under = kerb(-30); for (const hold of [false, true]) { const c = rolling(30); let last = 1e9; for (let t = 0; t < 6; t += DT) { c.drive(DT, { steer: Math.sin(t * 5), hold }, { ground: GROUND[0], under }); const e = c.speed ** 2 / 2 + c.spin ** 2 * c.inertia / c.mass / 2; assert.ok(e < last + .12, `${t}: ${last} to ${e}`); last = Math.min(last, e); } }
+  const under = kerb(-30); for (const hold of [false, true]) { const c = at(30); let last = 1e9; for (let t = 0; t < 6; t += DT) { c.drive(DT, { steer: Math.sin(t * 5), hold }, { ground: GROUND[0], under }); const e = c.speed ** 2 / 2 + c.spin ** 2 * c.inertia / c.mass / 2; assert.ok(e < last + .12, `${t}: ${last} to ${e}`); last = Math.min(last, e); } }
 });
 test('odd steps, none, long ones and tiny ones: always numbers, always on the road', () => {
   const c = new CarBody(), under = kerb(-40); for (let i = 0; i < 4000; i++) { c.drive([0, 1e-5, .003, .0167, .05, .2][i % 6], { go: i % 7 > 2 ? 1 : 0, brake: i % 11 > 8 ? 1 : 0, steer: Math.sin(i * .7), hold: i % 50 > 40 }, { ground: GROUND[0], under, wet: i % 2 }); if (i % 97 === 0) c.kick(9000, -7000, c.x + 2, c.z); }
   for (const q of [c.x, c.z, c.yaw, c.v, c.slide, c.spin, c.pitch, c.lean, c.heave, ...c.wheels.flatMap(w => [w.turn, w.rate, w.load, w.slip, w.up, w.steer])]) assert.ok(Number.isFinite(q)); assert.ok(Math.abs(c.heave) < .2 && Math.abs(c.pitch) < .2 && Math.abs(c.lean) < .2, `${c.heave} ${c.pitch} ${c.lean}`);
 });
-test('the same steps give the same drive', () => { const go = () => { const c = rolling(20); run(c, 4, { go: 1, steer: .6 }, { ground: GROUND[0], under: kerb(-25) }); return [c.x, c.z, c.yaw, c.pitch, ...c.wheels.map(w => w.turn)]; }; assert.deepEqual(go(), go()); });
+test('the same steps give the same drive', () => { const go = () => { const c = at(20); run(c, 4, { go: 1, steer: .6 }, { ground: GROUND[0], under: kerb(-25) }); return [c.x, c.z, c.yaw, c.pitch, ...c.wheels.map(w => w.turn)]; }; assert.deepEqual(go(), go()); });

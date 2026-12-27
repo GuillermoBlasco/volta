@@ -15,7 +15,7 @@ export class CarLook {
   }
   async load(prepare) {
     const c = await model('car_own', 0, false); if (!c || c === 'later') throw new Error('the model car_own did not load');
-    const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J).find(k => m.J[k] === o) || '')) this.shell.add(o);
+    const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
     m.add(this.shell); this.fit(m); await prepare?.(m); this.root.add(m); return this;
   }
   /** Finds what goes up and down with each wheel: `hub_fl` with `spin_fl` in it, or the rims and tyres of car_own with one shaft for both rear wheels. */
@@ -34,14 +34,17 @@ export class CarLook {
     if (this.lamp) this.lamp.intensity = night * LAMP.power;
   }
   /** Every wheel stands on its own bit of road, turns as fast as it really does and steers by itself. */
-  wheels({ wheels: W, ride, steer }) {
-    const up = W.map(w => w.y - ride.y - w.a * ride.pitch + w.b * ride.lean), S = this.shaft;
+  wheels({ wheels: W, ride, steer, x, z, fx, fz }) {
+    const up = W.map(w => {
+      const ground = this.under.height(x + fx * w.a - fz * w.b, z + fz * w.a + fx * w.b);
+      return (w.load > 0 ? ground : Math.max(ground, w.y)) - ride.y - w.a * ride.pitch + w.b * ride.lean;
+    }), S = this.shaft;
     this.hubs.forEach(({ hub, spin, own }, i) => { const w = W[i]; for (const { o, y } of hub) { o.position.y = y + up[i]; if (i < 2) o.rotation.y = -w.steer; } if (spin) spin.rotation.x = -w.turn; if (spin && !own) spin.rotation.order = 'YXZ'; });
     if (S) { S.o.position.y = S.y + (up[2] + up[3]) / 2; S.o.rotation.set(-(W[2].turn + W[3].turn) / 2, 0, (up[3] - up[2]) / (W[3].b - W[2].b)); } if (this.helm) this.helm.rotation.z = -steer * RATIO;
   }
 
   /** Through one's own eyes there is no driver in the seat. */
-  seat(own) { const J = this.model.J; if (J.crew) J.crew.visible = !own; }
+  seat(own) { const J = this.model.J; if (J?.crew) J.crew.visible = !own; }
 
   takeLamp(lamp) { this.lamp = lamp; this.was = { distance: lamp.distance, angle: lamp.angle, penumbra: lamp.penumbra, decay: lamp.decay, at: lamp.position.clone(), to: lamp.target.position.clone(), home: lamp.parent }; for (const k of ['distance', 'angle', 'penumbra', 'decay']) lamp[k] = LAMP[k]; lamp.position.set(...LAMP.from); lamp.target.position.set(...LAMP.to); this.shell.add(lamp, lamp.target); }
   giveLamp() { const l = this.lamp, w = this.was; if (!l) return; for (const k of ['distance', 'angle', 'penumbra', 'decay']) l[k] = w[k]; l.position.copy(w.at); l.target.position.copy(w.to); w.home.add(l, l.target); l.intensity = 0; this.lamp = null; }

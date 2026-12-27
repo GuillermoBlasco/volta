@@ -22,7 +22,7 @@ export class Under {
   kind(x, z) { return this.streets.surface(x, z); }
   /** How high the lowest point of a wheel stands with its hub over x, z: a tyre meets a kerb a hand before the hub is above it. kind: what kind() said. */
   height(x, z, kind = this.kind(x, z)) {
-    const T = this.streets.g.tile, tile = this.streets.g.tiles.get(Math.floor(x / T) + ',' + Math.floor(z / T)); let y = kind === 0 ? 0 : KERB; if (!tile) return kind > 0 ? y : 0;
+    const T = this.streets.g.tile, tile = this.streets.g.tiles.get(Math.floor(x / T) + ',' + Math.floor(z / T)); let y = this.streets.height(x, z); if (!tile || y !== 0 && y !== KERB) return kind < 0 ? 0 : y;
     if (tile.ramps?.length) { const d = ramp(tile, x, z); if (d !== null) return d; }
     let best = NEAR * NEAR, side = 0; for (const s of squares(tile).get(Math.floor(x / CELL) * 65536 + Math.floor(z / CELL)) || NONE) {
       const dx = s[2] - s[0], dz = s[3] - s[1], px = x - s[0], pz = z - s[1], t = Math.min(1, Math.max(0, (px * dx + pz * dz) / (dx * dx + dz * dz))), ex = px - dx * t, ez = pz - dz * t, d = ex * ex + ez * ez;
