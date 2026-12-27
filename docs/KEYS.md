@@ -36,15 +36,16 @@ In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop ba
 
 | Where | What | Same as |
 |---|---|---|
-| top right | time of day: Now, Morning, Midday, Golden hour, Night | T, and the first row of the menu |
-| top right | weather: Dry, Rain | the second row of the menu |
+| top right | time of day: Now, Morning, Midday, Golden hour, Night | T or Ride → Time of day |
+| top right | weather: Dry, Rain | Ride → Weather |
+| top right | graphics quality: Auto, Low, Medium, High, Ultra | Ride → Graphics |
 | bottom right | bike, walk, pigeon, car; as the pigeon also "Bike, come here" | Z, Tab, N |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
 | right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land, drop and eat | B, Space, V, S, F |
 
 On the bike, on foot or in the car, hold the left half of the street to move. Slide sideways to steer, or up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
 
-The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
+The game remembers your time, weather and graphics choices. Auto adjusts the detail as you ride. The selector still shows Auto. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 
 Who listens: `src/main.js` (CODE, TAP), `src/play/keys.js` (HOLDS, TAPS, gamepad), `src/play/ask.js` (digits, only while a question is open; it stops them there), `src/play/bigmap.js` (G always, the rest while open), `src/play/interview/ui.js` (first in line while an interview runs; `door.js` stops everything it does not use). `src/play/walk.js` (Z, C, Tab and Enter on foot, the mouse, seats). What stations, trains and buses know of keys stands in `foot.more`. E on foot is dealt out by `key()` in `src/play/foot.js`, in the order of the table. E on the bike asks `src/play/snatch.js` first, then foot.js.
 
