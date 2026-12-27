@@ -7,6 +7,7 @@ import { RADIUS } from './body.js';
 import { cabinMaterial } from './cabin.js';
 import { shared, finishes } from './paint.js';
 import { Surroundings } from './reflect.js';
+import { writeDents } from './dents.js';
 
 const CORNERS = ['fl', 'fr', 'rl', 'rr'], rest = () => new Promise(ok => requestAnimationFrame(ok));
 
@@ -77,9 +78,9 @@ function contact(m, { data, nx, nz, x, z }) {
   };
 }
 
-function assemble(body, mid, cabin, materials) {
+function assemble(body, mid, cabin, materials, dents) {
   const m = new THREE.Group(), J = joints(m, { ...body.parts, ...cabin.parts }), near = [], far = [], rims = [], mirrors = {};
-  materials.plate = plates(kit);
+  { const was = plates(kit), own = materials.plate = was.clone(); own.name = 'own plate'; own.userData = { noShadow: true }; own.onBeforeCompile = (s, r) => { writeDents(s, { own: true, share: .35 }); Object.assign(s.uniforms, dents.u); was.onBeforeCompile(s, r); }; own.customProgramCacheKey = () => 'own plate'; }
   const shade = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); shade.shadowSide = THREE.DoubleSide;
   for (const file of [body, cabin, mid]) for (const { part, name, geometry } of file.meshes) {
     const pane = materials.panes[name];
@@ -106,7 +107,7 @@ function assemble(body, mid, cabin, materials) {
 /** Called once, after the stand-in is on the road. Nothing is replaced until all three files and their shaders are ready. */
 export async function equip(look, G, prepare) {
   const files = await Promise.all(['body', 'body_mid', 'cabin'].map(open)), S = shared(), materials = finishes(S), around = new Surroundings(G);
-  const { m, mirrors, floor, lod, rims } = assemble(...files, materials); materials.wear(4);
+  const { m, mirrors, floor, lod, rims } = assemble(...files, materials, S.dents); materials.wear(4);
   await prepare(m); await around.ready();
   const { drive } = G, J = m.J; let blink = 0;
   const step = (dt, car, brake, night) => {
@@ -119,13 +120,13 @@ export async function equip(look, G, prepare) {
     const turning = Math.abs(steer) > .18 && Math.abs(v) > .4;
     blink = turning ? (blink + dt) % .74 : 0;
     const signal = turning && blink < .37, lit = S.lit.value;
-    if (!drive.on) lit.fill(0);
+    if (!drive.on || drive.car) lit.fill(0);
     else lit.set([1, night, Math.min(1, night), +!!brake, +(signal && steer < 0), +(signal && steer > 0), +(v < -.25)]);
-    S.run.value += dt; S.at.value.set(x, y + H(x, z), z); S.ahead.value.set(fx, fz);
+    S.dents.set(car.damage?.dents, look.root); S.run.value += dt; S.at.value.set(x, y + H(x, z), z); S.ahead.value.set(fx, fz);
     if (d < 22) around.step(dt, x, y + 1.15, z);
   };
   look.root.remove(look.model); look.root.add(m); look.model = m; look.shell = J.body; look.shaft = null; look.fit(m);
   if (look.lamp) J.body.add(look.lamp, look.lamp.target);
   look.own = { step, around, materials, mirrors, J, S };
-  drive.extras.push({ step(dt) { if (drive.out) step(dt, drive.body, 0, 0); } });
+  drive.extras.push({ step(dt) { if (drive.out) step(dt, drive.mine, 0, 0); } });
 }

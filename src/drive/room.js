@@ -23,7 +23,7 @@ export class Room {
   *cars(x, z, reach, mine) {
     const T = this.traffic, near = (o, l) => Math.abs(o.x - x) < reach + l && Math.abs(o.z - z) < reach + l;
     for (const v of T.v) { const k = T.types[v.t]; if (!v.gone && near(v, k.L / 2)) yield [v.x, v.z, Math.sin(v.yaw), -Math.cos(v.yaw), k.L / 2, k.w]; }
-    for (const L of [T.loose, T.racers]) for (const { loose: b } of L) if (b && b !== mine && near(b, b.hl)) yield [b.x, b.z, b.fx, b.fz, b.hl, b.hw];
+    for (const L of [T.loose, T.racers, T.police || []]) for (const { loose: b } of L) if (b && b !== mine && near(b, b.hl)) yield [b.x, b.z, b.fx, b.fz, b.hl, b.hw];
     for (const q of this.streets.parking?.boxes.near(x, z, reach) || []) yield q;
   }
 

@@ -241,7 +241,7 @@ function roadMap() { // pale street lines, only seen from the city map
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 let prev = 0;
 function tick(now) {
-  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw); prev = now; if (frozen || hold) return requestAnimationFrame(tick); sim(dt);
+  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw) * (drive?.boost.pace ?? 1); prev = now; if (frozen || hold) return requestAnimationFrame(tick); sim(dt);
   render(raw, dt); requestAnimationFrame(tick);
 }
 let frozen = false, dry = false;

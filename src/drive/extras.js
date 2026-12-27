@@ -1,16 +1,17 @@
 import { Group } from 'three';
 import { U } from '../data.js';
 import { L } from '../light/chunks.js';
-import { Smoke, DUST } from './smoke.js';
+import { Smoke, SMOKE, DUST } from './smoke.js';
 import { Tracks } from './tracks.js';
 import { Bits, SPARK, FLAKE, LEAF } from './bits.js';
 import { Trail } from './trail.js';
 import { AIR, wetness } from './lit.js';
+import { SMOKES, BURNS } from './damage.js';
 
 /** What a driven car leaves behind it: each has step(dt), called once for every step of the world, also while nobody drives, so that it can fade. drive: the Drive of index.js; o: what Drive was given. */
 export const extras = (drive, o) => [new Behind(drive, o)];
 
-const PUFFS = 1000, PIECES = 8000, PIECE = .3, BITS = 700, SEEN = 110, LEAVES = [[.42, .27, .08], [.33, .19, .06], [.36, .33, .10], [.47, .33, .11]];
+const PUFFS = 1400, PIECES = 8000, PIECE = .3, BITS = 700, SEEN = 110, LEAVES = [[.42, .27, .08], [.33, .19, .06], [.36, .33, .10], [.47, .33, .11]];
 const spread = w => (Math.random() - .5) * w;
 
 /** Smoke, dust, spray, marks, sparks and leaves of the player's car, of the cars it races against and of whatever it knocked out of its lane. Nothing is made before somebody first calls for a car. */
@@ -25,12 +26,19 @@ class Behind {
     const D = this.drive; if (!this.air) { if (D.coming) this.ready(); return; } if (dt <= 0) return;
     const c = D.body, eye = D.bike.pos; AIR.uNow.value += dt; AIR.uFrame.value = dt; this.air.low = L.lQ.value.z < .5; wetness(this.flying); AIR.uCar.value.set(c.x, c.z, c.fx, c.fz); AIR.uLamps.value.set(D.on ? .06 * U.uNight.value + (D.brake || 0) * (.015 + .26 * U.uNight.value) : 0, D.on ? Math.max(U.uNight.value, D.lit > 0 ? 1 : 0) : 0);
     if (D.on) { this.own.step(dt, c); if (!this.air.low) this.leaves(dt, c); } else this.own.lift();
-    for (const r of D.races.rivals) this.follow(r.body, dt, eye, false); for (const v of D.traffic.loose) this.follow(v.loose, dt, eye, true);
+    for (const r of D.races.rivals) this.follow(r.body, dt, eye, false); for (const v of D.traffic.police) this.follow(v.loose, dt, eye, false); for (const v of D.traffic.loose) this.follow(v.loose, dt, eye, true);
+    if (D.on) this.fume(c, dt, eye); if (D.out) this.fume(D.mine, dt, eye); for (const L of [D.traffic.loose, D.traffic.racers, D.traffic.police]) for (const v of L) this.fume(v.loose, dt, eye);
     if (this.trails.size) for (const b of this.trails.keys()) if (this.trails.get(b).seen !== AIR.uNow.value) this.trails.delete(b);
     for (const q of this.all) q.step();
   }
   follow(body, dt, eye, scraping) {
     let t = this.trails.get(body); if (!t) this.trails.set(body, t = new Trail(this.air, .55)); t.seen = AIR.uNow.value; if (Math.hypot(body.x - eye.x, body.z - eye.z) > (this.air.low ? 55 : SEEN)) return t.lift(); t.step(dt, body, scraping);
+  }
+  /** What comes out from under the bonnet of a damaged car: steam, then grey smoke, then black smoke and sparks. */
+  fume(body, dt, eye) {
+    const d = body.damage; if (!d || d.wear < SMOKES || Math.hypot(body.x - eye.x, body.z - eye.z) > SEEN * 1.6) return; const { smoke, bits } = this, k = (d.wear - SMOKES) / (1 - SMOKES), hot = d.wear > BURNS, dark = Math.max(.05, .8 - k * .85); d.age = d.dead ? (d.age || 0) + dt : 0;
+    d.puff = Math.min(4, (d.puff || 0) + dt * (this.air.low ? .5 : 1) * (7 + 26 * k) * (d.age > 25 ? .3 : 1));
+    for (; d.puff > 1; d.puff--) { const a = body.hl * (.55 + Math.random() * .3), b = spread(body.hw), x = body.x + body.fx * a - body.fz * b, z = body.z + body.fz * a + body.fx * b; smoke.add(SMOKE, x, .85 + Math.random() * .2, z, body.vx * .55 + spread(.6), .8 + Math.random() * 1.2 + k, body.vz * .55 + spread(.6), .16 + Math.random() * .16, .05 + .16 * k, 1.6 + 1.8 * Math.random() + k, .5 + .35 * Math.random(), .5 + .5 * Math.random(), dark, dark * .98, dark * .95); if (hot && Math.random() < .35) bits.add(SPARK, x, .9, z, body.vx * .8 + spread(1.5), 1 + Math.random() * 2.5, body.vz * .8 + spread(1.5), .005 + Math.random() * .004, .25 + Math.random() * .4, 16, 6.5, 1.4); }
   }
   /** Something solid touches the player's car. blow: metres a second; t: the touch of touch.js; what: 'wall' or the thing. */
   touch(blow, t, what) {

@@ -8,7 +8,7 @@ import { at, onWay, wrap } from './ways.js';
 import { plain } from './map-search.js';
 import { landmarks } from '../world.js';
 import { project } from '../city.js'; import { hire } from '../hire/brands.js';
-const KEY = 'barcelona-by-bike-gps', GO = '#1a7bff', WALK = '#12a5a0', THERE = { bike: 16, foot: 7, car: 24 };
+const KEY = 'barcelona-by-bike-gps', GO = '#1a7bff', WALK = '#12a5a0', THERE = { bike: 16, foot: 7, car: 24 }, /** All that is on the map of a race or a chase. */ HUNT = new Set(['cop', 'trap', 'hideout']);
 const el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; };
 /** The looks: a plain link, so that it works with and without a bundler. */
 const sheet = () => new Promise(done => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./gps.css', import.meta.url).href; l.onload = l.onerror = done; document.head.append(l); });
@@ -71,7 +71,7 @@ export class Gps {
   /** Stations stay the same, but their bikes come and go with the streets around the rider: looked up anew each time. */
   docks() { for (const d of this.props?.docks || []) { const id = 'dock ' + d.name, b = this.blips.get(id); if (b) { b.dock = d; continue; } this.blips.add({ id, x: d.x, z: d.z, icon: 'dock', label: d.name, dock: d }).count = undefined; } }
   tally(b) { const s = b.dock?.slots; if (!s?.length || !s[0].b) { const now = this.props?.full?.get(b.dock?.id); return now && (this.foot ? now.bikes : now.free); } const free = s.filter(q => q.b.gone).length; return this.foot ? s.length - free : free; }
-  shown(b) { return b.id === 'goal' || !this.saved.hide.includes(b.kind) && (b.kind !== 'dock' || hire.brand === 'bicing'); }
+  shown(b) { if (this.dark) return b.id === 'goal' || HUNT.has(b.kind); return b.id === 'goal' || !this.saved.hide.includes(b.kind) && (b.kind !== 'dock' || hire.brand === 'bicing'); }
   top(b) { return ICONS[b.icon].top; }
   get color() { return this.foot ? WALK : GO; }
 
@@ -81,7 +81,7 @@ export class Gps {
   }
   /** Once a frame: p and yaw of whoever is played; o: { speed, foot, night, on: the maps are in view }. */
   update(dt, p, yaw = 0, { speed = 0, foot = this.foot, night = this.ui?.saved?.time === 'night', on = true } = {}) {
-    const t0 = performance.now(), G = this.goal; this.p = { x: p.x, z: p.z }; this.yaw = yaw; this.night = night; if (foot !== this.foot) { this.foot = foot; if (G) this.route(); }
+    const t0 = performance.now(), G = this.goal; this.p = { x: p.x, z: p.z }; this.yaw = yaw; this.night = night ||= !!this.dark; /* dark: the map of a race or a chase */ if (foot !== this.foot) { this.foot = foot; if (G) this.route(); }
     if (G && G.kind !== 'errand' && !this.fixed) if (Math.hypot(G.x - p.x, G.z - p.z) < (G.r ?? (foot ? THERE.foot : this.car ? THERE.car : THERE.bike)) || this.way && this.way.len - this.done < 6 && Math.hypot(G.x - p.x, G.z - p.z) < 130) return this.arrive(G); // big sights have their middle far from any street
     if (this.way) { const q = onWay(this.way, p.x, p.z, this.done); this.done = q.m; this.far = Math.max(this.far, q.m); this.off = q.d > (foot ? 22 : 26) || q.m < this.far - 45 ? this.off + dt : 0; if (this.off > 1.2 && !this.fixed && performance.now() - this.when > 2500) { this.off = 0; this.when = performance.now(); this.route(); } }
     if (!this.mini || !on) { if (this.line) this.line.mesh.visible = false; return; } this.tick = (this.tick || 0) + dt; if (this.tick > .2) { this.tick = 0; this.errand(); this.tell(); this.count = (this.count || 0) + 1; if (this.count % 12 === 0) this.docks(); for (const b of this.blips.all.values()) if (b.dock) b.count = Math.hypot(b.x - p.x, b.z - p.z) < 420 ? this.tally(b) : undefined; }

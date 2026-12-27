@@ -16,7 +16,7 @@ export class Dare {
   /** clock: the seconds the lights go by. */
   step(dt, clock) {
     this.leaving(dt); const D = this.drive, c = D.body; this.rest = Math.max(0, this.rest - dt); if (this.now) return this.go(dt, clock);
-    this.still = D.on && c.speed < .4 && !this.races.on ? this.still + dt : 0; if (this.still < WAITS || this.rest > 0 || this.races.state !== null || this.looking) return; this.still = WAITS - .7;
+    this.still = D.on && c.speed < .4 && !this.races.on ? this.still + dt : 0; if (this.still < WAITS || this.rest > 0 || this.races.state !== null || this.looking || D.chase?.state) return; this.still = WAITS - .7;
     const at = this.light(clock); if (at) this.call(at, clock);
   }
   /** The red light the player waits at: { e, dir, s, g }, or null. */

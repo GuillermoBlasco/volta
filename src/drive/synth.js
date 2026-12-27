@@ -3,12 +3,13 @@ import { AT, W, R, LIGHT, SETTS } from './gauge.js';
 import { RADIUS } from './body.js';
 
 /**
- * What the motor sounds like. calm: close to a real electric car, tyres and wind come first. sport: a full voice that climbs with the speed and opens up under load. race: rawer, louder, with a siren on top.
+ * What the motor sounds like. calm: close to a real electric car, tyres and wind come first. sport: a full voice that climbs with the speed and opens up under load. race: rawer, louder, with a siren on top. engine: no motor at all, for a car with a petrol engine (engine.js).
  * pull, coast, regen: how loud each multiple of the motor's turning (ORDERS) is while it works, rolls and brakes; level: loudness of the three in dB; bite: how far it is driven into saturation, rolling and pulling; open: how bright, in hertz, rolling and more under load; rough: ripple of the torque; song: the inverter; kick: the push at a start.
  */
 export const CHARACTERS = {
   calm: { pull: [0, .5, .2, .8, .3, .7, .22, .1, .1], coast: [0, .5, .1, .5, .1, .25, .04, .02, .02], regen: [0, .2, .1, .4, .5, .5, .3, .12, .06], level: [-40, -26, -33], bite: [.5, .9], open: [700, 1900], rough: .12, song: .5, kick: .55 },
   sport: { pull: [.5, .8, .66, .74, .6, .42, .32, .15, .05], coast: [.2, .7, .2, .4, .1, .12, .03, .01, .008], regen: [0, .35, .1, .5, .7, .3, .4, .14, .04], level: [-36, -17.5, -28], bite: [.7, 2.1], open: [750, 3000], rough: .26, song: 1, kick: 1 },
+  engine: { pull: [0, 0, 0, 0, 0, 0, 0, 0, 0], coast: [0, 0, 0, 0, 0, 0, 0, 0, 0], regen: [0, 0, 0, 0, 0, 0, 0, 0, 0], level: [-90, -90, -90], bite: [.5, .9], open: [700, 1900], rough: 0, song: 0, kick: 0 },
   race: { pull: [.8, .75, .95, .5, .9, .35, .62, .45, .1], coast: [.35, .8, .4, .4, .22, .12, .05, .03, .01], regen: [.1, .4, .3, .5, .9, .3, .6, .25, .06], level: [-32, -12.5, -23.5], bite: [1, 3.6], open: [900, 4300], rough: .4, song: 1.3, kick: 1.2 },
 };
 const ORDERS = [1, 2, 3, 4, 6, 8, 12, 16, 24], GEAR = [9.2, 9.13], DEEP = 4, BLOCK = 64, QUIET = .4;
