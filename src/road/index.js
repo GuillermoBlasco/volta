@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { KERB } from '../ground.js';
 import { Grid } from '../streets.js';
-import { R, RoadMap, styles } from './map.js';
+import { R, REACH, ROAD, PAVE, RoadMap, styles } from './map.js';
 import { bakeStone } from './stone.js';
 import { paintMat } from './shade.js';
 import { markings, sections } from './paint.js';
@@ -17,6 +17,12 @@ import { openBays } from '../parking.js';
 export class Roads {
   constructor(ground, { renderer, camera, finish, streets: S, props, sp, T, scene }) {
     R.tN.value = T.noise; bakeStone(renderer); this.s = S; this.g = ground; const style = this.style = styles(S), cross = this.cross = new Grid(32), sg = this.halts = new Grid(48), decals = this.decals = new Decals(scene, S, { cross, height: KERB }); decals.bake(); this.sections = S.sec = sections(S, sp); this.paintMat = paintMat(T); if (S.parking?.mPaint) S.parking.mPaint.visible = false; // rows of parked cars get their blue, green or white lines here
+    S.wear = (x, z, surf = S.surface(x, z)) => {
+      if (surf !== 0 && surf !== 1) return null;
+      const g = S.nearest(x, z, 18); if (!g || g.d > S.w[g.e] / 2 + REACH) return null;
+      if (surf === 1) { const p = style.pave[g.e]; return { kind: p === PAVE.sett ? 'setts' : p === PAVE.tar ? 'asphalt' : 'paving' }; }
+      const r = style.road[g.e]; return r === ROAD.tar ? null : { kind: r === ROAD.sett ? 'setts' : 'paving' };
+    };
     this.paint = new Set(); this.rubber = new Rubber(); this.edges = new Map(); this.nodes = new Map(); const o = {}, put = (m, x, z, v) => { const k = cellOf(x) + '_' + cellOf(z); if (!m.has(k)) m.set(k, []); m.get(k).push(v); }; for (let e = 0; e < S.n; e++) { S.at(e, S.len[e] / 2, o); put(this.edges, o.x, o.z, e); } for (let v = 0; v < S.nodes.length / 2; v++) put(this.nodes, S.nodes[v * 2], S.nodes[v * 2 + 1], v);
     { const g = new THREE.PlaneGeometry(.01, .01); g.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('aP', new THREE.BufferAttribute(new Uint8Array(16), 4, true)); const m = new THREE.Mesh(g, this.paintMat), q = new THREE.InstancedMesh(this.rubber.g, this.rubber.mat, 1); q.setColorAt(0, new THREE.Color()); for (const s of [m, q]) { s.visible = false; s.receiveShadow = true; s.name = 'seed'; scene.add(s); } } // their shaders are made while loading
     const drain = decals.kinds.get('gully').n, map = this.map = new RoadMap(renderer, S, style, (x, z, h, cap) => { // what else leaves its mark: trees, crossings and stops, drains
