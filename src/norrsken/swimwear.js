@@ -71,9 +71,7 @@ export async function swimwear(hero, sharedDetail, initial = colours.Onyx) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.visible = false;
   mesh.bind(hero.skel, new Matrix4());
-  const shower = { value: 0 };
   material.onBeforeCompile = shader => {
-    shader.uniforms.uShower = shower;
     shader.uniforms.uCloth = cloth;
     shader.uniforms.uAccent = accent;
     shader.uniforms.uDesign = design;
@@ -83,7 +81,7 @@ export async function swimwear(hero, sharedDetail, initial = colours.Onyx) {
     shader.uniforms.uMale = { value: +male };
     const attributes = 'varying vec2 vLight; varying vec4 vSuit;\n';
     shader.vertexShader = 'attribute vec3 pattern; attribute float panel, openSky, hem;\n' + attributes + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuit = vec4(pattern,panel); vLight = vec2(openSky,hem);');
-    shader.fragmentShader = attributes + 'uniform float uShower, uHair, uMale, uDesign; uniform sampler2D uDetail; uniform vec3 uCloth, uTone, uAccent;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.fragmentShader = attributes + 'uniform float uHair, uMale, uDesign; uniform sampler2D uDetail; uniform vec3 uCloth, uTone, uAccent;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       vec3 vPattern = vSuit.xyz;
       float x = abs(vPattern.x), y = vPattern.y, z = vPattern.z;
       if(vSuit.w > .5) {
@@ -131,13 +129,7 @@ export async function swimwear(hero, sharedDetail, initial = colours.Onyx) {
       float neck = smoothstep(1.403, 1.502, y) * (1. - smoothstep(.05,.113,x));
       float openSky = mix(vLight.x, .974, neck);
       diffuseColor.rgb *= mix(.18, 1., openSky * openSky) * (.8 + .2 * smoothstep(.0,.045, y));`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      if (vSuit.w > .5) roughnessFactor = uDesign == 4. ? .38 : .55;`).replace('#include <opaque_fragment>', `
-      if(uShower > .5 && vPattern.y > .51 && vPattern.y < 1.53) {
-        vec2 cell = floor(gl_FragCoord.xy / 19.);
-        float tint = fract(sin(dot(cell, vec2(15.297, 69.13))) * 2098.3);
-        outgoingLight = mix(vec3(.24,.34,.37), vec3(.91,.91,.85), tint);
-      }
-      #include <opaque_fragment>`);
+      if (vSuit.w > .5) roughnessFactor = uDesign == 4. ? .38 : .55;`);
     neck.body(shader);
   };
   function dye(value) {
@@ -165,5 +157,5 @@ export async function swimwear(hero, sharedDetail, initial = colours.Onyx) {
       detail.dispose();
     }
   }
-  return { mesh, wear, dye, shower, detail, dispose };
+  return { mesh, wear, dye, detail, dispose };
 }
