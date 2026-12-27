@@ -11,7 +11,7 @@ export async function models() {
   const found = new Map();
   for (const file of fs.readdirSync(MODELS)) {
     if (!file.endsWith('.js') || file.startsWith('_') || file === 'index.js') continue;
-    if (!/hull\s*:/.test(fs.readFileSync(path.join(MODELS, file), 'utf8'))) continue;
+    if (!/kind: 'boat'|port\/boats/.test(fs.readFileSync(path.join(MODELS, file), 'utf8'))) continue;
     const { meta } = await import(path.join(MODELS, file));
     if (meta?.kind === 'boat' && meta.hull) found.set(meta.id, meta);
   }

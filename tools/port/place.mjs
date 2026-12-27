@@ -75,8 +75,9 @@ function placeFor(seen, length, beam) {
   return options[0]?.off < 30 ? options[0].berth : null;
 }
 
-/** The common model that is most like a named yacht of which there is no portrait. */
+/** The common model that is most like a named yacht of which there is no portrait. None for old ships and working boats: they are known by their own looks. */
 function likeness(vessel) {
+  if (vessel.year && vessel.year < 1980 || !['motor', 'sail', 'catamaran'].includes(vessel.type)) return null;
   const fits = common.map(meta => {
     const scale = Math.min(1.16, Math.max(.86, vessel.length / meta.hull.length));
     return { meta, scale, cost: Math.abs(meta.hull.length * scale - vessel.length) / vessel.length * 5 + (kindOf(meta) === vessel.type ? 0 : 3) + chance(vessel.id + meta.id) * .25 };
@@ -84,12 +85,12 @@ function likeness(vessel) {
   return fits[0]?.cost < 2 ? fits[0] : null;
 }
 
-const NUDGES = [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6, 8, -8];
+const NUDGES = [0, ...Array.from({ length: 20 }, (_, i) => [i + 1, -i - 1]).flat()];
 for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
   const seen = vessel.observed, portrait = portraits.get(vessel.id);
   if (!seen || seen.lat == null || seen.confidence === 'low') continue;
   const { meta, scale } = portrait ? { meta: portrait, scale: 1 } : likeness(vessel) ?? {};
-  if (!meta) { notes.push(`${vessel.name} (${vessel.length} m): no model is like it yet`); continue; }
+  if (!meta) { notes.push(`${vessel.name} (${vessel.length} m, ${seen.marina}): waits for a model of its own`); continue; }
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale;
   const facts = { verified: true, vessel: vessel.id, name: vessel.name, likeness: portrait ? 'portrait' : 'class', known: seen.position, observed: seen.date, confidence: seen.confidence, ...(portrait ? {} : vessel.hull && vessel.type !== 'sail' ? { color: parseInt(vessel.hull.slice(1), 16) } : coat(meta, vessel.id)) };
   const berth = placeFor(seen, length, beam);
