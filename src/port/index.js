@@ -74,21 +74,21 @@ export class Port {
       if (!kinds.has(boat.model)) kinds.set(boat.model, []);
       kinds.get(boat.model).push(boat);
     }
-    cell.port = [];
+    cell.moored = [];
     for (const [id, list] of kinds) {
       yield;
       const fleet = this.crowd(id);
       fleet.list.push(...list);
-      cell.port.push([fleet, list]);
+      cell.moored.push([fleet, list]);
     }
     this.wait = 0;
   }
   *remove(cell) {
-    for (const [fleet, list] of cell.port ?? []) {
+    for (const [fleet, list] of cell.moored ?? []) {
       const gone = new Set(list);
       fleet.list = fleet.list.filter(boat => !gone.has(boat));
     }
-    cell.port = null;
+    cell.moored = null;
     this.wait = 0;
   }
   /** Sorts boats into near and far now and then, and rocks those close enough for it to be seen. */
