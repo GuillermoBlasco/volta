@@ -19,7 +19,7 @@ const seen = (g, m, o) => { const S = m[KNOWN]; return S !== undefined && S.has(
 export class Firsts {
   /** G: { renderer, camera, finish }. Until `on` is set it only notes what is drawn. */
   constructor(G) {
-    this.G = G; this.on = false; this.secret = false; this.scenes = new Set(); this.lit = new WeakSet(); this.jobs = []; this.asked = new Map(); this.rest = 2; this.stops = []; this.cam = new THREE.PerspectiveCamera(60, 1, .1, 4000); this.cam.layers.set(LAYER);
+    this.G = G; this.on = false; this.secret = false; this.scenes = new Set(); this.shadows = new WeakMap(); this.jobs = []; this.asked = new Map(); this.rest = 2; this.stops = []; this.cam = new THREE.PerspectiveCamera(60, 1, .1, 4000); this.cam.layers.set(LAYER);
     const R = G.renderer, draw = R.renderBufferDirect;
     R.renderBufferDirect = (cam, scene, g, m, o, group) => { if (scene !== null && this.scenes.has(scene) && !seen(g, m, o)) { if (this.on && !this.secret && !this.may(scene, g, m, o)) return; note(g, m, o); } draw.call(R, cam, scene, g, m, o, group); };
   }
@@ -30,9 +30,10 @@ export class Firsts {
   get spot() { const { finish } = this.G; if (this.small?.samples !== finish.rt.samples) { this.small?.dispose(); this.small = finish.alike(4, 4); } return this.small; }
   /** Draws these objects of a scene once in secret, and nothing else of it. shade: their shadows too, into a map of their own. */
   draw(scene, L, shade = false) {
-    const { renderer: r } = this.G, t = r.getRenderTarget(), s = r.shadowMap, a = s.autoUpdate, n = s.needsUpdate, m = scene.matrixWorldAutoUpdate, was = L.map(o => [o.frustumCulled, o.visible, o.layers.mask, o.count, [].concat(o.material).map(q => q.visible)]), suns = []; if (!this.lit.has(scene)) { this.lit.add(scene); scene.traverse(o => o.isLight && o.layers.enable(LAYER)); }
-    // a shadow map that was never drawn has no picture on the card, and then the card refuses to draw whoever reads it: nothing would be made ready
-    if (!this.shaded?.has(scene)) { (this.shaded ??= new Set()).add(scene); scene.traverse(o => o.isLight && o.shadow?.map && r.initRenderTarget(o.shadow.map)); }
+    const { renderer: r } = this.G, t = r.getRenderTarget(), s = r.shadowMap, a = s.autoUpdate, n = s.needsUpdate, m = scene.matrixWorldAutoUpdate, was = L.map(o => [o.frustumCulled, o.visible, o.layers.mask, o.count, [].concat(o.material).map(q => q.visible)]), suns = [];
+    let shadows = this.shadows.get(scene);
+    if (!shadows) { shadows = []; scene.traverse(o => { if (!o.isLight) return; o.layers.enable(LAYER); if (o.shadow) shadows.push(o.shadow); }); this.shadows.set(scene, shadows); }
+    for (const shadow of shadows) if (shadow.map) r.initRenderTarget(shadow.map);
     for (const o of L) { o.frustumCulled = false; o.visible = true; o.layers.enable(LAYER); if (o.isInstancedMesh && !o.count) o.count = 1; for (const q of [].concat(o.material)) q.visible = true; }
     if (shade) scene.traverseVisible(o => { if (o.isDirectionalLight && o.castShadow && o.shadow.map) suns.push([o.shadow, o.shadow.map, o.shadow.mapSize.x, o.shadow.autoUpdate, o.shadow.needsUpdate]); }); for (const [q] of suns) { q.map = this.shadow ??= sunMap(16); q.mapSize.set(16, 16); q.autoUpdate = true; }
     s.autoUpdate = s.needsUpdate = suns.length > 0; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.spot); this.secret = true;
