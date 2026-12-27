@@ -1,4 +1,4 @@
-"""Measures what tools/score3.py made, for nobody here can listen.
+"""Measure cue timing, speech clarity and loudness in both Norrsken mixes.
 
   uv run --with numpy,scipy,numba,pillow tools/score3_check.py                 loudness of every shot, cues against attacks, words against the rest, a chart
   uv run --with numpy,scipy,numba,pillow,mlx-whisper tools/score3_check.py hear    also what a speech recogniser understands in the finished mix
@@ -13,12 +13,15 @@ from score2_band import both, hp, lp, shape
 from score2_proof import chart
 from score3_desk import Table, loudnorm
 from score3_ear import RATE, attacks, line, load, loudness
+from score3_film import PHONE_GAP
+from score3_house import GATE, hum
+from scipy.signal import correlate
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'work', 'film', 'norrsken')
 STARTS = dict(
     music='inside.chord sagrada.cross zoom.rush zoom.stop1 zoom.stop2 card.beep up.steps up.sign interview.hired roof.lift end.name end.beep',
-    noises='sea.gull card.open fika.steam fika.cup interview.tap interview.list interview.move interview.move2 interview.pick spa.splash spa.hum spa.eye mugs.clink roof.cheers end.under end.address',
+    noises='sea.gull card.open fika.steam fika.cup interview.tap interview.list interview.move interview.move2 interview.pick spa.splash spa.eye mugs.clink roof.cheers end.under end.address',
 )
 STOPS = 'zoom.stop3'
 
@@ -36,6 +39,20 @@ def steepest(sound, second, reach=.055):
     k = int(np.argmax(rise > .7 * rise.max()))
     k += int(np.argmax(rise[k:k + 12]))
     return where[k] * 1000, rise[k]
+
+
+def phone(mix, second):
+    """Match the motor in the full mix. A nearby splash can rise faster than the motor."""
+    reference = hum(GATE - 12, .34, .9)
+    center, reach = round(second * RATE), round(.1 * RATE)
+    audio = mix[:, center - reach:center + reach + len(reference)].mean(0)
+    scores = correlate(audio, reference, mode='valid')
+    i = int(np.argmax(scores))
+    energy = np.linalg.norm(reference) * np.linalg.norm(audio[i:i + len(reference)])
+    match = scores[i] / max(energy, 1e-12)
+    if match < .4:
+        raise ValueError(f'No phone motor at {second:.3f}s (correlation {match:.2f})')
+    return (i - reach) * 1000 / RATE, match
 
 
 def quiet(sound, second, d=.5):
@@ -87,6 +104,10 @@ def main():
         print('  loudness: ' + ', '.join('%s %.1f' % (s['id'], loudness(mix[:, int(s['at'] * B * RATE):int((s['at'] + s['beats']) * B * RATE)])) for s in table.shots))
         late = [(cue, *steepest(stems[stem], when[cue])) for stem, cues in STARTS.items() for cue in cues.split()]
         print('  attack against cue, ms: ' + ', '.join('%s %+.0f' % (c, ms) for c, ms, _ in late))
+        for name_, delay in [('spa.hum', 0), ('spa.hum2', PHONE_GAP)]:
+            ms, match = phone(mix, when['spa.hum'] + delay)
+            late.append((name_, ms, match))
+            print(f'  {name_}: {ms:+.2f} ms, motor correlation {match:.2f}')
         print('  more than 15 ms off: ' + (', '.join('%s %+.0f' % (c, ms) for c, ms, _ in late if abs(ms) > 15) or 'none'))
         print('  after %s: %.0f LUFS' % (STOPS, quiet(mix, when[STOPS])))
         found = attacks(stems['music'][:, int(table.start('roof') * B * RATE):int(table.start('end') * B * RATE)])

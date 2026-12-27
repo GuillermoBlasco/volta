@@ -4,6 +4,32 @@
 
 The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagrada` (the name), `fall`, `rambla`, `arc`, `macba`, `way`, `pigeon`, `metro`, `eyes`, `panel`, `phone`, `stairs`, `offices`, `interview`, `carmel`, `coat`, `flight` (the greeting), `turn` (where to play). Order: `src/film/shots/index.js`; length and cues of each: `tools/score2.cut.json`.
 
+## Norrsken House — review cut
+
+`CUT=norrsken` selects a separate 59.4 s film. The default film is unchanged. `tools/norrsken.cut.json` holds 99 beats of 0.6 s. Page order lives in `src/film/norrsken/index.js`. Open `?film&cut=norrsken` to inspect the scenes; use the MP4 to review the timed soundtrack.
+
+| Start (s) | Shots |
+|---|---|
+| 0–9 | `sea` 0, `batllo` 1.8, `guell` 3, `inside` 4.2, `pedrera` 6, `sagrada` 7.2 |
+| 9–18 | `zoom` 9, `door` 13.8, `card` 15.6 |
+| 18–43.2 | `fika` 18, `up` 23.4, `interview` 25.2 |
+| 43.2–59.4 | `spa` 43.2, `mugs` 48.6, `roof` 51, `end` 54.6 |
+
+Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The review address is `ADDRESS` in `16_end.js`.
+
+From the repository root with `npm ci`, Chrome, FFmpeg and uv installed, set `BROWSER_SLOTS` to the shared slot directory. Set `CLIPS` to the local game recordings folder if it is not `work/voices/out`. Then run:
+
+```sh
+CUT=norrsken uv run --with numpy tools/film/mouths.py
+uv run --with numpy,scipy,numba,pillow tools/score3.py
+uv run --with numpy,scipy,numba,pillow tools/score3_check.py
+CUT=norrsken node tools/film.mjs preview --jobs 1 --size 1280x720 --fps 30 --ss 1
+cd work/film/norrsken
+ffmpeg -i preview.mp4 -i score-b.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 320k -movflags +faststart preview-b.mp4
+```
+
+`preview.mp4` is A (rumba). B (beach house) reuses the same frames. Each shot starts in a fresh browser. Check the per-shot output for failed links, page errors and camera or actor collisions. A failed render must not join an older shot. Preview files, scores and recordings stay in `work/`. Final rendering and distribution are separate decisions.
+
 ## Make it again
 
     node tools/film.mjs final [ids]      3840x2160, 60 fps, 12 slivers of time a frame -> work/film/film.mp4 (--hd: 1920x1080)
@@ -197,7 +223,7 @@ writes `score.wav` (A, a rumba) and `score-b.wav` (B, the house plays house) to 
 - The beep of the NFC gate (A6, 1760 Hz) is the first note of the tune. The long note over the sea is the same A; the fall to the front door aims at it and stops one step before; the phone in the spa hums it an octave lower; it has the last word.
 - `score3_morning.py`: sea to zoom. `score3_groove.py`: tune, house instruments, version A. `score3_beach.py`: version B. `score3_film.py`: noises by shot. `score3_house.py`, `score3_band.py`: instruments. `score3_desk.py`: table and mixer.
 - The interview bass hums the tune and stops at the end of line `n2`, wherever that ends in the recording. Under the water the groove runs at half speed, so it stays in key, an octave down.
-- Voices come from `work/film-norrsken/voices/<id>.wav` of the main folder. A missing line falls back to the recording named in the table, then to a stand-in; `voices.json` says which.
+- `mouths.py` and `score3.py` share `work/film-norrsken/voices/<id>.wav` in this checkout, or the directory set by `VOICES`. Missing takes stop the mix. `voices.json` records the six filenames, start times and durations. The last line continues over the splash.
 
 ## Key art
 
@@ -217,7 +243,7 @@ The pictures behind the game's first screen, one for each way to go: `key_bike`,
 - **Cameras.** `lit: { face, key, rim, fill, sky, sun, wide }` sets the lamps for one cut, `without: ['rosie']` takes away whoever sits where the lens stands. Cuts fall on thirtieths of a second; words must end on the same grid.
 - **Words.** `src/film/dialogue.js` draws subtitles (`line`), the list with its cursor (`choice`) and the letters (`mission`) as `src/play/interview/ui.js` draws them now.
 - **Things.** `src/film/mug.js`: `await mug({ coffee })` for a close view (11,000 triangles), `await mugs([[x, y, z, yaw, tilt], ...], { coffee })` for many in one draw call (500 each). Origin under the foot, handle at +x, print on both sides. `src/film/ticket.js`: the kitchen ticket, read from +z.
-- **Voices.** `CUT=norrsken uv run --with numpy tools/film/mouths.py` cuts the game's recordings (`clip`, `keep` in the table) into `work/film-norrsken/voices/<id>.wav` of the main folder and measures them for the lips.
+- **Voices.** `CUT=norrsken uv run --with numpy tools/film/mouths.py` cuts the game's recordings (`clip`, `keep` in the table) into `work/film-norrsken/voices/<id>.wav` and measures them for the lips.
 - **Shade in a lens blur.** `finish.sliver` counts the slivers of a frame, so that the grain of the shade differs in each and vanishes in their sum.
 
 ## Credits

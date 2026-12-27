@@ -4,6 +4,8 @@ from score2_band import R, both, ease, hp, lp, shape
 from score2_city import applause, babble, gull, roar, rustle, sea, steps, wander, whistle, whoosh, wide, wind
 from score3_house import GATE, bubbles, clink, cup, drop, finger, gate, hum, inhale, lap, lift, milk, pip, revolving, sigh, sleeve, slide, spacebar, splash, swifts, tick, tray, under
 
+PHONE_GAP = .72
+
 
 def hush(seconds, v=.5):
     """A room in which nothing happens: air from the ceiling."""
@@ -136,7 +138,7 @@ class Film:
         for at, m in ((1, 81), (2.5, 81), (4, 83), (4.5, 81)):
             self.desk.put('pool', drop(m, .9), cue('splash') + at, 1.5, .35 * (-1) ** int(at))
             self.desk.put('air', drop(m, .9), cue('splash') + at, .8, .35 * (-1) ** int(at))
-        for at in (0, .72 / self.B):
+        for at in (0, PHONE_GAP / self.B):
             self.desk.put('air', hum(GATE - 12, .34, .9), cue('hum') + at, 1.7, -.3)
             self.desk.put('pool', hum(GATE - 12, .34, .9), cue('hum') + at, .30, -.3)
         self.desk.put('air', drop(GATE - 12, .9), cue('eye'), 1.9)
