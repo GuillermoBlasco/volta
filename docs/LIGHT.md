@@ -30,7 +30,7 @@ Every lit material takes part without being changed. three.js builds all its lit
 | openness | `shade.js` | corner shade from the true faces of things, and the last hand's breadth of the way to the sun |
 | mirrors | `gloss.js` | follows the mirrored view of everything with a roughness under .6 through the picture; what it does not meet stays as the material worked it out |
 | sun in the air | `shafts.js`, `mist.js` | walks along the view through the kept shadows, leaves and all within 38 m; `air` in `look` says how thick it is. Under the trees of the woods it also lays on the mist |
-| join | `compose` in `finish.js` | lays the three over the light |
+| join | `compose` in `finish.js` | lays the three over the light, and notes in the alpha what the memory asks about each dot (`NOTE` in `steady.js`): this picture has fewer dots than the finished one, so it is cheaper here |
 | memory | `steady.js` | lays the picture over the ones before, each thing along the way it has moved. Smooths edges, evens out every scatter, and brings the picture up to the size of the screen |
 | photo camera | `lens.js` | only while the camera is up: sharp where the middle of the picture is, soft before and behind |
 | streaks | `smear.js` | what an open shutter sees, 180 degrees at 60 pictures a second and never longer than 2.2 hundredths of the picture's height. Off in the menu, and from the start for whoever asks their computer for less motion |
