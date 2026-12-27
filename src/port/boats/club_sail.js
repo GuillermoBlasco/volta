@@ -91,7 +91,7 @@ function decks(b, h, s, roof, well, deckY) {
 
 /** Pulpit, pushpit, stanchions, gates and two wires a side, at the places the drawings give. */
 function rails(b, h, s, deckY) {
-  const P = s.rails, at = (z, inset = .05) => [Math.max(.05, h.edge(z) - inset), deckY(z) + .02, z], H = P.h ?? .62, up = (p, k = 1, lean = .02) => [p[0] + lean * k, p[1] + H * k, p[2]], sides = b.close ? 8 : b.lite ? 3 : 5, posts = P.posts.map(z => at(z)), A = at(P.pulpit[0]), F = at(P.pulpit[1], .04), Q = at(P.pushpit[0]);
+  const P = s.rails, at = (z, inset = .05) => [Math.max(.05, h.edge(z) - inset), deckY(z) + .02, z], H = P.h ?? .62, up = (p, k = 1, lean = .02) => [p[0] + lean * k, p[1] + H * k, p[2]], sides = b.lite ? 3 : b.few || !b.close ? 5 : 8, posts = P.posts.map(z => at(z)), A = at(P.pulpit[0]), F = at(P.pulpit[1], .04), Q = at(P.pushpit[0]);
   if (b.far) return b.add('gel', both(pipe([up(F, 1), up(A, 1), ...posts.map(p => up(p, 1)), up(Q, 1), up(at(P.pushpit[1]), 1)], .014, 0xaeb4b6, 3)), both([A, ...posts, Q].map(p => rod(p, up(p), .02, 0xb9bec1, .02, 3))));
   const hoopOf = (a, f, r = .014) => pipe([a, up(a, .82), [mix(up(a)[0], up(f)[0], .1), up(a, 1.04)[1], mix(a[2], f[2], .1)], [mix(up(a)[0], up(f)[0], .88), up(f, 1.04)[1], mix(a[2], f[2], .88)], up(f, .85), f], r, STEEL, sides);
   b.add('chrome', both(hoopOf(A, F))); if (P.closed) { const top = up(F, 1.03), nose = [0, top[1], P.closed]; b.add('chrome', both(pipe([up(F, .97), [top[0] * .8, top[1], mix(F[2], P.closed, .55)], nose], .014, STEEL, sides)), both(pipe([up(A, .5, .03), up(F, .5, .03)], .011, STEEL, sides))); } else b.fine('chrome', () => both(pipe([up(A, .5, .03), up(F, .46, .03)], .01, STEEL, 6)));
@@ -117,7 +117,7 @@ export function standing(b, h, s, roof, deckY) {
   const tips = R.spreaders.map(([y, x, sweep]) => [x, y + x * .05, lean(y) + sweep]);
   for (const [i, t] of tips.entries()) b.add('gel', both(b.far ? rod(on(R.spreaders[i][0]), t, .045, hex, .04, 3) : sheet([0, 1].map(u => { const c = on(R.spreaders[i][0], r * .5).map((v, q) => mix(v, t[q], u)), w = mix(.085, .04, u); return Array.from({ length: 7 }, (_, j) => { const a = j / 6 * Math.PI * 2; return [c[0], c[1] + Math.sin(a) * .014, c[2] + Math.cos(a) * w]; }); }), hex, true, true)));
   const tack = [0, ...R.stem], head = on(R.hang, 0, -r * 1.1), along = u => tack.map((v, q) => mix(v, head[q], u)), fat = R.genoa ?? .075;
-  if (!R.noGenoa) { const n = b.far ? 2 : b.close ? 24 : 12, width = u => fat * (b.far ? 1.7 : 1) * mix(.95, .45, u ** 1.4) * (u < .02 ? .5 : 1) * (1 + (b.far ? 0 : .05 * Math.sin(u * 47))); b.add(b.far ? 'gel' : 'cloth', pipe(Array.from({ length: n + 1 }, (_, i) => along(mix(.03, .955, i / n))), width, R.sail ?? 0xefece2, b.far ? 3 : b.close ? 12 : 7, true)); if (!b.far && R.strip !== null) b.add(R.stripSlot || 'canvas', helix(along, width, R.strip ?? 0xffffff, b.close ? 90 : 44)); }
+  if (!R.noGenoa) { const n = b.far ? 2 : b.close ? 24 : 12, width = u => fat * (b.far ? 1.7 : 1) * mix(.95, .45, u ** 1.4) * (u < .02 ? .5 : 1) * (1 + (b.far ? 0 : .05 * Math.sin(u * 47))); b.add(b.far ? 'gel' : 'cloth', pipe(Array.from({ length: n + 1 }, (_, i) => along(mix(.03, .955, i / n))), width, R.sail ?? 0xefece2, b.far ? 3 : b.close ? 12 : 7, true)); if (!b.far && R.strip !== null) b.add(R.stripSlot || 'canvas', helix(along, width, R.strip ?? 0xffffff, b.close ? b.few ? 54 : 90 : 44)); }
   if (b.far) { if (R.aft) b.add('gel', rod([0, R.aft[1], R.aft[2]], on(R.top - .05), .02, 0xa9afb2, .02, 3)); }
   else {
     wire(along(0), along(.03), .008); wire(along(.95), head, .006); const drum = along(.02); b.add('gel', set(lathe([[.03, -.06], [.1, -.055], [.1, -.045], [.045, -.035], [.045, .03], [.1, .04], [.1, .05], [.03, .07]], BLACK, b.close ? 18 : 9), { at: drum, rot: [Math.atan2(head[2] - tack[2], head[1] - tack[1]), 0, 0] }));
@@ -170,7 +170,7 @@ function astern(aft, c) { const x = c.x ?? 0, p = aft(x, c.stern - .05), q = aft
 /** A place on the topsides for a card of letters: where, and how it is turned. */
 /** Net against children and dogs falling through, laced between toe rail and upper wire from z0 to z1. */
 export function netting(b, { edge, h = .6 }, z0, z1) {
-  if (b.far) return; const gap = b.close ? .13 : .34, n = Math.round((z1 - z0) / gap), p = (i, k) => { const z = mix(z0, z1, Math.max(0, Math.min(1, i / n))), q = edge(z); return [q[0] + .02 * k, q[1] + .03 + (h - .04) * k, z]; }, lean = Math.round(h / gap * .75);
+  if (b.far) return; const gap = b.close ? .16 : .34, n = Math.round((z1 - z0) / gap), p = (i, k) => { const z = mix(z0, z1, Math.max(0, Math.min(1, i / n))), q = edge(z); return [q[0] + .02 * k, q[1] + .03 + (h - .04) * k, z]; }, lean = Math.round(h / gap * .75);
   const cord = []; for (let i = -lean; i <= n; i++) for (const s of [1, -1]) { const a = Math.max(0, i), c = Math.min(n, i + lean), ka = (a - i) / lean, kc = (c - i) / lean; cord.push(rod(p(a, s > 0 ? ka : 1 - ka), p(c, s > 0 ? kc : 1 - kc), .0028, 0xe9e8e2, .0028, 3)); }
   b.add('cloth', both(cord));
 }

@@ -1,7 +1,8 @@
-import { mirror, rod, box, cyl, lathe } from '../../kit.js';
+import { THREE, mirror, rod, box, cyl, lathe } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
 import { strake } from './hull.js';
-import { pad, hoop } from './boat.js';
+import { Boat, pad, hoop } from './boat.js';
+import { house } from './house.js';
 import { face } from './club_hull.js';
 import { onSide } from './club_sail.js';
 import { fender, set, STEEL, WHITE, TEAK, BLACK } from './club_gear.js';
@@ -94,4 +95,16 @@ export function skylight(b, y, [x0, x1, z0, z1], half, { camber = .07, hex = 0x1
 /** Black mullions on the glass of a cabin made by house(): at each v of its outline, from height y0 to y1, `w` wide in v. */
 export function mullions(b, walls, places, y0, y1, w = .006, hex = 0x15171a) {
   if (b.far) return; for (const v of places) for (const q of v ? [v, -v] : [0]) { const p = (d, y) => walls.at(q + d, y, .006), a = walls.at(q, (y0 + y1) / 2, 0), c = walls.at(q, (y0 + y1) / 2, .1); face(b, 'gel', [[p(-w, y0), p(w, y0)], [p(-w, y1), p(w, y1)]], hex, [a[0] - c[0], 0, a[2] - c[2]]); }
+}
+
+/** A cabin made by house() that stands open at the back: what lies aft of `z` is cut away and the walls get an inner side. Returns what house() returns. */
+export function openCabin(b, z, spec) {
+  const own = new Boat(b.level), walls = house(own, spec);
+  for (const [slot, list] of Object.entries(own.parts)) for (const g of list) {
+    const { position: P, normal: N, color: C } = g.attributes, keep = [];
+    for (let i = 0; i < P.count; i += 3) if (Math.min(P.getZ(i), P.getZ(i + 1), P.getZ(i + 2)) < z) keep.push(i);
+    const turn = flip => { const o = g.clone(); for (const [name, from, sign] of [['position', P, 1], ['normal', N, flip ? -1 : 1], ['color', C, 1], ['uv', g.attributes.uv, 1]]) { const size = from.itemSize, a = new Float32Array(keep.length * 3 * size); keep.forEach((i, k) => (flip ? [0, 2, 1] : [0, 1, 2]).forEach((q, j) => { for (let c = 0; c < size; c++) a[(k * 3 + j) * size + c] = from.array[(i + q) * size + c] * sign; })); o.setAttribute(name, new THREE.BufferAttribute(a, size)); } return o; };
+    if (keep.length) b.add(slot, turn(false), b.far ? null : turn(true));
+  }
+  return walls;
 }
