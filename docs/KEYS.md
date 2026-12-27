@@ -18,7 +18,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | C | skid | walking pace or jogging | | |
 | Q | look behind | | | |
 | Enter | start a run, end the lesson | | say it, go on | in the search: go to the first |
-| X | drop the errand | give up the chase, else drop the errand | | |
+| X | drop the errand | during a chase: report the theft instead, else drop the errand | | |
 | R | back to the street | back to the street | | |
 | V | view | view | | |
 | M | big map | big map | | close |

@@ -13,7 +13,7 @@ export function holdButton(button, change) {
   document.addEventListener('visibilitychange', e => { if (document.hidden) release(e); });
 }
 
-const actions = { E: 'use', B: 'bell', T: 'time', R: 'recover', Enter: 'enter' };
+const actions = { E: 'use', X: 'drop', B: 'bell', T: 'time', R: 'recover', Enter: 'enter' };
 
 /** Each key in a hint starts a separate action. A bus passenger can sit down or request a stop from the same hint. */
 export function touchActions(hint, act) {

@@ -46,7 +46,7 @@ export class Walk {
   async somewhere() { const { Spawn } = await import('./spawn.js'); (this.spawner ||= new Spawn(this)).show(null); }
   /** Off the bike at once, wherever that is. The hire ends without a bill: this is a walk, not a bike left in the street. */
   begin(silent) {
-    const F = this.foot, B = this.bike, G = this.game; if (this.free) return; if (F.act) { F.act = null; F.shot = null; } if (F.left?.away) return this.ui.toast('Your bike is still out there', 'Catch the thief or tell the police first.', '', 3000); if (G.docked) F.leave('dock');
+    const F = this.foot, B = this.bike, G = this.game; if (this.free) return; if (F.act) { F.act = null; F.shot = null; } if (F.left?.away) return F.loss.remind(); if (G.docked) F.leave('dock');
     F.loss.stop(); F.ask.close(); if (!F.on) { F.glide(); F.on = true; F.v = F.vy = F.air = F.slow = 0; F.wind = 1; F.yaw = B.yaw; const s = Math.sin(B.yaw), c = Math.cos(B.yaw); F.pos.x += c * .5; F.pos.z += s * .5; F.s.resolve(F.pos, .28); B.hands.visible = B.arms.visible = false; B.hero.riding = false; B.hero.lap(false); }
     if (F.left?.dock) G.hand(F.left); F.left = null; F.meter = false; B.root.position.y = SUNK; /* not hidden: its lamp is one of the scene's lights, and with one light less every material would be made anew */ G.trip = { from: 'the street', t: 0, m: 0 }; this.free = true; this.head = F.yaw; this.root.classList.add('strolling'); if (!silent && F.s.surface(F.pos.x, F.pos.z) === 0) { const x = F.pos.x, z = F.pos.z; this.stand(x, z); if (Math.hypot(F.pos.x - x, F.pos.z - z) > 9) F.pos.set(x, 0, z); } F.stand(); emit('onfoot', { on: true, free: true }); this.mark();
     if (!silent && !this.told) { this.told = true; this.ui.toast('On foot', 'The bike finds its own way back to its station.', '', 3200); } if (!this.play.saved.strolled && !this.root.classList.contains('touch')) this.at = this.kept || 0;
@@ -55,7 +55,7 @@ export class Walk {
   end() { if (this.seat) this.seat = null; this.free = false; this.kept = this.at < 0 ? this.kept : Math.min(3, this.at); this.at = -1; this.unlock(); this.root.classList.remove('strolling'); this.mark(); }
   /** A bike from the station she stands at, else one rolls to the nearest street. at: no time for getting on. */
   ride(at) {
-    const F = this.foot, p = F.pos, L = F.left; if (!F.on) return true; if (L?.away) { this.ui.toast('Your bike is still out there', 'Catch the thief or tell the police first.', '', 3000); return false; } if (!at && !F.act) { if (F.near()) return F.mount(); const d = (!L || L.dock) && F.dockNear(); if (d) return F.hire(d); }
+    const F = this.foot, p = F.pos, L = F.left; if (!F.on) return true; if (L?.away) { F.loss.remind(); return false; } if (!at && !F.act) { if (F.near()) return F.mount(); const d = (!L || L.dock) && F.dockNear(); if (d) return F.hire(d); }
     const g = this.streets.nearest(p.x, p.z, 260, 6); if (!g) { this.ui.toast('No street near', 'A bike cannot find you here. Walk on a little.', '', 2400); return false; }
     const far = g.d > 25; if (!at) this.glide(far ? 1.6 : 1.1); this.calling = true; if (L) { F.loss.stop(); if (L.dock) this.game.hand(L); F.left = null; } this.put(g, F.yaw * 180 / Math.PI); if (F.on) F.back(); this.calling = false; emit('onfoot', { on: false }); if (!at) this.sound.bell(); return true;
   }
