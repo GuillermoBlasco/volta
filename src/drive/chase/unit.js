@@ -15,7 +15,7 @@ const BOX = [[-6, 0], [5.8, 0], [.4, -2.9], [.4, 2.9], [-5.4, 3.6], [-5.4, -3.6]
 export class Unit {
   /** at: { x, z, yaw, v }; way: how it gets to the target, from ways.js, or null; n: its number in this chase; heat: 1 to 5. */
   constructor({ traffic, streets, obstacles, room, ask }, at, way, n, heat) {
-    Object.assign(this, { traffic, streets, obstacles, room, ask, n }); const ti = traffic.types.findIndex(t => t.id === 'guardia_urbana'), T = traffic.types[ti], heavy = heat > 3 && n % 3 === 2; this.role = n % 4;
+    Object.assign(this, { traffic, streets, obstacles, room, ask, n, heat }); const ti = traffic.types.findIndex(t => t.id === 'guardia_urbana'), T = traffic.types[ti], heavy = heat > 3 && n % 3 === 2; this.role = n % 4;
     this.body = new CarBody({ ...OWN, ...CARS.guardia_urbana, frontalArea: 2.6, mass: heavy ? HEAVY : 1820, push: 6.6 + heat * .45, power: 130 + heat * 17, top: 58 + heat * 3.4, grip: 1.13 + heat * .025, hl: T.L / 2, hw: T.w, track: T.w * 1.72, front: T.L * .3, back: T.L * .31 }); this.body.frail = .22; this.body.tender = heavy ? 1 : 2.1; this.body.police = true;
     this.under = new Under(streets); this.skill = 1.12 + heat * .035; this.pilot = null; this.look = 0; this.turn = 0; this.still = this.back = this.lost = 0; this.asked = -9; this.sees = false; this.age = 0; this.seenFor = 0;
     this.item = { ...traffic.fresh(ti, 0, 0, 1, { x: 0, z: 0, dx: 0, dz: -1 }), color: 0xffffff, loose: this.body, chasing: true, racer: true, dirt: .1 }; this.item.state.siren = 1; this.body.vehicle = this.item; this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: T.L / 2, hw: T.w, v: 0, drive: true, body: this.body };
@@ -47,7 +47,7 @@ export class Unit {
     if (t.afoot) { const l = Math.max(d, .1); gx = t.x + rx / l * 5.2; gz = t.z + rz / l * 5.2; want = clamp((d - 5.4) * 1.3, 0, 16); }
     else if (t.speed < SLOWLY) { place(...BOX[slot % BOX.length]); const g = Math.hypot(gx - c.x, gz - c.z); want = clamp(g * 1.25 + t.speed * .8, 0, 17); if (g < 1.5) want = t.speed; }
     else if (this.role === 3 && ahead > 3) { place(ahead + 7, clamp(-side, -1, 1) * .4 + side * .4); want = ahead < 16 ? t.speed * .72 : t.speed * .9; }
-    else if (this.role === 0 || d > 22) { const lead = clamp(d / 34, 0, .9); gx = t.x + t.vx * lead; gz = t.z + t.vz * lead; want = t.speed + clamp(d * .9, 5, 26); }
+    else if (this.role === 0 || d > 22) { const lead = clamp(d / 34, 0, .9); gx = t.x + t.vx * lead; gz = t.z + t.vz * lead; want = t.speed + clamp(d * .9, 2 + this.heat, 9 + this.heat * 4); }
     else { const s = (this.role === 1 ? -1 : 1) * (Math.abs(side) > .8 ? Math.sign(side) * (this.role === 1 ? -1 : 1) : 1), level = Math.abs(ahead) < 3.6; if (level && Math.abs(side) < 3.6) { place(-.4, 0); want = t.speed + 3; } else { place(1.2 + t.speed * .12, s * 2.5); want = t.speed + clamp((4 - ahead) * 1.2, 1, 14); } }
     if ((this.look -= dt) <= 0) { this.look = .09; this.turn = this.pick(gx, gz); }
     const v = Math.max(0, c.v), sharp = Math.abs(this.turn); want = Math.min(want, sharp > 1.1 ? 7 : sharp > .55 ? 14 : 99, sharp > .16 ? Math.sqrt(11 * c.grip * Math.max(8, Math.hypot(gx - c.x, gz - c.z)) / (2 * sharp)) : 99);

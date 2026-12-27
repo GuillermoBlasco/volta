@@ -155,7 +155,7 @@ export class Drive {
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
     if (c.damage?.dead) { h.go = 0; if (!this.wrecked) { this.wrecked = true; this.motor.stop(); this.motor.on = true; emit('wrecked', { x: c.x, z: c.z }); this.ui.toast('The car is wrecked', 'It will not go any further.', '', 3200); this.ui.hint('<kbd class="tap">E</kbd> Get out'); } }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
-    this.boost.lend(c); const kind = this.streets.surface(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: Math.min(this.limit, c.top) }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
+    this.boost.lend(c); if (!this.races.on) c.frail = this.chase.on ? .7 : 1; const kind = this.streets.surface(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: Math.min(this.limit, c.top) }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
     const contact = (blow, t, what) => {
       this.motor.rub(c, t, what); if (blow > worst) worst = blow;
       for (const q of this.extras) q.touch?.(blow, t, what);
