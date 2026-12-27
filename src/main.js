@@ -60,8 +60,8 @@ function nativeRatio(w, h) {
     const side = Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
     nativeRatio.limits = Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS), n => Math.min(n, side));
   }
-  const [width, height] = nativeRatio.limits, maxCanvasPixels = 4096 * 4096;
-  return Math.min(devicePixelRatio, width / w, height / h, Math.sqrt(maxCanvasPixels / (w * h)));
+  const [width, height] = nativeRatio.limits;
+  return Math.min(devicePixelRatio, width / w, height / h);
 }
 function quality(k, self) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), level = k === 'ultra' ? 'high' : k, native = k === 'ultra' && !FILM;
@@ -69,7 +69,15 @@ function quality(k, self) {
   q = self ? { ...preset, ms: q.ms } : preset;
   const d = Math.min(devicePixelRatio, q.dpr), sharp = native ? d : Math.max(d, Math.min(devicePixelRatio, (phone ? Q.medium : Q.high).dpr));
   quality.dpr = devicePixelRatio;
-  if (quality.at !== [w, h, sharp].join()) { quality.at = [w, h, sharp].join(); renderer.setDrawingBufferSize(w, h, sharp); }
+  const size = [w, h, sharp].join();
+  if (quality.at !== size) {
+    quality.at = size;
+    renderer.setDrawingBufferSize(w, h, sharp);
+    if (native) {
+      const gl = renderer.getContext(), ratio = Math.min(gl.drawingBufferWidth / w, gl.drawingBufferHeight / h);
+      if (ratio > 0 && (gl.drawingBufferWidth < canvas.width || gl.drawingBufferHeight < canvas.height)) renderer.setDrawingBufferSize(w, h, ratio);
+    }
+  }
   camera.aspect = w / h; camera.updateProjectionMatrix(); shopDetail.value = level === 'high' && !FILM; finish.ao = q.ao; finish.level = { low: 0, medium: 1, high: 2 }[level];
   const W = Math.max(2, native ? renderer.getContext().drawingBufferWidth : Math.round(w * d)), H = Math.max(2, native ? renderer.getContext().drawingBufferHeight : Math.round(h * d)), share = finish.remembers ? q.share : 1;
   finish.resize(Math.max(2, Math.round(W * share)), Math.max(2, Math.round(H * share)), q.ms, W, H);
@@ -104,7 +112,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'aloft'
 
 async function boot() {
   ahead('./data/', forMe(FIRST));
-  canvas.addEventListener('webglcontextlost', () => { if (!FILM && ui.saved.quality === 'ultra') { ui.saved.quality = 'auto'; ui.save(); } if (!document.hidden) location.reload(); else addEventListener('visibilitychange', () => location.reload(), { once: true }); }); // the shapes live only on the graphics card: if it is taken away, start afresh. What was found is saved
+  canvas.addEventListener('webglcontextlost', () => { if (!FILM && ui?.saved.quality === 'ultra') { ui.saved.quality = 'auto'; ui.save(); } if (!document.hidden) location.reload(); else addEventListener('visibilitychange', () => location.reload(), { once: true }); }); // the shapes live only on the graphics card: if it is taken away, start afresh. What was found is saved
   ui = new UI(root, A); wake(ui.saved); { const L = ui.loadEl, q = v => L.querySelector(`input[value=${v}]`); if (ui.saved.way && L.querySelector('input:checked')?.defaultChecked) { const way = q(ui.saved.way) || q('bike'); way.checked = true; way.dispatchEvent(new Event('change')); } } if (window.MARK) { const f = ui.progress.bind(ui); let l; ui.progress = (k, n) => { f(k, n); if (n !== l || !n) MARK((l = n) + ' ' + k.toFixed(2)); }; } renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !import.meta.env?.PROD; // asking every program for its errors makes the graphics card finish it first
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .08, 9000); finish = new Finish(renderer); finish.remembers = !FILM; let got = 0; const total = 1.5e6, on = n => { got += n; ui.progress(Math.min(.6, got / total * .6), 'Unfolding the map'); };
   const fronts = Promise.all([loadBrands(), loadFronts()]); /* on their way beside the map */ const T = makeTextures(); T.wall = wallSurface(); /* brick and stone are unpacked beside all the rest */ setNoise(T.noise); early(); // work that needs no map is done while the map is on its way
