@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../serve.mjs';
 import { project } from '../../src/city.js';
+import { models, outline, touch } from './hulls.mjs';
 import { waterOf } from './water.mjs';
 import { heading, lie } from '../../src/port/moor.js';
 
 /** Puts a boat into every berth that has one: node tools/port/place.mjs. Named yachts first, where they were seen; then boats of the size and kind the orthophoto shows; then a believable rest. */
-const DATA = path.join(ROOT, 'public/data/port'), MODELS = path.join(ROOT, 'src/models');
-const SPARE = .07, STRETCH = .07, FILLED = .86;
-globalThis.self ??= globalThis;
+const DATA = path.join(ROOT, 'public/data/port');
+const STRETCH = .07, FILLED = .86;
 
 const read = name => JSON.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
 const chance = (text, salt = 0) => {
@@ -17,37 +17,6 @@ const chance = (text, salt = 0) => {
   h = Math.imul(h ^ (h >>> 15), 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
-
-/** Every boat model with `meta.hull`, by id. */
-async function models() {
-  const found = new Map();
-  for (const file of fs.readdirSync(MODELS)) {
-    if (!file.endsWith('.js') || file.startsWith('_') || file === 'index.js') continue;
-    if (!/hull\s*:/.test(fs.readFileSync(path.join(MODELS, file), 'utf8'))) continue;
-    const { meta } = await import(path.join(MODELS, file));
-    if (meta?.kind === 'boat' && meta.hull) found.set(meta.id, meta);
-  }
-  return found;
-}
-
-/** The outline of a hull seen from above, a box that narrows to the bow, with room for a fender round it. */
-function outline({ x, z, bearing }, length, beam) {
-  const { ahead, right } = heading(bearing), b = beam / 2 + SPARE, l = length / 2 + SPARE;
-  return [[-b * .88, l], [b * .88, l], [b, l * .4], [b, -l * .1], [b * .72, -l * .55], [b * .16, -l], [-b * .16, -l], [-b * .72, -l * .55], [-b, -l * .1], [-b, l * .4]]
-    .map(([across, aft]) => [x + right[0] * across - ahead[0] * aft, z + right[1] * across - ahead[1] * aft]);
-}
-
-/** Do two convex outlines overlap? */
-function touch(a, b) {
-  for (const [ring, other] of [[a, b], [b, a]]) {
-    for (let i = 0; i < ring.length; i++) {
-      const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], nx = z2 - z1, nz = x1 - x2;
-      const reach = list => list.map(([x, z]) => x * nx + z * nz), p = reach(ring), q = reach(other);
-      if (Math.max(...p) <= Math.min(...q) || Math.max(...q) <= Math.min(...p)) return false;
-    }
-  }
-  return true;
-}
 
 const KINDS = [[/^sail|sloop|ketch|schooner/, 'sail'], [/^catamaran/, 'catamaran'], [/llagut|trawler|fishing/, 'fishing'], [/tender/, 'tender']];
 const kindOf = meta => KINDS.find(([name]) => name.test(meta.id))?.[1] ?? 'motor';
@@ -70,7 +39,7 @@ const coat = (meta, id) => meta.tints ? { color: parseInt(meta.tints[Math.floor(
 const placed = [], notes = [], water = await waterOf(ROOT);
 
 /** Does a hull float freely, stem to stern? */
-const afloat = (at, length, beam) => outline(at, length - 1, beam - 1).every(([x, z]) => water(x, z));
+const afloat = (at, length, beam) => outline(at, length, beam, -.1).every(([x, z]) => water(x, z));
 
 let why = null;
 const fail = reason => { why = reason; return false; };
