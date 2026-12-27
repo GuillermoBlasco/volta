@@ -4,7 +4,8 @@ import { Track } from './track.js';
 
 /** Metres before the edge of a patch from which one also listens to the next one, and metres beyond which one lets go of it again: so nobody appears or vanishes at an edge. Who stands within 150 m of somebody always shares a room with them. */
 const RIDER = { join: 150, keep: 200 }, CAR = { join: 220, keep: 255 };
-const QUIET = 2000, KNOCK = 20_000, FIRST = 2000, LONGEST_WAIT = 90_000, BIT = 1000 / RATE - 8;
+const QUIET = 2000, FIRST = 2000, LONGEST_WAIT = 90_000, BIT = 1000 / RATE - 8;
+const CHECK = 1000, SILENCE = 3000, REPLY = 5000, KNOCK = 20_000;
 
 /** The patches to be in at x, z, given those one is in already ("cx_cz"). The first is the one underfoot. */
 export function wanted(x, z, have = new Set(), way) {
@@ -29,7 +30,24 @@ export class Rooms {
   }
   open(k) {
     const [cx, cz] = k.split('_').map(Number); let ws; try { ws = new this.Line(this.url(k)); } catch { this.failed(); return; } ws.binaryType = 'arraybuffer'; const l = { ws, cx, cz, ready: false, slots: new Map() }; this.lines.set(k, l);
-    ws.onopen = () => { ws.send(this.hello()); l.knock = setInterval(() => ws.readyState === 1 && ws.send('p'), KNOCK); }; ws.onmessage = e => { try { typeof e.data === 'string' ? this.word(l, e.data) : this.news(l, e.data); } catch (x) { console.warn('together:', x.message); } }; ws.onerror = () => {}; ws.onclose = e => { clearInterval(l.knock); if (this.lines.get(k) !== l) return; this.lines.delete(k); this.empty(l); this.failed(l.ready); };
+    let checked, heard, knocked, awaiting = false;
+    const lost = () => { if (this.lines.get(k) !== l) return; this.close(k, l); this.failed(l.ready); };
+    ws.onopen = () => {
+      if (this.lines.get(k) !== l) return;
+      checked = heard = knocked = this.now(); ws.send(this.hello());
+      l.knock = setInterval(() => {
+        if (ws.readyState !== 1 || this.lines.get(k) !== l) return;
+        const now = this.now(); if (now - checked > 2 * CHECK) awaiting = false; checked = now;
+        if (awaiting) { if (now - knocked >= REPLY) lost(); return; }
+        if (now - heard >= SILENCE || now - knocked >= KNOCK) { knocked = now; awaiting = true; ws.send('p'); }
+      }, CHECK);
+    };
+    ws.onmessage = e => {
+      if (this.lines.get(k) !== l) return;
+      heard = this.now(); awaiting = false;
+      try { typeof e.data === 'string' ? this.word(l, e.data) : this.news(l, e.data); } catch (x) { console.warn('together:', x.message); }
+    };
+    ws.onerror = () => {}; ws.onclose = lost;
   }
   /** After a line broke: the next try 2 s later, then 4, 8 ... 90, with a little chance in it so that not everybody comes back at once. */
   failed(was) { this.fails = was ? 0 : this.fails + 1; this.again = this.now() + Math.min(LONGEST_WAIT, FIRST * 2 ** this.fails) * (.7 + Math.random() * .6); }
