@@ -58,7 +58,7 @@ export class Motion {
   begin(camera, world) {
     this.frame++; this.on = true; const { now, before, eye } = this, e = camera.matrixWorld.elements;
     now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    this.jump = this.frame === 1 || world !== this.world || Math.hypot(e[12] - eye.x, e[13] - eye.y, e[14] - eye.z) > 12; this.world = world;
+    this.jump = this.frame === 1 || world !== this.world || camera.userData.cut || Math.hypot(e[12] - eye.x, e[13] - eye.y, e[14] - eye.z) > 12; this.world = world; camera.userData.cut = false;
     if (this.jump) before.copy(now);
     this.was.copy(now).invert().premultiply(before); eye.set(e[12], e[13], e[14]);
     L.lWas.value.copy(before).multiply(this.home.makeTranslation(eye.x, eye.y, eye.z));

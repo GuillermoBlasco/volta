@@ -107,7 +107,7 @@ export class Drive {
     if (k === 'time') return false; const c = this.body; if (k === 'drop') { if (!this.races.on) return false; this.races.giveUp(); return true; }
     if (k === 'use' && this.races.on) { this.ui.toast('You are in a race', 'X gives it up.', '', 1800); return true; }
     if (k === 'use') { if (c.speed > 11) this.ui.toast('Slow down first', 'Then press E to get out.', '', 1800); else this.leaving = true; }
-    if (k === 'view') { this.view.inside = !this.view.inside; this.hud.inside(this.view.inside); }
+    if (k === 'view') { this.saved().carView = this.view.next(); this.hud.inside(this.view.inside); this.save(); }
     if (k === 'bell') { this.motor.horn(); this.traffic.people.bell(c.x, c.z); }
     if (k === 'finger') this.flash();
     if (k === 'recover' && !this.held) { const g = this.races.on ? this.races.back() : this.spot(c.x, c.z, c.yaw); if (g) { this.glide(.5); this.stand(g.x, g.z, g.yaw); } }
