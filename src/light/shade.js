@@ -1,3 +1,4 @@
+import { FloatType, NearestFilter, RGFormat, WebGLRenderTarget } from 'three';
 import { pass, v, v2, v4, VIEW, GRAIN } from './pass.js';
 import { FACE } from './chunks.js';
 
@@ -11,7 +12,10 @@ const PHASE = `ivec2 phasePixel(ivec2 c, ivec2 size, bool toScreen) {
  * How open each spot is, along two slices through the picture (after Jimenez, "Practical Realtime Strategies for Accurate Indirect Occlusion"), and whether the last hand's breadth of its way to the sun is free.
  * Writes r: open, g: contact shadow of the sun, b: depth in metres. `tick` turns the slices from picture to picture, so that the picture that remembers (steady.js) sees many of them.
  */
-export const openness = () => pass({ tZ: v(null), tF: v(null), P: v4(), res: v2(), sun: v4(), tick: v(0) }, `uniform highp sampler2D tZ; uniform sampler2D tF; uniform vec2 res; uniform vec4 sun; uniform float tick; ${VIEW} ${GRAIN} ${FACE} ${PHASE}
+export const openness = () => {
+  const centres = new WebGLRenderTarget(1, 1, { format: RGFormat, type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
+  const coordinates = pass({}, 'void main() { gl_FragColor = vec4(u, 0., 1.); }');
+  const shade = pass({ tUV: v(null), tZ: v(null), tF: v(null), P: v4(), res: v2(), sun: v4(), tick: v(0) }, `uniform highp sampler2D tUV, tZ; uniform sampler2D tF; uniform vec2 res; uniform vec4 sun; uniform float tick; ${VIEW} ${GRAIN} ${FACE} ${PHASE}
   float lz(vec2 q) { return texture2D(tZ, q).r; }
   vec3 facing(ivec2 c, vec2 u, vec3 p, float z, vec2 e) {
     vec4 f = texelFetch(tF, c * 2, 0); if (f.b > 0.) return unocta(f.xy);
@@ -20,7 +24,7 @@ export const openness = () => pass({ tZ: v(null), tF: v(null), P: v4(), res: v2(
   }
   void main() {
     ivec2 c = phasePixel(ivec2(gl_FragCoord.xy), ivec2(res), true);
-    vec2 e = 1. / res, u = (vec2(c) + .5) * e;
+    vec2 e = 1. / res, u = texelFetch(tUV, c, 0).xy;
     float z = lz(u); if (z > 220.) { gl_FragColor = vec4(1., 1., min(z, 6e4), 1.); return; }
     vec3 p = vp(u, z), w = normalize(-p), n = facing(c, u, p, z, e); if (dot(n, w) < .02) n = normalize(n + w * (.02 - dot(n, w)));
     float turn = fract(float((((c.x + c.y) & 3) << 2) + (c.x & 3)) / 16. + tick * .618034), off = fract(float((c.y - c.x) & 3) * .25 + .125 + tick * .381966);
@@ -38,6 +42,18 @@ export const openness = () => pass({ tZ: v(null), tF: v(null), P: v4(), res: v2(
     }
     gl_FragColor = vec4(clamp(open * .5, 0., 1.), con, z, 1.);
   }`);
+  shade.onBeforeRender = (renderer, scene, camera, geometry, mesh) => {
+    const target = renderer.getRenderTarget();
+    if (shade.uniforms.tUV.value && centres.width === target.width && centres.height === target.height) return;
+    centres.setSize(target.width, target.height);
+    renderer.setRenderTarget(centres);
+    try { renderer.renderBufferDirect(camera, scene, geometry, coordinates, mesh, null); }
+    finally { renderer.setRenderTarget(target); }
+    shade.uniforms.tUV.value = centres.texture;
+  };
+  shade.addEventListener('dispose', () => { centres.dispose(); coordinates.dispose(); });
+  return shade;
+};
 
 /** Takes the scatter out of openness(): the mean of four by four dots that lie as deep as this one. */
 export const calm = () => pass({ tA: v(null) }, `uniform sampler2D tA; ${PHASE}
