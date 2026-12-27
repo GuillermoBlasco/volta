@@ -49,9 +49,9 @@ export function build(k, detail) {
     far = detail > 0,
     Y = yard(k, far),
     { add, flat, reveal, trim, bar, rail, parasol, table, planter } = Y,
-    BRICK = 0xab8b6e,
-    DARK = 0x94765a,
-    STONE = 0xb9a78f,
+    BRICK = 0xaa8c74,
+    DARK = 0x93775f,
+    STONE = 0xae9b80,
     TILE = 0x8d6450,
     IRON = 0x1d1f20,
     glows = { brick: [], stone: [] };

@@ -147,7 +147,7 @@ function restaurant(k, far) {
   add('paint', box(L - 2, 1.25, 2.7, BLUE, (L - 2) / 2, FLOOR[3] - 0.1, BACK / 2 + 0.05));
   wallOf(Y, L - 5, L, FLOOR[1] - 0.3, FLOOR[3] + 0.5, 0.02, PALE);
   add('room', Y.flat([[L - 3.9, 7.6], [L - 1.4, 7.6], [L - 1.4, 10], [L - 3.9, 10]], 0x33414a, 0.05));
-  add('stone', prism(oblong(0, -D, L, BACK), 0, FLOOR[3] - 0.4, STONE));
+  add('stone', prism(oblong(0, -D, L, BACK - 0.35), 0, FLOOR[3] - 0.4, STONE));
   add('stone', box(0.4, FLOOR[3] + 0.5, -BACK, PALE, L - 0.2, FLOOR[3] / 2 + 0.25, BACK / 2));
   add('plain', prism(oblong(0, -D, L, BACK + 0.6), FLOOR[3] - 0.4, FLOOR[3] - 0.2, 0xb5b3ab));
   add('metal', box(9, 1.3, 3, 0xa9adad, 16, FLOOR[3] + 0.4, -6), box(6, 1.6, 2.4, 0xc7cbca, 33, FLOOR[3] + 0.6, -7));

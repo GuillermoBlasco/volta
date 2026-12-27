@@ -9,8 +9,10 @@ const YAW = Math.atan2(0.5132, 0.8584),
   MIRROR = { x0: 41, x1: 106.4, deep: 17, low: 4.4 },
   FIN = 3.5,
   toMap = turner(YAW);
-/** Height of the mirror so far in from the edge of the roof: steep first, then flat, like the belly of a ship. */
-const sweep = d => TOP - 0.5 - (TOP - 0.5 - MIRROR.low) * Math.sqrt(1 - (1 - d / MIRROR.deep) ** 2);
+/** Height of the mirror so far in from the edge of the roof: steep first, then flatter, like the belly of a ship. depthAt turns it round. */
+const DROP = TOP - 0.5 - MIRROR.low,
+  sweep = d => TOP - 0.5 - DROP * (1 - (1 - d / MIRROR.deep) ** 1.5),
+  depthAt = y => MIRROR.deep * (1 - (1 - (TOP - 0.5 - y) / DROP) ** (1 / 1.5));
 
 export const meta = {
   id: 'maremagnum',
@@ -95,7 +97,7 @@ export function build(k, detail) {
     P.push([deep, FIN]);
     for (const x of [x0 - 0.6, x1 + 0.6]) add('stone', put(plate([...P].reverse(), 1.2, 0xbdbab0), { at: [x, 0, 0], rot: [0, Q, 0] }));
     for (const x of [x0 - 0.6, x1 + 0.6]) add('plain', box(1, FIN, 2.4, 0x8f8c84, x, FIN / 2, -deep + 1.2), cyl(0.3, 0.3, FIN, 0xb9bcba, far ? 6 : 12, x, FIN / 2, -1));
-    if (!far) for (const x of [x0 + 0.01, x1 - 0.01]) for (let y = 5; y < TOP - 1; y += 1.25) add('metal', box(0.02, 0.025, deep * Math.max(0.05, 1 - Math.sqrt(1 - ((TOP - 0.5 - y) / (TOP - 0.5 - low)) ** 2 || 0)) * 0.98, 0x77756e, x, y, -(deep * (1 - Math.sqrt(1 - ((TOP - 0.5 - y) / (TOP - 0.5 - low)) ** 2 || 0))) / 2));
+    if (!far) for (const x of [x0 + 0.01, x1 - 0.01]) for (let y = 5; y < TOP - 1; y += 1.25) add('metal', box(0.02, 0.025, depthAt(y) * 0.98, 0x77756e, x, y, -depthAt(y) / 2));
 
     const word = (g, x, y, s, white, red) => {
       g.textAlign = 'left';
@@ -137,7 +139,7 @@ export function build(k, detail) {
         { clear: 1, glow: 1, key: 'maremagnum-mirror' }
       ),
       k.decal(
-        put(card(10.6, 7.5), { at: [x1 - 0.03, 7.3, -7], rot: [0, -Q, 0] }),
+        put(card(12.4, 8.77), { at: [x1 - 0.03, 7.4, -6.6], rot: [0, -Q, 0] }),
         1024,
         724,
         (g, w, h) => {
