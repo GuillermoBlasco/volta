@@ -3,6 +3,7 @@ import { clamp, damp, lerp, angleTo } from '../data.js';
 import { emit } from './bus.js';
 import { KERB } from '../ground.js';
 import { kerbCrossing, wheelHeight } from '../road/ride.js';
+import { Blow } from './blow.js';
 const G = 9.81, PI = Math.PI, TAU = PI * 2, R = .335, AXLE = .55;
 const noise = (t, k) => Math.sin(t * 1.7 + k) * .6 + Math.sin(t * 3.9 + k * 2.3) * .4;
 export const PTS = { hop: 20, high: 60, spin: [0, 150, 400, 800, 1300], bars: 200, hands: [120, 260], feet: [100, 210], wheelie: [50, 95], stoppie: [90, 190], kerb: [60, 130], bench: [150, 260], wall: 180, drop: 100, skid: [20, 60], sardana: 1500, castell: [900, 500], trencadis: 2200 };
@@ -11,7 +12,7 @@ const SPINS = ['', '180', '360', '540', '720'];
 export class Tricks {
   /** hands: what is held down now (see keys.js): hop wheel grind bars hands feet special */
   constructor(o) {
-    Object.assign(this, o); this.mode = 'ground'; this.t = 0; this.held = o.held; this.taps = new Set(); this.since = 9; this.load = 0; this.climb = 0; this.bal = 0; this.balV = 0; this.k = 0; this.dist = 0; this.falls = 0; this.safe = 0; this.off = false; this.dice = o.dice ?? Math.random;
+    Object.assign(this, o); this.blow = new Blow(); this.mode = 'ground'; this.t = 0; this.held = o.held; this.taps = new Set(); this.since = 9; this.load = 0; this.climb = 0; this.bal = 0; this.balV = 0; this.k = 0; this.dist = 0; this.falls = 0; this.safe = 0; this.off = false; this.dice = o.dice ?? Math.random;
     /** How far each part of the body has gone into its trick, 0..1, for poses.js */
     this.p = { wheel: 0, nose: 0, crouch: 0, air: 0, hands: 0, feet: 0, bars: 0, finger: 0, jab: 0, mark: 0, sardana: 0, castell: 0, down: 0, grind: 0, roll: 0, spin: 0, barTurn: 0, pitch: 0 }; this.install();
   }
@@ -23,7 +24,7 @@ export class Tricks {
     B.place = (...a) => { this.reset(); place(...a); };
     T.hit = (p, v) => { if (this.mode === 'down') return false; const h = hit(p, v); if (h && v > 4.2 && this.safe <= 0) { const o = T.last, rel = v - (o.v || 0) * (Math.sin(o.yaw) * Math.sin(B.yaw) + Math.cos(o.yaw) * Math.cos(B.yaw)); if (rel > 4) this.hurt = 'car'; } return h; };
   }
-  reset() { if (this.mode !== 'ground') { this.B.air = 0; } this.mode = 'ground'; this.score.items = []; this.load = this.bal = this.balV = this.k = this.climb = this.jar = 0; this.item = this.skidItem = null; this.revert = null; this.hurt = null; this.to = null; this.since = 9; for (const k in this.p) this.p[k] = 0; this.wasSpin = 0; this.B.slip = 0; }
+  reset() { if (this.mode !== 'ground') { this.B.air = 0; } this.mode = 'ground'; this.score.items = []; this.load = this.bal = this.balV = this.k = this.climb = 0; this.blow = new Blow(); this.item = this.skidItem = null; this.revert = null; this.hurt = null; this.to = null; this.since = 9; for (const k in this.p) this.p[k] = 0; this.wasSpin = 0; this.B.slip = 0; }
   tapped(k) { return this.taps.has(k); }
   get busy() { return this.mode !== 'ground' || this.load > .1; }
   add(id, name, pts, o) { const it = this.score.add(id, name, pts, o); emit('trick', { name, id }); return it; }
@@ -169,7 +170,7 @@ export class Tricks {
       const a = p.pitch * .72, s = Math.sin(B.yaw), z = -Math.cos(B.yaw), px = B.pos.x - s * AXLE * Math.sign(a || 1), pz = B.pos.z - z * AXLE * Math.sign(a || 1); if (a) { const back = (c.position.y - B.y - R) * Math.sin(a), rise = AXLE * .25 * Math.sin(Math.abs(a)) - (c.position.y - B.y - R) * (1 - Math.cos(a)); c.position.x -= s * back; c.position.z -= z * back; c.position.y += rise; c.rotation.x += a * .62 * q; }
       c.position.y -= p.crouch * .16 - p.air * .05 - p.castell * .62; if (p.castell) c.rotation.x -= p.castell * .16; if (p.spin) c.rotation.y -= p.spin * (this.calm ? 0 : 1); if (p.down) { c.position.y = lerp(c.position.y, B.y + .62, p.down); c.rotation.z += -p.down * .55 * this.side * q; c.rotation.x += p.down * .12; } if (p.roll && !p.down) c.rotation.z -= p.roll * .5 * q;
     } else { const u = p.wheel + p.nose + p.grind * .8 + p.castell * .7; this.swing = damp(this.swing || 0, clamp(u, 0, 1) * (this.calm ? 0 : 1), 2.4, dt); if (this.swing > .004) this.orbit(c, this.swing * .62, 1 - this.swing * .1, this.swing * -.5); if (p.down) { c.position.y -= p.down * .5; c.rotation.x += p.down * .06; } }
-    this.jar = damp(this.jar || 0, 0, 9, dt); if (!this.calm && Math.abs(this.jar) > .002) c.position.y -= this.jar * .1;
+    this.blow.step(dt); if (!this.calm) this.blow.lay(c, B.yaw);
   }
   /** Swings the camera behind the rider a little to one side, so that a trick is seen from where it looks best. Not into a wall. */
   orbit(c, a, far, dy) { const B = this.B, P = B.pos, dx = c.position.x - P.x, dz = c.position.z - P.z, n = Math.cos(a), i = Math.sin(a), q = { x: P.x + (dx * n - dz * i) * far, z: P.z + (dx * i + dz * n) * far }; if (this.streets.resolve(q, .3) || !this.streets.clear(P.x, P.z, q.x, q.z)) return; c.position.x = q.x; c.position.z = q.z; c.position.y += dy * .5; c.rotation.y -= a; }

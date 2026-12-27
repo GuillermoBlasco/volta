@@ -18,10 +18,15 @@ export function rude(P, p) {
   const a = p.mark || 0, k = p.finger, j = p.jab || 0, w = v => v.applyQuaternion(E(0, -a)); P = { ...P, chest: P.chest.clone().multiply(E(0, -a * .25 * k)), head: P.head.clone().multiply(E(0, -a * .45 * k)) };
   P.handL = aim(P.handL, { p: V(-.08, 0, -.43 - .07 * j).applyQuaternion(E(0, -Math.min(a, .1))).add(V(P.hip.x - .27, P.hip.y + .53 + .03 * j, P.hip.z)), q: turn(SIDE.L.d, SIDE.L.n, w(V(.04, 1, -.08 - .2 * j)), w(V(.08, .02, 1))), pole: V(-.7, -1, .1), grip: RUDE, lift: .04 }, k); return P;
 }
+/** A hand out to the side for a phone, seen from outside: p.grab how far it is out, p.grabSide which side (to the right positive), p.grabbed whether the hand has closed on it. */
+function reach(P, p) {
+  const m = p.grabSide < 0 ? -1 : 1, s = m < 0 ? 'L' : 'R', h = 'hand' + s, k = p.grab; P = { ...P, chest: P.chest.clone().multiply(E(0, 0, -m * .14 * k)), head: P.head.clone().multiply(E(0, -m * .35 * k)) };
+  P[h] = aim(P[h], { p: V(P.hip.x + m * .74, P.hip.y + .42, P.hip.z - .12), q: null, pole: V(m * .4, -1, .3), grip: p.grabbed ? FIST : FLAT, lift: .04 }, k); return P;
+}
 /** tricks.p says how far each part has gone. */
 export function poser(tricks, bike) {
   const T = tricks, M = new THREE.Matrix4(), F = new THREE.Matrix4(); return (P, o) => {
-    const p = T.p, t = o.t; if (!(p.wheel || p.nose || p.crouch || p.air || p.hands || p.feet || p.bars || p.finger || p.sardana || p.castell || p.down || p.grind)) return P;
+    const p = T.p, t = o.t; if (!(p.wheel || p.nose || p.crouch || p.air || p.hands || p.feet || p.bars || p.finger || p.grab || p.sardana || p.castell || p.down || p.grind)) return P;
     P = { ...P, hip: P.hip.clone(), hips: P.hips.clone(), chest: P.chest.clone(), head: P.head.clone(), face: { ...P.face } }; const w = Math.max(p.wheel, p.nose), pit = p.pitch;
     if (w || pit) { P.hip.add(V(0, p.nose * .07 - p.wheel * .02, p.wheel * .07 + p.nose * .13)); P.hips.multiply(E(pit * .22)); P.chest.multiply(E(pit * .14 - p.nose * .1)); P.head.multiply(E(pit * -.52)); P.face.brow = Math.max(P.face.brow || 0, .5 * w); P.face.smile = Math.max(P.face.smile || 0, .8 * w); }
     if (p.crouch) { P.hip.add(V(0, -.09 * p.crouch, .13 * p.crouch)); P.chest.multiply(E(-.3 * p.crouch)); P.head.multiply(E(.24 * p.crouch)); }
@@ -35,6 +40,7 @@ export function poser(tricks, bike) {
       if (p.sardana && m > 0) P[f] = aim(P[f], { p: V(.42, .42, -.3), q: E(-.3, -.4, -.2), pole: V(.7, .4, -1), toe: .5 }, p.sardana);
     }
     if (p.finger) P = rude(P, p);
+    if (p.grab) P = reach(P, p);
     if (p.castell) { const c = p.castell, y = 1.09, top = { ...P, hip: V(-T.bal * .05, y + .93, .4), hips: E(-.03, 0, T.bal * -.12), chest: E(-.03, 0, T.bal * .16), head: E(.05, 0, T.bal * .1), face: { ...P.face, smile: 1, brow: .6 } }; for (const [s, m] of sides) { top['foot' + s] = { ...flat(s, m * .075, y, .34, -m * .12), pole: V(m * .2, .1, -1) }; } const wave = Math.sin(t * 9) * .05; top.handR = { p: V(.17 + wave, y + 1.98, .34), q: turn(SIDE.R.d, SIDE.R.n, V(.05 + wave, 1, 0), V(0, 0, -1)), pole: V(.7, -.4, .1), grip: FLAT, lift: .16 }; top.handL = { p: V(-.68, y + 1.3 + T.bal * .3, .34), q: null, pole: V(-.3, -1, .3), grip: FLAT, lift: 0 }; P = mix(P, top, c); }
     if (p.down && bike.root) { const R = bike.root; M.compose(R.position, R.quaternion, ONE).invert(); F.compose(V(R.position.x, bike.y, R.position.z), E(0, -bike.yaw, 0), ONE); P = mix(P, carry(sat(t, T.side), M.multiply(F)), p.down); }
     return P;

@@ -30,16 +30,21 @@ Every lit material takes part without being changed. three.js builds all its lit
 | openness | `shade.js` | corner shade from the true faces of things, and the last hand's breadth of the way to the sun |
 | mirrors | `gloss.js` | follows the mirrored view of everything with a roughness under .6 through the picture; what it does not meet stays as the material worked it out |
 | sun in the air | `shafts.js`, `mist.js` | walks along the view through the kept shadows, leaves and all within 38 m; `air` in `look` says how thick it is. Under the trees of the woods it also lays on the mist |
-| join | `compose` in `finish.js` | lays the three over the light |
+| join | `compose` in `finish.js` | lays the three over the light, and notes in the alpha what the memory asks about each dot (`NOTE` in `steady.js`): this picture has fewer dots than the finished one, so it is cheaper here |
 | memory | `steady.js` | lays the picture over the ones before, each thing along the way it has moved. Smooths edges, evens out every scatter, and brings the picture up to the size of the screen |
 | photo camera | `lens.js` | only while the camera is up: sharp where the middle of the picture is, soft before and behind |
 | streaks | `smear.js` | what an open shutter sees, 180 degrees at 60 pictures a second and never longer than 2.2 hundredths of the picture's height. Off in the menu, and from the start for whoever asks their computer for less motion |
 | print | `develop`, `mEnd` | glow, eye, curve; then writing (`writing.js`); sharpness, grain |
 
-- **The world is drawn smaller than the screen** (`share` in `Q`, `src/main.js`: .8, .85, .66 of its width) and with one sample a dot. The memory makes up for both.
+- **Three sizes** (`quality` in `src/main.js`). The *world* is drawn small, with one sample a dot: `share` x `dpr` dots to a CSS pixel. The memory brings it up to the *finished picture*: `out` dots to a CSS pixel (High: all that the screen has, Medium 1.5, Low 1). The *canvas* has every dot of the screen at every level, so the browser never stretches it and a change of level never wipes it. `src/screen.js` counts the dots. A finished picture stops at 3840 x 2160 dots; only Ultra, which draws the world at full size too, goes beyond. Phones keep a canvas of one dot to a CSS pixel, to save memory.
+
+  ![Left before, right after: a street and the map on a screen of 2 dots to a CSS pixel. Below: rain on Low and Ultra before, then on Low and Ultra after](crisp-look.webp)
+
+- **What is measured in dots** (points, hairs) goes by `U.uTall`, the height of the picture that the world is drawn into, never by the canvas: that one is larger.
 - **How things say that they have moved.** Nothing to do for a mesh, an `InstancedMesh` or a skinned body: `motion.js` compares their places from picture to picture and hands the step to the shader in two attributes, `lGoA` and `lGoB`, which nobody else may use (places 14 and 15). A shader that puts its vertices somewhere by itself says `#define MOVE_OWN` and sets `vec3 moveOwn`, the step in metres, before `<project_vertex>` (`src/people/crowd.js`). Leaves in the wind say nothing: the memory bends itself to them.
 - **Writing that hangs in the world** (names over riders) is not drawn with the world: `writingOf(scene).add(mesh)` with `ink(map)` as its material (`src/light/writing.js`). It comes over the finished picture, at full size, and what stands before it hides it. Whatever is see-through and leaves no depth is smeared along the way of the wall behind it; if it need not be see-through against its own back, let it write depth.
 - **What is thinner than a dot** (bars of a railing far off) says `#define THIN`, gives its share of the dot as alpha and uses `alphaToCoverage`. There is one sample a dot, so `chunks.js` scatters it over the pictures, and the memory lets its colour stand if it is seen within two dots. Never scatter it with `gl_FragCoord` alone: a pattern that stands still leaves dots.
+- **Rain** (`src/light/rain.js`): one streak a drop, as long as an exposure of 1/45 s and as wide as the drop looks. A streak thinner than 1.8 dots is drawn wider and weaker, so rain and sparks look the same at every quality. Streaks lean towards where the eye is going and take the light of the lamp map at night.
 - **What is gone in the next picture** (rain, sparks) writes `pc_face = vec4(0., 0., -1., 1.)` inside `#ifdef MANY_OUT`, or the memory wipes it out.
 - **The film and every stage of its own** (workshop, samples) have no memory: `finish.remembers` is false, edges are smoothed by samples, each picture stands alone and comes out the same every time.
 
@@ -91,7 +96,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - Distance: in `distant`, 300 is where it starts and 3200 how slowly it grows (both in the metres of `hazeDepth`, which count the first kilometre more), .65 the loss of colour, .42 the blue air.
 - `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Where the kept shadows lie stands in a block of its own (`Keep`, written by `Kept.lay` and `tell`), so that no shader has to be told one by one. Rain scales the sun and sky in `Sky.set`.
 - Lamp brightness, colour and reach: `lampLight` in `town.js`.
-- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors, eye or streaks. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
+- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors or streaks. The eye works at every level, so a change of level does not change how bright the street is. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
 
 ## Taking part
 - **Glowing things** (lamps, signs, windows): write to `totalEmissiveRadiance`, 1 to 4 at night. They glow and appear in wet roads, but do not light their surroundings.

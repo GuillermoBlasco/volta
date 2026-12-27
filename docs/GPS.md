@@ -20,3 +20,4 @@
 `src/bicing-live.js` asks the operator's open feed once, while the city loads, how full the stations are. The docks in the street are filled to that share and the card on the map says the number of bikes, however far off. Without an answer the stations keep what chance gave them. No cookie and no referrer goes along.
 
 `src/heritage.js` reads the same plaques to whoever slows down beside one: under 12 km/h, one every 14 s at most, each once in a ride, never over another message.
+- **Sharpness.** Both maps have as many dots as the screen, up to 3 to a CSS pixel (`src/screen.js`). `Tiles.fit()` notices a window that has moved to another screen and has the worker draw its tiles anew.
