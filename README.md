@@ -6,8 +6,8 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 
 ## What is in it
 
-- **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations and 1.8 million trees where the public records put them, and 116 modelled landmarks.
-- **By bike:** tricks, runs and dares, errands, Bicing fares, thieves, and people who shout at you in Catalan, Spanish and English.
+- **The whole of Barcelona**, on its real hills: streets, houses, shops, signs, Bicing stations, terraces, street bins, bicycle racks, fountains, statues and 1.8 million trees where the public records put them, and 127 modelled landmarks.
+- **By bike:** a Bicing from its dock, or a Cooltra, Lime or Bolt from the city's bike stands. Tricks, runs and dares, errands, fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
 - **Companies that are hiring:** find them on the map, ring the bell, go up and try the job interview. It is a game: the talk is made up, the adverts were real on the day given in each.
@@ -44,9 +44,11 @@ node tools/open-check.mjs dist                      # nothing private left in it
 
 `PUBLIC=1` puts invented people in the place of real founders. Publish nothing that was built without it.
 
-GitHub Actions builds the public site, checks for private content, starts the game in Chrome, runs a Wrangler dry run and tests the visitor counter. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if both jobs pass. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
+GitHub Actions builds the public site, checks for private content, starts the game in Chrome, and runs a Wrangler dry run. The visitor counter has a workflow of its own (`counter.yml`), which only runs when something in `counter/` changes. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if the build passes. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
 
-The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired.
+The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the site is no longer there: it is kept for a day, and removed as soon as it is published. Pull requests do not keep it.
+
+A pull request that passes leaves a mark for exactly the files it was tested with. If a merge brings `main` to those same files, `main` builds them again but does not start the game a second time (`.github/tested.sh`).
 
 ## Find your way around
 
@@ -54,6 +56,7 @@ The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `C
 |---|---|
 | `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/` |
 | `src/together/` | who one is, and the others who ride along: [TOGETHER](docs/TOGETHER.md) |
+| `src/hire/` | the four hire schemes, and who stands at the bike stands: [HIRE](docs/HIRE.md) |
 | `src/play/interview/` | doors, bells, offices and interviews |
 | `src/film/` | the launch film, loaded only with `?film` |
 | `public/data/` | the city in cells of 512 m, and everything that stands in it |
@@ -66,6 +69,7 @@ Check your work with `node tools/smoke.mjs` (the built game starts), `tools/test
 
 - Where a record is missing, the look of a house is a guess. Many station depths are estimates.
 - The timetables have an end: AMB buses 30 December 2026, TMB July 2027, FGC December 2027. [docs/TIMETABLE.md](docs/TIMETABLE.md) says how to renew them.
+- So have the licences of Cooltra, Lime and Bolt: 31 December 2026. If Cooltra's live list stops then, its bikes are drawn by lot like the others. [docs/HIRE.md](docs/HIRE.md)
 - Volta has no connection with Bicing, its operator, TMB, FGC, AMB, the Ajuntament de Barcelona or any company in it. Names and logos belong to their owners. Nobody is charged.
 
 ## Where it comes from
@@ -81,7 +85,7 @@ The game's own code is [MIT](LICENSE). Everything made by others is listed with 
 | Streets and places | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Buildings | Dirección General del Catastro |
 | Terrain, woods, measures of the landmarks | [ICGC](https://www.icgc.cat), CC BY 4.0 |
-| Shops, trees, house numbers, signs, Bicing stations | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
+| Shops, trees, house numbers, signs, Bicing stations, terraces, bicycle racks, protected buildings | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
 | Metro and buses | TMB (data of 23 November 2026), AMB; FGC, CC BY 4.0 |
 | 3D models by others in `public/data/m/` | CC BY 4.0 or CC0, see `src/credits/` |
 | People | In the street: MakeHuman, CC0. In the interviews, and Santa's face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |

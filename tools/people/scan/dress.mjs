@@ -27,11 +27,14 @@ export function graft(p, q, much = 1) {
 /** Face, ears and neck of Female_Adult_13 as they lie in her picture, seen from the parting round her left ear, the neck and her right ear, in 2048ths. */
 const ROSIE_SKIN = [[1135, 302], [1275, 315], [1295, 380], [1340, 470], [1390, 580], [1415, 650], [1435, 740], [1470, 740], [1495, 660], [1540, 635], [1600, 640], [1655, 670], [1660, 720], [1630, 790], [1580, 890], [1620, 936], [2048, 936], [2048, 1300], [0, 1300], [0, 936], [370, 936], [400, 890], [390, 790], [430, 670], [460, 660], [550, 695], [590, 695], [630, 630], [645, 590], [670, 535], [700, 480], [715, 410], [740, 330], [770, 300], [820, 280], [905, 240], [1020, 215], [1060, 218]];
 const plain = colour => repaint(BLUE, () => hex(colour));
+/** Jeans become plain dark sports trousers, whose folds are softer; where: their place in the picture. */
+const trousers = (where, colour) => repaint((r, g, b, u, v) => where(u, v) * soft(24, 44, lum(r, g, b)), () => hex(colour), .45), shirt = (where, colour) => repaint((r, g, b, u, v) => where(u, v) * soft(1.04, 1.16, Math.max(r, g, b) / (Math.min(r, g, b) + 1)) * soft(20, 45, lum(r, g, b)), () => hex(colour));
 const undershirt = repaint((r, g, b, u, v) => v > .89 && Math.abs(u - .5) < .077 && r > 110 ? 1 : 0, () => hex(0x191b1d));
 export const OUTFITS = {
   roger: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0xb04a2e, dark: 0x2a1815, line: 0xd8b48a })) },
   rosie: { body: 'Female_Adult_04', paint: p => repaint(LEGS, () => hex(0x2c3b58), .9)(repaint(JACKET, () => hex(0xc9820f), .55)(p)), ownEars: true, shape, skin: evenSkin(), cards: frayRoots, bareSkin: ROSIE_SKIN },
   f03: { body: 'Female_Adult_17' }, fp1: { body: 'Female_Adult_15' }, sf1: { body: 'Female_Adult_07' }, sf2: { body: 'Female_Adult_08' }, mf3: { body: 'Medical_Female_02' },
+  f07t: { body: 'Female_Adult_17', paint: p => shirt((u, v) => (corner(u) > .28 ? 1 : 0), 0x3c6f78)(trousers((u, v) => (v > .54 && corner(u) < .345 ? 1 : 0), 0x25272d)(p)) }, m20t: { body: 'Male_Adult_16', paint: p => shirt((u, v) => (corner(u) > .3 ? 1 : 0), 0x7d8f6c)(trousers((u, v) => (v < .43 && corner(u) < .32 ? 1 : 0), 0x25272d)(p)) },
   mm2: { body: 'Medical_Male_01' }, sm1: { body: 'Male_Adult_08', paint: plain(0x5f6f58) }, sm2: { body: 'Male_Adult_16', paint: plain(0x3f4a52) }, sm3: { body: 'Male_Adult_04' }, pm6: { body: 'Male_Adult_13' }, sm4: { body: 'Male_Adult_08', paint: plain(0xd9d4ca) }, m16: { paint: plain(0x8c3f36) }, f15: { paint: plain(0x5a6a72) },
   sm4r: { body: 'Male_Adult_16', paint: plain(0x32353c), ...sm4r },
   m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(fairHands(p))), ...m06r },

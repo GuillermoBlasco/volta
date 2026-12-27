@@ -1,5 +1,5 @@
 // What the tricks, the meter and the tasks show on the screen. Bold and short, in the colours of the street nameplate and the taxi.
-import { fare, hours, left } from './fare.js';
+import { fare, hours, left } from './fare.js'; import { mine } from '../hire/brands.js';
 const CSS = `
 .trip { display: none }
 .meter { position: absolute; left: 22px; top: 20px; background: #0c0d0f; border: 2px solid #2b2d31; border-radius: 7px; padding: 8px 13px 9px; box-shadow: 0 4px 16px #0007; font-variant-numeric: tabular-nums; min-width: 178px }
@@ -42,7 +42,7 @@ export class Hud {
   set(k, e, v, how = 'textContent') { if (this.now[k] === v) return false; this.now[k] = v; e[how] = v; return true; }
   show(e, on) { const k = !on; if (e._off !== k) { e._off = k; e.classList.toggle('off', k); } }
   riding(on) { for (const e of [this.meter, this.pts, this.spec]) this.show(e, on); if (!on) { for (const e of [this.combo, this.bal, this.task, this.clock, this.tut]) this.show(e, false); } }
-  hire(min, fines) { const f = fare(min, fines).toFixed(2); if (this.set('eur', this.meter.querySelector('b'), f) && this.f0 && f !== this.f0) { this.meter.classList.remove('up'); void this.meter.offsetWidth; this.meter.classList.add('up'); this.onfare?.(); } this.f0 = f; const s = this.meter.querySelectorAll('span'); this.set('min', s[0], hours(min) + ' h'); this.meter.title = `Goes up in ${Math.ceil(left(min))} minutes of the city`; }
+  hire(min, fines) { const f = fare(min, fines).toFixed(2); if (this.set('eur', this.meter.querySelector('b'), f) && this.f0 && f !== this.f0) { this.meter.classList.remove('up'); void this.meter.offsetWidth; this.meter.classList.add('up'); this.onfare?.(); } this.f0 = f; const s = this.meter.querySelectorAll('span'); this.set('min', s[0], hours(min) + ' h'); this.meter.title = mine().tariff ? `Goes up every minute` : `Goes up in ${Math.ceil(left(min))} minutes of the city`; }
   points(S, dt) { this.shown = S.total - this.shown > 0 ? Math.min(S.total, this.shown + Math.max(1, (S.total - this.shown) * dt * 9)) : S.total; this.set('pts', this.pts.firstChild, num(this.shown)); const w = Math.round(S.special * 100); if (this.now.sp !== w) { this.now.sp = w; this.spec.firstChild.style.width = w + '%'; } if (this.now.full !== S.full) { this.now.full = S.full; this.spec.classList.toggle('full', S.full); } }
   heat(n) { if (this.now.heat === n) return; this.now.heat = n; this.pts.querySelectorAll('.heat i').forEach((e, i) => e.classList.toggle('on', i < n)); }
   chain(S) { const c = this.combo; if (!S.items.length) { if (this.live) { this.live = false; if (!this.ended) this.show(c, false); } return; } if (!this.live) { this.live = true; this.ended = false; clearTimeout(this.ct); c.className = 'combo'; c._off = false; } const L = S.items, cut = L.length > 7 ? L.slice(-7) : L; this.set('names', c.firstChild, (cut.length < L.length ? '… <s>+</s> ' : '') + cut.map(i => i.special || i.gap ? `<em>${esc(i.name)}</em>` : esc(i.name)).join('<s>+</s>'), 'innerHTML'); this.set('val', c.lastChild, L.length > 1 ? `${num(S.base)} <u>× ${L.length}</u>` : num(S.base), 'innerHTML'); }

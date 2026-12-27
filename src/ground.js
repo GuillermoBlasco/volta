@@ -101,10 +101,10 @@ export function buildGround(head, T, scene) {
   const pack = c.pack, { head } = pack, V = pack.get('v'), I = pack.get('i'), cross = c.cross = crossOf(pack), ramps = new Map(), laid = [], K = pack.lines('kerb'), squares = new Map(), into = (x, z, m) => { const k = x + ',' + z; if (!squares.has(k)) squares.set(k, square(x, z, head.tile)); squares.get(k).meshes.push(m); }; // dropped kerbs, listed under every tile they touch
   for (const c of cross) for (const r of c.side) if (r?.ramp) for (const k of new Set([[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => Math.floor((r.x + a) / head.tile) + ',' + Math.floor((r.z + b) / head.tile)))) { if (!ramps.has(k)) ramps.set(k, []); ramps.get(k).push(r); }
   for (const t of head.tiles) {
-    yield; const [tx, tz] = t, rec = { tx, tz, V, I, layers: [], kerbs: [] }; for (let i = t[18]; i < t[18] + t[19]; i++) rec.kerbs.push(K.of(i));
+    yield; const [tx, tz] = t, rec = { tx, tz, V, I, layers: [], kerbs: [], ramps: ramps.get(tx + ',' + tz) }; for (let i = t[18]; i < t[18] + t[19]; i++) rec.kerbs.push(K.of(i));
     for (let k = 0; k < 5; k++) {
       const [vo, vn, io, ii] = t.slice(LAYER[k], LAYER[k] + 4); rec.layers.push([vo, vn, io, ii]); if (!ii || k === 4) continue; /* src/road/beach.js builds the sand */
-      let p, n, ix = I.subarray(io, io + ii), y = Y[k]; const drop = k === 1 && ramps.get(tx + ',' + tz);
+      let p, n, ix = I.subarray(io, io + ii), y = Y[k]; const drop = k === 1 && rec.ramps;
       if (drop) { const f = new Float32Array(vn * 2); for (let i = 0; i < vn * 2; i++) f[i] = (V[vo * 2 + i] - 2000) / 100; const c = cutRamps(f, ix, drop, tx * head.tile, tz * head.tile, y); p = c.pos; n = c.nor; ix = c.idx; }
       else { p = new Float32Array(vn * 3); n = new Float32Array(vn * 3); for (let i = 0; i < vn; i++) { p[i * 3] = (V[(vo + i) * 2] - 2000) / 100; p[i * 3 + 1] = y; p[i * 3 + 2] = (V[(vo + i) * 2 + 1] - 2000) / 100; n[i * 3 + 1] = 1; } }
       const m = piece(p, n, ix, mats[k], tx * head.tile, tz * head.tile, head.tile); laid.push(m);

@@ -1,60 +1,24 @@
 // Barcelona's electric hire bike of 2019. Front faces -z. Steering, both wheels and the crank move.
-// Measured in bike axes, as from photographs: x forwards from the rear axle, y to the left, z up. q() turns them into the game's.
+// Measured in bike axes, as from photographs; the tools for that, and what all hire bikes share, are in _hire.js.
+import { BASE, AXLE, BB, TILT, PIV, GRIP_IN, GRIP_OUT, BLK, SOFT, STL, SIL, q, dir, add, unit, tools, give, none, inFork, moves } from './_hire.js';
+import { centred } from './_wordmarks.js';
 export const meta = {
   id: 'bicing_bike', name: 'Bicing bike',
   about: 'The city\'s own red hire bikes date from 2007. Electric ones joined in 2014, and this pattern came with the new fleet of 2019.',
   kind: 'street', demo: { steer: .12, roll: .4, crank: .5 },
 };
-const RED = 0xc2140a, BLK = 0x0d0e0f, SOFT = 0x17181a, GRIP = 0x1c1c1e, STL = 0x8d9396, SIL = 0xb4b9bc, TYRE = 0x161617;
-const NUM = '3510', R = .335, BASE = .55, AXLE = 1.10, BB = [.43, .30], TILT = .324, PIV = [0, R, -.474];
-const q = ([x, y, z, ...r]) => [-y, z, BASE - x, ...r], dir = ([x, y, z]) => [-y, z, -x];
-const GRIP_IN = [.745, .205, 1.163], GRIP_OUT = [.668, .345, 1.145]; // src/rider.js, src/bike.js and src/hero/acts.js know these too
-const SHEET = 1024, A = { face: [0, 0, 336, 464], qr: [344, 0, 208, 250], sign: [560, 0, 400, 590], post: [968, 0, 48, 420], small: [344, 256, 208, 78], back: [0, 480, 200, 70], rear: [0, 600, 1024, 200], front: [0, 810, 640, 200] };
+const RED = 0xc2140a, GRIP = 0x1c1c1e, NUM = '3510', R = .335;
+const SHEET = 1024, A = { face: [0, 0, 336, 464], qr: [344, 0, 208, 250], sign: [560, 0, 400, 590], post: [968, 0, 48, 420], small: [344, 256, 208, 78], back: [0, 480, 200, 70], rear: [0, 600, 1024, 200], front: [0, 810, 640, 200], word: [650, 812, 366, 128] };
 
 export function build(k, detail) {
-  const { THREE, skin, rod, cyl, lathe, box, paint, clamp, lerp, tube } = k, far = detail > 0, fine = detail < 0 /* the one she rides, seen from half a metre */, X = Math.PI / 2, N = (a, b, c) => fine ? a : far ? c : b;
-  const v3 = a => new THREE.Vector3(...a), add = (a, b, t = 1) => a.map((v, i) => v + b[i] * t), unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  // a bar through control points [x, y, z, r1, r2] in bike axes; r1 is measured towards ref, e above 2 squares it off
-  const sweep = (c, hex, { seg = 10, n = 16, e = 2, ref = [0, 1, 0], cap = true } = {}) => {
-    c = c.map(q); const cu = new THREE.CatmullRomCurve3(c.map(p => v3(p.slice(0, 3))), false, 'centripetal'), rows = [], F = v3(dir(ref)), m = c.length - 1;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, p = cu.getPoint(u), t = cu.getTangent(u), sx = F.clone().addScaledVector(t, -F.dot(t)).normalize(), sy = t.clone().cross(sx), a = Math.min(m - 1, Math.floor(u * m)), f = u * m - a, g = f * f * (3 - 2 * f), rx = lerp(c[a][3], c[a + 1][3], g), ry = lerp(c[a][4] ?? c[a][3], c[a + 1][4] ?? c[a + 1][3], g), r = [];
-      for (let j = 0; j < seg; j++) { const w = (j + .5) / seg * Math.PI * 2, C = Math.cos(w), S = Math.sin(w); r.push(p.clone().addScaledVector(sx, Math.sign(C) * Math.abs(C) ** (2 / e) * rx).addScaledVector(sy, Math.sign(S) * Math.abs(S) ** (2 / e) * ry).toArray()); }
-      rows.push(r); if (cap && (i === 0 || i === n)) { const z = Array.from({ length: seg }, () => p.toArray()); i ? rows.push(r.map(o => [...o]), z) : rows.unshift(z, r.map(o => [...o])); }
-    }
-    return skin(rows, hex, { closeU: true });
-  };
-  const bar = (a, b, r, hex, seg = N(20, 12, 5), r2 = r) => rod(q(a), q(b), r, hex, r2, seg), pipe = (pts, r, hex, n, seg) => tube(pts.map(q), r, hex, n, seg);
-  const rbox = (w, h, d, r, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { if (fine && r >= .012) return k.rbox(w, h, d, r, hex, x, y, z, rx, ry, rz); const a = w / 2, b = h / 2, c = r * .7, S = new THREE.Shape(); [[a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b]].forEach((o, i) => S[i ? 'lineTo' : 'moveTo'](...o)); const e = Math.min(r * .5, d * .2), g = new THREE.ExtrudeGeometry(S, { depth: d - e * 2, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 1 }); g.translate(0, 0, -d / 2 + e); return paint(g, hex, x, y, z, rx, ry, rz); };
-  const block = (w, h, d, r, hex, at, rx = 0, ry = 0, rz = 0) => far || Math.min(w, h, d) < .008 ? box(w, h, d, hex, ...q(at), rx, ry, rz) : rbox(w, h, d, r, hex, ...q(at), rx, ry, rz); // w across, h up, d along
-  const pea = (r, at, hex, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, N(12, 6, 5), N(8, 4, 3)); g.scale(sx, sy, sz); return paint(g, hex, ...q(at)); };
-  /** a thing built upright on the origin, stood at `at` along the axis `up` */
-  const stand = (g, at, up) => { g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(dir(unit(up))))); g.translate(...q(at)); return g; };
-  // a surface f(u, v) in game axes: u along the reading direction, v up. reg = [x, y, w, h] on the sheet of pictures
-  const sheet = (f, nu, nv, hex = 0xffffff, reg, size = SHEET) => {
-    const rows = []; for (let i = 0; i <= nv; i++) rows.push(Array.from({ length: nu + 1 }, (_, j) => f(j / nu, i / nv))); const g = skin(rows, hex); if (!reg) return g;
-    const uv = new Float32Array(nu * nv * 12); let o = 0; for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) for (const [a, b] of [[j, i], [j + 1, i], [j, i + 1], [j + 1, i], [j + 1, i + 1], [j, i + 1]]) { uv[o++] = (reg[0] + a / nu * reg[2]) / size; uv[o++] = 1 - (reg[1] + (1 - b / nv) * reg[3]) / size; }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
-  };
-  const toFork = g => { for (const o of [g].flat(4)) if (o) { o.translate(-PIV[0], -PIV[1], -PIV[2]); o.rotateX(-TILT); } return g; };
-  const pol = (x, r, a) => [x + Math.cos(a) * r, R + Math.sin(a) * r]; // round an axle, from straight ahead, up and over: [x, z]
-
-  // ---- mudguards: rows round the wheel, columns from the right edge over the top to the left. rin(a) = how far the sides hang down
-  const guard = (ax, a0, a1, rin, hw, ro, n) => {
-    const prof = (a, d) => { const L = [], w = hw - d, r2 = ro - d, s = .02; for (const t of far ? [0, 1] : [0, .5, 1]) L.push([w, lerp(rin(a), r2 - s, t)]); const m = N(5, 3, 1); for (let i = 1; i <= m; i++) { const t = i / m * X; L.push([w - s * 1.3 + Math.cos(t) * s * 1.3, r2 - s + Math.sin(t) * s]); } return [...L, ...L.map(([y, r]) => [-y, r]).reverse()]; };
-    const surf = (d, back) => { const rows = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), p = prof(a, i % n ? d : 0).map(([y, r]) => { const [x, z] = pol(ax, r, a); return q([x, -y, z]); }); rows.push(back ? p.reverse() : p); } return skin(rows, back ? 0x070708 : BLK); };
-    return far ? [surf(0)] : [surf(0), surf(.003, true)];
-  };
+  const { THREE, skin, cyl, lathe, box, paint, clamp, lerp } = k, X = Math.PI / 2, T = tools(k, detail), { far, fine, N, v3, sweep, bar, pipe, rbox, block, pea, stand, sheet, toFork, pol, guard, rod3, spin, hoop, tyre, ax, post, arm } = T;
   const film = (ax, a0, a1, lo, hi, y, n, [rx, ry, rw, rh], dense) => [-1, 1].map(s => sheet((u, v) => { const a = s > 0 ? lerp(a0, a1, u) : lerp(a1, a0, u), [x, z] = pol(ax, lerp(lo(a), hi, v), a); return q([x, s * y, z]); }, n, 1, 0xffffff, (s > 0) !== !!dense ? [rx, ry, rw, rh] : [rx + rw, ry, -rw, rh])); // the picture is dense at its left end
   const D = Math.PI / 180;
 
   // ---- wheels, round their own axle. drum: the front brake; otherwise the motor
-  const rod3 = (a, b, r, hex) => { const A = v3(a), B = v3(b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), 3, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return paint(g, hex, ...A.add(B).multiplyScalar(.5).toArray()); };
   const wheel = front => {
-    if (far) { const hoop = (r0, r1, w, hex) => lathe([[r0, w], [r0, -w], [r1, -w], [r1, w], [r0, w]], hex, 14, 0, 0, 0, 0, 0, -X), hub = front ? .045 : .1; return { rubber: [hoop(.300, R, .02, TYRE)], metal: [hoop(.280, .300, .013, 0xa9adaf)], matte: [cyl(hub, hub, .08, front ? 0x85898b : 0x121314, 8, 0, 0, 0, 0, 0, X)] }; }
-    const M = [], S = [], n = detail < -1 ? 144 : N(46, 26) /* -2: a still in 4K, the wheel before the lens */, half = fine ? [[.0165, .298], [.0215, .308], [.0215, .320], [.0165, .3285], [.0105, .3325], [.0085, .3312], [.0035, .3345]] : [[.0165, .298], [.0215, .311], [.0165, .3285], [.0035, .3345]], sec = [...half, ...half.map(([x, r]) => [-x, r]).reverse()], spin = (sec, n, hex) => { const rows = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; rows.push(sec.map(([x, r]) => [x, Math.sin(a) * r, -Math.cos(a) * r])); } return skin(rows, hex); };
-    M.push(k.shade(spin(sec, n, TYRE), (x, y, z, c) => { const r = Math.hypot(y, z); if (r > .325) c.multiplyScalar((Math.round((Math.atan2(y, z) / 6.2832 + 1) * n) & 1) !== (x > 0 ? 1 : 0) ? 1.7 : .75); })); // tread
-    for (const s of [-1, 1]) M.push(spin([[s * .0218, s > 0 ? .3115 : .3155], [s * .0218, s > 0 ? .3155 : .3115]], n, 0xb9bab4)); // reflecting line
+    if (far) { const hub = front ? .045 : .1; return { rubber: [hoop(.300, R, .02, 0x161617)], metal: [hoop(.280, .300, .013, 0xa9adaf)], matte: [cyl(hub, hub, .08, front ? 0x85898b : 0x121314, 8, 0, 0, 0, 0, 0, X)] }; }
+    const M = tyre(detail < -1 ? 144 : undefined), S = []; // -2: a still in 4K, the wheel before the lens
     S.push(spin([[.0155, .300], [.0155, .285], [.008, .276], [-.008, .276], [-.0155, .285], [-.0155, .300]].reverse(), detail < -1 ? 144 : N(44, 20), 0xa9adaf));
     const hr = front ? .038 : .078, SP = N(36, 28); for (let i = 0; i < SP; i++) { const s = i & 1 ? 1 : -1, a = i / SP * Math.PI * 2, b = a + ((i >> 1) & 1 ? .34 : -.34) * (front ? 1 : .8); S.push(rod3([s * .03, Math.sin(b) * hr, Math.cos(b) * hr], [s * .003, Math.sin(a) * .279, Math.cos(a) * .279], .0012, 0x55585b)); }
     const hub = front ? [[.012, -.062], [.024, -.056], [.03, -.05], [.034, -.036], [.034, -.03], [.02, -.022], [.02, .022], [.034, .03], [.034, .036], [.024, .042], [.012, .062]] : [[.012, -.068], [.034, -.062], [.036, -.05], [.09, -.044], [.099, -.038], [.104, -.028], [.104, .024], [.099, .032], [.06, .038], [.03, .05], [.012, .068]];
@@ -70,22 +34,17 @@ export function build(k, detail) {
   const TOP = [.792, 0, .905], LOW = [.655, 0, .470], TW = .047, TD = .052, dn = unit(add(LOW, TOP, -1)), nn = [dn[2], 0, -dn[0]];
   P.paint.push(sweep([[.804, 0, .943, TD * .97, TW], [...TOP, TD, TW], [.724, 0, .688, TD, TW], [...LOW, TD, TW], [.575, 0, .345, .050, .043], [.430, 0, .292, .054, .041]], RED, { seg: N(34, 14, 5), n: N(32, 11, 4), e: 3, ref: [.95, 0, -.3] }));
   P.paint.push(bar([.835, 0, .872], [.892, 0, .690], .037, RED, N(28, 14, 6)), bar([.43, 0, .30], [.258, 0, .693], .026, RED, N(24, 12, 5)));
-  const ax = unit([-.175, 0, .40]), post = t => add([.262, 0, .685], ax, t), SX = -.052, SZ = .058; // the saddle stands higher than in the photographs: she is tall
   P.metal.push(bar(post(0), post(.345), .0155, SIL, N(24, 14, 5)));
   for (const s of [-1, 1]) {
     P.paint.push(sweep([[.43, s * .038, .298, .034, .014], [.34, s * .056, .302, .028, .013], [.20, s * .070, .315, .026, .011], [.05, s * .077, .330, .024, .009], [0, s * .078, R, .021, .009], [-.018, s * .078, R + .002, .010, .008]], RED, { seg: N(12, 8, 4), n: N(16, 8, 1), e: 3, ref: [0, 0, 1] }));
     P.paint.push(far ? bar([.29, s * .02, .62], [0, s * .072, R], .011, RED, 4) : sweep([[.268, s * .012, .655, .016], [.205, s * .044, .640, .015], [.135, s * .062, .560, .0145], [.060, s * .070, .440, .013], [.004, s * .076, R + .012, .012]], RED, { seg: N(12, 7), n: N(16, 7) }));
   }
-  // saddle: ribs from tail to nose, each a closed loop
-  { const st = far ? [[-.055, .085, 0], [.06, .08, 0], [.262, .015, 0]] : [[-.060, .060, -.004], [-.052, .082, .002], [-.030, .1, .006], [.010, .104, .004], [.050, .090, -.003], [.095, .063, -.008], [.140, .040, -.009], [.190, .029, -.006], [.235, .024, -.003], [.256, .017, -.007], [.262, .009, -.014]], m = N(24, 12, 6), top = .987 + SZ;
-    const rows = st.map(([x, w, dy]) => Array.from({ length: m }, (_, j) => { const a = (j + .5) / m * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), dip = far ? 0 : .008 * Math.exp(-((C * w / .017) ** 2)) * (S > 0 ? 1 : 0); return q([x + SX, C * w, top + dy - .014 + (S > 0 ? S ** .7 * .02 - dip : -((-S) ** .6) * (.026 + w * .16))]); }));
-    rows.unshift(rows[0].map(() => q([-.063 + SX, 0, top - .03]))); rows.push(rows.at(-1).map(() => q([.264 + SX, 0, top - .034]))); P.leather.push(skin(rows, 0x101011, { closeU: true }));
-    if (!far) {
-      for (const s of [-1, 1]) P.metal.push(pipe([[.215 + SX, s * .010, top - .045], [.14 + SX, s * .020, top - .062], [.05 + SX, s * .024, top - .062], [-.035 + SX, s * .055, top - .045]], .0035, STL, 12, 6));
-      P.matte.push(block(.06, .03, .05, .008, BLK, [post(.33)[0], 0, post(.33)[2] - .004]), bar(post(-.012), post(.03), .032, BLK, N(26, 14))); P.metal.push(pipe([add(post(.012), [-.034, -.018, 0]), add(post(.012), [-.045, .012, 0]), add(post(.010), [-.038, .036, 0]), add(post(.004), [-.012, .044, 0])], .0045, SIL, 12, 6));
-      for (let i = 0; i < 7; i++) P.matte.push(bar([.02 + SX - i * .004, 0, top - .05 - i * .004], [.02 + SX - i * .004, 0, top - .0525 - i * .004], .022, BLK, 10)); // bellows under the tail
+  give(P, T.saddle());
+  if (!far) {
+      P.matte.push(bar(post(-.012), post(.03), .032, BLK, N(26, 14))); P.metal.push(pipe([add(post(.012), [-.034, -.018, 0]), add(post(.012), [-.045, .012, 0]), add(post(.010), [-.038, .036, 0]), add(post(.004), [-.012, .044, 0])], .0045, SIL, 12, 6));
+      for (let i = 0; i < 7; i++) P.matte.push(bar([-.032 - i * .004, 0, .995 - i * .004], [-.032 - i * .004, 0, .9925 - i * .004], .022, BLK, 10)); // bellows under the tail
       const up = v3(dir(ax)), back = new THREE.Vector3(0, -up.z, up.y); DR.push(sheet((u, v) => { const a = (u - .5) * 1.7, p = v3(q(post(lerp(.05, .29, v)))); p.addScaledVector(back, Math.cos(a) * .0159); p.x += Math.sin(a) * .0159; return p.toArray(); }, 6, 1, 0xffffff, A.post));
-    } }
+  }
   // rear mudguard with its skirts and the white film on them
   const chord = (p, o) => { const n = [p[0][1] - p[1][1], p[1][0] - p[0][0]], l = Math.hypot(...n) * Math.sign(n[0] * p[0][0] + n[1] * p[0][1]), e = n.map(v => v / l), d = e[0] * p[0][0] + e[1] * p[0][1]; return (a, hi, out = 0) => { const c = Math.cos(a) * e[0] + Math.sin(a) * e[1]; return c < .05 ? hi : clamp((d + out) / c, o, hi); }; }; // the skirts are cut straight, in the plane of the wheel
   const lowB = chord([[.30, .080], [-.32, .136]], .06);
@@ -110,6 +69,8 @@ export function build(k, detail) {
     } }
   // on the down tube: the code (it leads nowhere) towards the rider; the number on both chain stays
   const onTube = (u, y, lift) => { const p = add(add(TOP, dn, u), nn, TD * (1 - Math.abs(y / TW) ** 3) ** (1 / 3) + lift); return q([p[0], y, p[2]]); };
+  // the name on both flanks of the beam, its letters' heads towards the rider: upwards on the right, downwards on the left
+  for (const s of [-1, 1]) DR.push(sheet((u, v) => { const l = s < 0 ? lerp(.345, .145, u) : lerp(.145, .345, u), d = lerp(-.036, .034, v), p = add(add(TOP, dn, l), nn, d); return q([p[0], s * (far ? TW + .004 : TW * (1 - Math.abs(d / TD) ** 3) ** (1 / 3) + .0016), p[2]]); }, 1, N(10, 6, 1), 0xffffff, A.word));
   if (!far) DR.push(sheet((u, v) => onTube(lerp(.088, .038, v), (.5 - u) * .042, .0009), N(12, 6), 1, 0xffffff, A.qr));
   if (!far) for (const s of [-1, 1]) DR.push(sheet((u, v) => { const x = .215 - (u - .5) * .100 * s; return q([x, s * (lerp(.0800, .0885, clamp((.30 - x) / .20, 0, 1)) + .0006), .3135 + (.215 - x) * .1 + (v - .5) * .0375]); }, 6, 1, 0xffffff, A.small));
 
@@ -118,15 +79,8 @@ export function build(k, detail) {
   toFork(Object.values(F)); toFork(DF); toFork(DM);
 
   // ---- crank
-  const C = { metal: [], matte: [] };
-  for (const s of [-1, 1]) { // the right-hand pedal is forward at zero
-    const d = -s; if (far) { C.metal.push(box(.012, .02, .17, STL, s * .1, 0, d * .085)); C.matte.push(box(.095, .022, .08, BLK, s * .15, 0, d * .17)); continue; }
-    C.metal.push(paint(sweepG([[s * .078, 0, d * -.014, .008, .017], [s * .088, 0, d * .04, .008, .014], [s * .094, 0, d * .12, .007, .012], [s * .096, 0, d * .17, .008, .015], [s * .096, 0, d * .183, .006, .01]]), 0xb4b8ba), cyl(.017, .017, .02, STL, N(20, 12), s * .088, 0, 0, 0, 0, X), cyl(.0055, .0055, .1, SIL, 8, s * .15, 0, d * .17, 0, 0, X));
-    C.matte.push(rbox(.095, .026, .022, .007, BLK, s * .156, 0, d * .17 - .036), rbox(.095, .026, .022, .007, BLK, s * .156, 0, d * .17 + .036), rbox(.095, .018, .03, .006, 0x232629, s * .156, 0, d * .17), rbox(.012, .026, .086, .005, BLK, s * .112, 0, d * .17), rbox(.012, .026, .086, .005, BLK, s * .2, 0, d * .17));
-    for (const e of [-1, 1]) { C.matte.push(box(.05, .013, .004, 0xd98410, s * .156, 0, d * .17 + e * .0475)); for (let i = 0; i < 5; i++) C.metal.push(cyl(.0018, .0022, .004, SIL, 5, s * .156 + (i - 2) * .019, .0145, d * .17 + e * .036)); }
-  }
-  if (!far) { const m = N(40, 14); C.metal.push(lathe([[.046, .058], [.058, .058], [.0595, .061], [.058, .064], [.046, .064], [.046, .058]], 0xb4b8ba, m, 0, 0, 0, 0, 0, -X)); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + X; C.metal.push(sweepG([[.064, Math.sin(a) * .01, Math.cos(a) * .01, .0030, .012], [.062, Math.sin(a) * .052, Math.cos(a) * .052, .0030, .007]])); } } // chain wheel in its red ring
-  function sweepG(c) { return sweep(c.map(([x, y, z, a, b]) => [BASE - z, -x, y, a, b]), 0xffffff, { seg: N(10, 6), n: N(8, 4), e: 2.6 }); }
+  const C = T.cranks();
+  if (!far) { const m = N(40, 14); C.metal.push(lathe([[.046, .058], [.058, .058], [.0595, .061], [.058, .064], [.046, .064], [.046, .058]], 0xb4b8ba, m, 0, 0, 0, 0, 0, -X)); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + X; C.metal.push(arm([[.064, Math.sin(a) * .01, Math.cos(a) * .01, .0030, .012], [.062, Math.sin(a) * .052, Math.cos(a) * .052, .0030, .007]])); } } // chain wheel in its red ring
 
   function cockpit() {
     // stem, crown, legs
@@ -165,28 +119,17 @@ export function build(k, detail) {
 
   /** One side of the bar: moulded blade, brake lever, ribbed grip, and the bell (left, s = 1) or the gear ring (right). */
   function handle(s) {
-    const Y = p => [p[0], p[1] * s, p[2]], a = Y(GRIP_IN), b = Y(GRIP_OUT), way = unit(add(b, a, -1)), ahead = unit(cross(way, [0, 0, 1]).map(v => v * s)), at = (u, f = 0, h = 0) => add(add(add(a, way, u), ahead, f), [0, 0, 1], h), along = (prof, hex, n) => stand(lathe(prof, hex, n), a, way);
+    const { Y, a, way, ahead, at, along } = T.side(s);
     F.paint.push(sweep([[.822, .004, .945, .022, .015], [.842, .040, .945, .026, .017], [.852, .076, .954, .034, .018], [.853, .106, .980, .040, .0195], [.851, .121, 1.012, .043, .0205], [.846, .131, 1.055, .044, .0205], [.832, .148, 1.112, .039, .020], [.806, .174, 1.152, .031, .0195], [.772, .198, 1.166, .026, .0195]].map(p => [...Y(p), p[3], p[4]]), BLK, { seg: N(24, 12, 4), n: N(36, 13, 4), e: 2.5, ref: [1, 0, .25] }));
     if (far) { F.matte.push(bar(at(-.034), at(.158), .019, GRIP, 5)); return; }
     F.paint.push(sweep([[...at(-.034), .0235, .0175], [...at(-.031), .0262, .0202], [...at(-.006), .0255, .0200], [...at(-.003), .0235, .0180]], BLK, { seg: N(36, 10), n: N(14, 3), e: 3, ref: ahead }));
     for (const [p, o] of [[[.846, .1515, 1.050], [.1, 1, .1]], [[.870, .1235, .975], [.3, 1, -.2]]]) { F.metal.push(pea(.0048, Y(p), SIL)); F.matte.push(pea(.0024, Y(add(p, unit(o), .0034)), 0x050506)); }
-    // grip: fine ribs, a raised collar at the end
-    { const p = [[0, 0], [.0168, .0002]], m = N(18, 6); for (let i = 0; i < m; i++) { const u = .006 + i * .132 / m, w = .132 / m, r = .0178 + .0012 * clamp((u - .11) / .03, 0, 1); p.push([r - .0009, u], [r + .0004, u + w * .3], [r + .0004, u + w * .7]); } F.rubber.push(along([...p, [.0170, .1385]], GRIP, N(20, 10)), along([[.017, .138], [.0196, .1385], [.0204, .1405], [.0204, .1525], [.0190, .1565], [.0152, .1582], [.0105, .1586], [.0100, .1575], [0, .1575]], SOFT, N(32, 10))); }
-    // brake lever: a clamp under the bar, then a long flat blade in front of the fingers
-    const piv = at(-.018, .026, -.004), lev = (f, w, h = 0) => add(add(add(piv, ahead, f), way, w), [0, 0, 1], h);
-    F.matte.push(sweep([[...at(-.030, .010), .0165, .011], [...at(-.020, .022, -.003), .0145, .010], [...lev(.010, .004), .0115, .008]], SOFT, { seg: N(20, 8), n: N(8, 2), e: 3, ref: [0, 0, 1] })); F.metal.push(bar(lev(.006, .004, -.011), lev(.006, .004, .0095), .0042, SIL, N(14, 7)));
-    F.paint.push(sweep([[...lev(.002, .002), .0062, .0120], [...lev(.018, .018), .0052, .0120], [...lev(.030, .060, -.002), .0042, .0105], [...lev(.031, .110, -.004), .0038, .0100], [...lev(.028, .143, -.005), .0040, .0095], [...lev(.0265, .152, -.005), .0032, .0065]], BLK, { seg: N(14, 6), n: N(26, 7), e: 3.2, ref: [0, 0, 1] }));
+    F.rubber.push(...T.grip(s)); const L = T.lever(s), { lev } = L; give(F, L);
     F.matte.push(pipe([lev(.004, -.004, -.004), lev(.018, -.030, -.012), Y([.880, .160, 1.120]), Y([.893, .137, 1.060]), Y([.888, .112, 1.000])], .0029, 0x0b0b0c, N(26, 8), N(7, 3)));
-    if (s > 0) bell(); else {
+    if (s > 0) give(F, T.bell()); else {
       const p = [[.0175, -.0025]]; for (const [u, r] of [[.0035, .0232], [.0115, .0242], [.0195, .0232]]) p.push([r - .002, u - .0036], [r, u - .0022], [r, u + .0022], [r - .002, u + .0036]); p.push([.0178, .0245]); F.rubber.push(along(p, 0x222224, N(28, 9))); const m = N(26, 7); // the ring that sets how hard the motor helps
       for (let i = 0; i < m; i++) { const g = box(.0016, .0205, .0024, 0x2c2c2f, 0, .0115, .0246); g.rotateY(i / m * Math.PI * 2); F.rubber.push(stand(g, a, way)); } F.paint.push(stand(box(.0032, .0035, .0012, 0xe8e6de, 0, .0275, .0181), a, way));
     }
-  }
-  function bell() {
-    const a = GRIP_IN, way = unit(add(GRIP_OUT, a, -1)), up = [.10, 0, .995], base = add(add(a, way, -.012), up, .019), put = (g, h = 0) => stand(g, add(base, up, h), up), n = N(44, 14), t = N(36, 0);
-    F.matte.push(put(lathe([[.0150, -.004], [.0215, .0005], [.0228, .002], [.0228, .011], [.0205, .0125]], SOFT, n))); for (let i = 0; i < t; i++) { const g = box(.0013, .0085, .0016, 0x232426, 0, .0065, .0231); g.rotateY(i / t * Math.PI * 2); F.matte.push(put(g)); } // the ring you turn
-    F.paint.push(put(lathe([[.0200, .0125], [.0212, .0132], [.0212, .0165], [.0203, .021], [.0180, .0262], [.0138, .0303], [.0075, .0327], [0, .0333]], BLK, n))); F.metal.push(put(lathe([[.0046, .0328], [.0046, .0345], [.0030, .0353], [0, .0354]], SIL, N(20, 10))));
-    F.matte.push(bar(add(base, up, .006), add(add(add(base, up, .009), unit([-1, .3, 0]), .031), [0, 0, 0]), .0040, SOFT, N(12, 7), .0052));
   }
 
   /** Open tray in front: perforated flanks round a closed middle, a tubular rim, a hoop inside and two elastic cords. */
@@ -219,17 +162,16 @@ export function build(k, detail) {
     if (!far) for (const s of [-1, 1]) { const c = [[.926, .040, .888], [.965, .052, .975], [1.060, .074, 1.090], [1.150, .086, 1.176], [1.184, .088, 1.192], [1.202, .088, 1.187], [1.208, .088, 1.166]].map(([x, y, h]) => [x, y * s, h]); F.cloth.push(pipe(c, .0044, 0x19191b, N(34, 14), N(7, 4))); F.matte.push(pea(.0088, [1.209, s * .088, 1.157], BLK), bar([1.2085, s * .088, 1.170], [1.2088, s * .088, 1.162], .0058, SOFT, 8)); F.metal.push(pea(.007, [.926, s * .040, .886], STL)); }
   }
 
-  const art = L => L.length ? [k.decal(k.merge(L), SHEET, SHEET, prints(k), { key: 'bicing-bike', clear: 1, rough: .34, shiny: true })] : [], none = o => { for (const n in o) if (!o[n].length) delete o[n]; return o; };
-  const fp = p => v3(p).sub(v3(PIV)).applyAxisAngle(new THREE.Vector3(1, 0, 0), -TILT).toArray();
+  const art = L => L.length ? [k.decal(k.merge(L), SHEET, SHEET, prints(k), { key: 'bicing-bike', clear: 1, rough: .34, shiny: true })] : [];
   return {
     parts: none(P), extra: art(DR),
     joints: {
       fork: { at: PIV, rot: [TILT, 0, 0], parts: none(F), extra: [...art(DF), ...(DM.length ? [k.decal(k.merge(DM), 768, 768, holes, { key: 'bicing-holes', clear: 1, rough: .3, double: true, shiny: true })] : [])] },
-      front: { at: fp([0, R, BASE - AXLE]), parent: 'fork', parts: wheel(true) },
+      front: { at: inFork(k, [0, R, BASE - AXLE]), parent: 'fork', parts: wheel(true) },
       rear: { at: [0, R, BASE], parts: wheel(false) },
       crank: { at: [0, BB[1], BASE - BB[0]], parts: none(C) },
     },
-    animate(J, t, s) { J.fork.rotation.y = -(s.steer || 0); J.front.rotation.x = J.rear.rotation.x = -(s.roll || 0); J.crank.rotation.x = -(s.crank || 0); },
+    animate: moves,
   };
 }
 
@@ -244,6 +186,7 @@ const prints = k => c => {
   const mosaic = (w, h, s, seed, gone) => { c.fillStyle = WHITE; c.fillRect(0, 0, w, h); const J = (i, j, n) => (k.hash(i * 7 + seed, j * 13 + n) - .5) * .62, P = (i, j) => [(i + J(i, j, 1)) * s, (j + J(i, j, 2)) * s]; for (let j = -1; j <= h / s; j++) for (let i = -1; i <= w / s; i++) { const t = (i + .5) * s / w + (.5 - (j + .5) * s / h) * .12, d = clamp01(1.12 - t / gone), r = n => k.hash(i + seed * 3 + 17, j * 5 + n); if (r(40) > d * 1.25) continue; const L = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], m = [0, 1].map(e => L.reduce((a, p) => a + p[e], 0) / 4), z = .55 + .33 * Math.min(1, d * 1.3); c.fillStyle = r(41) < clamp01(1.05 - t / gone * 2.1) ? INK : RD; c.beginPath(); for (const p of L) c.lineTo(m[0] + (p[0] - m[0]) * z, m[1] + (p[1] - m[1]) * z); c.closePath(); c.fill(); } }, clamp01 = v => Math.max(0, Math.min(1, v));
   at(A.rear, (w, h) => mosaic(w, h, 17, 1, .82)); at(A.front, (w, h) => mosaic(w, h, 17, 50, 1.05));
   at(A.sign, (w, h) => { mosaic(w, h, 34, 90, 1.5); c.fillStyle = RD; c.fillRect(0, h * .60, w, h * .24); T(NUM, w / 2, h * .725, 128, WHITE); });
+  at(A.word, (w, h) => centred(c, 'bicing', w, h, '#1a1b29', WHITE));
   at(A.small, (w, h) => T(NUM, w / 2, h / 2 + 4, 88, WHITE)); at(A.back, (w, h) => T(NUM, w / 2, h / 2 + 3, 54, WHITE));
   // what the housing tells the rider; 4 pixels to the millimetre
   at(A.face, w => { const m = w / 2, y = b => (50 - b) * 4; T('BICICLETA ' + NUM, m, y(43), 31, '#e02a34'); ['No oblidis la teva targeta', 'En retornar la bicicleta', 'assegura’t que encaixa bé'].forEach((t, i) => T(t, m, y(35.4 - i * 6.2), 21, '#dddcd6', 700)); });

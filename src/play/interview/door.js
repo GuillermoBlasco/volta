@@ -38,7 +38,7 @@ export class Door {
   }
   lead(id) {
     const c = this.firms?.get(id); if (!c) return; this.at = this.door(c); const F = this.foot, d = F.dockAbout?.(F.pos.x, F.pos.z); if (F.active) return this.sign();
-    this.ui.toast(`Interview at ${c.name}`, `Leave the bike first: ${d ? `dock it at ${d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away, or ` : ''}stop, press E and leave it here.`, 'Then walk to the bell.', 7000); this.gps().add({ id: 'door', x: this.at.x, z: this.at.z, icon: 'company', label: c.name, edge: true });
+    this.ui.toast(`Interview at ${c.name}`, `Leave the bike first: ${d ? `${d.kind === 'rack' ? 'lock it at the b' + d.name.slice(1) : 'dock it at ' + d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away, or ` : ''}stop, press E and leave it here.`, 'Then walk to the bell.', 7000); this.gps().add({ id: 'door', x: this.at.x, z: this.at.z, icon: 'company', label: c.name, edge: true });
   }
   /** On foot the map leads to the door itself. */
   sign() { if (this.at) this.gps()?.set({ x: this.at.x, z: this.at.z, name: this.at.name, icon: 'company', kind: 'door', r: REACH - .5 }); }
@@ -96,7 +96,7 @@ export class Door {
     const c = D.c, R = c.roles || [], own = plays(D.id), go = job => () => this.enter(D, job, host), rows = R.slice(0, 8).map(r => ({ text: r.title, note: r.long ? 'the long interview' : r.team || '', go: go(r) })), dream = progress.get().chosen === D.id; if (dream && own) rows.unshift({ text: 'They are waiting for you', note: 'your dream startup', go: go(null) });
     if (!rows.length) for (const f of (c.open || ['operations', 'software']).slice(0, 3)) rows.push({ text: `As ${AS[f]}`, go: go({ title: 'Open application', family: f }) });
     const small = R.length ? `${c.address ? clean(c.address) + '. ' : ''}${many(R.length)}. Which one do you ring for?` : 'Nothing is advertised here today. You can ring anyway.';
-    this.foot.ask.show({ bell: !host, chat: !!host, who: host?.name, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host?.text ?? c.what, small: host ? 'Practice only. The conversation and offers are fictional.' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
+    this.foot.ask.show({ bell: !host, chat: !!host, voice: host?.voice, who: host?.name, logo: !host && c.logo && `./data/logos/${c.logo}`, title: c.name, text: host?.text ?? c.what, small: host ? 'Practice only. The conversation and offers are fictional.' : small, options: [...rows.slice(0, 8), { text: 'Not now', quit: true }] });
   }
   async enter(D, job, host) {
     const { id, name } = D, dream = !job && progress.get().chosen === id;
