@@ -39,7 +39,7 @@ import { settleDown, look as nearGround } from './settle.js';
 import { shedAll, phone, sunMap } from './lean.js';
 import { loadLand, asleep, lies, lift, lower, strike } from './land.js';
 import { Seen } from './seen.js';
-import { Schemes } from './hire/index.js'; import { houseFront } from './norrsken/front.js'; import { forMe, me } from './together/me.js'; import { Wardrobe } from './together/wardrobe.js'; import { riseOf } from './sticky.js'; import { Firsts, brace } from './firsts.js';
+import { Schemes } from './hire/index.js'; import { houseFront } from './norrsken/front.js'; import { forMe, me } from './together/me.js'; import { Wardrobe } from './together/wardrobe.js'; import { riseOf } from './sticky.js'; import { Firsts, brace, through } from './firsts.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui'), wait = () => new Promise(r => setTimeout(r));
 const FILM = /[?&]film/.test(location.search), Q = { low: { dpr: 1, share: .66, ms: 0, ao: false, sh: 2048, cars: .6, far: 900 }, medium: { dpr: 1, share: .85, ms: 4, ao: true, sh: 3072, cars: .85, far: 1300 }, high: { dpr: 1.5, share: .8, ms: 4, ao: true, sh: 4096, cars: 1, far: 2000 } }; /* share: how large the world is drawn, of the finished picture's width; the memory of the pictures before makes up for the rest (src/light/steady.js) */
@@ -154,11 +154,42 @@ const kindOf = o => { const a = o.geometry?.attributes || {}; return [o.isInstan
 const PATIENCE = 3500, made = m => { if (window.UNMADE?.(m)) return false; const P = renderer.properties.get(m).programs; return !P || [...P.values()].every(q => q.isReady()); };
 function standIn(L, hers) {
   if (!L.length) return null; const late = L.some(m => hers.has(m)); if (late) L = [...new Set([...L, ...hers])]; const back = new Map(); for (const m of L) { back.set(m, []); m.visible = false; waiting.add(m); } const lands = new Set(); ground.group.traverse(o => o.material && lands.add(o.material)); const air = scene.background; scene.background = new THREE.Color(0xa9c4dd);
-  scene.traverse(o => { const m = o.material, L = o.isMesh && back.get(m); if (!L || hers.has(m) || m.transparent || !m.isMeshStandardMaterial || m.colorWrite === false) return; const tint = (o.geometry.attributes.color?.itemSize || 0) > 2, k = tint ? 'tint' : 'plain'; (m.userData.stand ??= {})[k] ??= new THREE.MeshLambertMaterial({ color: tint ? 0xffffff : m === ground.water ? 0x4d5a58 : lands.has(m) ? 0x6f6f6e : m.color.getHex() === 0xffffff ? 0xa59a88 : m.color.getHex(), vertexColors: tint, side: m.side }); if (m.defines && 'LAND_EACH' in m.defines) lies(m.userData.stand[k]); o.material = m.userData.stand[k]; L.push(o); });
-  return (async () => { while (back.size) { await new Promise(r => setTimeout(r, 120)); const whole = late && [...hers].every(made); if (whole && [...hers].some(m => back.has(m))) { const L = []; bike.hero.root.traverse(o => { if (o.material) L.push([o, o.material]); }); await firsts.make(L, scene, true); for (const m of hers) { m.visible = true; waiting.delete(m); back.delete(m); } } for (const [m, L] of back) if (!hers.has(m) && made(m)) { if (L.length) await firsts.make([[L[0], m]], scene); for (const o of L) o.material = m; m.visible = true; waiting.delete(m); back.delete(m); for (const k in m.userData.stand) m.userData.stand[k].dispose(); delete m.userData.stand; await wait(); } } scene.background = air; })();
+  scene.traverse(o => { const m = o.material, L = o.isMesh && back.get(m); if (!L || hers.has(m) || m.userData.noStandIn || m.transparent || !m.isMeshStandardMaterial || m.colorWrite === false) return; const tint = (o.geometry.attributes.color?.itemSize || 0) > 2, k = tint ? 'tint' : 'plain'; (m.userData.stand ??= {})[k] ??= new THREE.MeshLambertMaterial({ color: tint ? 0xffffff : m === ground.water ? 0x4d5a58 : lands.has(m) ? 0x6f6f6e : m.color.getHex() === 0xffffff ? 0xa59a88 : m.color.getHex(), vertexColors: tint, side: m.side }); if (m.defines && 'LAND_EACH' in m.defines) lies(m.userData.stand[k]); o.material = m.userData.stand[k]; L.push(o); });
+  return (async () => {
+    while (back.size) {
+      await new Promise(r => setTimeout(r, 120));
+      if (late && [...hers].every(made) && [...hers].some(m => back.has(m))) {
+        const parts = []; bike.hero.root.traverse(o => { if (o.material) parts.push([o, o.material]); });
+        await firsts.make(parts, scene, true);
+        for (const m of hers) { m.visible = true; waiting.delete(m); back.delete(m); }
+      }
+      for (const [m, meshes] of back) {
+        if (hers.has(m) || !made(m)) continue;
+        const sample = meshes.find(o => o.parent === scene) ?? meshes.find(o => o.parent);
+        if (sample) await firsts.make([[sample, m]], scene);
+        for (const o of meshes) o.material = m;
+        m.visible = true; waiting.delete(m); back.delete(m);
+        for (const k in m.userData.stand) m.userData.stand[k].dispose();
+        delete m.userData.stand;
+        await wait();
+      }
+    }
+    scene.background = air;
+  })();
 }
-const start = o => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(finish.rt); renderer.compile(o, camera, scene); renderer.setRenderTarget(t); };
-const compile = o => { const t = renderer.getRenderTarget(); renderer.setRenderTarget(finish.rt); const p = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(t); return p; };
+async function compileOpening(objects) {
+  const parallel = renderer.extensions.has('KHR_parallel_shader_compile'), batch = parallel ? objects.length : 6;
+  for (let i = 0; i < objects.length; i += batch) {
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(finish.rt);
+    try { renderer.compile(few(objects.slice(i, i + batch)), camera, scene); }
+    finally { renderer.setRenderTarget(target); }
+    if (!parallel) {
+      await through(renderer.getContext());
+      ui.progress(.98 + .015 * Math.min(i + batch, objects.length) / objects.length);
+    }
+  }
+}
 async function warm() {
   const M = materials(), g = new THREE.BoxGeometry(.01, .01, .01).toNonIndexed(), n = g.attributes.position.count, extra = new THREE.Group(), shown = [], culled = []; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); for (const k in M) { const m = new THREE.Mesh(g, M[k]); m.castShadow = m.receiveShadow = true; extra.add(m); }
   // fly the opening once without drawing, and note every material that comes into the picture
@@ -167,7 +198,10 @@ async function warm() {
   window.MARK?.('looked'); const by = new Map(); scene.add(extra); scene.traverse(o => { if (o.isLight || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; for (const m of matsOf(o)) { if (!by.has(m)) by.set(m, new Map()); const L = by.get(m), k = kindOf(o); if (!L.has(k)) L.set(k, o); } });
   const now = [], late = []; for (const [m, L] of by) { if (first.has(m) || !m.visible) now.push(...L.values()); else { late.push([m, [...L.values()]]); m.visible = false; waiting.add(m); } }
   const bird = ([m]) => m.name.startsWith('pigeon-') ? 0 : 1; late.sort((a, b) => bird(a) - bird(b));
-  window.MARK?.(`compiling ${by.size - late.length} of ${by.size} materials, ${new Set(now).size} objects`); const mine = [...by.keys()].filter(m => !waiting.has(m)); start(few([...new Set(now)])); for (const t = performance.now(); mine.some(m => !made(m)) && performance.now() - t < PATIENCE;) await new Promise(r => setTimeout(r, 10)); const behind = standIn(mine.filter(m => !made(m)), hers); window.MARK?.('compiled' + (behind ? ', some still to come' : ''));
+  const opening = [...new Set(now)], mine = [...by.keys()].filter(m => !waiting.has(m));
+  window.MARK?.(`compiling ${mine.length} of ${by.size} materials, ${opening.length} objects`);
+  await compileOpening(opening);
+  for (const t = performance.now(); mine.some(m => !made(m)) && performance.now() - t < PATIENCE;) await new Promise(r => setTimeout(r, 10)); const behind = standIn(mine.filter(m => !made(m)), hers); window.MARK?.('compiled' + (behind ? ', some still to come' : ''));
   scene.traverse(o => { if (o.isLight) return; if (!o.visible) { shown.push(o); o.visible = true; } if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } }); camera.position.set(bike.pos.x, 2, bike.pos.z); camera.updateMatrixWorld();
   if (lean) shedAll(scene); finish.render(scene, camera, sky.exposure); if (lean) forget(); streets.tight(); window.MARK?.('drawn'); for (const o of shown) o.visible = false; for (const o of culled) o.frustumCulled = true; scene.remove(extra); await wait();
   warmed = async () => { let i = 0, gate = Promise.resolve(); const turn = () => gate = gate.then(() => new Promise(r => document.hidden ? setTimeout(r) : requestAnimationFrame(() => r()))), one = async () => { while (i < late.length) { const [m, L] = late[i++]; if (waiting.has(m)) { await turn(); /* one a frame, so that riding stays smooth */ await firsts.make(L.map(o => [o, m]), scene); m.visible = true; waiting.delete(m); } await wait(); } }; await Promise.all([one(), one(), one(), behind]); g.dispose(); release(late.length); };
