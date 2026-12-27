@@ -6,9 +6,11 @@
 import difflib
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import numpy as np
+from film.mix import verify
 from score2_band import both, hp, lp, shape
 from score2_proof import chart
 from score3_desk import Table, loudnorm
@@ -21,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'work', 'film', 'norrsken')
 STARTS = dict(
     music='inside.chord sagrada.cross zoom.rush zoom.stop1 zoom.stop2 card.beep up.steps up.sign interview.hired roof.lift end.name end.beep',
-    noises='sea.gull card.open fika.steam fika.cup interview.tap interview.list interview.move interview.move2 interview.pick spa.splash spa.eye mugs.clink roof.cheers end.under end.address',
+    noises='sea.gull card.open fika.steam fika.cup interview.tap interview.tap2 interview.list interview.move interview.move2 interview.pick interview.stop spa.splash spa.eye mugs.clink roof.cheers end.under end.address',
 )
 STOPS = 'zoom.stop3'
 
@@ -82,8 +84,10 @@ def plain(text):
 def hear(mix, lines):
     import mlx_whisper
     from scipy.signal import resample_poly
-    for row in lines:
+    for i, row in enumerate(lines):
         a, b = max(0, row['start'] - .25), row['start'] + min(row['needs'], row['most']) + .35
+        if i + 1 < len(lines):
+            b = min(b, lines[i + 1]['start'])
         x = resample_poly(mix.mean(0)[int(a * RATE):int(b * RATE)], 1, 3).astype(np.float32)
         said = mlx_whisper.transcribe(x, path_or_hf_repo='mlx-community/whisper-large-v3-turbo', language='en')['text'].strip()
         print('  %s %3d%%  %s' % (row['id'], 100 * difflib.SequenceMatcher(None, plain(row['words']), plain(said)).ratio(), said))
@@ -98,6 +102,7 @@ def main():
         path = os.path.join(OUT, name + '.wav')
         if not os.path.exists(path):
             continue
+        verify(Path(path))
         mix = load(path)
         stems = {k: load(os.path.join(OUT, '%s-%s.wav' % (name, k))) for k in ('music', 'noises', 'voices')}
         print('\n%s: %.2f LUFS, true peak %.2f dB, range %.1f LU' % ((name,) + loudnorm(path)))

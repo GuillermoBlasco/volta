@@ -1,5 +1,6 @@
 // The small map at the bottom left: a card lying on a table, turned with the rider. The city is copied to a sheet a few times a second; 30 times a second the sheet is turned, tilted and drawn into the card, strip by strip, with the signs upright on it. One small canvas in the page: a large sheet tilted by the browser itself cost 10 frames a second.
 import { rimOf } from './blips.js';
+import { SANS } from '../type.js';
 import { at } from './ways.js';
 const W = 250, H = 164, TILT = .62, EYE = 420, R = 330, FOOT = H * .72, FW = 330, FH = 250, FV = 190; // CSS pixels: the card, its tilt (radians), the distance of the eye, half the turning sheet, where the rider stands; the turned but not yet tilted part of it: width, height, rows ahead of the rider
 /** Where a logo may move to, in its own widths, when its place is taken: the nearest first. */
@@ -40,7 +41,7 @@ export class MiniMap {
     }
     // the rider, and north on the rim
     g.setTransform(d, 0, 0, d, X, Y); g.fillStyle = G.foot ? '#1a6fd6' : '#c8102e'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3.4); g.lineTo(-7, 7); g.closePath(); g.stroke(); g.fill();
-    const e = rimOf(-this.n * 999, -this.c * 999, W / 2 - 11, H / 2 - 11); g.setTransform(d, 0, 0, d, X + e[0] * d, Y + (e[1] + H / 2 - FOOT) * d); g.fillStyle = '#14161acc'; g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px Cabin, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, .6);
+    const e = rimOf(-this.n * 999, -this.c * 999, W / 2 - 11, H / 2 - 11); g.setTransform(d, 0, 0, d, X + e[0] * d, Y + (e[1] + H / 2 - FOOT) * d); g.fillStyle = '#14161acc'; g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 10px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, .6);
   }
   copy(p, night) {
     const G = this.gps, g = this.g, d = this.d, k = this.k * d, c = R * d; g.setTransform(1, 0, 0, 1, 0, 0); (this.room || G.tiles).draw(g, p.x, p.z, k, c, c, c * 2, c * 2, night); this.at = { x: p.x, z: p.z, k: this.k, night, way: G.way, version: G.tiles.version };
@@ -51,7 +52,7 @@ export class MiniMap {
   write(g, X, Y, night) {
     const d = this.d; for (const n of this.names) { const [x, y, w] = this.place(n.x, n.z); if (!(w > 0) || w > 2 || Math.abs(x) > W / 2 - 18 || y < 14 - FOOT || y > H - FOOT - 12 || Math.hypot(x, y) < 20) continue; const c = Math.cos(n.turn), s = Math.sin(n.turn), [x2, y2] = this.place(n.x + c * 8, n.z + s * 8); let a = Math.atan2(y2 - y, x2 - x); if (a > Math.PI / 2) a -= Math.PI; else if (a < -Math.PI / 2) a += Math.PI; const q = this.word(n.text, night, d); g.setTransform(1, 0, 0, 1, X + x * d, Y + y * d); g.rotate(a); g.drawImage(q, -q.width / 2, -q.height / 2); } g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  word(t, night, d) { const k = t + (night ? 1 : 0); let c = this.text.get(k); if (c) return c; if (this.text.size > 80) this.text.clear(); c = new OffscreenCanvas(8, 8); let g = c.getContext('2d'); const f = `600 ${9.5 * d}px Cabin, sans-serif`; g.font = f; c.width = Math.ceil(g.measureText(t).width + 8 * d); c.height = 16 * d; g = c.getContext('2d'); g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = night ? '#141b28' : '#fffdf6'; g.lineWidth = 3 * d; g.strokeText(t, c.width / 2, c.height / 2); g.fillStyle = night ? '#d5deee' : '#3d3a33'; g.fillText(t, c.width / 2, c.height / 2); this.text.set(k, c); return c; }
+  word(t, night, d) { const k = t + (night ? 1 : 0); let c = this.text.get(k); if (c) return c; if (this.text.size > 80) this.text.clear(); c = new OffscreenCanvas(8, 8); let g = c.getContext('2d'); const f = `600 ${9.5 * d}px ${SANS}`; g.font = f; c.width = Math.ceil(g.measureText(t).width + 8 * d); c.height = 16 * d; g = c.getContext('2d'); g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = night ? '#141b28' : '#fffdf6'; g.lineWidth = 3 * d; g.strokeText(t, c.width / 2, c.height / 2); g.fillStyle = night ? '#d5deee' : '#3d3a33'; g.fillText(t, c.width / 2, c.height / 2); this.text.set(k, c); return c; }
 }
 
 /** The way as a line in metres; what is done is left out. */

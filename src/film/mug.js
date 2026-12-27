@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SANS } from '../type.js';
 
 /** Metres: how high the mug is, how far its wall and its handle stand from the middle. */
 export const MUG = { high: .096, wide: .0415, handle: .071 };
@@ -18,7 +19,7 @@ function print(wide) {
   canvas.width = wide; canvas.height = high; c.fillStyle = GLAZE; c.fillRect(0, 0, wide, high); c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const middle of [.25, .75]) {
     c.save(); c.translate(middle * wide, high * .40); c.scale(.036 * metre, .036 * metre); mark(c); c.restore();
-    c.font = `700 ${.0142 * metre}px Cabin, sans-serif`; c.fillStyle = INK; c.fillText('Remotely', middle * wide, high * .715);
+    c.font = `700 ${.0142 * metre}px ${SANS}`; c.fillStyle = INK; c.fillText('Remotely', middle * wide, high * .715);
   }
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; map.wrapS = THREE.RepeatWrapping; return map;
 }
@@ -46,7 +47,6 @@ const made = new Map();
 /** Shape and glaze, made once for near and once for many. */
 async function parts(fine) {
   if (!made.has(fine)) made.set(fine, (async () => {
-    await document.fonts.load('700 40px Cabin').catch(() => {});
     const map = print(fine ? 4096 : 1024), glaze = new THREE.MeshPhysicalMaterial({ map, roughness: .34, clearcoat: fine ? .7 : 0, clearcoatRoughness: .12 }), coffee = new THREE.MeshStandardMaterial({ color: 0x24130a, roughness: .12 }), drink = new THREE.CircleGeometry(.0378, fine ? 64 : 20).rotateX(-Math.PI / 2).translate(0, COFFEE, 0);
     return { wall: shape(fine ? 120 : 26, !fine), glaze, drink, coffee };
   })());

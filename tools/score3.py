@@ -11,9 +11,12 @@ tools/score3_check.py measures the result.
 """
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 import numpy as np
+from film.mix import LIPS, inputs, write_receipt
+from film.mouths import recorded_track
 from score2_band import HORN, OPEN, R, SR, both, bump, body, ease, hall, hp, lp, ring, shape, sweep, through
 from score3_band import choir, pad
 from score3_beach import Beach
@@ -33,11 +36,13 @@ def fresh(seed):
     R.bit_generator.state = np.random.default_rng(seed).bit_generator.state
 
 
-def spoken(line):
+def spoken(line, mouth):
     """Keep the start of the recording aligned with its lip track."""
     path = os.path.join(VOICES, line['id'] + '.wav')
     if not os.path.isfile(path):
         raise FileNotFoundError(f'{path} missing. Run CUT=norrsken uv run --with numpy tools/film/mouths.py first.')
+    if mouth != recorded_track(line, path):
+        raise ValueError(f'{path} does not match the recorded take and mouth track for {line["id"]}. Run CUT=norrsken tools/film/mouths.py with the approved clips.')
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
     x = shape(x, both(hp(85, 3), bump(260, .8, -1.5), bump(3200, .9, 2)))
     e = envelope(x)
@@ -64,8 +69,9 @@ class Cast:
 
     def __init__(self, table):
         self.lines, self.talk, self.sounds = table.lines(), {}, {}
+        mouths = json.loads(LIPS.read_bytes())
         for line in self.lines:
-            x, line['from'] = spoken(line)
+            x, line['from'] = spoken(line, mouths.get(line['id']))
             first, last, pause = breaks(x)
             line['needs'] = len(x) / SR
             self.sounds[line['id']] = x
@@ -238,6 +244,7 @@ def main():
     table, B = TABLE, TABLE.beat
     new = lambda: Desk(table.beats, B)
     clock = new().clock
+    sources = inputs()
     cast = Cast(table)
     voices = cast.stage(new())
     noises = scenes(table, cast, new())
@@ -263,9 +270,11 @@ def main():
         if report:
             for k, x in stems.items():
                 by_shot(k, x, table)
-        found, gain = master(sum(stems.values()), os.path.join(OUT, name + '.wav'))
+        wav = Path(OUT, name + '.wav')
+        found, gain = master(sum(stems.values()), str(wav))
         for k, x in stems.items():
             save(np.clip(x * gain, -1, 1), os.path.join(OUT, '%s-%s.wav' % (name, k)))
+        write_receipt(wav, sources)
         print('%s.wav  %.1f s, %.2f LUFS, true peak %.2f dB, range %.1f LU, gain %.1f dB' % (name, table.length, *found, 20 * np.log10(gain)))
     cast.write(os.path.join(OUT, 'voices.json'), table.length)
     print('voices: ' + ', '.join('%s %s' % (line['id'], line['from']) for line in cast.lines))

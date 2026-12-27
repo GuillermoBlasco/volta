@@ -1,6 +1,7 @@
 // The living city from the air: when the eye is high above the roofs the town pales a little, the lines shine through the ground in their colours, and every train and bus is a small body at its true place and depth.
 // It is drawn over the finished picture, so that its colours are those of the map.
 import * as THREE from 'three';
+import { SANS } from '../type.js';
 import { net, T, runs, place } from './timetable.js';
 import { now } from './clock.js';
 import { drawn, halts, sign, pill, says, Room, Card, style } from './live.js';
@@ -61,7 +62,7 @@ export class Air {
     for (const [t, x, y, s, a, foot] of shown.slice().reverse()) { g.globalAlpha = this.k * a; g.strokeStyle = night ? '#dfe5f2' : '#fff'; g.lineWidth = 1.6 * d; g.beginPath(); g.moveTo(x, y + s.height / 2 - 2 * d); g.lineTo(x, foot); g.stroke(); g.drawImage(s, x - s.width / 2, y - s.height / 2); }
     let n = 0; for (const [t, x, y, s, a] of shown) { if (t.inAir.d > 1500 && t !== chosen || n > 9 || a < .9) continue; const [p, q] = says(t); g.quiet = true; const wd = pill(g, 0, 0, p, q, d); g.quiet = false; const Y = y - s.height / 2 - 14 * d, b = ease(t.id + '/', R.take(x, Y, wd + 6 * d, 23 * d, t === chosen)); if (!b) continue; n++; g.globalAlpha = this.k * b; pill(g, x, Y, p, q, d, night, t.line.color); }
     let m = 0; for (const t of B.reverse()) { const q = at(t.inAir.ax, t.inAir.ay, t.inAir.az); if (!q) continue; this.hits.push([t, q[0] / d, q[1] / d, 9, t.inAir.d]); if (t.inAir.d > 620 && t !== chosen || m > 22) continue; const s = sign(t.line, Math.round(12.5 * d), night), a = ease(t.id, R.take(q[0], q[1] - 13 * d, s.width + 3 * d, s.height + 3 * d, t === chosen)); if (!a) continue; m++; g.globalAlpha = this.k * a; g.drawImage(s, q[0] - s.width / 2, q[1] - 13 * d - s.height / 2); }
-    names.sort((a, b) => a[0] - b[0]); let k = 0; for (const [D, s, q, r] of names) { if (k > 22) break; g.font = `700 ${(D < 1100 ? 14 : 12) * d}px 'Archivo Narrow', 'Arial Narrow', sans-serif`; const wd = g.measureText(s.label).width, a = ease('s' + s.s.id, R.take(q[0] + r + 5 * d + wd / 2, q[1], wd + 6 * d, 16 * d)); if (!a) continue; k++; g.globalAlpha = this.k * a; g.lineJoin = 'round'; g.lineWidth = 3.4 * d; g.strokeStyle = night ? 'rgba(12,17,28,.9)' : 'rgba(255,253,248,.92)'; g.strokeText(s.label, q[0] + r + 5 * d, q[1]); g.fillStyle = night ? '#fff' : '#16181c'; g.fillText(s.label, q[0] + r + 5 * d, q[1]); }
+    names.sort((a, b) => a[0] - b[0]); let k = 0; for (const [D, s, q, r] of names) { if (k > 22) break; g.font = `700 ${(D < 1100 ? 14 : 12) * d}px ${SANS}`; const wd = g.measureText(s.label).width, a = ease('s' + s.s.id, R.take(q[0] + r + 5 * d + wd / 2, q[1], wd + 6 * d, 16 * d)); if (!a) continue; k++; g.globalAlpha = this.k * a; g.lineJoin = 'round'; g.lineWidth = 3.4 * d; g.strokeStyle = night ? 'rgba(12,17,28,.9)' : 'rgba(255,253,248,.92)'; g.strokeText(s.label, q[0] + r + 5 * d, q[1]); g.fillStyle = night ? '#fff' : '#16181c'; g.fillText(s.label, q[0] + r + 5 * d, q[1]); }
     g.globalAlpha = 1; this.seen = held; this.t = (this.t || 0) + dt; if (this.t > .25) { this.t = 0; this.card?.fresh(clock); }
   }
 

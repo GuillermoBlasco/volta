@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SANS } from '../type.js';
 import { lathe, torus, merge } from '../shapes.js';
 
 /** A picture drawn by hand, for a material. */
@@ -73,7 +74,7 @@ export function pass() {
     c.fillStyle = '#1d1c1a';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '500 118px Helvetica, Arial, sans-serif';
+    c.font = `500 118px ${SANS}`;
     c.fillText('<norrsken>', W / 2, H / 2 - 8);
   });
   return shaded(new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.18 })));

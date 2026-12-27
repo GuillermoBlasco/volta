@@ -1,6 +1,8 @@
 // The signs on the maps: what they look like, where they are, and how they sit on the rim when their place lies outside.
 // Both maps (src/play/minimap.js, src/play/bigmap.js) draw from the one list that Gps keeps here.
 
+import { SANS } from '../type.js';
+
 /** Each sign: colour of the disc, order (higher lies on top), what the legend says, and the drawing in a box from -12 to 12. */
 export const ICONS = {
   goal: { c: '#ffd000', ink: '#141414', top: 90, name: 'Goal', d: 'M-5 9V-9M-5-8H7L3.5-3.5 7 1H-5' },
@@ -70,7 +72,7 @@ export class Blips {
     const I = ICONS[b.icon], q = rim ? Math.round(r * .82) : r; if (I.pulse) { const k = t * 1.6 % 1; g.globalAlpha = .55 * (1 - k); g.strokeStyle = I.c; g.lineWidth = r * .3; g.beginPath(); g.arc(x, y, r * (1 + k * 1.2), 0, 7); g.stroke(); g.globalAlpha = 1; }
     if (rim) { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -q * 1.5); g.lineTo(q * .5, -q * .8); g.lineTo(-q * .5, -q * .8); g.closePath(); g.fill(); g.restore(); }
     const s = this.sprite(b, q, night); g.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2));
-    if (b.count !== undefined && !rim) { const n = String(typeof b.count === 'function' ? b.count() : b.count), w = q * (.7 + n.length * .52); g.fillStyle = b.icon === 'hiring' ? I.c : '#141414'; g.beginPath(); g.roundRect(x + q * .25, y + q * .2, w, q * 1.05, q * .4); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(q * .92)}px Cabin, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + q * .25 + w / 2, y + q * .77); }
+    if (b.count !== undefined && !rim) { const n = String(typeof b.count === 'function' ? b.count() : b.count), w = q * (.7 + n.length * .52); g.fillStyle = b.icon === 'hiring' ? I.c : '#141414'; g.beginPath(); g.roundRect(x + q * .25, y + q * .2, w, q * 1.05, q * .4); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(q * .92)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + q * .25 + w / 2, y + q * .77); }
   }
 }
 

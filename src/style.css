@@ -1,6 +1,6 @@
-:root { color-scheme: dark; --red: #c8102e; --ink: #14161a; --paper: #f7f5ee; --blue: #10307a }
+:root { color-scheme: dark; --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --red: #c8102e; --ink: #14161a; --paper: #f7f5ee; --blue: #10307a }
 * { box-sizing: border-box; min-width: 0 }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #b8c2c8; color: #fff; font: 500 16px/1.4 Cabin, 'Gill Sans', 'Gill Sans Nova', Optima, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #b8c2c8; color: #fff; font: 500 16px/1.4 var(--font-sans); -webkit-user-select: none; user-select: none; overscroll-behavior: none }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
 :focus-visible { outline: 3px solid #ffd23a; outline-offset: 2px }
@@ -13,7 +13,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mini { width: 124px; height: 124px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 3px 14px #0006; pointer-events: auto; overflow: hidden; background: #dcd8cc; flex: none }
 .mini canvas { width: 100%; height: 100%; display: block }
 /* a slim label as wide as the map: the quarter stands beside the street if there is room */
-.plate { box-sizing: border-box; width: 250px; height: 28px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 10px; background: var(--paper); color: #17181b; padding: 0 11px; border-radius: 9px; box-shadow: 0 3px 12px #0006; font: 600 15px/28px Cabin, sans-serif }
+.plate { box-sizing: border-box; width: 250px; height: 28px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 10px; background: var(--paper); color: #17181b; padding: 0 11px; border-radius: 9px; box-shadow: 0 3px 12px #0006; font: 600 15px/28px var(--font-sans) }
 .plate b { font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .plate i { font-style: normal; font-size: 13px; color: #6a675f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
 .plate.two { height: auto; padding: 4px 11px 5px } .plate.two b, .plate.two i { line-height: 19px }
 .speed { position: absolute; right: 26px; bottom: 84px; text-shadow: 0 2px 10px #0009; font-weight: 700; font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums }
@@ -27,11 +27,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rude .hint { opacity: 0 }
 .hint:has(.tap) { pointer-events: auto; cursor: pointer }
 .touch .hint .tap, .touch .hint:has(kbd:not(.tap)) { display: none }
-.hint kbd, .keys kbd { font: 700 14px/1 Cabin, sans-serif; display: inline-block; min-width: 26px; text-align: center; background: var(--paper); color: var(--ink); border-radius: 5px; padding: 6px 7px; margin: 0 2px }
+.hint kbd, .keys kbd { font: 700 14px/1 var(--font-sans); display: inline-block; min-width: 26px; text-align: center; background: var(--paper); color: var(--ink); border-radius: 5px; padding: 6px 7px; margin: 0 2px }
 .load { position: absolute; inset: 0; background: var(--red); display: grid; place-content: center; text-align: center; transition: opacity .9s, visibility .9s; padding: 24px }
 /* what a page without the cover shows (src/ui.js brings one) */
 .load:not(.cv) h1 { margin: 0 } .load:not(.cv) p[role=status] { margin: 30px 0 0; font-weight: 600 } .bar { height: 6px; background: #0003; margin-top: 12px } .bar i { display: block; height: 100%; width: 0; background: var(--paper) } .load fieldset { pointer-events: auto }
-.map > button { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; color: #101010; background: var(--paper); font: 700 15px/1 'Archivo Narrow', sans-serif; text-transform: uppercase; padding: 8px 9px 7px; border: 1.5px solid #101010; box-shadow: 0 2px 8px #0006; will-change: transform }
+.map > button { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; color: #101010; background: var(--paper); font: 700 15px/1 var(--font-sans); text-transform: uppercase; padding: 8px 9px 7px; border: 1.5px solid #101010; box-shadow: 0 2px 8px #0006; will-change: transform }
 .map > button:hover, .map > button:focus-visible { background: var(--red); color: #fff; z-index: 3 }
 .map > button.dock { width: 13px; height: 13px; padding: 0; border-radius: 50%; background: var(--red); border: 2px solid #fff }
 .map > button.sight { width: 17px; height: 17px; padding: 0; border-radius: 50%; background: #fff; border: 4px solid var(--blue) } .map > button.sight.got { background: #ffd23a }
@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 640px) { .where { left: 12px; bottom: 74px; gap: 10px } .pads { right: 16px; bottom: 116px; gap: 8px } .pads button { width: 52px; height: 52px } .touch .hint { left: 12px; transform: none; max-width: calc(100vw - 100px) } .mini { width: 88px; height: 88px } .plate { width: 190px } .speed { right: 16px; bottom: 70px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
 /* the cover: a picture of the game for each way to go, the logo with one panot, the menu (src/cover/cover.js) */
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-.load.cv{position:absolute;inset:0;display:block;padding:0;text-align:left;overflow:hidden;background:#141b2e;color:#fff;font-family:Cabin,"Gill Sans","Gill Sans MT",Calibri,var(--font-sans,sans-serif);--u:min(1vw,1.78vh)}
+.load.cv{position:absolute;inset:0;display:block;padding:0;text-align:left;overflow:hidden;background:#141b2e;color:#fff;font-family:var(--font-sans);--u:min(1vw,1.78vh)}
 .cv{--at:62%}.cv .art{position:absolute;inset:-1px;background-size:cover;background-position:var(--at) var(--y,50%);transform-origin:50% 25%;opacity:0;transition:opacity .7s;animation:push 26s linear infinite alternate}
 .cv .art.on{opacity:1}@keyframes push{from{transform:translateX(var(--x,0)) scale(var(--z,1))}to{transform:translateX(var(--x,0)) scale(calc(var(--z,1)*1.06))}}
 .cv:after{content:"";position:absolute;inset:0;background:linear-gradient(96deg,rgba(9,13,30,.66),rgba(9,13,30,.34) 32%,rgba(9,13,30,0) 56%),linear-gradient(0deg,rgba(9,13,30,.55),rgba(9,13,30,0) 20%);pointer-events:none}
@@ -86,7 +86,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .choosing .sheet { opacity: 1; visibility: visible; transform: none } .choosing .menu, .choosing .who { visibility: hidden } .who, .menu { transition: visibility .15s }
 .round { display: flex; flex-wrap: wrap } .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px } .faces button { aspect-ratio: 1; width: 100%; transition: transform .15s, box-shadow .15s } .faces button:hover { transform: scale(1.06) } .faces button[aria-checked=true] { box-shadow: 0 0 0 3px #0d1226, 0 0 0 6px #fff }
 .hue { --label: 126px; display: flex; gap: 6px; align-items: center; min-height: 40px } .hue > span { width: var(--label); flex: none; padding-left: 9px; font-weight: 600; font-size: 15px } .hue .round { flex: 1; flex-wrap: nowrap } .hue button { width: 12.5%; height: 40px; display: grid; place-items: center } .hue button:before { content: ""; width: min(24px, 70%); aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px #ffffff40; transition: transform .15s } .hue button:hover:before { transform: scale(1.12) } .hue button[aria-checked=true]:before { box-shadow: 0 0 0 3px #0d1226, 0 0 0 5.5px #fff }
-.garment { width: var(--label); flex: none; font: 600 15px Cabin, sans-serif; color: inherit; background: #ffffff19; border: 0; border-radius: 9px; padding: 0 5px; height: 34px; cursor: pointer }
+.garment { width: var(--label); flex: none; font: 600 15px var(--font-sans); color: inherit; background: #ffffff19; border: 0; border-radius: 9px; padding: 0 5px; height: 34px; cursor: pointer }
 .garment:hover { background: #ffffff2b } .card .garment { color-scheme: light; background: #14161a0e } .card .garment:hover { background: #14161a1a }
 .hue .none:before { background: linear-gradient(135deg, #0000 calc(50% - 1.2px), #fff 0 calc(50% + 1.2px), #0000 0); box-shadow: inset 0 0 0 2px #fffc }
 .ends { display: flex; justify-content: space-between; margin-top: 14px } .ends .pill { height: 42px; border-radius: 21px; padding: 0 20px; font-size: 16px } .ends .pill:not(.go) { background: #ffffff21 } .ends .pill:not(.go):hover { background: #ffffff38 }
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bar2 { position: absolute; left: 0; right: 0; bottom: 30px; display: flex; justify-content: center; align-items: center; gap: 22px } .bar2 button { pointer-events: auto } .snap { width: 66px; height: 66px; border-radius: 50%; background: #fff; border: 5px solid #14161a; outline: 3px solid #fff } .snap:active { background: #ddd } .done { height: 44px; padding: 0 16px; background: #14161ad9; font-weight: 600 }
 .flash { position: absolute; inset: 0; background: #fff; opacity: 0 } .flash.go { animation: flash .45s ease-out } @keyframes flash { 0% { opacity: .9 } 100% { opacity: 0 } }
 .stats { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 18px 0 0; padding: 0 } .stats li { font-size: 15px; color: #55524a } .stats b { display: block; font-size: 26px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums }
-.card h3 { margin: 22px 0 8px; font-size: 20px } .card .small { font-size: 14px; color: #55524a } .card kbd { font: 700 13px/1 Cabin, sans-serif; background: var(--ink); color: #fff; border-radius: 4px; padding: 4px 6px }
+.card h3 { margin: 22px 0 8px; font-size: 20px } .card .small { font-size: 14px; color: #55524a } .card kbd { font: 700 13px/1 var(--font-sans); background: var(--ink); color: #fff; border-radius: 4px; padding: 4px 6px }
 .card section button { color: var(--ink); pointer-events: auto } .row button[aria-pressed=true] { color: #fff !important }
 .card nav button { height: 44px; font-weight: 600 }
 .jobs, .album { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } .jobs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) } .jobs button, .album button { width: 100%; text-align: left; background: #ebe7db; height: 100% } .jobs button { padding: 12px 14px; border-left: 6px solid #b9b3a2 } .jobs button:hover, .album button:hover { background: #ded9ca } .jobs b { display: block; font-size: 17px } .jobs span { display: block; font-size: 15px } .jobs i { font-style: normal; font-size: 14px; color: #55524a } .m1 button { border-color: #a5683a } .m2 button { border-color: #8f979c } .m3 button { border-color: #d3a012 }
