@@ -57,10 +57,10 @@ function put(berth, meta, scale, extra) {
 
 const turnBetween = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
-/** The place at a quay that agrees best with where a yacht said it lies: the berth, moved along its edge to the yacht. Null when no quay of that marina is near. */
+/** The place at a quay that agrees best with where a yacht said it lies: the berth, moved along its edge to the yacht. Null when none is near. */
 function placeFor(seen, length, beam) {
   const [x, z] = project(seen.lat, seen.lon), exact = seen.position === 'hull-centre';
-  const options = berths.filter(b => b.marina === seen.marina && b.mooring !== 'finger').map(b => {
+  const options = berths.filter(b => b.mooring !== 'finger' && Math.hypot(b.x - x, b.z - z) < 130).map(b => {
     const { ahead, right } = heading(b.bearing), dx = x - b.x, dz = z - b.z;
     const forward = dx * ahead[0] + dz * ahead[1], across = dx * right[0] + dz * right[1];
     const turned = seen.bearing != null && turnBetween(seen.bearing, b.bearing) > 90;
@@ -72,7 +72,21 @@ function placeFor(seen, length, beam) {
     const off = Math.max(0, Math.abs(across) - b.beam / 2) + .4 * Math.abs(forward - lie(b, length, beam).out) + (b.length < length * .55 ? 8 : 0), shift = exact ? across : 0;
     return { off, berth: { ...b, x: b.x + right[0] * shift, z: b.z + right[1] * shift, bowIn: turned || undefined, gap: undefined } };
   }).sort((a, b) => a.off - b.off);
-  return options[0]?.off < 30 ? options[0].berth : null;
+  return options[0]?.off < 24 ? options[0].berth : null;
+}
+
+/** A place along the quay wall nearest to where a ship was seen, for quays without measured berths. Without a heading of its own she takes that of her neighbour. */
+function alongWall(vessel, length, beam) {
+  const seen = vessel.observed, [x0, z0] = project(seen.lat, seen.lon), bearing = seen.bearing ?? fleet.find(v => v.observed?.marina === seen.marina && v.observed.bearing != null)?.observed.bearing;
+  if (bearing == null) return null;
+  const { ahead, right } = heading(bearing), tries = [];
+  for (const [side, sign] of [['starboard', 1], ['port', -1]]) for (let shift = -14; shift <= 14; shift += 2) for (let out = -18; out <= 18; out += .25) {
+    const x = x0 + ahead[0] * shift + right[0] * out, z = z0 + ahead[1] * shift + right[1] * out;
+    if (!water(x, z) || water(x + right[0] * sign * .3, z + right[1] * sign * .3)) continue;
+    const berth = { id: vessel.id, x, z, bearing, side, mooring: 'alongside', deck: .12, length, beam };
+    if (afloat(lie(berth, length, beam), length, beam)) tries.push([Math.hypot(lie(berth, length, beam).x - x0, lie(berth, length, beam).z - z0), berth]);
+  }
+  return tries.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 
 /** The common model that is most like a named yacht of which there is no portrait. None for old ships and working boats: they are known by their own looks. */
@@ -99,6 +113,8 @@ for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
     return put({ ...berth, id: vessel.id, x: berth.x + way[0] * step, z: berth.z + way[1] * step }, meta, scale, facts);
   });
   if (quay) continue;
+  const wall = portrait && alongWall(vessel, length, beam);
+  if (wall && put(wall, meta, scale, facts)) continue;
   if (seen.position === 'hull-centre' && seen.bearing != null) {
     const [x, z] = project(seen.lat, seen.lon);
     if (afloat({ x, z, bearing: seen.bearing }, length, beam) && put({ id: vessel.id, x, z, bearing: seen.bearing, mooring: 'free', deck: 0 }, meta, scale, facts)) continue;
