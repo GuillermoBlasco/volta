@@ -1,6 +1,6 @@
 # The game on top of the ride
 
-Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `before()` ahead of the bike, `step(dt, clock)` after it and `frame(dt, seen)` once a picture. Nothing in `src/bike.js` is changed: `tricks.js` wraps `bike.update`, `bike.camera`, `bike.place`, `feel.frame` and `traffic.hit`, and hands the ride back whenever both wheels are down.
+Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `before()` ahead of the bike, `step(dt, clock)` after it and `frame(dt, seen)` once a picture. `tricks.js` wraps `bike.update`, `bike.camera`, `bike.place`, `feel.frame` and `traffic.hit`, and hands the ride back whenever both wheels are down.
 
 | File | What |
 |---|---|
@@ -14,6 +14,9 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |
 | `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. How one light goes over into the next: `docs/LIGHT.md`. `DAY.speed`: only for the hire and its meter 1 second is 30 |
 | `bus.js` | Events between this and the street (react, honk, thieves). Not ours: see the list at its top |
+
+## Up a kerb
+Tap Space (A on a pad) early enough for the front tyre to clear the stone, or slow to walking pace and take it square on. A late hop can still catch the front wheel. Rolling up costs speed and knocks the bars towards the line of the kerb. `Tricks.kerb` rolls `dice()` once on the way up at 1.8 m/s or more. The faster and more sideways the approach, the more likely a fall. A wheelie or a step down gives a smaller knock without that risk. A dropped kerb at a crossing is a smooth way up.
 
 ## Walking, the edge, and where to
 | File | What |
