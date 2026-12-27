@@ -25,7 +25,7 @@ On your first ride, press `Esc` and choose **Ride → Start somewhere else → L
 2. **Go underground.** Press `Z` to walk. Take the L4 towards Trinitat Nova for one stop. At Passeig de Gràcia, change to the L2 towards Badalona Pompeu Fabra. Get off at Sagrada Família. On a platform, `T` brings the next train sooner.
 3. **See both sides of the stained glass.** Walk up to the Nativity façade and press `E` to [go inside](docs/INSIDE.md). Back outside, press `Tab` and hold `W` to climb past the spires. `Shift` folds your wings for the dive.
 
-Prefer a detour? Ride along [Port Vell](docs/PORT.md), deliver a [violin to the Liceu](src/jobs.js), accept a race at a red light, or ring a company’s doorbell for a [fictional job interview](docs/INTERVIEW.md) based on a real job ad.
+Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beaches](docs/BEACHES.md), deliver a [violin to the Liceu](src/jobs.js), accept a race at a red light, or ring a company’s doorbell for a [fictional job interview](docs/INTERVIEW.md) based on a real job ad.
 
 <details>
 <summary><strong>Controls and more ways to play</strong></summary>
@@ -98,7 +98,7 @@ Publish `dist/` as a static site only after the check passes. The check covers t
 
 The [CI workflow](.github/workflows/ci.yml) builds and checks the public site, starts it in Chrome and runs a Wrangler dry run. Pull requests do not deploy. If a merge has the exact file tree already tested in a pull request, `main` skips the second Chrome run.
 
-In the upstream repo, a passing push to `main` deploys the site and the `volta` Cloudflare Worker. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. Deployment uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired or was removed after publishing. The [visitor counter](.github/workflows/counter.yml) has its own workflow.
+In the upstream repo, a passing push to `main` deploys the site and the `volta` Cloudflare Worker to https://tourbarcelona.live, then checks that the new version answers there. The routes are in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. Deployment uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`, which must be allowed to edit Workers scripts and the Workers routes of `tourbarcelona.live`. To retry, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired or was removed after publishing. The [visitor counter](.github/workflows/counter.yml) has its own workflow.
 
 </details>
 

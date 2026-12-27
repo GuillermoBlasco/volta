@@ -147,13 +147,14 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .swap button:not(.call) { width: clamp(36px, 11vw, 44px); height: clamp(36px, 11vw, 44px) }
   #ui.touch .top { top: 10px; right: 10px; gap: 5px }
   #ui.touch .top .pick { padding: 2px }
-  #ui.touch .top .pick button { padding: 0; min-width: clamp(30px, 10.2vw, 40px) }
+  #ui.touch .top .pick button { padding: 0; min-width: clamp(30px, 10vw, 40px) }
   #ui.touch .top .pick svg { display: block }
   #ui.touch .top .pick :is(span,i) { display: none }
   #ui.touch .hint { font-size: 15px; line-height: 1.25 }
   #ui.touch .wingpads { gap: 7px; bottom: 164px }
   #ui.touch .wingpads button { width: 52px; height: 52px }
 }
+@media (max-height: 560px) and (min-width: 610px) { #ui.touch .top { flex-direction: row } }
 @media (max-height: 560px) {
   #ui.touch .where { gap: 6px; bottom: 12px }
   #ui.touch .where :is(.gps-box,.plate) { width: 145px }
@@ -164,7 +165,6 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .swap .call { bottom: 58px; left: auto; right: 198px }
   #ui.touch .speed { font-size: 32px; bottom: 16px; right: 12px }
   #ui.touch .speed small { font-size: 14px }
-  #ui.touch .top { flex-direction: row }
   #ui.touch :is(.pads,.wingpads,.carpads) { bottom: 60px; right: 12px; width: 159px; height: 159px; gap: 0 }
   #ui.touch .carpads > div { display: contents }
   #ui.touch :is(.pads,.wingpads,.carpads) button { position: absolute; right: var(--r); bottom: var(--b); width: 48px; height: 48px; min-width: 0; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1.1 }

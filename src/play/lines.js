@@ -1,6 +1,8 @@
 // What people shout. tools/voices.mjs has each line spoken once (ElevenLabs) into public/data/voices/. Fields of a line: language, who says it, words.
 // Who: m man, f woman, o old man, w old woman, y young person. Words in [brackets] tell the voice how to speak and are not shown.
 const L = (lang, rows) => rows.map(([who, text]) => ({ lang, who, text }));
+/** A vendor's trade is to say the same again: these lines rest for 40 seconds, not for the minutes that keep other shouts fresh (AGAIN in voices.js). */
+const cries = rows => rows.map(l => ({ ...l, again: 40 }));
 export const LINES = {
   // you ride where people walk
   walk: [
@@ -80,6 +82,21 @@ export const LINES = {
     ...L('es', [['m', '[friendly] ¡Buenas!'], ['f', '[friendly] ¡Hola!'], ['w', '[warm] ¡Hasta luego, guapa!'], ['o', '[friendly] ¡Muy buenas!'], ['y', '[relaxed] ¡Qué pasa!']]),
     ...L('en', [['m', '[friendly] Hi there!'], ['f', '[friendly] Isn’t it lovely here?'], ['w', '[warm] Hello, dear!'], ['o', '[friendly] Good to see somebody walking!'], ['y', '[relaxed] Hey!']]),
   ],
+  beer: cries([
+    ...L('ca', [['m', '[shouting] Cervesa! Cervesa ben freda!'], ['m', '[shouting] Birra fresqueta! Qui vol una birra?'], ['m', '[shouting, cheerful] Cervesa a dos euros! Gelada, gelada!']]),
+    ...L('es', [['m', '[shouting] ¡Cerveza, beer! ¡Cerveza fría!'], ['m', '[shouting] ¡Cerveza bien fría! ¡A dos euros, a dos euros!'], ['m', '[shouting, cheerful] ¡Birra, birra! ¡Que está helada!'], ['m', '[shouting] ¡Hay cerveza! ¡Cervecita fresca!']]),
+    ...L('en', [['m', '[shouting] Cold beer! Ice-cold beer, two euros!'], ['m', '[shouting] Beer! Beer! Who wants a cold beer?'], ['m', '[shouting, cheerful] Cerveza! Beer! Very cold, very good!']]),
+  ]),
+  food: cries([
+    ...L('ca', [['f', '[shouting] Entrepans! Entrepans de pernil!'], ['f', '[shouting, cheerful] Qui té gana? Entrepans acabats de fer!'], ['f', '[shouting] Pa amb tomàquet i pernil! Cinc euros!']]),
+    ...L('es', [['f', '[shouting] ¡Bocadillos! ¡Bocadillos de jamón!'], ['f', '[shouting, cheerful] ¡Al rico bocata! ¡Recién hecho, cinco euros!'], ['f', '[shouting] ¿Quién tiene hambre? ¡Bocatas de jamón con tomate!'], ['f', '[shouting] ¡Bocatas, bocatas! ¡Que me los quitan de las manos!']]),
+    ...L('en', [['f', '[shouting] Sandwiches! Fresh ham sandwiches!'], ['f', '[shouting, cheerful] Who’s hungry? Sandwiches, five euros!'], ['f', '[shouting] Bocadillos! Sandwiches! Ham and tomato!']]),
+  ]),
+  masseuse: cries([
+    ...L('ca', [['f', '[shouting] Massatge! Massatge d’espatlles!'], ['f', '[shouting, warm] Un massatge a la vora del mar? Dotze euros!'], ['f', '[shouting] Espatlles cansades? Massatge, massatge!']]),
+    ...L('es', [['f', '[shouting] ¡Masaje, masaje! ¡Masaje de hombros!'], ['f', '[shouting, warm] ¿Un masajito? ¡Doce euros, muy relajante!'], ['f', '[shouting] ¡Fuera el estrés! ¡Masaje en la playa!'], ['f', '[shouting] ¡Masaje, massage! ¡Aquí mismo, en la arena!']]),
+    ...L('en', [['f', '[shouting] Massage! Shoulder massage!'], ['f', '[shouting, warm] Massage, massage! Twelve euros, very relaxing!'], ['f', '[shouting] Sore shoulders? Massage, right here on the beach!']]),
+  ]),
   // you fall
   fall: [
     ...L('ca', [['m', '[wincing] Ui! Això ha de fer mal!'], ['y', '[laughing] Un deu! Un deu a la castanya!']]),
