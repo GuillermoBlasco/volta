@@ -1,12 +1,12 @@
 # The real boats of the port
 
-`public/data/port/fleet.json` holds 64 named vessels that lay in or beside Barcelona's recreational port on **27 December 2026**. 58 of them come from their own AIS signal of that morning. Nothing in it is invented: every vessel has a source link and a date.
+`public/data/port/fleet.json` lists 64 named vessels in and around Barcelona's recreational port. On **27 December 2026**, 58 reported their position by AIS. The museum and the Golondrines operator account for the other six, not sightings that day. Each entry has a source link and a date.
 
 ## What was found
 
 | Where | Vessels | The ones to know |
 |---|---|---|
-| Marina Port Vell | 29 | Al Mirqab (133 m, navy), Hampshire II (78.5 m, navy), Jubilee (61 m), Better Place (50 m blue Wally sloop, 67.5 m mast) with her support ship Better Space, Power Play, Altair (grey), Marae (33 m blue sloop) |
+| Marina Port Vell | 29 | Al Mirqab (133 m, navy), Hampshire II (78.5 m, navy), Jubilee (61 m), Better Place (50 m blue Wally sloop, 67.5 m mast) with her support ship Better Space, Power Play, Altair (white since her 2025 refit), Marae (33 m blue sloop) |
 | Marina Vela | 14 | Meridian A (85 m, frozen by Spain since 2022), Sea Pearl (82 m, came on 23 December), Kahalani, Stormborn (navy) |
 | Reial Club Nàutic | 1 | Aschanti IV of Vegesack, schooner of 1954 |
 | Moll de Bosch i Alsina | 2 | Open Arms (red tug), Santa Eulàlia (three-masted schooner of 1918, museum) |

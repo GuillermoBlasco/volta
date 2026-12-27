@@ -152,8 +152,8 @@ for (const berth of [...berths].sort((a, b) => b.length - a.length)) {
 
 const boats = placed.map(p => p.entry).sort((a, b) => a.id < b.id ? -1 : 1);
 const missing = fleet.filter(v => !boats.some(b => b.vessel === v.id)).map(v => v.id);
-fs.writeFileSync(path.join(DATA, 'placements.json'), JSON.stringify({ made: new Date().toISOString().slice(0, 10), about: 'verified: a named vessel seen in that marina on the day given. Everything else is simulated from berth sizes and the orthophoto.', boats }) + '\n');
-console.log(`${boats.length} boats, ${boats.filter(b => b.verified).length} of them named and seen there; ${empty} berths left empty; ${catalogue.size} models`);
+fs.writeFileSync(path.join(DATA, 'placements.json'), JSON.stringify({ made: new Date().toISOString().slice(0, 10), about: 'verified: a named vessel with a dated source in fleet.json. See known for position evidence, not an exact berth. Other boats are simulated.', boats }) + '\n');
+console.log(`${boats.length} boats, ${boats.filter(b => b.verified).length} of them named; ${empty} berths left empty by the simulation; ${new Set(boats.map(b => b.model)).size} of ${catalogue.size} models used`);
 for (const [id, n] of Object.entries(boats.reduce((all, b) => ({ ...all, [b.model]: (all[b.model] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(5), id);
 for (const [reason, ids] of Object.entries(left)) console.log(`empty, ${reason}: ${ids.length}, for example ${ids.slice(0, 6).join(', ')}`);
 for (const note of notes) console.log('note:', note);
