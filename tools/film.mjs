@@ -9,7 +9,7 @@
 //   node tools/film.mjs plan [final|preview]        which shots would be filmed now; a shot named by hand is always filmed again
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto'; import { spawn, execFileSync } from 'node:child_process'; import { open } from './chrome.mjs'; import { serve, ROOT } from './serve.mjs'; import sharp from 'sharp';
 const A = process.argv.slice(2), cmd = A.shift() || 'preview', opt = (k, d) => { const i = A.indexOf('--' + k); if (i < 0) return d; const v = A[i + 1]; if (v === undefined || v.startsWith('--')) { A.splice(i, 1); return true; } A.splice(i, 2); return v; };
-const flag = k => { const i = A.indexOf('--' + k); if (i >= 0) A.splice(i, 1); return i >= 0; }, force = flag('force'), hq = flag('final'), rain = flag('rain'), standin = flag('standin'), hd = flag('hd'), jobs = +opt('jobs', 3), subs = +opt('subs', 0), ss = +opt('ss', 0), fpsO = +opt('fps', 0), timeO = opt('time', 'gold'), azO = opt('sun', ''), take = +opt('take', 0), size = opt('size', ''), over = JSON.parse(opt('set', '{}'));
+const flag = k => { const i = A.indexOf('--' + k); if (i >= 0) A.splice(i, 1); return i >= 0; }, force = flag('force'), hq = flag('final'), rain = flag('rain'), standin = flag('standin'), hd = flag('hd'), jobs = +opt('jobs', process.env.CUT === 'norrsken' ? 1 : 3), subs = +opt('subs', 0), ss = +opt('ss', 0), fpsO = +opt('fps', 0), timeO = opt('time', 'gold'), azO = opt('sun', ''), take = +opt('take', 0), size = opt('size', ''), over = JSON.parse(opt('set', '{}'));
 const FINAL = { w: hd ? 1920 : 3840, h: hd ? 1080 : 2160, fps: fpsO || 60, subs: subs || 12, ss: ss || (hd ? 1.25 : 1), msaa: 4 }, DRAFT = { w: 960, h: 540, fps: fpsO || 15, subs: subs || 1, ss: ss || 1.5, msaa: 4, dof: false }; if (size) [FINAL.w, FINAL.h] = [DRAFT.w, DRAFT.h] = size.split('x').map(Number);
 const { SHOTS, PARTS, BEAT, LENGTH, CUT, PAGES } = await import(path.join(ROOT, 'src/film/which.js')), DIR = path.join(ROOT, 'work/film', CUT); fs.mkdirSync(DIR, { recursive: true });
 
@@ -29,15 +29,60 @@ const roll = (g, url, o, list) => run(g, async ([url, o, list]) => { const F = w
 const png = (b, o, out) => sharp(b, { raw: { width: o.w, height: o.h, channels: 4 } }).flip().removeAlpha().png({ compressionLevel: 5 }).toFile(out);
 // A shot is finished only while everything that can be seen in it is unchanged: the whole game's code, its data files, and this shot's own page. Other shots' pages do not count.
 const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]);
-const world = () => { const h = crypto.createHash('md5'); for (const f of walk('src')) if (/\.js(on)?$/.test(f) && !f.startsWith('src/film/shots/') && !f.startsWith('src/film/norrsken/') && !f.startsWith('src/credits/')) h.update(f).update(fs.readFileSync(path.join(ROOT, f))); for (const f of walk('public/data')) { const q = fs.statSync(path.join(ROOT, f)); h.update(`${f} ${q.size} ${Math.round(q.mtimeMs)}`); } return h.digest('hex'); }, WORLD = world();
+const world = () => { const h = crypto.createHash('md5'); if (CUT) h.update(fs.readFileSync(path.join(ROOT, `tools/${CUT}.cut.json`))); for (const f of walk('src')) if (/\.js(on)?$/.test(f) && !f.startsWith('src/film/shots/') && (CUT === 'norrsken' || !f.startsWith('src/film/norrsken/')) && !f.startsWith('src/credits/')) h.update(f).update(fs.readFileSync(path.join(ROOT, f))); for (const f of walk('public/data')) { const q = fs.statSync(path.join(ROOT, f)); h.update(`${f} ${q.size} ${Math.round(q.mtimeMs)}`); } return h.digest('hex'); }, WORLD = world();
 /** Changes whenever the pictures of a part are made again. */
 const age = src => { const d = path.join(ROOT, 'work/plates', src); return fs.existsSync(d) ? fs.readdirSync(d).reduce((a, f) => a + fs.statSync(path.join(d, f)).mtimeMs, 0) : 0; };
 const stampOf = (s, o) => crypto.createHash('md5').update(JSON.stringify([o, WORLD, s.beats, s.at, (s.play?.plates || []).flatMap(q => [q.src, q.over]).filter(Boolean).map(age)])).update(fs.readFileSync(path.join(ROOT, `${PAGES}/${s.file}.js`))).digest('hex');
 const stale = (s, o, kind) => { const f = path.join(DIR, kind, s.id + '.mkv'), k = f + '.txt'; return force || !(fs.existsSync(f) && fs.existsSync(k) && fs.readFileSync(k, 'utf8') === stampOf(s, o)); };
 
+async function verifyShot(g, id) {
+  const result = await run(g, () => {
+    const renderer = FILM.L.renderer, gl = renderer.getContext(), programs = renderer.info.programs;
+    if (gl.isContextLost()) throw new Error('Lost WebGL context');
+    const failed = programs.filter(q => !gl.getProgramParameter(q.program, gl.LINK_STATUS));
+    return { programs: programs.length, failed: failed.map(q => gl.getProgramInfoLog(q.program)), check: FILM.check() };
+  });
+  console.log(`${id}: ${result.programs} programs, ${result.failed.length} failed links, ${g.errors.length} page errors, check ${JSON.stringify(result.check)}`);
+  if (!result.programs || result.failed.length || g.errors.length) throw new Error([...result.failed, ...g.errors].join('\n') || 'No programs linked');
+}
+
+async function doorOverlap(g, o, total) {
+  const { toOwn } = await import('../src/norrsken/entrance.js');
+  const zoom = SHOTS.find(s => s.id === 'zoom'), flight = zoom.cam.keys.at(-1);
+  const local = ([x, y, z]) => {
+    const [a, b] = toOwn(x, z);
+    return [a, y - .16, b];
+  };
+  const count = Math.round(o.fps * .15), frames = [], keys = [];
+  for (let i = -count; i <= 0; i++) {
+    const t = (total + i) / o.fps;
+    keys.push({ t: i / o.fps, p: local(flight.p(t)), look: local(flight.look(t)), mm: flight.mm });
+  }
+  await run(g, keys => {
+    const door = FILM.shot('door');
+    return FILM.stage({ ...door, cam: { ...door.cam, keys, hand: .02 } });
+  }, keys);
+  await roll(g, g.sink(b => { frames.push(b); }), o, keys.slice(0, -1).map((_, i) => i - count));
+  await verifyShot(g, 'door overlap');
+  if (frames.length !== count || frames.some(b => b.length !== o.w * o.h * 4)) throw new Error('Incomplete door overlap');
+  let frame = 0;
+  return b => {
+    const i = frame++ - (total - count);
+    if (i < 0) return b;
+    const room = frames[i], t = (i + 1) / (count + 1), alpha = t * t * (3 - 2 * t);
+    for (let j = 0; j < b.length; j++) b[j] = Math.round(b[j] + alpha * (room[j] - b[j]));
+    return b;
+  };
+}
+
 async function shoot(o, kind, ids) {
+  const failures = [];
   const dir = path.join(DIR, kind); fs.mkdirSync(dir, { recursive: true }); const todo = SHOTS.filter(s => !ids.length || ids.includes(s.id)).filter(s => ids.length || stale(s, o, kind)).sort((a, b) => b.beats * (b.cost || 1) - a.beats * (a.cost || 1)); if (!todo.length) return; const t0 = Date.now();
-  await Promise.all(Array.from({ length: Math.min(jobs, 3, todo.length) }, async (_, w) => { await new Promise(r => setTimeout(r, w * 700)); let g = await stage(); for (let s; (s = todo.shift());) { const t = Date.now(), f = path.join(dir, s.id + '.mkv'), n = Math.round(s.beats * BEAT * o.fps); try { await run(g, id => FILM.stage(id), s.id); const enc = ff(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.w}x${o.h}`, '-r', String(o.fps), '-i', '-', '-vf', 'vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', kind === 'final' ? '6' : '14', '-pix_fmt', kind === 'final' ? 'yuv444p10le' : 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', f + '.part.mkv'], s.id), url = g.sink(b => enc.stdin.write(b) ? null : new Promise(r => enc.stdin.once('drain', r))); const staged = Date.now() - t; const info = await roll(g, url, o, Array.from({ length: n }, (_, i) => i)); enc.stdin.end(); await enc.done; fs.renameSync(f + '.part.mkv', f); fs.writeFileSync(f + '.txt', stampOf(s, o)); console.log(`${s.id.padEnd(12)} ${n} frames, stage ${(staged / 1000).toFixed(1)}s, ${((Date.now() - t - staged) / n).toFixed(0)} ms a frame  nearest car to lead ${info.car} m, anything to camera ${info.cam} m, about ${info.cars} vehicles and ${info.people} people`); } catch (e) { console.log(s.id, 'FAILED', e.message.slice(0, 600)); } if (kind === 'final' && todo.length) { await g.close(); g = await stage(); } } if (g.errors.length) console.log('page:', [...new Set(g.errors)].slice(0, 5)); await g.close(); }));
+  await Promise.all(Array.from({ length: Math.min(jobs, 3, todo.length) }, async (_, w) => { await new Promise(r => setTimeout(r, w * 700)); let g = await stage(); for (let s; (s = todo.shift());) { const t = Date.now(), f = path.join(dir, s.id + '.mkv'), n = Math.round(s.beats * BEAT * o.fps); try {
+    const blend = CUT === 'norrsken' && s.id === 'zoom' ? await doorOverlap(g, o, n) : null;
+    if (blend) { await g.close(); g = await stage(); }
+    await run(g, id => FILM.stage(id), s.id); const enc = ff(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.w}x${o.h}`, '-r', String(o.fps), '-i', '-', '-vf', 'vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', kind === 'final' ? '6' : '14', '-pix_fmt', kind === 'final' ? 'yuv444p10le' : 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', f + '.part.mkv'], s.id), url = g.sink(b => enc.stdin.write(blend ? blend(b) : b) ? null : new Promise(r => enc.stdin.once('drain', r))); const staged = Date.now() - t; const [info] = await Promise.all([roll(g, url, o, Array.from({ length: n }, (_, i) => i)).finally(() => enc.stdin.end()), enc.done]); if (CUT === 'norrsken') await verifyShot(g, s.id); fs.renameSync(f + '.part.mkv', f); fs.writeFileSync(f + '.txt', stampOf(s, o)); console.log(`${s.id.padEnd(12)} ${n} frames, stage ${(staged / 1000).toFixed(1)}s, ${((Date.now() - t - staged) / n).toFixed(0)} ms a frame  nearest car to lead ${info.car} m, anything to camera ${info.cam} m, about ${info.cars} vehicles and ${info.people} people`); } catch (e) { failures.push(s.id); console.log(s.id, 'FAILED', e.message.slice(0, 600)); } if ((kind === 'final' || CUT === 'norrsken') && todo.length) { await g.close(); g = await stage(); } } if (g.errors.length) console.log('page:', [...new Set(g.errors)].slice(0, 5)); await g.close(); }));
+  if (failures.length) throw new Error(`Not joining failed shots: ${failures.join(', ')}`);
   console.log(`shots done in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 /** Films parts of shots into numbered pictures, without grain: the shot that shows them adds it. */
@@ -47,7 +92,7 @@ async function parts(ids) {
 }
 /** All shots in one film, or, with ids, only those: preview-leap-wish.mp4. */
 function join(kind, ids = []) {
-  const dir = path.join(DIR, kind), SH = SHOTS.filter(s => !ids.length || ids.includes(s.id)), L = SH.filter(s => fs.existsSync(path.join(dir, s.id + '.mkv'))); if (L.length < SH.length) { console.log('not joined, still to film:', SH.filter(s => !L.includes(s)).map(s => s.id).join(' ')); return null; } const list = path.join(dir, 'list.txt'); fs.writeFileSync(list, L.map(s => `file '${path.join(dir, s.id + '.mkv')}'`).join('\n')); const out = path.join(DIR, (kind === 'final' ? 'film' : 'preview') + (ids.length ? '-' + [...new Set([L[0].id, L.at(-1).id])].join('-') : '') + '.mp4'), wav = path.join(DIR, 'score.wav'), snd = !ids.length && fs.existsSync(wav); if (!snd) console.log('no sound: run python3 tools/score.py, and finish every shot');
+  const dir = path.join(DIR, kind), SH = SHOTS.filter(s => !ids.length || ids.includes(s.id)), L = SH.filter(s => fs.existsSync(path.join(dir, s.id + '.mkv'))); if (L.length < SH.length) { console.log('not joined, still to film:', SH.filter(s => !L.includes(s)).map(s => s.id).join(' ')); return null; } const list = path.join(dir, 'list.txt'); fs.writeFileSync(list, L.map(s => `file '${path.join(dir, s.id + '.mkv')}'`).join('\n')); const out = path.join(DIR, (kind === 'final' ? 'film' : 'preview') + (ids.length ? '-' + [...new Set([L[0].id, L.at(-1).id])].join('-') : '') + '.mp4'), wav = path.join(DIR, 'score.wav'), snd = !ids.length && fs.existsSync(wav); if (!snd && !ids.length) console.log(`no sound: run ${CUT === 'norrsken' ? 'tools/score3.py' : 'tools/score2.py'} and finish every shot`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...(snd ? ['-i', wav] : []), '-c:v', 'libx264', '-preset', kind === 'final' ? 'slow' : 'medium', '-crf', kind === 'final' ? '15' : '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', ...(snd ? ['-c:a', 'aac', '-b:a', '320k'] : []), '-t', String(L.reduce((a, s) => a + s.beats * BEAT, 0)), '-movflags', '+faststart', out], { stdio: 'inherit' }); console.log(path.relative(ROOT, out)); return out;
 }
 /** One frame a second (or `n` a second), numbered by its time, for looking at the whole film at once. */
