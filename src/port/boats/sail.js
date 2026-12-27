@@ -26,12 +26,12 @@ export function sloop(detail, s) {
   well(b, h, C, floor, z1, s, white);
   // coachroof
   const R = s.roof, y0 = sheer(.5) - .06, low = { front: R.front, back: R.back, half: R.half, aft: R.aft ?? R.half * .96, nose: R.nose ?? (R.back - R.front) * .55, square: R.square ?? 1.9, corner: .06 }, high = { ...low, front: R.front + (R.rake ?? .55), half: R.half - .2, aft: (R.aft ?? R.half * .96) - .16, nose: (R.nose ?? (R.back - R.front) * .55) * .95 };
-  const top = y0 + R.high, eye = R.window || [.22, .72]; house(b, { y0, y1: top, low, high, hex: white, bands: [{ from: [[0, y0 + R.high * .8], [.12, y0 + R.high * .55], [.5, y0 + R.high * eye[0]]], to: [[0, y0 + R.high * .82], [.12, y0 + R.high * .74], [.5, y0 + R.high * eye[1]]], start: R.glassFrom ?? .16, end: R.glassTo ?? .84, posts: R.posts || [], post: .015, inset: .012, edge: 0x33373a }] });
-  lid(b, plan(high), top, { hex: s.teakRoof ? TEAK : white, slot: s.teakRoof ? 'teak' : 'gel', camber: .1 });
+  const top = y0 + R.high, eye = R.window || [.22, .72]; house(b, { y0, y1: top, low, high, hex: R.hex ?? white, slot: R.slot || 'gel', bands: R.bands ? R.bands(y0) : [{ from: [[0, y0 + R.high * .8], [.12, y0 + R.high * .55], [.5, y0 + R.high * eye[0]]], to: [[0, y0 + R.high * .82], [.12, y0 + R.high * .74], [.5, y0 + R.high * eye[1]]], start: R.glassFrom ?? .16, end: R.glassTo ?? .84, posts: R.posts || [], post: .015, inset: .012, edge: 0x33373a }] });
+  lid(b, plan(high), top, { hex: s.teakRoof ? TEAK : R.topHex ?? white, slot: s.teakRoof ? 'teak' : 'gel', camber: R.camber ?? .1 });
   for (const [x, z, w = .5] of s.hatches || []) hatch(b, [x, top + .06, z], w, w); for (const [x, z, w = .55] of s.foreHatches || []) hatch(b, [x, sheer(.1) + .02, z], w, w);
   b.near('gel', () => [pad(.72, .05, R.slide ?? .9, 0xdcdedc, 0, top + .07, R.back - .5, { soft: .02 })]); b.near('pane', () => put(box(.62, .55, .02, 0x14191d), { at: [0, top - .22, R.back + .012] }));
   b.near('chrome', () => mirror(pipe([[high.half * .72, top + .06, mix(R.front, R.back, .45)], [high.half * .74, top + .15, mix(R.front, R.back, .48)], [high.half * .8, top + .15, R.back - .5], [high.half * .8, top + .06, R.back - .4]], .013, STEEL, 5)));
-  rig(b, { foot: top + .06, ...s.rig }); s.above?.(b, h, { top, floor, z1, white });
+  for (const r of [s.rig].flat()) rig(b, { foot: top + .06, ...r }); s.above?.(b, h, { top, floor, z1, white });
   if (s.hood) hood(b, { y: top - .1, half: R.half * .96, ...s.hood }); if (s.bimini) bimini(b, { foot: sheer(.85) + .2, ...s.bimini });
   // pulpit, pushpit and lifelines
   const E = edge(h, .035, .985, t => sheer(t) + .02, .06, 30), at = t => { const y = sheer(t) + .02; return [Math.max(.05, h.halfAt(t, sheer(t)) - .06), y, h.zAt(t, y)]; };
