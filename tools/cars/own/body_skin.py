@@ -52,9 +52,10 @@ def outline(L):
     A, B = L, np.roll(L, -1, 0); keep = np.hypot(*(B - A).T) > 1e-9; A, B = A[keep], B[keep]; E = B - A; ee = (E * E).sum(1)
     def f(x, y):
         out = np.empty(len(x))
-        for s in range(0, len(x), 20000):
-            X, Y = x[s:s + 20000, None], y[s:s + 20000, None]; wx, wy = X - A[:, 0], Y - A[:, 1]; t = np.clip((wx * E[:, 0] + wy * E[:, 1]) / ee, 0, 1); d = np.sqrt(((wx - E[:, 0] * t) ** 2 + (wy - E[:, 1] * t) ** 2).min(1))
-            up = A[:, 1] <= Y; cross = (up != (B[:, 1] <= Y)) & ((E[:, 0] * wy > E[:, 1] * wx) == up); out[s:s + 20000] = np.where(cross.sum(1) % 2, -d, d)
+        batch = max(512, 1200000 // len(A))
+        for s in range(0, len(x), batch):
+            X, Y = x[s:s + batch, None], y[s:s + batch, None]; wx, wy = X - A[:, 0], Y - A[:, 1]; t = np.clip((wx * E[:, 0] + wy * E[:, 1]) / ee, 0, 1); d = np.sqrt(((wx - E[:, 0] * t) ** 2 + (wy - E[:, 1] * t) ** 2).min(1))
+            up = A[:, 1] <= Y; cross = (up != (B[:, 1] <= Y)) & ((E[:, 0] * wy > E[:, 1] * wx) == up); out[s:s + batch] = np.where(cross.sum(1) % 2, -d, d)
         return out
     return f
 
@@ -139,7 +140,7 @@ class Skin:
             e = np.unique(np.sort(T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0); mid = V[:, 0] == 0; s = np.zeros_like(V); c = np.zeros(len(V))
             for a, b in (e.T, e.T[::-1]): np.add.at(s, a, V[b]); np.add.at(c, a, 1)
             M = s / c[:, None]; M[mid, 0] = 0
-            if self.flat: # along the middle line only its own neighbours count
+            if self.flat:
                 k = mid[e].all(1); s[:] = 0; c[:] = 0
                 for a, b in (e[k].T, e[k].T[::-1]): np.add.at(s, a, V[b]); np.add.at(c, a, 1)
                 ok = mid & (c > 0); M[ok] = s[ok] / c[ok][:, None]
@@ -147,7 +148,7 @@ class Skin:
         self.V, self.T = V, T; return self.flip()
 
     def flip(self):
-        """Turns triangles round that look inwards and swaps edges where that makes better triangles."""
+        """Align triangle winding with the surface gradient."""
         N = self.normal(self.V); V, T = self.V, self.T; c = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); bad = (c * N[T].sum(1)).sum(1) < 0; T[bad] = T[bad][:, ::-1]; self.T = T; return self
 
     def refine(self, bend=1.2, off=.00025, least=.004, most=.09, where=None, rounds=9):
@@ -166,17 +167,22 @@ class Skin:
         def along(P):
             G = gradient(g, P); N = self.normal(P); G -= N * (G * N).sum(1, keepdims=True); return G, np.maximum(np.linalg.norm(G, axis=1), .15)
         gv = g(self.V); k = (gv[self.T] < near).any(1); V, T = compact(self.V, self.T[k]); S = Skin(self.F, self.flat)
-        for _ in range(8): # finer where the outline bends
-            G, m = along(V); d = (g(V) + w) / m; s = d[T]; hit = (s.min(1) < 0) & (s.max(1) > 0)
+        def distance(q):
+            return (g(q) + w) / along(q)[1]
+        d = distance(V)
+        for _ in range(8):
+            s = d[T]; hit = (s.min(1) < 0) & (s.max(1) > 0)
             if not hit.any(): break
             e = T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); e, inv = np.unique(np.sort(e, 1), axis=0, return_inverse=True); inv = inv.reshape(-1, 3); L = np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1); da, db = d[e[:, 0]], d[e[:, 1]]; cr = da * db < 0
             C = V[e[:, 0]] + (V[e[:, 1]] - V[e[:, 0]]) * np.clip(da / np.where(cr, da - db, 1), 0, 1)[:, None]; H = np.flatnonzero(hit); I = inv[H]; c = cr[I]; two = c.sum(1) == 2; H, I, c = H[two], I[two], c[two]; p, q = np.argmax(c, 1), 2 - np.argmax(c[:, ::-1], 1); r = np.arange(len(H)); M = S.on((C[I[r, p]] + C[I[r, q]]) / 2, 2)
             G, m = along(M); far = np.abs((g(M) + w) / m) > fit; mark = np.zeros(len(e), bool); J = I[far]; mark[J[np.arange(len(J)), np.argmax(L[J], 1)]] = True; mark &= L > least * 2
-            # an edge with both ends on one side can still be crossed twice
             near2 = (np.minimum(np.abs(da), np.abs(db)) < L * .5) & (da * db > 0) & (L > least * 2)
             if near2.any(): i = np.flatnonzero(near2); mm = S.on((V[e[i, 0]] + V[e[i, 1]]) / 2, 2); G, m = along(mm); mark[i[((g(mm) + w) / m) * da[i] < 0]] = True
             if not mark.any(): break
-            M = (V[e[:, 0]] + V[e[:, 1]]) / 2; i = np.unique(T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=0); V, T = split(V, T, inv, L, mark, S.on(M, 3))
+            M = (V[e[:, 0]] + V[e[:, 1]]) / 2
+            V, T = split(V, T, inv, L, mark, M)
+            V[len(d):] = S.on(V[len(d):], 3)
+            d = np.r_[d, distance(V[len(d):])]
         def slide(P, n=5):
             mid = P[:, 0] < 1e-7
             for _ in range(n):
@@ -184,21 +190,19 @@ class Skin:
                 if self.flat: G[mid, 0] = 0
                 P = S.on(P - G * (np.clip((g(P) + w) / m, -.02, .02) / m)[:, None], 2)
             return P
-        # points close to the line move onto it
         e = np.unique(np.sort(T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0); L = np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1); short = np.full(len(V), 1.); np.minimum.at(short, e[:, 0], L); np.minimum.at(short, e[:, 1], L)
-        G, m = along(V); d = (g(V) + w) / m; close = np.abs(d) < short * .3
+        close = np.abs(d) < short * .3
         if close.any(): V[close] = slide(V[close]); G, m = along(V[close]); left = np.abs((g(V[close]) + w) / m); d[close] = np.where(left < 5e-5, 0, d[close])
         side = np.where(d == 0, 0, np.sign(d)).astype(int); e = T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); e, inv = np.unique(np.sort(e, 1), axis=0, return_inverse=True); inv = inv.reshape(-1, 3); cr = np.flatnonzero(side[e[:, 0]] * side[e[:, 1]] < 0); num = np.full(len(e), -1); num[cr] = len(V) + np.arange(len(cr)); da, db = d[e[cr, 0]], d[e[cr, 1]]
         C = slide(V[e[cr, 0]] + (V[e[cr, 1]] - V[e[cr, 0]]) * (da / (da - db))[:, None]) if len(cr) else np.zeros((0, 3)); V = np.vstack([V, C]); out = [T[(side[T] <= 0).all(1) & (side[T] < 0).any(1)]]
-        for t, i in zip(T, inv):
-            s = side[t]
-            if s.min() < 0 < s.max():
-                poly = []
-                for k in range(3):
-                    if s[k] <= 0: poly.append(t[k])
-                    if num[i[k]] >= 0: poly.append(num[i[k]])
-                if len(poly) == 3: out.append([poly])
-                elif len(poly) == 4: a, b, c, h = poly; out.append([[a, b, c], [a, c, h]] if np.linalg.norm(V[a] - V[c]) < np.linalg.norm(V[b] - V[h]) else [[a, b, h], [b, c, h]])
+        cut = (side[T] < 0).any(1) & (side[T] > 0).any(1)
+        for t, i in zip(T[cut], inv[cut]):
+            poly = []
+            for k in range(3):
+                if side[t[k]] <= 0: poly.append(t[k])
+                if num[i[k]] >= 0: poly.append(num[i[k]])
+            if len(poly) == 3: out.append([poly])
+            elif len(poly) == 4: a, b, c, h = poly; out.append([[a, b, c], [a, c, h]] if np.linalg.norm(V[a] - V[c]) < np.linalg.norm(V[b] - V[h]) else [[a, b, h], [b, c, h]])
         T = np.vstack(out).astype(int); V, T = compact(V, T); return Piece(self, V, T, along)
 
 
@@ -260,7 +264,7 @@ def split(V, T, inv, L, mark, Q):
         if not need.any(): break
         mark[long[need]] = True
     num = np.full(len(mark), -1); i = np.flatnonzero(mark); num[i] = len(V) + np.arange(len(i)); m = num[inv]; k = np.argmax(L[inv], 1); r = np.arange(len(T)); a, b, c = T[r, k], T[r, (k + 1) % 3], T[r, (k + 2) % 3]; ab, bc, ca = m[r, k], m[r, (k + 1) % 3], m[r, (k + 2) % 3]; out = [T[ab < 0]]; h = ab >= 0
-    for side, p, q, x in ((bc, b, c, 0), (ca, c, a, 1)): # each half: whole or cut once more
+    for side, x in ((bc, 0), (ca, 1)):
         w = h & (side < 0); out.append(np.stack([ab, b, c] if x == 0 else [ab, c, a], 1)[w]); w = h & (side >= 0)
         out += [np.stack([ab, b, side], 1)[w], np.stack([ab, side, c], 1)[w]] if x == 0 else [np.stack([ab, c, side], 1)[w], np.stack([ab, side, a], 1)[w]]
     return np.vstack([V, Q[i]]), np.vstack(out)
