@@ -12,13 +12,13 @@ export const meta = {
   id: 'yacht_57', name: 'Four-deck yacht, 58 m',
   about: 'Thirteen people work on board so that twelve may rest: on a large yacht the crew is always the bigger half.',
   kind: 'boat', tints: ['#f4f3ef', '#141f34', '#f4f3ef', '#51585f', '#f4f3ef', '#15191f'],
-  hull: { length: L, beam: B, draught: 3.35, height: 18.1, deck: 0.78, stern: [0, 0.78, 28.6], cleats: [[-4.7, 2.42, 24.76], [4.7, 2.42, 24.76], [-2.45, 4.35, -25.65], [2.45, 4.35, -25.65]], fenders: [[-5.18, 2.76, 20.5], [5.18, 2.76, 20.5], [-5.26, 2.76, 14], [5.26, 2.76, 14], [-5.28, 3.13, 7.5], [5.28, 3.13, 7.5], [-5.24, 4.28, 1], [5.24, 4.28, 1], [-5.02, 4.45, -5.5], [5.02, 4.45, -5.5]] },
+  hull: { length: L, beam: B, draught: 3.35, height: 18.1, deck: 0.78, stern: [0, 0.78, 28.6], cleats: [[-4.58, 2.42, 24.76], [4.58, 2.42, 24.76], [-2.41, 4.41, -25.66], [2.41, 4.41, -25.66]], fenders: [[-5.08, 2.76, 20.5], [5.08, 2.76, 20.5], [-5.17, 2.76, 14], [5.17, 2.76, 14], [-5.22, 3.13, 7.5], [5.22, 3.13, 7.5], [-5.26, 4.28, 1], [5.26, 4.28, 1], [-5.18, 4.45, -5.5], [5.18, 4.45, -5.5]] },
 };
 const FORM = { z0: -28.85, z1: 28.6, bow: [[-1, 8], [0, 6.2], [1.6, 4.1], [3.5, 1.15], [4.25, .08], [4.7, 0]], aft: 0, fore: .4 };
 export function build(k, detail) {
   const b = new Boat(detail), sheer = sheerOf(FORM, [[-28.84, 4.51], [-28.29, 4.64], [-25.71, 4.86], [-22.74, 5.06], [-15.05, 5.33], [-13.21, 5.56], [-11.63, 6.05], [-9.84, 6.1], [0.13, 6.1], [0.35, 5.28], [4.1, 5.26], [4.2, 4.27], [4.22, 3.47], [8.02, 2.98], [11.49, 2.73], [26.27, 2.73], [26.77, 2.43], [27.11, 2.11], [27.61, 1.49], [28.06, 1.14], [28.75, 0.79]]);
-  const h = lines({ ...FORM, beam: B, sheer, deck: { widest: .42, entry: 2, blunt: 2.15, stern: .945 }, water: { widest: .56, entry: 1.45, stern: .92 }, flare: [[0, 1.5], [.3, 1.15], [.6, .7], [1, .6]], narrow: .93, depth: .8, bilge: 2.2, stem: .1, stations: 60, farStations: 22, breaks: b.far ? sheer.slice(-14).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue;
-  shell(b, h, { slot: 'hull', side: 0xffffff, boot: [.02, .26], bootHex: 0x15181c, bottom: 0x23282d, transom: 'flat' });
+  const h = lines({ ...FORM, beam: B, sheer, full: 5, deck: { widest: .42, entry: 2, blunt: 2.15, stern: .945 }, water: { widest: .56, entry: 1.45, stern: .92 }, flare: [[0, 1.5], [.3, 1.15], [.6, .7], [1, .6]], narrow: .93, depth: .8, bilge: 2.2, stem: .1, stations: 60, farStations: 22, breaks: b.far ? sheer.slice(-14).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue;
+  shell(b, h, { waist: 2.6, slot: 'hull', side: 0xffffff, boot: [.02, .26], bootHex: 0x15181c, bottom: 0x23282d, transom: 'flat' });
   strake(b, h, { y: .34, r: [.014, .16], slot: 'gel', hex: W }); strake(b, h, { y: .46, r: [.022, .07], slot: 'gel', hex: 0x15181c });
   strake(b, h, { t0: h.tAt(-2.3, 1.7), t1: h.tAt(27.21, 1.9), y: t => 1.72 + .3 * Math.max(0, t - .5), r: [.13, .24], slot: 'hull', hex: 0xffffff, n: b.far ? 6 : 26 });
   const zt = (z, y) => h.tAt(z, y);
@@ -30,7 +30,7 @@ export function build(k, detail) {
   deck(b, h, { t0: zt(1, 5), t1: zt(26.2, 2.4), y: t => MAIN, inset: .24, edge: .1 }); bulwark(b, h, { t0: zt(4, 3.6), t1: zt(26.57, 2.6), y: MAIN, thick: .24, hex: W, cap: 'gel', capHex: W, capWide: 0, capHigh: .03 });
   // stern
   deck(b, h, { t0: zt(22.5, .8), t1: 1, y: t => Math.min(PLATFORM, S(t) - .01), inset: .14, edge: .02 });
-  block(b, [[23.39, 0.74], [23.39, 2.73], [26.27, 2.73], [26.57, 2.58], [26.92, 2.13], [27.26, 1.74], [27.66, 1.39], [27.96, 1.24], [27.96, 0.74]], 3.45, 4.9, { hex: W, soft: .1 });
+  block(b, [[23.39, 0.74], [23.39, 2.73], [26.27, 2.73], [26.57, 2.58], [26.92, 2.13], [27.26, 1.74], [27.66, 1.39], [27.96, 1.24], [27.96, 0.74]], 3.45, 4.66, { hex: W, soft: .1 });
   const at = gate(b, { half: 2.42, y0: PLATFORM, z0: 26.35, y1: 3.12, z1: 23.9, hex: W, side: 1.4, lights: [[-1.02, .6, .92, .5], [1.02, .6, .92, .5]] }); name(b, at(0, .25, .03), 'HORIZÓ', { w: 2.3, h: .72, tilt: -Math.atan2(26.35 - 23.9, 3.12 - PLATFORM), sub: 'VALLETTA', colour: '#6f767b', font: "italic 700 78px Georgia, serif", space: '8px' });
   for (const s of [-1, 1]) stairs(b, [s * 2.93, PLATFORM, 26.4], .98, 2.6, MAIN - PLATFORM, { n: 8, hex: W });
   handrail(b, [3.4, PLATFORM, 26.4], [3.4, MAIN, 23.8]); handrail(b, [2.48, PLATFORM + .1, 26.2], [2.48, MAIN + .5, 23.9], { h: .8 });

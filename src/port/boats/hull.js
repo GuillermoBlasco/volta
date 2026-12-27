@@ -11,20 +11,20 @@ const breadth = ({ widest = .6, entry = 2.2, blunt = 1, stern = .9 }) => t => t 
  * `deck`, `water` say how the breadth at the sheer and at the waterline grows from the stem ({ widest, entry, blunt, stern });
  * `narrow` breadth of the waterline as a share of the beam; `flare` [[t, power]]: above 1 hollow, below 1 round;
  * `depth` of the body under water; `bilge` 1 for a V, 2 for a round bottom; `knuckle` { y: [[t, y]], out } a step in the topsides;
- * `stem` half width of the stem; `fore` lets the rake of the stem fade out over that share of the length, so that lines aft of it stand upright.
+ * `stem` half width of the stem; `full` is the height at which the hull has its whole breadth, a number or [[t, y]], where that is not the sheer; `fore` lets the rake of the stem fade out over that share of the length, so that lines aft of it stand upright.
  */
 export function lines(spec, far) {
   const { z0, z1, beam, narrow = .9, depth = .5, bilge = 1.6, stem = .02, knuckle } = spec, half = beam / 2;
   const sheer = curve(spec.sheer), bow = curve(spec.bow || 0), aft = curve(spec.aft || 0), flare = curve(spec.flare || 1);
   const above = breadth(spec.deck || {}), below = breadth({ widest: .66, entry: 1.7, stern: .9, ...spec.water }), step = knuckle && curve(knuckle.y);
-  const count = far ? spec.farStations || (beam < 7 ? 10 : 14) : spec.stations || 44, stations = [];
+  const reference = spec.full === undefined ? sheer : curve(spec.full), count = far ? spec.farStations || (beam < 7 ? 10 : 14) : spec.stations || 44, stations = [];
   for (let i = 0; i <= count; i++) { const u = i / count; stations.push(u ** 1.35); }
   if (spec.breaks) for (const t of spec.breaks) if (!stations.some(s => Math.abs(s - t) < .002)) stations.push(t);
   stations.sort((a, b) => a - b);
   const halfTrue = (t, y) => {
     const s = sheer(t), top = Math.max(stem, half * above(t)), wl = Math.max(stem * .6, half * narrow * below(t));
     if (y < 0) { const d = depth * ease(-.02, .22, t); return d < .01 ? stem * .4 : wl * Math.max(0, 1 - Math.min(1, -y / d) ** bilge); }
-    let b = mix(wl, top, Math.min(1, y / s) ** flare(t));
+    let b = mix(wl, top, Math.min(1, y / (spec.full === undefined ? s : reference(t))) ** flare(t));
     if (step) b += knuckle.out * ease(step(t) - .02, step(t) + .02, y) * ease(.02, .2, t) - knuckle.out * ease(.02, .2, t);
     return b;
   };
@@ -45,9 +45,9 @@ export const both = g => mirror(g);
 
 /**
  * The skin of the hull. `colours`: { side, boot, stripe, bottom }; the topsides go to the slot `slot` (`hull` takes the colour of the copy).
- * `boot` heights: [from, to] of the boot stripe.
+ * `boot` heights: [from, to] of the boot stripe. `waist`: below this height the rows of the skin run level, for hulls whose sheer jumps.
  */
-export function shell(b, h, { slot = 'hull', side = 0xffffff, boot = [.06, .2], bootHex = 0x1c2733, bottom = 0x2a2f38, upper, transom = 'flat', transomHex, transomSlot } = {}) {
+export function shell(b, h, { waist, slot = 'hull', side = 0xffffff, boot = [.06, .2], bootHex = 0x1c2733, bottom = 0x2a2f38, upper, transom = 'flat', transomHex, transomSlot } = {}) {
   const { stations: T, far } = h, level = far ? 4 : 9, strips = [];
   const strip = (ys, name, hex) => strips.push({ ys, name, hex });
   strip(far ? [() => -h.depth * .98, () => 0, () => boot[0]] : [() => -h.depth * .98, () => -h.depth * .8, () => -h.depth * .45, () => 0, () => boot[0]], 'gel', bottom);
@@ -57,7 +57,7 @@ export function shell(b, h, { slot = 'hull', side = 0xffffff, boot = [.06, .2], 
     for (let j = 0; j <= 4; j++) tops.push(t => mix(boot[1], step(t) - .02, j / 4));
     tops.push(t => step(t) + .02);
     for (let j = 1; j <= level - 4; j++) tops.push(t => mix(step(t) + .02, h.sheerTrue(t), j / (level - 4)));
-  } else for (let j = 0; j <= level; j++) tops.push(t => mix(boot[1], h.sheerTrue(t), j / level));
+  } else if (waist) { const w = t => Math.min(waist, h.sheerTrue(t) - .02), low = far ? 1 : 5, up = far ? 2 : 5; for (let j = 0; j <= low; j++) tops.push(t => mix(boot[1], w(t), j / low)); for (let j = 1; j <= up; j++) tops.push(t => mix(w(t), h.sheerTrue(t), j / up)); } else for (let j = 0; j <= level; j++) tops.push(t => mix(boot[1], h.sheerTrue(t), j / level));
   if (upper) { const edge = t => Math.min(upper.y(t), h.sheerTrue(t) - .02); strip(Array.from({ length: level }, (_, j) => t => mix(boot[1], edge(t), j / (level - 1))), slot, side); strip((far ? [0, 1] : [0, .25, .5, .75, 1]).map(u => t => mix(edge(t), h.sheerTrue(t), u)), upper.slot || 'gel', upper.hex); } else strip(tops, slot, side);
   for (const { ys, name, hex } of strips) {
     b.add(name, both(sheet(ys.map(y => T.map(t => h.at(t, y(t)))), hex, true)));

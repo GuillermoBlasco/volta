@@ -27,7 +27,7 @@ export function sheerOf(spec, points) {
 export function ribbon(b, s, { z0, z1, low, high, thick = .12, plump = 0, off = 0, slot = 'gel', hex = WHITE, step = .8, n, twice = true, inside = true }) {
   const lo = curve(low), hi = curve(high), count = n ?? (b.far ? Math.max(4, Math.round((z1 - z0) / 2.4)) : Math.max(6, Math.round((z1 - z0) / step))), outer = plump && !b.far ? [0, .12, .35, .65, .88, 1] : [0, 1];
   const rows = Array.from({ length: count + 1 }, (_, i) => {
-    const z = mix(z0, z1, i / count), a = lo(z), c = Math.max(a, hi(z)), at = (u, d) => { const y = mix(a, c, u), p = s.at(z, y), o = s.out(z, y); return [p[0] + o[0] * d, p[1], p[2] + o[2] * d]; };
+    const z = mix(z0, z1, i / count), a = lo(z), c = Math.max(a, hi(z)), at = (u, d) => { const y = mix(a, c, u), q = s.tAt(z, y), p = s.at(q, y), o = s.out(q, y); return [p[0] + o[0] * d, p[1], p[2] + o[2] * d]; };
     const face = outer.map(u => at(u, off + plump * Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)))); if (b.far || !inside) return face;
     return [...face, at(1, off), at(1, off - thick), at(1, off - thick), at(0, off - thick), at(0, off - thick), at(0, off)];
   });
