@@ -2,7 +2,7 @@ import { mirror, rod, cyl, ball, lathe, box, put, copy, card, decal, torus, FONT
 import { curve, mix, sheet, pipe } from './lines.js';
 import { pad } from './boat.js';
 
-const STEEL = 0xd3d7da, WHITE = 0xf2f1ec, CREAM = 0xe6dfd0, TEAK = 0xb2926c;
+const STEEL = 0xd3d7da, WHITE = 0xf2f1ec, CREAM = 0xe6dfd0, TEAK = 0x997d5e;
 const sides = (g, twice) => twice ? mirror(g) : g;
 
 /** Points on the starboard edge of a deck from t0 to t1, `inset` from the skin, at height y(t). */
@@ -81,7 +81,7 @@ export function dome(b, [x, y, z], r = .3, { hex = 0xf4f4f1, foot = .12 } = {}) 
 export function scanner(b, [x, y, z], w = 1.8, turn = .5) { b.add('gel', cyl(.13, .17, .28, WHITE, b.far ? 5 : 10, x, y + .14, z), put(b.far ? box(w, .12, .1, WHITE) : pad(w, .11, .13, WHITE, 0, -.05, 0, { soft: .035 }), { at: [x, y + .36, z], rot: [0, turn, 0] })); }
 export function aerial(b, [x, y, z], long = 2.4, lean = 0) { b.add('gel', pipe([[x, y, z], [x, y + long, z + lean]], b.far ? .02 : u => .014 * (1 - u * .6), 0xf0f0ee, b.far ? 3 : 4)); }
 export function horn(b, [x, y, z]) { b.near('chrome', () => put([cyl(.03, .07, .34, STEEL, 10, -.07, 0, 0, Math.PI / 2), cyl(.03, .06, .26, STEEL, 10, .08, 0, 0, Math.PI / 2)], { at: [x, y, z] })); }
-export function searchlight(b, [x, y, z]) { b.near('gel', () => [cyl(.13, .13, .2, WHITE, 12, x, y + .28, z, Math.PI / 2), cyl(.05, .07, .18, WHITE, 8, x, y + .09, z)]); b.near('glass', () => cyl(.115, .115, .01, 0x2d3438, 12, x, y + .28, z - .105, Math.PI / 2)); }
+export function searchlight(b, [x, y, z]) { b.near('gel', () => [cyl(.13, .13, .2, WHITE, 12, x, y + .28, z, Math.PI / 2), cyl(.05, .07, .18, WHITE, 8, x, y + .09, z)]); b.near('pane', () => cyl(.115, .115, .01, 0x0b0d0f, 12, x, y + .28, z - .105, Math.PI / 2)); }
 /** Navigation lights on the mast and at the bow. */
 export function anchorlight(b, at) { b.add('glow', ball(b.far ? .09 : .045, 0xfff4dc, ...at)); }
 /** A line of light that shows at night, under a rail or a step. */

@@ -13,7 +13,7 @@ export class Boat {
   group(at, turn, make, scale = 1) { const own = new Boat(this.far ? 1 : 0); make(own); for (const [slot, list] of Object.entries(own.parts)) this.add(slot, put(list, { at, rot: [0, turn, 0], scale })); this.extra.push(...own.extra.map(e => ({ ...e, geo: put(e.geo, { at, rot: [0, turn, 0], scale }) }))); }
   /** The far version may use five slots: small ones join a neighbour that looks alike from afar. */
   done() {
-    if (this.far) for (const g of this.parts.teak || []) { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { c[i] = .36; c[i + 1] = .29; c[i + 2] = .205; } } if (this.far) for (const [from, to] of [['chrome', 'gel'], ['metal', 'gel'], ['paint', 'gel'], ['cloth', 'gel'], ['leather', 'gel'], ['matte', 'gel'], ['rubber', 'gel'], ['timber', 'gel'], ['signal', 'glow'], ['teak', 'gel']]) if (this.parts[from]) { this.add(to, this.parts[from]); delete this.parts[from]; }
+    if (this.far) for (const g of this.parts.teak || []) { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { c[i] = .29; c[i + 1] = .215; c[i + 2] = .145; } } if (this.far) for (const [from, to] of [['chrome', 'gel'], ['metal', 'gel'], ['paint', 'gel'], ['cloth', 'gel'], ['leather', 'gel'], ['matte', 'gel'], ['rubber', 'gel'], ['timber', 'gel'], ['signal', 'glow'], ['teak', 'gel']]) if (this.parts[from]) { this.add(to, this.parts[from]); delete this.parts[from]; }
     return { parts: this.parts, extra: this.extra };
   }
 }

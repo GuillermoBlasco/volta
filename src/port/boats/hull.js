@@ -58,7 +58,7 @@ export function shell(b, h, { slot = 'hull', side = 0xffffff, boot = [.06, .2], 
     tops.push(t => step(t) + .02);
     for (let j = 1; j <= level - 4; j++) tops.push(t => mix(step(t) + .02, h.sheerTrue(t), j / (level - 4)));
   } else for (let j = 0; j <= level; j++) tops.push(t => mix(boot[1], h.sheerTrue(t), j / level));
-  if (upper) { strip([...tops.map(f => t => Math.min(f(t), upper.y(t)))], slot, side); strip([0, .5, 1].map(u => t => mix(upper.y(t), Math.max(upper.y(t), h.sheerTrue(t)), u)), upper.slot || 'gel', upper.hex); } else strip(tops, slot, side);
+  if (upper) { const edge = t => Math.min(upper.y(t), h.sheerTrue(t) - .02); strip(Array.from({ length: level }, (_, j) => t => mix(boot[1], edge(t), j / (level - 1))), slot, side); strip((far ? [0, 1] : [0, .25, .5, .75, 1]).map(u => t => mix(edge(t), h.sheerTrue(t), u)), upper.slot || 'gel', upper.hex); } else strip(tops, slot, side);
   for (const { ys, name, hex } of strips) {
     b.add(name, both(sheet(ys.map(y => T.map(t => h.at(t, y(t)))), hex, true)));
     if (transom === 'none') continue;
@@ -72,7 +72,7 @@ export function shell(b, h, { slot = 'hull', side = 0xffffff, boot = [.06, .2], 
  * A deck inside the hull from t0 to t1 at height y(t). `inset` from the skin; `hole` [z from, z to, half width]: an open well, for a cockpit;
  * `edge` a margin of paint beside the teak.
  */
-export function deck(b, h, { t0 = 0, t1 = 1, y = h.sheer, inset = .03, slot = 'teak', hex = 0xb2926c, hole, edge = 0, edgeHex = 0xf2f1ec, camber = 0, down = false }) {
+export function deck(b, h, { t0 = 0, t1 = 1, y = h.sheer, inset = .03, slot = 'teak', hex = 0x997d5e, hole, edge = 0, edgeHex = 0xf2f1ec, camber = 0, down = false }) {
   const f = curve(y), T = [...new Set([t0, ...h.stations.filter(t => t > t0 && t < t1), t1])].sort((p, q) => p - q);
   const outer = t => { const s = f(t); return Math.max(.004, h.halfAt(t, s) - inset); };
   const line = (t, x) => [x, f(t) + camber * (1 - (x / (h.half || 1)) ** 2), h.zAt(t, f(t))];
@@ -86,11 +86,12 @@ export function deck(b, h, { t0 = 0, t1 = 1, y = h.sheer, inset = .03, slot = 't
   if (tb < t1) band([tb, ...T.filter(t => t > tb)], () => 0, inner, slot, hex);
 }
 
-/** The inside of the bulwark from the sheer down to the deck, with a capping rail. */
-export function bulwark(b, h, { t0 = 0, t1 = 1, y, thick = .09, slot = 'gel', hex = 0xf2f1ec, cap = 'teak', capHex = 0xa9794a, capWide = .05, capHigh = .035 }) {
+/** The inside of the bulwark from the sheer down to the deck, with a capping rail; `round` arches the cap by that much, for thick shoulders at a stern. */
+export function bulwark(b, h, { t0 = 0, t1 = 1, y, thick = .09, slot = 'gel', hex = 0xf2f1ec, cap = 'teak', capHex = 0xa9794a, capWide = .05, capHigh = .035, round = 0 }) {
   const f = curve(y), T = [...new Set([t0, ...h.stations.filter(t => t > t0 && t < t1), t1])].sort((p, q) => p - q);
   const inner = (t, at) => Math.max(.003, h.halfAt(t, h.sheer(t)) - thick - (at === undefined ? 0 : Math.max(0, h.halfAt(t, h.sheer(t)) - h.halfAt(t, at)) * .9));
   b.add(slot, both(sheet([T.map(t => [inner(t, f(t)), f(t) - .01, h.zAt(t, f(t)) + (t < .02 ? thick : 0)]), T.map(t => [inner(t), h.sheer(t), h.zAt(t, h.sheer(t)) + (t < .02 ? thick : 0)])], hex)));
+  if (round) { const n = b.far ? 2 : 8, end = () => { const s = h.sheer(1), x = h.halfAt(1, s), z = h.zAt(1, s), a = inner(1), c = f(1) - .05, arc = Array.from({ length: n + 1 }, (_, i) => { const q = i / n * Math.PI; return [mix(a, x, (1 - Math.cos(q)) / 2), s + Math.sin(q) * round, z]; }); return sheet([arc.map((p, i) => [mix(a, h.halfAt(1, c), i / n), c, h.zAt(1, c)]), arc], capHex); }; return b.add(cap, both(sheet(T.map(t => { const s = h.sheer(t), x = h.halfAt(t, s), z = h.zAt(t, s), a = inner(t); return Array.from({ length: n + 1 }, (_, i) => { const q = i / n * Math.PI; return [mix(a, x, (1 - Math.cos(q)) / 2), s + Math.sin(q) * round, z]; }); }), capHex, true)), t1 < 1 ? null : both(end())); }
   if (b.far) return b.add(cap, both(sheet(T.map(t => [[inner(t), h.sheer(t) + .01, h.zAt(t, h.sheer(t))], [h.halfAt(t, h.sheer(t)), h.sheer(t) + .01, h.zAt(t, h.sheer(t))]]), capHex, true)));
   const rail = T.map(t => { const s = h.sheer(t), x = h.halfAt(t, s), z = h.zAt(t, s) - (t < .02 ? capWide : 0), a = Math.max(0, inner(t) - capWide * .6), c = x + capWide * .6; return [[a, s, z], [a, s + capHigh, z], [a, s + capHigh, z], [c, s + capHigh, z], [c, s + capHigh, z], [c, s, z], [c, s, z], [a, s, z]]; });
   b.add(cap, both(sheet(rail, capHex, true)));
