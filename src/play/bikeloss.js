@@ -1,10 +1,12 @@
 // What becomes of a bike that is not in a dock: the meter runs, somebody looks at it, somebody takes it, and she runs after them, or goes to the police, or pays.
 // The rules are Bicing's own, read on 25 December 2026: PRICES, RULES and FAQ below. What they do not say is marked "our guess" on the bill.
 import { clamp, damp, angleTo, project } from '../data.js'; import { lightState } from '../streets.js'; import { HOLD, GRIP } from '../people/pose.js'; import { IDS } from '../people/cast.js';
-import { emit, on } from './bus.js'; import { fare } from './fare.js'; import { DAY } from './day.js'; import { Police, TAXI } from './police.js';
+import { emit, on } from './bus.js'; import { fare, metered } from './fare.js'; import { mine } from '../hire/brands.js'; import { DAY } from './day.js'; import { Police, TAXI } from './police.js';
 export const PRICES = 'https://bicing.barcelona/tarifes', RULES = 'https://bicing.barcelona/sites/default/files/Bicing-condiciones-cat-2026.pdf', FAQ = 'https://bicing.barcelona/faqs-i-normes';
 export const CITY = DAY.speed, REPORT = 2 * 3600 / CITY, CHASE = 180, SAFE = 20, BIKE = 1500; // city seconds to one of ours; two hours to report a theft (FAQ); seconds to catch the thief; seconds in which nothing happens; euros for the bike, OUR GUESS: Bicing prints no price
-export const DAY_OUT = fare(24 * 60); // a whole day on the meter: from then on it counts as not returned (RULES, clause 13)
+/** What the city and the companies ask of a shared bike: chained to a stand in the form of a U, nowhere else. Seen 26 December 2026. */
+export const STANDS = 'https://www.li.me/es-es/locations/barcelona', FINE = 'https://elpais.com/espana/catalunya/2025-08-15/multas-y-bicicletas-mal-estacionadas-el-quebradero-de-cabeza-del-sharing-en-barcelona.html';
+export const dayOut = () => fare(24 * 60); // a whole day on the meter: from then on it counts as not returned (RULES, clause 13)
 export const euro = v => '€' + v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), RIDE = 14 / 3.6;
 const ANYBODY = IDS.filter(id => id !== 'guardia'), clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 // how many hands are about: [latitude, longitude, metres, times the ordinary street]
@@ -17,9 +19,9 @@ export class BikeLoss {
   get left() { return this.F.left; }
   say(what, more = {}) { this.log.push({ what, t: +this.t.toFixed(1), ...more }); }
   busy(x, z) { let k = 1; for (const [a, b, r, q] of BUSY) if (Math.hypot(a - x, b - z) < r) k = k === 1 ? q : Math.max(k, q); return k; }
-  /** City minutes on the meter. */
-  get minutes() { return this.F.game.trip.t * CITY / 60; }
-  warning() { return { rows: [['Now on the meter', euro(fare(Math.max(1, this.minutes)))], ['Each half hour more, up to 2 h', '€1.04'], ['Each hour after 2 h', '€5.75'], ['Not back in 24 h', euro(DAY_OUT)], ['Abandoned: card blocked, bike charged', '6 to 9 months']], source: ['bicing.barcelona, seen 25 Dec 2026', RULES] }; }
+  /** Minutes on the meter. */
+  get minutes() { return metered(this.F.game.trip, CITY); }
+  warning() { const S = mine(); if (S.tariff) return { rows: [['Now on the meter', euro(fare(this.minutes))], ['Each minute more', euro(S.tariff[1])], ['Not at a bike stand', 'fine of €100'], ['Not locked', 'stolen, sooner or later']], source: [`${S.name}: only at the bike stands. The fine: El País, 15 Aug 2025`, FINE] }; return { rows: [['Now on the meter', euro(fare(Math.max(1, this.minutes)))], ['Each half hour more, up to 2 h', '€1.04'], ['Each hour after 2 h', '€5.75'], ['Not back in 24 h', euro(dayOut())], ['Abandoned: card blocked, bike charged', '6 to 9 months']], source: ['bicing.barcelona, seen 25 Dec 2026', RULES] }; }
   /** She has walked away from a bike on the street. */
   start() { this.state = 'left'; this.t = 0; this.eye = null; this.rest = SAFE; this.say('left'); this.sign(); }
   /** Where it stands, on the map. */
@@ -95,11 +97,11 @@ export class BikeLoss {
   // ---- the bill
   /** report: with a report in hand; nothing: neither bike nor report. */
   settle(how, why) {
-    const F = this.F, T = F.game.trip, min = Math.max(1, this.minutes), full = how === 'nothing', rows = full ? [['24 hours on the meter', DAY_OUT], ['The bike (our guess, Bicing prints no price)', BIKE]] : [['Hire until the report', fare(min)], [`Bike, report ${this.police.number}`, 0], ...(this.police.rode ? [['Taxi (our guess)', TAXI]] : [])], total = rows.reduce((a, q) => a + q[1], 0), S = F.ui.saved; this.bill = { how, rows, total: +total.toFixed(2), minutes: +min.toFixed(1) }; this.say('bill', { how, total: this.bill.total }); S.spent = (S.spent || 0) + total; F.ui.save(); this.shoo(); this.drop(); F.ask.chase(null); this.state = 'none';
+    const F = this.F, T = F.game.trip, min = Math.max(1, this.minutes), full = how === 'nothing', rows = full ? [['24 hours on the meter', dayOut()], [`The bike (our guess, ${mine().name} prints no price)`, BIKE]] : [['Hire until the report', fare(min)], [`Bike, report ${this.police.number}`, 0], ...(this.police.rode ? [['Taxi (our guess)', TAXI]] : [])], total = rows.reduce((a, q) => a + q[1], 0), S = F.ui.saved; this.bill = { how, rows, total: +total.toFixed(2), minutes: +min.toFixed(1) }; this.say('bill', { how, total: this.bill.total }); S.spent = (S.spent || 0) + total; F.ui.save(); this.shoo(); this.drop(); F.ask.chase(null); this.state = 'none';
     F.left = null; F.bike.show(false); F.meter = false; F.game.trip = { from: T.from, t: 0, m: 0 }; emit('bikelost', { report: !full, total: this.bill.total });
-    F.ask.show({ title: full ? 'The full amount' : 'Report accepted', text: full ? `${why || 'No bike, no report.'} It counts as abandoned: the card is blocked for 6 to 9 months. In this game, until you find a dock.` : 'Bicing looks at the report and unblocks the card “if appropriate”. Today it is. You pay the ride, not the bike.', rows: [...rows.map(([a, b]) => [a, euro(b)]), ['To pay', euro(total)]], sum: true, source: full ? ['conditions, clause 13', RULES] : ['“Què faig si em roben la bicicleta?”', FAQ], options: [{ text: 'Pay, and find a new bike', go: () => this.fresh() }] });
+    F.ask.show({ title: full ? 'The full amount' : 'Report accepted', text: full ? `${why || 'No bike, no report.'} ${mine().tariff ? 'The account is closed. In this game, until you find another bike.' : 'It counts as abandoned: the card is blocked for 6 to 9 months. In this game, until you find a dock.'}` : mine().tariff ? `${mine().name} looks at the report and opens the account again. You pay the ride, not the bike.` : 'Bicing looks at the report and unblocks the card “if appropriate”. Today it is. You pay the ride, not the bike.', rows: [...rows.map(([a, b]) => [a, euro(b)]), ['To pay', euro(total)]], sum: true, source: mine().tariff ? [`${mine().name} in Barcelona: only at the bike stands`, STANDS] : full ? ['conditions, clause 13', RULES] : ['“Què faig si em roben la bicicleta?”', FAQ], options: [{ text: 'Pay, and find a new bike', go: () => this.fresh() }] });
   }
   /** Where the next bike stands. */
-  fresh() { const F = this.F, d = F.dockAbout(F.pos.x, F.pos.z, true); if (!d) return; F.gps?.()?.set({ x: d.x, z: d.z, name: d.name, icon: 'dock', kind: 'dock' }); F.ui.toast('A new bike', `${d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away.`, '', 5000); }
+  fresh() { const F = this.F, d = F.dockAbout(F.pos.x, F.pos.z, true); if (!d) return; F.gps?.()?.set({ x: d.x, z: d.z, name: d.name, icon: d.kind === 'rack' ? 'share' : 'dock', kind: d.kind === 'rack' ? 'share' : 'dock' }); F.ui.toast('A new bike', `${d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away.`, '', 5000); }
   hint() { if (this.state === 'stolen' && this.r != null) return ''; return this.police.hint(); }
 }
