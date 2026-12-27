@@ -16,7 +16,9 @@ export class CarLook {
   async load(prepare) {
     const c = await model('car_own', 0, false); if (!c || c === 'later') throw new Error('the model car_own did not load');
     const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
-    m.add(this.shell); this.fit(m); await prepare?.(m); this.root.add(m); return this;
+    m.add(this.shell); this.fit(m); await prepare?.(m); this.root.add(m);
+    import('./car.js').then(q => q.equip(this, window.LDN, prepare)).catch(e => console.warn('Keeping the stand-in car', e));
+    return this;
   }
   /** Finds what goes up and down with each wheel: `hub_fl` with `spin_fl` in it, or the rims and tyres of car_own with one shaft for both rear wheels. */
   fit(m) {
@@ -32,6 +34,7 @@ export class CarLook {
     R.position.set(x, ride.y, z); R.rotation.set(Math.atan(climb) + ride.pitch, -yaw, Math.atan(lean) - ride.lean); this.shell.position.y = car.heave; this.shell.rotation.set(car.pitch, 0, -car.lean);
     this.way += car.v * dt; this.model?.tick?.(performance.now() / 1000, { roll: this.way / .32, speed: car.v, brake, steer: car.steer }); if (this.hubs) this.wheels(car);
     if (this.lamp) this.lamp.intensity = night * LAMP.power;
+    this.own?.step(dt, car, brake, night);
   }
   /** Every wheel stands on its own bit of road, turns as fast as it really does and steers by itself. */
   wheels({ wheels: W, ride, steer, x, z, fx, fz }) {
