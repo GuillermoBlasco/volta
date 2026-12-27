@@ -86,6 +86,8 @@ const head = stages.at(-1);
 const gable = [mole(-84.6, 0.3), mole(-84.6, -12.8)];
 /** The slab between the head of the climb and the north end of the roof of the mole: its corners by the hotel and by the sea, there and back. */
 export const landing = { ...strip(middle(head), middle({ w: gable[0], e: gable[1] }), 1, VELA.top), corners: [head.w, head.e, gable[1], gable[0]], ring: true };
+/** Where the parapet of the mole's own model begins: the one of the slab runs on to it. */
+export const seaward = mole(0, -12.8);
 const roof = strip(mole(-84.6, -6.25), mole(399.7, -6.25), 13.1, VELA.top),
   square = strip(mole(-84.6, 32.7), mole(0, 32.7), 65.6, VELA.top);
 /** The decks high above the harbour. */
@@ -99,7 +101,7 @@ const passages = [
 ];
 /** Walls the landmarks do not have, as [x, z, x, z]: round the landing, along the steps and round what stands on the square. */
 export const highWalls = [
-  [...gable[1], ...mole(0, -12.8)],
+  [...gable[1], ...seaward],
   [...mole(-84.6, 0.3), ...mole(-84.6, 65.4)],
   [...head.w, ...gable[0]],
   [...head.e, ...gable[1]],
