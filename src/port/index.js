@@ -6,7 +6,7 @@ import { Fleet } from '../world.js';
 import { ropes } from './moor.js';
 import { Rigging } from './rigging.js';
 
-const SEEN = 1500, ROPES = 85, STIR = 130, AGAIN = .3;
+const SEEN = 1500, ROPES = 85, STIR = 130, AGAIN = .3, MIRROR = 380, STREET = 110;
 
 /** How far away a boat still shows its full model: a dinghy a street's width, a superyacht the whole basin. */
 const nearOf = length => Math.min(230, Math.max(42, length * 3.6));
@@ -21,8 +21,10 @@ function rock(boat, t) {
 
 /** The boats of the port. They come and go with the cells of the window; a model is only built when the first cell that has one is. */
 export class Port {
-  constructor(scene) {
+  /** finish: the finishing pass, whose mirrors reach further while the harbour lies before the eye. */
+  constructor(scene, finish) {
     this.scene = scene;
+    this.finish = finish;
     this.fleets = new Map();
     this.cells = new Map();
     this.close = [];
@@ -110,6 +112,7 @@ export class Port {
         fleet.a.pose(t, true);
       }
     }
+    if (sort && this.finish) this.finish.mirrored = this.close.length ? MIRROR : STREET;
     if (sort) this.close = this.close.filter(boat => boat.d < ROPES + boat.length / 2).sort((a, b) => a.d - b.d);
     this.rigging?.draw(this.close);
   }
