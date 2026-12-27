@@ -4,7 +4,7 @@ import { U, lerp, clamp, project, hash } from './data.js';
 import { L, HAZE } from './light/chunks.js';
 import { Town, Walls } from './light/town.js'; import { Kept, shadeless } from './light/kept.js'; import { Casters } from './light/casters.js';
 import { Finish, LOOK } from './light/finish.js';
-import { Beams } from './light/beams.js'; import { Around } from './light/around.js'; import { picture, fetchSkies, meanOf, EVEN, STOPS } from './light/pictures.js'; import { H, LAND, landUniforms } from './land.js';
+import { Beams } from './light/beams.js'; import { Rain } from './light/rain.js'; import { Around } from './light/around.js'; import { picture, fetchSkies, meanOf, EVEN, STOPS } from './light/pictures.js'; import { H, LAND, landUniforms } from './land.js';
 import { above } from './sticky.js'; import { TIMES } from './light/hours.js';
 export { Finish };
 
@@ -53,7 +53,7 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const sh = this.sun.shadow; sh.mapSize.set(4096, 4096); sh.camera.near = 1; sh.camera.far = 900; sh.bias = -.00018; sh.normalBias = .035; sh.radius = 2.2; scene.add(this.sun, this.sun.target); this.half = 0; this.setReach(82);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x665f55, .3); scene.add(this.hemi); scene.fog = new THREE.FogExp2(0xffffff, .0005);
     this.around = new Around(renderer, scene); this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(this.dome.geometry, this.dome.material); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
-    this.rain = this.makeRain(); scene.add(this.rain); this.beams = new Beams(scene); this.pics = new Map(); this.mean = {}; this.show = 0; this.set('morning', 0); this.live = true;
+    this.rain = new Rain(); scene.add(this.rain); this.beams = new Beams(scene); this.pics = new Map(); this.mean = {}; this.show = 0; this.set('morning', 0); this.live = true;
   }
   setReach(h) { if (h === this.half) return; this.half = h; const c = this.sun.shadow.camera; c.left = c.bottom = -h; c.right = c.top = h; c.updateProjectionMatrix(); }
   /** Makes the town's light map, empty; the cells fill it. what: { cells, houses, world }, whose shadows are kept; without them only the far ones are (the film). */
@@ -131,12 +131,6 @@ export class Sky {
     // alpha is a note to the finishing pass, so it is left alone
     const m = new THREE.Mesh(g, this.mHalo ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { n: U.uNight, w: U.uWet, ...landUniforms }, vertexShader: LAND + 'attribute vec3 a; attribute float c; uniform float w; varying vec2 v; varying vec3 k; void main() { v = position.xy; k = c < .18 ? vec3(1., .42, .12) : c < .55 ? vec3(1., .6, .26) : vec3(1., .8, .56); vec4 p = viewMatrix * vec4(a + vec3(0., landAt(a.xz), 0.), 1.); float d = -p.z; if (d < 1. || d > 600.) { gl_Position = vec4(0., 0., 2., 1.); return; } p.xyz *= 1. - .35 / d; float r = max(1.5 + w * .9, d * .014); p.xy += position.xy * r; k *= smoothstep(1.5, 7., d) * smoothstep(600., 350., d); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 v; varying vec3 k; uniform float n, w; void main() { float d = length(v); if (d > 1.) discard; float e = 1. - d; gl_FragColor = vec4(k * n * smoothstep(.5, .65, n) * (exp(-d * d * 90.) * 2. + e * e * e * (.2 + w * .08)), 0.); }' }));
     m.frustumCulled = false; m.renderOrder = 12; return m;
-  }
-  makeRain() {
-    const n = 5200, p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) { p.set([x, y, z], i * 6 + k * 3); e[i * 2 + k] = k; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
-    const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, c: { value: new THREE.Vector3() }, n: U.uNight, wet: U.uWet }, vertexShader: 'attribute float e; uniform float t; varying float a; void main() { vec3 b = vec3(34., 20., 34.), q = position * b; q.y -= t * (17. + position.x * 5.); q.x += t * 1.6; vec3 w = mod(q - cameraPosition, b) - b * .5 + cameraPosition; w.y += e * .42; w.x -= e * .035; vec4 m = viewMatrix * vec4(w, 1.); a = smoothstep(17., 5., -m.z) * smoothstep(.3, 2., -m.z); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float a; uniform float n, wet; void main() {\n#ifdef MANY_OUT\npc_face = vec4(0., 0., -1., 1.);\n#endif\ngl_FragColor = vec4(mix(vec3(.8, .84, .88), vec3(.5, .5, .5), n), a * .26 * smoothstep(.1, .8, wet)); }' }));
-    m.frustumCulled = false; m.renderOrder = 20; return m;
   }
   follow(at, fx, fz, high = 0) { // keep the shadow box on the rider, snapped to its own texels
     const now = performance.now(); this.step(Math.min(.05, (now - (this.last || now)) / 1000)); this.last = now; if (this.bend) this.drift(); else if (this.due && this.lean(...this.due)) this.due = null; if (!this.asked) this.load(); if (this.at && this.show < 1) { this.show = Math.min(1, (performance.now() - this.at) / 900); this.u.pic.value = this.show * this.show * (3 - 2 * this.show); }
