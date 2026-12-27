@@ -3,10 +3,6 @@
   "name": "volta",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "routes": [
-    { "pattern": "tourbarcelona.live/*", "zone_name": "tourbarcelona.live" },
-    { "pattern": "www.tourbarcelona.live/*", "zone_name": "tourbarcelona.live" }
-  ],
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "../dist-public", "binding": "FILES", "run_worker_first": ["/"] },
