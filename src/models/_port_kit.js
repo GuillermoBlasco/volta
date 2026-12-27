@@ -35,7 +35,7 @@ export const turner = (yaw, ox = 0, oz = 0) => {
   return ([x, z]) => [+(ox + x * c - z * s).toFixed(2), +(oz + x * s + z * c).toFixed(2)];
 };
 
-/** A builder for one house. far: leave out what only shows close up. */
+/** A builder for one house. far: leave out what only shows close up. Its parts go to the slots of the kit; `room` is one more, see roomlit(). */
 export function yard(k, far) {
   const { THREE, box, cyl, prism, put, paint, hash } = k,
     parts = {},
@@ -193,6 +193,10 @@ export function yard(k, far) {
   /** Turns all that was added into the map and gives what build() returns. */
   const place = (yaw, ox = 0, oz = 0) => {
     const T = { at: [ox, 0, oz], rot: [0, -yaw, 0] };
+    if (parts.room) {
+      extra.push({ geo: k.merge(parts.room), mat: roomlit(k) });
+      delete parts.room;
+    }
     for (const L of Object.values(parts)) put(L, T);
     for (const e of extra) put(e.geo, T);
     return { parts, extra };
@@ -221,9 +225,48 @@ export function floodlit(k, slot, name, code) {
   return m;
 }
 
-/** One landmark from several houses, each already placed. */
-export const joined = (...houses) => {
-  const parts = {};
-  for (const h of houses) for (const [slot, L] of Object.entries(h.parts)) (parts[slot] ||= []).push(...L);
-  return { parts, extra: houses.flatMap(h => h.extra) };
+/** One landmark from several houses, each already placed. Shapes of the same material become one. */
+export const joined = (k, ...houses) => {
+  const parts = {},
+    same = new Map();
+  for (const h of houses) {
+    for (const [slot, L] of Object.entries(h.parts)) (parts[slot] ||= []).push(...L);
+    for (const { geo, mat } of h.extra) same.set(mat, [...(same.get(mat) || []), geo]);
+  }
+  const one = L => {
+    if (L.length === 1) return L[0];
+    const g = new k.THREE.BufferGeometry();
+    for (const [name, { itemSize }] of Object.entries(L[0].attributes)) {
+      const all = new Float32Array(L.reduce((t, q) => t + q.attributes[name].array.length, 0));
+      let at = 0;
+      for (const q of L) {
+        all.set(q.attributes[name].array, at);
+        at += q.attributes[name].array.length;
+      }
+      g.setAttribute(name, new k.THREE.BufferAttribute(all, itemSize));
+    }
+    return g;
+  };
+  return { parts, extra: [...same].map(([mat, L]) => ({ geo: one(L), mat })) };
 };
+
+let rooms = null;
+/** Large panes with a restaurant or a shop behind them: the game's window glass by day; after dark whole bays glow, softly and each a little different, instead of single panes. */
+export function roomlit(k) {
+  if (rooms) return rooms;
+  const base = k.materials().window,
+    m = (rooms = base.clone()),
+    was = base.onBeforeCompile;
+  m.name = 'port rooms';
+  m.onBeforeCompile = (s, r) => {
+    was?.call(base, s, r);
+    s.fragmentShader = s.fragmentShader.replace(
+      /if \(uNight > \.05\) \{ vec3 c = floor\(kP \* vec3\(\.62, \.3, \.62\)[^}]*\}/,
+      `if (uNight > .01) { vec3 n_ = normalize(kN); float u_ = dot(kP, vec3(-n_.z, 0., n_.x)), f_ = kP.y / 3.7, y_ = fract(f_), h_ = kh(vec3(floor(u_ / 3.3), floor(f_), 1.)), g_ = kh(vec3(floor(u_ / .62), floor(f_), 5.));
+        float lamp_ = smoothstep(.16, .02, length(vec2((fract(u_ / 1.65) - .5) * 1.65, (y_ - .68) * 3.7))) * (1. - smoothstep(.1, .5, fwidth(u_))), low_ = mix(.35 + .3 * g_, 1., smoothstep(.12 + .16 * g_, .2 + .18 * g_, y_));
+        totalEmissiveRadiance += (mix(vec3(1., .5, .2), vec3(1., .68, .38), h_) * (.05 + .3 * smoothstep(.12, .75, h_)) * low_ * (.7 + .5 * y_) + vec3(1., .8, .55) * lamp_ * step(.3, h_) * .9) * uNight; }`
+    );
+  };
+  m.customProgramCacheKey = () => 'port-rooms';
+  return m;
+}
