@@ -38,7 +38,7 @@ export class Door {
   }
   lead(id) {
     const c = this.firms?.get(id); if (!c) return; this.at = this.door(c); const F = this.foot, d = F.dockAbout?.(F.pos.x, F.pos.z); if (F.active) return this.sign();
-    this.ui.toast(`Interview at ${c.name}`, `Leave the bike first: ${d ? `dock it at ${d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away, or ` : ''}stop, press E and leave it here.`, 'Then walk to the bell.', 7000); this.gps().add({ id: 'door', x: this.at.x, z: this.at.z, icon: 'company', label: c.name, edge: true });
+    this.ui.toast(`Interview at ${c.name}`, `Leave the bike first: ${d ? `${d.kind === 'rack' ? 'lock it at the b' + d.name.slice(1) : 'dock it at ' + d.name}, ${Math.round(Math.hypot(d.x - F.pos.x, d.z - F.pos.z) / 10) * 10} m away, or ` : ''}stop, press E and leave it here.`, 'Then walk to the bell.', 7000); this.gps().add({ id: 'door', x: this.at.x, z: this.at.z, icon: 'company', label: c.name, edge: true });
   }
   /** On foot the map leads to the door itself. */
   sign() { if (this.at) this.gps()?.set({ x: this.at.x, z: this.at.z, name: this.at.name, icon: 'company', kind: 'door', r: REACH - .5 }); }
