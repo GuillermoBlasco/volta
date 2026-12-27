@@ -65,7 +65,7 @@ class RearView {
   step(dt, drive, game) {
     if (!drive.on || !drive.view.inside || drive.shots.on || !mirrors.size || drive.races.state === 'coming') { live.value = this.delay = 0; return; }
     if (drive.busy()) { this.delay = .16; return; }
-    if ((this.delay -= dt) > 0) return;
+    if (game.sky.sun.shadow.needsUpdate || (this.delay -= dt) > 0) return;
     const { renderer, finish, scene } = game;
     this.delay = finish.level === 0 ? .25 : drive.body.speed > 2 ? .066 : .12;
     const cam = this.camera, root = drive.looks.root;

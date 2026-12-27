@@ -58,6 +58,7 @@ export class Surroundings {
   /** Once a picture, before the town is drawn: takes the next face from this place, a height over the flat town. */
   step(dt, x, y, z) {
     if (!this.on) { AROUND.cOn.value = this.filled = this.wait = 0; return; }
+    if (this.G.sky.sun.shadow.needsUpdate) return;
     const travel = Math.hypot(x - this.x, z - this.z);
     if (travel > 30) this.filled = this.wait = 0;
     this.age += dt; this.wait -= dt;
