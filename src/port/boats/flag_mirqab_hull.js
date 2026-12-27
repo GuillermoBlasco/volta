@@ -1,4 +1,4 @@
-import { mirror, box, rod } from '../../kit.js';
+import { mirror, box, rod, ball, put } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
 import { lines, inlay, deck, bulwark } from './hull.js';
 import { panel, pane, side, eyelet } from './flag_form.js';
@@ -27,6 +27,7 @@ export function hull(b) {
   const base = t => 1.23 + lift(t), top = t => Math.min(crest(t), S(t) - 1), mids = b.far ? [0, 1] : [0, .05, .14, .3, .6, .85, 1];
   strip([...mids.map(u => t => mix(base(t), top(t), u)), ...(b.far ? [] : [.2, .4].map(d => t => Math.min(lo(t) - .02, top(t) + d))), t => mix(top(t) + .4, lo(t), .5), lo], NAVY);
   strip(b.far ? [hi, S] : [hi, t => mix(hi(t), S(t), .5), S], NAVY);
+  b.near('gel', () => put(ball(1, 0x1b2230, 0, 0, 0, 16, 10), { at: [0, -.86, -57.2], scale: [1.15, .92, 3.6] }));
   recess(b); legs(b, h); bolster(b, h); windows(b, h); fairleads(b, h);
   const cap = z => at(z, SHEER(z)); b.add('gel', mirror(sheet(T.filter(t => zed(t) < -28 || zed(t) > 12 || !b.far).map(t => { const s = S(t), z = h.zAt(t, s), x = h.halfAt(t, s); return [[Math.max(0, x - .38), s + .03, z + (t < .01 ? .4 : 0)], [x + .03, s + .03, z], [x + .03, s + .03, z], [x + .03, s - .1, z]]; }), W, true)));
   deck(b, h, { t0: 0, t1: cap(-64.1), y: t => S(t) + .025, inset: .1, slot: 'gel', hex: W });
