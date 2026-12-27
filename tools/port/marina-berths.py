@@ -194,13 +194,14 @@ for b in sorted(berths, key=lambda b: b["seen"] is None):
 berths = kept
 
 NAMES = {"port-vell": "Marina Port Vell", "vela": "Marina Vela", "reial-club-maritim": "Reial Club Marítim de Barcelona", "reial-club-nautic": "Reial Club Nàutic de Barcelona",
-         "pescadors": "Moll dels Pescadors", "golondrines": "Las Golondrinas"}
+         "pescadors": "Moll dels Pescadors", "golondrines": "Las Golondrinas", "moll-bosch-i-alsina": "Moll de Bosch i Alsina"}
 OUTLINES = {"port-vell": [[1141, 720], [1224, 697], [1330, 760], [1392, 830], [1446, 1050], [1410, 1240], [1230, 1334], [1240, 1140]],
             "vela": [[1500, 2190], [1614, 2262], [1455, 2600], [1350, 2512]],
-            "reial-club-maritim": [[1030, 830], [1110, 1050], [1045, 1160], [925, 1086]],
-            "reial-club-nautic": [[925, 1100], [1045, 1160], [972, 1290], [850, 1230]],
+            "reial-club-nautic": [[1030, 830], [1110, 1050], [1045, 1160], [925, 1086]],
+            "reial-club-maritim": [[925, 1100], [1045, 1160], [972, 1290], [850, 1230]],
             "pescadors": [[1190, 1360], [1272, 1330], [1330, 1384], [1394, 1352], [1464, 1384], [1462, 1630], [1250, 1600]],
-            "golondrines": [[668, 1428], [768, 1255], [800, 1240], [780, 1330]]}
+            "golondrines": [[668, 1428], [768, 1255], [800, 1240], [780, 1330]],
+            "moll-bosch-i-alsina": [[1029, 824], [1040, 836], [812, 1206], [796, 1195]]}
 json.dump(fingers, open(fingers_file, "w"))
 with open(out_file, "w") as f:
     head = {"made": "2026-12-27", "source": "Measured in orthophotos of the Institut Cartogràfic i Geològic de Catalunya (2025, 25 cm; 2020, 10 cm), CC BY 4.0",

@@ -65,6 +65,9 @@ const FLOORS = [
   ],
   BAY = 15,
   DEPTH = 0.42;
+/** Where the lamps under the first floor of the breakwater building light its pavement: every tenth metre, [x, z]. */
+export const soffit = () => Array.from({ length: Math.floor(walk[1].length / 10) }, (_, i) => walk[1].at(5 + i * 10, walk[1].w + 1));
+
 /** The front towards the marina along the level part of the walk, in bays of 15 m, each with the cell its middle lies in. */
 export function buildFront(mine, front, solid) {
   const q = walk[1],
@@ -88,6 +91,8 @@ export function buildFront(mine, front, solid) {
       const p = point(u, face + DEPTH / 2, 0);
       solid.post(p[0], 0, 3, p[2], 0.42);
     }
+    solid.use(0xfff1d6, 'glow');
+    for (let u = u0 + 5; u < u1; u += 5) slab(u - 0.45, u + 0.45, face + DEPTH / 2, 2.945, 0.16, 0.05);
     for (const [n, f] of FLOORS.entries()) {
       pane(u0, u1, face, f.y0, f.y1, LOGGIA);
       let u = u0 + 0.3 * f.phase;
