@@ -46,6 +46,8 @@ function place(q, m) {
 }
 const NM = new THREE.Matrix3();
 function flip(g) { for (const a of Object.values(g.attributes)) { const n = a.itemSize, A = a.array; for (let i = 0; i < a.count; i += 3) for (let k = 0; k < n; k++) { const p = (i + 1) * n + k, q = (i + 2) * n + k, t = A[p]; A[p] = A[q]; A[q] = t; } } }
+/** A sheet that is seen from both sides: the shape and its back, a hair apart. */
+export const both = (g, gap = .003) => { const b = g.clone(), N = b.attributes.normal.array, P = b.attributes.position.array; flip(b); for (let i = 0; i < N.length; i++) { N[i] *= -1; P[i] += N[i] * gap; } return [g, b]; };
 export const copy = g => Array.isArray(g) ? g.map(q => q.clone()) : g.clone();
 /** n copies about the y axis; f(i, angle) returns geometry or a list built facing +z at the origin; r pushes it out along +z first. */
 export const around = (n, r, f, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2, g = [f(i, a)].flat(); return g.map(q => put(q, { at: [Math.sin(a) * r, 0, Math.cos(a) * r], rot: [0, a, 0] })); }).flat();
