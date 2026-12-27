@@ -25,7 +25,7 @@ On your first ride, press `Esc` and choose **Ride → Start somewhere else → L
 2. **Go underground.** Press `Z` to walk. Take the L4 towards Trinitat Nova for one stop. At Passeig de Gràcia, change to the L2 towards Badalona Pompeu Fabra. Get off at Sagrada Família. On a platform, `T` brings the next train sooner.
 3. **See both sides of the stained glass.** Walk up to the Nativity façade and press `E` to [go inside](docs/INSIDE.md). Back outside, press `Tab` and hold `W` to climb past the spires. `Shift` folds your wings for the dive.
 
-Prefer a detour? Ride along [Port Vell](docs/PORT.md), deliver a [violin to the Liceu](src/jobs.js), accept a race at a red light, or ring a company’s doorbell for a [fictional job interview](docs/INTERVIEW.md) based on a real job ad.
+Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beaches](docs/BEACHES.md), deliver a [violin to the Liceu](src/jobs.js), accept a race at a red light, or ring a company’s doorbell for a [fictional job interview](docs/INTERVIEW.md) based on a real job ad.
 
 <details>
 <summary><strong>Controls and more ways to play</strong></summary>

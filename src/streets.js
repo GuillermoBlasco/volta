@@ -39,7 +39,13 @@ export class Streets {
     const T = this.g.tile, tx = Math.floor(x / T), tz = Math.floor(z / T), r = this.rasters.get(tx + ',' + tz); // drawn by cells-worker.js
     return r ? r[Math.min(511, (z - tz * T) * 2 | 0) * 512 + Math.min(511, (x - tx * T) * 2 | 0)] : -1;
   }
-  height(x, z) { return this.deck?.(x, z) ?? (this.surface(x, z) === 0 ? 0 : KERB); }
+  height(x, z) {
+    const deck = this.deck?.(x, z);
+    if (deck != null) return deck;
+    const surface = this.surface(x, z);
+    if (surface === 4) return this.beaches?.underfoot(x, z) ?? KERB;
+    return surface === 0 ? 0 : KERB;
+  }
 }
 const seg = (x, z, a, b, c, d) => { const dx = c - a, dz = d - b, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / L)); return Math.hypot(a + dx * t - x, b + dz * t - z); };
 // two traffic phases, split by compass direction, so every light and every driver agrees; the grid of the Eixample stands at 45 degrees to north
