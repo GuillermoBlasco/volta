@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, helipad, sternrail } from '../port/boats/ship.js';
 import { fin } from '../port/boats/house.js';
 import { ensign, rail, edge, dome, aerial, sunpad } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 85.1, B = 14.28, W = 0xf1f1ee, F = [3.9, 6.8, 9.7, 12.6, 15.3];
 export const meta = {
   id: 'yacht_meridian_a', name: 'Meridian A', vessel: 'meridian-a',
   about: 'Spain froze this yacht in 2022. First she lay at the shipyard, then she was moved here, to Marina Vela.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.9, height: 25, deck: 1.3, z1: 39.5, platform: 42.5, sternHalf: 6, bowZ: -36, bowHalf: 2.2, bowY: 7, sideY: 4.8, fenders: 6 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.9, height: 24.73, deck: 1.3, stern: [0, 1.25, 42.47], cleats: [[-6.15, 1.26, 39.35], [6.15, 1.26, 39.35], [-2.27, 7.3, -36], [2.27, 7.3, -36]], fenders: [[-6.54, 4.95, 31.6], [6.54, 4.95, 31.6], [-6.81, 4.87, 22.76], [6.81, 4.87, 22.76], [-7.11, 6.5, 13.92], [7.11, 6.5, 13.92], [-7.12, 6.23, 5.08], [7.12, 6.23, 5.08], [-7.05, 6.32, -3.76], [7.05, 6.32, -3.76], [-6.63, 6.38, -12.6], [6.63, 6.38, -12.6]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

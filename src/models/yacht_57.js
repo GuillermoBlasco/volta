@@ -2,14 +2,13 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail } from '../port/boats/ship.js';
 import { fin } from '../port/boats/house.js';
 import { ensign, rail, edge, aerial, dome } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 57.7, B = 10.3, W = 0xf3f2ee, F = [3.3, 6.1, 8.9, 11.6, 13.9];
 export const meta = {
   id: 'yacht_57', name: 'Four-deck yacht, 58 m',
   about: 'Thirteen people work on board so that twelve may rest: on a large yacht the crew is always the bigger half.',
   kind: 'boat', tints: ['#f4f3ef', '#141f34', '#f4f3ef', '#51585f', '#f4f3ef', '#15191f'],
-  hull: moorings({ length: L, beam: B, draught: 3.35, height: 19.5, deck: 1.1, z1: 26.2, platform: 28.8, sternHalf: 4.4, bowZ: -24, bowHalf: 2, bowY: 6.8, sideY: 4, fenders: 5 }),
+  hull: { length: L, beam: B, draught: 3.35, height: 18.8, deck: 1.1, stern: [0, 1.08, 28.83], cleats: [[-4.43, 1.05, 26.2], [4.43, 1.05, 26.2], [-1.95, 7.07, -23.58], [1.95, 7.07, -23.58]], fenders: [[-4.78, 4.26, 20.96], [4.78, 4.26, 20.96], [-5.01, 4.25, 13.62], [5.01, 4.25, 13.62], [-5.15, 4.71, 6.28], [5.15, 4.71, 6.28], [-5.04, 4.91, -1.06], [5.04, 4.91, -1.06], [-4.66, 5.14, -8.4], [4.66, 5.14, -8.4]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

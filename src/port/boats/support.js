@@ -2,7 +2,7 @@ import { rod, box, cyl, put, mirror } from '../../kit.js';
 import { sheet } from './lines.js';
 import { lines, shell, deck, bulwark, strake, inlay } from './hull.js';
 import { house, slab } from './house.js';
-import { Boat, pad } from './boat.js';
+import { Boat } from './boat.js';
 import { ports, foredeck, helipad, tender, bollard } from './ship.js';
 import { rail, edge, dome, scanner, aerial, anchorlight, ensign, name, sofa, table, raft, stairs } from './outfit.js';
 import { bimini } from './rig.js';

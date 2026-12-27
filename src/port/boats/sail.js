@@ -3,8 +3,8 @@ import { mix, sheet, pipe } from './lines.js';
 import { lines, shell, deck, strake, inlay, both } from './hull.js';
 import { house, lid, plan } from './house.js';
 import { Boat, pad } from './boat.js';
-import { rail, edge, cleat, fender, ensign, hatch, windlass, anchor, outboard, raft, name, stations, strip, stairs, WHITE, STEEL, TEAK } from './outfit.js';
-import { rig, hood, bimini, pole } from './rig.js';
+import { edge, cleat, fender, ensign, hatch, windlass, anchor, outboard, raft, name, stations, WHITE, STEEL, TEAK } from './outfit.js';
+import { rig, hood, bimini } from './rig.js';
 
 /** A large steering wheel of a sailing yacht on its pedestal, facing the bow. */
 export function helm(b, [x, y, z], r = .45) { b.near('chrome', () => put([put(torus(r, .014, STEEL), {}), ...Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return rod([0, 0, -.04], [Math.cos(a) * r, Math.sin(a) * r, 0], .007, STEEL, .007, 3); })], { at: [x, y + r + .22, z], rot: [-.12, 0, 0] })); b.near('gel', () => [pad(.3, r + .5, .3, WHITE, x, y, z - .22, { soft: .07, taper: .2 })]); b.near('pane', () => put(box(.26, .2, .02, 0x0b0d0f), { at: [x, y + r + .52, z - .2], rot: [-.5, 0, 0] })); }
@@ -64,4 +64,3 @@ function well(b, h, C, floor, z1, s, white) {
   if (C.table !== false && !b.far) { const m = mix(bench[0], bench[1], .5); b.add('timber', pad(.5, .05, (bench[1] - bench[0]) * .62, 0xa87443, 0, sole + .68, m, { soft: .015 })); b.add('gel', pad(.18, .66, (bench[1] - bench[0]) * .4, white, 0, sole, m, { soft: .05 })); }
   for (const x of C.wheels || [0]) helm(b, [x, sole, C.helm ?? mix(bench[1], back, .45)], C.wheel ?? .45);
 }
-export { rig, bimini, hood, pole, strip, stairs, rail, mirror };

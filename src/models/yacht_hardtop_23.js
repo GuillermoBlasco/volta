@@ -1,4 +1,4 @@
-import { cruiser, mast, moorings } from '../port/boats/motor.js';
+import { cruiser, mast } from '../port/boats/motor.js';
 import { sofa, table, sunpad, CREAM } from '../port/boats/outfit.js';
 import { slab, lid, plan, fin } from '../port/boats/house.js';
 
@@ -7,7 +7,7 @@ export const meta = {
   id: 'yacht_hardtop_23', name: 'Hardtop yacht, 23 m',
   about: 'Mahogany, chrome and a long dark flank: the Italian sports yacht keeps the manners of the runabouts of the fifties.',
   kind: 'boat', tints: ['#3a4248', '#15191e', '#5b2a22', '#182536', '#8b9296', '#2c3a34'],
-  hull: moorings({ length: L, beam: B, draught: 1.8, height: 6.3, deck: 1.45, z1: 9.7, platform: 11.6, sternHalf: 2.5, sternY: 1.95, bowZ: -10.3, bowHalf: .9, bowY: 2.95, sideY: 2.2, fenders: 4 }),
+  hull: { length: L, beam: B, draught: 1.8, height: 6.32, deck: 1.45, stern: [2.2, 1.49, 9.7], cleats: [[-2.24, 1.45, 9.77], [2.24, 1.45, 9.77], [-0.68, 2.96, -10.33], [0.68, 2.96, -10.33]], fenders: [[-2.73, 1.93, 7.76], [2.73, 1.93, 7.76], [-2.84, 2.29, 3.97], [2.84, 2.29, 3.97], [-2.87, 2.53, 0.18], [2.87, 2.53, 0.18], [-2.63, 2.64, -3.61], [2.63, 2.64, -3.61]] },
 };
 export function build(k, detail) {
   return cruiser(detail, {

@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { storey, ports, transom, tower, helipad, foredeck, pocket, sternrail, loungers, dining, bollard } from '../port/boats/ship.js';
 import { chair, dome, ensign, sofa, strip, name, rail, edge, aerial, TEAK } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 133.2, B = 20.87, NAVY = 0x0f1b34, W = 0xf2f1ec, F = [6.7, 9.7, 12.7, 15.9, 19.2];
 export const meta = {
   id: 'yacht_al_mirqab', name: 'Al Mirqab', vessel: 'al-mirqab',
   about: 'She is 133 metres long: laid down in the Eixample she would stick out of a whole block by twenty metres.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 5.1, height: 35.5, deck: 1.7, z1: 60, platform: 66.6, sternHalf: 9, bowZ: -58, bowHalf: 3, bowY: 10.6, sideY: 7.6, fenders: 6 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 5.1, height: 35.56, deck: 1.7, stern: [0, 1.68, 66.58], cleats: [[-9.78, 1.71, 59.97], [9.78, 1.71, 59.97], [-2.98, 10.58, -57.86], [2.98, 10.58, -57.86]], fenders: [[-9.15, 7.68, 48], [9.15, 7.68, 48], [-9.53, 7.71, 34.34], [9.53, 7.71, 34.34], [-9.92, 7.73, 20.68], [9.92, 7.73, 20.68], [-10.19, 8.59, 7.02], [10.19, 8.59, 7.02], [-10.25, 9.93, -6.64], [10.25, 9.93, -6.64], [-9.97, 9.87, -20.3], [9.97, 9.87, -20.3]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), z1 = 59, sheer = [[0, 11.4], [.2, 10.7], [.42, 10.2], [.5, 9.6], [.62, 7.7], [.92, 7.6], [.955, 6.4], [.985, 3.4], [1, 2.1]];
@@ -23,8 +22,8 @@ export function build(k, detail) {
   inlay(b, h, { z0: -5, z1: 7.5, low: [[-5, 9.15], [7.5, 7.5]], high: [[-5, 9.3], [0, 9.35], [7.5, 7.62]], round: .9, hex: 0x0b0d0f, frame: .06, frameSlot: 'gel', frameHex: 0xe8e8e4 });
   if (!b.far) for (const s of [-1, 1]) { const seam = pts => b.add('gel', pts.map((p, i) => { const q = pts[(i + 1) % pts.length], at = ([z, y]) => { const t = h.tAt(z, y), o = h.at(t, y); return [s * (o[0] + .01), o[1], o[2]]; }; return k.rod(at(p), at(q), .025, 0x0b1428, .025, 4); })); seam([[9, 1.3], [22, 1.3], [22, 5.2], [9, 5.2]]); }
   // four white tiers, each shorter at the back and rounded there
-  const R1 = { front: -15, back: 41.5, half: 10.05, aft: 8.2, nose: 1, square: 8, corner: 7.4, tail: 5.5 }, R2 = { front: -42.5, back: 35, half: 9.95, aft: 8.4, nose: 27, square: 2, corner: 7.8, tail: 5.5 }, R3 = { front: -37, back: 28.5, half: 9.3, aft: 7.8, nose: 17, square: 2.1, corner: 7.2, tail: 5 }, R4 = { front: -13.5, back: 19.5, half: 6.6, aft: 6, nose: 7, square: 2.2, corner: 5, tail: 3.6 };
-  storey(b, { floor: F[0], ceil: F[1], walls: { front: -12, back: 32, half: 8.1, aft: 7.6, nose: .5, square: 8, corner: 1 }, sill: .35, head: 2.35, start: .4, posts: 14, post: .005, roof: R1, teakFrom: 23, thick: .42, soft: .18, coaming: [[0, .9], [.8, .9], [.95, .85], [1, .85]], coamingEnd: 1, lean: .05, under: 3 });
+  const R1 = { front: -7, back: 41.5, half: 10.05, aft: 8.2, nose: 1, square: 8, corner: 7.4, tail: 5.5 }, R2 = { front: -42.5, back: 35, half: 9.95, aft: 8.4, nose: 27, square: 2, corner: 7.8, tail: 5.5 }, R3 = { front: -37, back: 28.5, half: 9.3, aft: 7.8, nose: 17, square: 2.1, corner: 7.2, tail: 5 }, R4 = { front: -13.5, back: 19.5, half: 6.6, aft: 6, nose: 7, square: 2.2, corner: 5, tail: 3.6 };
+  storey(b, { floor: F[0], ceil: F[1], walls: { front: -12, back: 32, half: 8.1, aft: 7.6, nose: .5, square: 8, corner: 1 }, sill: .35, head: 2.35, start: .4, posts: 14, post: .005, roof: R1, teakFrom: 23, thick: .42, soft: .18, coaming: [[0, .04], [.36, .05], [.48, .9], [.8, .9], [.95, .85], [1, .85]], coamingEnd: 1, lean: .05, under: 3 });
   storey(b, { floor: F[1], ceil: F[2], walls: { front: -40.5, back: 25, half: 9.3, aft: 7.6, nose: 25, square: 2, corner: 1 }, rake: 1.2, bands: [{ from: F[1] + .55, to: F[1] + 2.25, start: .37, end: .92, posts: [...Array.from({ length: 11 }, (_, i) => [.385 + i * .0215, .0115]), [.66, .02], [.73, .012], [.8, .02], .7, .765, .85], post: .004 }], roof: R2, teakFrom: 20, thick: .45, soft: .2, coaming: [[0, .35], [.3, .5], [.5, .85], [1, .85]], coamingEnd: 1, lean: .1, under: 3, teak: true });
   storey(b, { floor: F[2], ceil: F[3], walls: { front: -34.5, back: 17, half: 8.3, aft: 7, nose: 14, square: 2.1, corner: 1 }, rake: 1.6, bands: [{ from: F[2] + 1.0, to: F[2] + 2.3, start: 0, end: .92, posts: [.03, .07, .11, .15, .19, .23, .27, .31, ...Array.from({ length: 9 }, (_, i) => [.35 + i * .03, .016]), [.62, .014], .66, .7, [.74, .02], .79, .84], post: .006 }], roof: R3, teakFrom: -12.6, thick: .45, soft: .2, coaming: [[0, .3], [.34, .3], [.42, .95], [1, .9]], coamingEnd: 1, lean: .1, under: 3 });
   for (const s of [-1, 1]) { b.add('gel', b.far ? k.box(3.2, 1.2, 9.5, W, s * 9.8, F[2] + 1.4, -21.5) : pad(3.4, 1.35, 10, W, s * 9.8, F[2] + .75, -21.5, { soft: .55 })); }
@@ -47,12 +46,12 @@ export function build(k, detail) {
   if (!b.far) {
     const white = 0xe9e7df, steel = 0xd3d7da; for (const s of [-1, 1]) {
       for (const z of [61.2, 63, 64.8]) b.add('chrome', k.rod([s * 9.55, 1.7, z], [s * 9.55, 2.65, z], .03, steel, .03, 6)); b.add('chrome', k.rod([s * 9.55, 2.65, 61.2], [s * 9.55, 2.65, 64.8], .03, steel, .03, 6), k.rod([s * 9.55, 2.18, 61.2], [s * 9.55, 2.18, 64.8], .018, steel, .018, 5));
-      b.add('chrome', k.put(k.torus(.34, .06, steel), { at: [s * 8.35, 5.4, 55.9], rot: [-.75, 0, 0], scale: [1.35, 1, 1] }), k.put(k.torus(.22, .045, steel), { at: [s * 8.5, 3.1, 58.4], rot: [-.95, 0, 0], scale: [1.3, 1, 1] }));
+for (const [t, y, r] of [[.952, 4.6, .34], [.978, 2.7, .24], [.9, 6.6, .3]]) { const p = h.at(t, y), o = h.out(t, y); b.add('chrome', k.put(k.torus(r, r * .2, steel), { at: [s * (p[0] + o[0] * .03), p[1], p[2]], rot: [-Math.asin(o[1]), Math.atan2(s * o[0], o[2]), 0], scale: [1.35, 1, 1] })); b.add('gel', k.put(k.cyl(r * .95, r * .95, .02, 0x0a0d12, 18), { at: [s * (p[0] + o[0] * .025), p[1], p[2]], rot: [Math.PI / 2 - Math.asin(o[1]), Math.atan2(s * o[0], o[2]), 0] })); }
       b.add('gel', pad(1.5, .95, .62, white, s * 4.9, 1.7, 60.0, { soft: .1 })); b.add('timber', k.box(1.3, .04, .5, 0x8a5a30, s * 4.9, 2.67, 60.0)); b.add('cloth', pad(.42, .1, .3, 0x2f4a68, s * 4.6, 2.69, 60, { soft: .04 }), pad(.42, .1, .3, 0xf0ece2, s * 5.1, 2.69, 60, { soft: .04 }));
-      b.add('gel', k.put(k.torus(.36, .085, 0xf0efe9), { at: [s * 5.95, 3.0, 59.4], rot: [-.5, 0, 0] })); b.add('glow', ...[0, 1, 2, 3, 4, 5, 6].map(i => k.box(1.5, .02, .03, 0xffd9a0, s * 5.15, 2.3 + i * .72, 58.9 - i * 1.02)));
+      b.add('glow', ...[0, 1, 2, 3, 4, 5, 6].map(i => k.box(1.5, .02, .03, 0xffd9a0, s * 5.15, 2.3 + i * .72, 58.9 - i * 1.02)));
     }
-    b.add('rubber', k.put(k.cyl(.42, .42, 5.2, 0x15171a, 18), { at: [0, 1.3, 67.05], rot: [0, 0, Math.PI / 2] })); for (const x of [-7.6, 7.6]) b.add('rubber', k.put(k.cyl(.5, .5, 2.2, 0x15171a, 18), { at: [x, 1.0, 67.15], rot: [0, 0, Math.PI / 2] }));
-    b.add('gel', k.box(6.4, .06, .8, 0x24303f, 0, 1.45, 66.95)); for (const [x, t] of [[-2.7, .3], [2.4, -.5], [3.3, 2.6]]) chair(b, [x, 1.71, 62.4], t, 0x24385a);
+    b.add('rubber', k.put(k.cyl(.26, .26, 5.2, 0x15171a, 18), { at: [0, 1.25, 66.88], rot: [0, 0, Math.PI / 2] })); for (const x of [-7.6, 7.6]) b.add('rubber', k.put(k.cyl(.3, .3, 2.2, 0x15171a, 18), { at: [x, 1.1, 66.92], rot: [0, 0, Math.PI / 2] }));
+    b.add('gel', k.box(6.4, .06, .4, 0x24303f, 0, 1.52, 66.75)); for (const [x, t] of [[-2.7, .3], [2.4, -.5], [3.3, 2.6]]) chair(b, [x, 1.71, 62.4], t, 0x24385a);
   }
   strip(b, [[6.2, 7.1, 52], [6.2, 2.0, 59]], .02); for (const s of [-1, 1]) bollard(b, [s * 7.2, 1.71, 60.6], 1.5); ensign(b, [0, 8.1, 51.9], { kind: 'red', long: 2.4, staff: 4.4, lean: .3 });
   for (const s of [-1, 1]) name(b, [s * 9.62, 10.05, -1.5], 'AL MIRQAB', { w: 5, h: .5, turn: s * Math.PI / 2, colour: '#8d949a', key: 'al-mirqab-side' });

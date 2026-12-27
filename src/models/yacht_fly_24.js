@@ -1,4 +1,4 @@
-import { cruiser, flybridge, moorings } from '../port/boats/motor.js';
+import { cruiser, flybridge } from '../port/boats/motor.js';
 import { sofa, table, stairs, CREAM } from '../port/boats/outfit.js';
 import { fin } from '../port/boats/house.js';
 
@@ -7,7 +7,7 @@ export const meta = {
   id: 'yacht_fly_24', name: 'Flybridge yacht, 24 m',
   about: 'Below twenty-four metres of hull a yacht counts as a pleasure boat, above it as a ship: many builders stop just before.',
   kind: 'boat', tints: ['#f3f3f0', '#f3f3f0', '#aeb4b9', '#27333f', '#f3f3f0', '#5e666d'],
-  hull: moorings({ length: L, beam: B, draught: 1.77, height: 8.3, deck: 1.6, z1: 9.8, platform: 11.8, sternHalf: 2.5, sternY: 2.1, bowZ: -10.4, bowHalf: .9, bowY: 3.1, sideY: 2.3, fenders: 4 }),
+  hull: { length: L, beam: B, draught: 1.77, height: 8.66, deck: 1.6, stern: [2.25, 1.64, 9.85], cleats: [[-2.57, 1.98, 9.62], [2.57, 1.98, 9.62], [-0.69, 3.13, -10.49], [0.69, 3.13, -10.49]], fenders: [[-2.77, 2.13, 7.84], [2.77, 2.13, 7.84], [-2.85, 2.31, 4.01], [2.85, 2.31, 4.01], [-2.89, 2.55, 0.19], [2.89, 2.55, 0.19], [-2.72, 2.79, -3.64], [2.72, 2.79, -3.64]] },
 };
 export function build(k, detail) {
   return cruiser(detail, {

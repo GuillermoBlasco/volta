@@ -1,4 +1,3 @@
-import { moorings } from '../port/boats/motor.js';
 import { sloop } from '../port/boats/sail.js';
 import { house, lid, plan } from '../port/boats/house.js';
 import { hatch, raft } from '../port/boats/outfit.js';
@@ -8,7 +7,7 @@ const L = 34.67, B = 6.38, BLACK = 0x101114, VARNISH = 0x6f4527, SPRUCE = 0x9c6d
 export const meta = {
   id: 'yacht_aschanti_iv', name: 'Aschanti IV of Vegesack', vessel: 'aschanti-iv',
   about: 'A steel schooner of 1954 with two masts of varnished spruce, among hundreds of boats that were never near a tree.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 4.2, height: 32.7, deck: 1.75, z1: 16.6, platform: 17.33, sternHalf: 1.2, sternY: 2.1, bowZ: -14.5, bowHalf: .8, bowY: 2.6, sideY: 1.9, fenders: 4 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 4.2, height: 33.2, deck: 1.75, stern: [0, 2.2, 17.4], cleats: [[-1.15, 1.5, 16.56], [1.15, 1.5, 16.56], [-0.69, 2.37, -14.43], [0.69, 2.37, -14.43]], fenders: [[-2.17, 2.11, 13.28], [2.17, 2.11, 13.28], [-3.01, 1.95, 7.16], [3.01, 1.95, 7.16], [-3.21, 1.94, 1.04], [3.21, 1.94, 1.04], [-2.67, 2.16, -5.07], [2.67, 2.16, -5.07]] },
 };
 export function build(k, detail) {
   const wood = { slot: 'timber', hex: SPRUCE, coverSlot: 'cloth', cover: 0xe6dfcb, stripSlot: 'cloth', strip: 0xe6dfcb, genoa: 0xe9e3d2 };

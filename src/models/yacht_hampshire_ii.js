@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, helipad, sternrail } from '../port/boats/ship.js';
 import { fin } from '../port/boats/house.js';
 import { ensign, rail, edge, dome, aerial } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 78.5, B = 13.05, NAVY = 0x0f182e, W = 0xf2f1ec, F = [3.1, 5.85, 8.6, 11.35];
 export const meta = {
   id: 'yacht_hampshire_ii', name: 'Hampshire II', vessel: 'hampshire-ii',
   about: 'Her bare teak foredeck is a playing field: on it are painted a landing mark for helicopters and the lines of a court.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.7, height: 26, deck: 1.15, z1: 37, platform: 39.2, sternHalf: 5.6, bowZ: -33, bowHalf: 2.4, bowY: 6.7, sideY: 4, fenders: 5 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.7, height: 25.57, deck: 1.15, stern: [0, 1.1, 39.17], cleats: [[-5.58, 1.1, 36.85], [5.58, 1.1, 36.85], [-2.05, 6.73, -32.99], [2.05, 6.73, -32.99]], fenders: [[-5.89, 4.12, 29.6], [5.89, 4.12, 29.6], [-6.3, 4.17, 19.31], [6.3, 4.17, 19.31], [-6.43, 5.01, 9.03], [6.43, 5.01, 9.03], [-6.46, 5.24, -1.26], [6.46, 5.24, -1.26], [-5.87, 5.07, -11.55], [5.87, 5.07, -11.55]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

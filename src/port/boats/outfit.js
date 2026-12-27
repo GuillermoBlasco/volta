@@ -1,4 +1,4 @@
-import { mirror, rod, cyl, ball, lathe, box, put, copy, card, decal, torus, FONT, hash } from '../../kit.js';
+import { mirror, rod, cyl, ball, lathe, box, put, card, decal, torus, FONT } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
 import { pad } from './boat.js';
 
@@ -57,8 +57,6 @@ export function stairs(b, [x, y, z], w, run, rise, { n = Math.max(2, Math.round(
     for (let i = 0; i < n; i++) { const top = rise * (i + 1) / n, d = run / n; if (open) g.add('gel', box(w, .04, d * 1.1, hex, 0, top - .02, -d * (i + .5))); else g.add('gel', box(w, top, d, hex, 0, top / 2, -d * (i + .5))); if (tread) g.add(tread, box(w - .06, .012, d - .03, TEAK, 0, top + .006, -d * (i + .5))); }
     if (open) for (const s of [-1, 1]) g.add('chrome', rod([s * w / 2, 0, 0], [s * w / 2, rise, -run], .03, STEEL, .03, 5)); });
 }
-/** A boarding bridge from [x, y, z] aft and up by `tilt`, with a hand rail. */
-export function passerelle(b, [x, y, z], long = 3.2, { w = .42, tilt = .1, rails = true } = {}) { b.group([x, y, z], 0, g => { const end = long * tilt; g.add('gel', put(box(w, .07, long, 0xe4e6e6), { at: [0, end / 2, long / 2], rot: [-Math.atan(tilt), 0, 0] })); if (g.far) return; g.add('teak', put(box(w - .08, .012, long - .06, TEAK), { at: [0, end / 2 + .042, long / 2], rot: [-Math.atan(tilt), 0, 0] })); if (rails) { const at = u => [w / 2, .04 + end * u, long * u]; g.add('chrome', pipe([.05, .35, .65, .95].map(u => { const p = at(u); return [p[0], p[1] + .92, p[2]]; }), .014, STEEL, 5), [.05, .5, .95].map(u => { const p = at(u); return pipe([p, [p[0], p[1] + .92, p[2]]], .012, STEEL, 4); })); } }); }
 
 const FLAGS = {
   spain: (u, v) => v > .25 && v < .75 ? 0xf2b705 : 0xb3121c,
@@ -113,10 +111,6 @@ export function name(b, at, text, { w = 2, h = .3, turn = 0, tilt = 0, colour = 
   b.extra.push(decal(put(card(w, h), { at, rot: [tilt, turn, 0] }), 1024, Math.max(32, Math.round(1024 * h / w)), (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = colour; c.textAlign = 'center'; c.textBaseline = 'middle'; try { c.letterSpacing = space; } catch { /* older browsers */ } const fit = (words, face, y, size) => { c.font = face.replace(/\d+px/, `${size}px`); const m = c.measureText(words).width; if (m > W * .96) c.font = face.replace(/\d+px/, `${size * W * .96 / m}px`); c.fillText(words, W / 2, y); }; if (sub) { fit(text, font, H * .36, H * .6); fit(sub, `500 40px ${FONT}`, H * .84, H * .24); } else fit(text, font, H * .53, H * .82); }, { clear: true, rough: .35, key: `boat-${key}-${colour}` }));
 }
 
-/** Round pool with foam-blue water and a padded rim. */
-export function pool(b, [x, y, z], w, d, high = .5) { b.near('gel', () => pad(w, high, d, WHITE, x, y, z, { soft: .08 })); b.near('glow', () => box(w - .5, .015, d - .5, 0x2f8fa0, x, y + high + .004, z)); b.near('cloth', () => [-1, 1].map(s => pad(.45, .1, d, CREAM, x + s * (w / 2 + .12), y + high - .06, z, { soft: .04 }))); }
-/** Knuckle crane folded down along z. */
-export function crane(b, [x, y, z], long = 3) { b.add('gel', cyl(.16, .2, .8, WHITE, b.far ? 5 : 12, x, y + .4, z), put(b.far ? box(.24, .28, long, WHITE) : pad(.26, .28, long, WHITE, 0, -.14, 0, { soft: .06 }), { at: [x, y + .9, z + long * .42], rot: [.05, 0, 0] })); }
 /** A white liferaft canister on its cradle. */
 export function raft(b, [x, y, z], turn = 0, s = 1) { b.near('gel', () => put([-1, 0, 1].map(i => cyl(i ? .3 : .315, i ? .3 : .315, i ? .5 : .08, WHITE, 14, i * .29, .34, 0, 0, 0, Math.PI / 2)), { at: [x, y, z], rot: [0, turn, 0], scale: s })); }
-export { STEEL, WHITE, CREAM, TEAK, copy, hash };
+export { STEEL, WHITE, CREAM, TEAK };

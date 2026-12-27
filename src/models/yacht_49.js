@@ -2,14 +2,13 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail } from '../port/boats/ship.js';
 import { fin, slab } from '../port/boats/house.js';
 import { ensign, rail, edge, aerial, sunpad, sofa } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 49, B = 8.8, W = 0xe9e9e6, F = [2.7, 5.3, 7.85, 10.0], DARK = 0x1a1d20;
 export const meta = {
   id: 'yacht_49', name: 'Sports superyacht, 49 m',
   about: 'A straight stem, black glass from end to end and an aluminium hull: she is built to make twenty-five knots.',
   kind: 'boat', tints: ['#4b535a', '#eceae5', '#20262c', '#8d9498', '#2a3a4e', '#eceae5'],
-  hull: moorings({ length: L, beam: B, draught: 2.4, height: 14, deck: 1.0, z1: 21.4, platform: 24.4, sternHalf: 3.8, bowZ: -21, bowHalf: 1.7, bowY: 5.2, sideY: 3.3, fenders: 4 }),
+  hull: { length: L, beam: B, draught: 2.4, height: 13.5, deck: 1, stern: [0, 0.95, 24.42], cleats: [[-3.86, 0.95, 21.47], [3.86, 0.95, 21.47], [-1.29, 5.34, -21.07], [1.29, 5.34, -21.07]], fenders: [[-4.22, 3.37, 17.12], [4.22, 3.37, 17.12], [-4.36, 3.51, 8.96], [4.36, 3.51, 8.96], [-4.36, 4.16, 0.81], [4.36, 4.16, 0.81], [-3.95, 4.21, -7.35], [3.95, 4.21, -7.35]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {
