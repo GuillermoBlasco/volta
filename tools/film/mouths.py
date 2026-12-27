@@ -86,8 +86,6 @@ def cut_short(line):
 
 
 def spoken(line, folder):
-    if FILM:
-        return samples(cut_short(line)), 'recording'
     if 'clip' in line:  # one of the game's own voices
         return trimmed(samples(os.path.join(ROOT, 'public', 'data', 'voices', line['clip'] + '.mp3'))), 'recording'
     for end in ('.wav', '.mp3'):
@@ -113,16 +111,33 @@ def loudness(x):
     return np.clip(rms / np.percentile(rms, 92), 0, 1)
 
 
-cut = json.load(open(TABLE))
-out = {}
-with tempfile.TemporaryDirectory() as folder:
-    for line in (l for s in cut['shots'] for l in s.get('lines', [])):
-        x, source = spoken(line, folder)
-        out[line['id']] = {'secs': round(len(x) / RATE, 3), 'loud': [round(float(v), 2) for v in loudness(x)], 'from': source}
-        if FILM:
-            wav = Path(VOICES, line['id'] + '.wav')
-            out[line['id']].update(clip=line['clip'], source=line['sha256'], wav=hashlib.sha256(wav.read_bytes()).hexdigest())
-            if 'keep' in line:
-                out[line['id']]['keep'] = line['keep']
-        print(line['id'], line['who'], line['words'], '| %.2f s of %.2f, %s' % (len(x) / RATE, line['most'], source))
-json.dump(out, open(OUT, 'w'))
+def track(x, source):
+    return {'secs': round(len(x) / RATE, 3), 'loud': [round(float(v), 2) for v in loudness(x)], 'from': source}
+
+
+def recorded_track(line, wav):
+    data = track(samples(wav), 'recording')
+    data.update(clip=line['clip'], source=line['sha256'], wav=hashlib.sha256(Path(wav).read_bytes()).hexdigest())
+    if 'keep' in line:
+        data['keep'] = line['keep']
+    return data
+
+
+def main():
+    cut = json.loads(Path(TABLE).read_text())
+    out = {}
+    with tempfile.TemporaryDirectory() as folder:
+        for line in (l for s in cut['shots'] for l in s.get('lines', [])):
+            if FILM:
+                data = recorded_track(line, cut_short(line))
+            else:
+                data = track(*spoken(line, folder))
+            out[line['id']] = data
+            print(line['id'], line['who'], line['words'], '| %.3f s of %.2f, %s' % (data['secs'], line['most'], data['from']))
+    path, data = Path(OUT), json.dumps(out)
+    if not path.exists() or path.read_text() != data:
+        path.write_text(data)
+
+
+if __name__ == '__main__':
+    main()

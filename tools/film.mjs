@@ -33,7 +33,13 @@ const world = () => { const h = crypto.createHash('md5'); if (CUT) h.update(fs.r
 /** Changes whenever the pictures of a part are made again. */
 const age = src => { const d = path.join(ROOT, 'work/plates', src); return fs.existsSync(d) ? fs.readdirSync(d).reduce((a, f) => a + fs.statSync(path.join(d, f)).mtimeMs, 0) : 0; };
 const stampOf = (s, o) => crypto.createHash('md5').update(JSON.stringify([o, WORLD, s.beats, s.at, (s.play?.plates || []).flatMap(q => [q.src, q.over]).filter(Boolean).map(age)])).update(fs.readFileSync(path.join(ROOT, `${PAGES}/${s.file}.js`))).digest('hex');
-const stale = (s, o, kind) => { const f = path.join(DIR, kind, s.id + '.mkv'), k = f + '.txt'; return force || !(fs.existsSync(f) && fs.existsSync(k) && fs.readFileSync(k, 'utf8') === stampOf(s, o)); };
+function current(s, o, kind) {
+  const file = path.join(DIR, kind, s.id + '.mkv'), stamp = file + '.txt';
+  if (!fs.existsSync(file) || !fs.existsSync(stamp)) return false;
+  const stat = fs.statSync(file);
+  return stat.size > 0 && stat.mtimeMs <= fs.statSync(stamp).mtimeMs && fs.readFileSync(stamp, 'utf8') === stampOf(s, o);
+}
+const stale = (s, o, kind) => force || !current(s, o, kind);
 
 async function verifyShot(g, id) {
   const result = await run(g, () => {
@@ -92,7 +98,21 @@ async function parts(ids) {
 }
 /** All shots in one film, or, with ids, only those: preview-leap-wish.mp4. */
 function join(kind, ids = []) {
-  const dir = path.join(DIR, kind), SH = SHOTS.filter(s => !ids.length || ids.includes(s.id)), L = SH.filter(s => fs.existsSync(path.join(dir, s.id + '.mkv'))); if (L.length < SH.length) { console.log('not joined, still to film:', SH.filter(s => !L.includes(s)).map(s => s.id).join(' ')); return null; } const list = path.join(dir, 'list.txt'); fs.writeFileSync(list, L.map(s => `file '${path.join(dir, s.id + '.mkv')}'`).join('\n')); const out = path.join(DIR, (kind === 'final' ? 'film' : 'preview') + (ids.length ? '-' + [...new Set([L[0].id, L.at(-1).id])].join('-') : '') + '.mp4'), wav = path.join(DIR, 'score.wav'), snd = !ids.length && fs.existsSync(wav); if (!snd && !ids.length) console.log(`no sound: run ${CUT === 'norrsken' ? 'tools/score3.py' : 'tools/score2.py'} and finish every shot`);
+  const dir = path.join(DIR, kind), wav = path.join(DIR, 'score.wav');
+  const L = SHOTS.filter(s => !ids.length || ids.includes(s.id));
+  const unknown = ids.filter(id => !L.some(s => s.id === id));
+  if (unknown.length) throw new Error(`Unknown shots: ${unknown.join(', ')}`);
+  if (CUT === 'norrsken') {
+    if (kind !== 'final' && kind !== 'preview') throw new Error('Choose preview or final.');
+    if (world() !== WORLD) throw new Error('Film inputs changed during rendering. Run the same command again.');
+    const mismatches = L.filter(s => !current(s, kind === 'final' ? FINAL : DRAFT, kind));
+    if (mismatches.length) throw new Error(`Missing or stale ${kind} shots: ${mismatches.map(s => s.id).join(', ')}. Use the same render options or render again.`);
+    if (!ids.length) execFileSync('python3', [path.join(ROOT, 'tools/film/mix.py'), wav], { stdio: 'inherit' });
+  } else {
+    const missing = L.filter(s => !fs.existsSync(path.join(dir, s.id + '.mkv')));
+    if (missing.length) { console.log('not joined, still to film:', missing.map(s => s.id).join(' ')); return null; }
+  }
+  const list = path.join(dir, 'list.txt'); fs.writeFileSync(list, L.map(s => `file '${path.join(dir, s.id + '.mkv')}'`).join('\n')); const out = path.join(DIR, (kind === 'final' ? 'film' : 'preview') + (ids.length ? '-' + [...new Set([L[0].id, L.at(-1).id])].join('-') : '') + '.mp4'), snd = !ids.length && fs.existsSync(wav); if (!snd && !ids.length) console.log(`no sound: run ${CUT === 'norrsken' ? 'tools/score3.py' : 'tools/score2.py'} and finish every shot`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...(snd ? ['-i', wav] : []), '-c:v', 'libx264', '-preset', kind === 'final' ? 'slow' : 'medium', '-crf', kind === 'final' ? '15' : '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', ...(snd ? ['-c:a', 'aac', '-b:a', '320k'] : []), '-t', String(L.reduce((a, s) => a + s.beats * BEAT, 0)), '-movflags', '+faststart', out], { stdio: 'inherit' }); console.log(path.relative(ROOT, out)); return out;
 }
 /** One frame a second (or `n` a second), numbered by its time, for looking at the whole film at once. */
