@@ -19,7 +19,7 @@ OUT = os.path.join(ROOT, 'public', 'data', 'film-voices' + (FILM and '-' + FILM)
 CLIPS = os.environ.get('CLIPS', os.path.join(ROOT, 'work', 'voices', 'out'))
 VOICES = os.environ.get('VOICES', os.path.join(ROOT, 'work', 'film-norrsken', 'voices')) if FILM else os.path.join(ROOT, 'work', 'film2', 'voices')
 ROBOT = os.path.join(VOICES, 'robot')
-STAND_IN = {'Marta': 'Moira', 'Oriol': 'Daniel', 'Voice': 'Fred', 'Nuria': 'Moira'}
+STAND_IN = {'Marta': 'Moira', 'Oriol': 'Daniel', 'Voice': 'Fred'}
 RATE, STEP = 24000, 400  # 60 values a second
 
 
@@ -68,6 +68,8 @@ def cut_short(line):
     """The first `keep` seconds of a recording at full quality, faded out over the last 40 ms, beginning at its first sound. Returns the path of the .wav."""
     path = os.path.join(VOICES, line['id'] + '.wav')
     clip = os.path.join(CLIPS, line['clip'] + '.mp3')
+    if not os.path.isfile(clip):
+        raise FileNotFoundError(f'{clip} missing. Set CLIPS to the folder of game recordings.')
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', clip, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], check=True, capture_output=True).stdout
     x = np.frombuffer(raw, np.float32).copy()
     x = x[max(0, np.flatnonzero(np.abs(x) > .02 * np.abs(x).max())[0] - 240):int(line.get('keep', len(x) / 48000) * 48000)]

@@ -146,7 +146,7 @@ export async function house(L, S) {
       return { floor, q: s ? { ...p, at: [s.x + f * Math.sin(s.yaw), s.z - f * Math.cos(s.yaw)], yaw: s.yaw / RAD, sit: s.y - info.y } : p };
     }),
     height = (x, z, y) => floors.height(...toWorld(x, z), y),
-    sound = Q.some(p => p.q.lines) ? await (await fetch('./data/film-voices.json')).json() : {},
+    sound = Q.some(p => p.q.lines) ? await (await fetch('./data/film-voices-norrsken.json')).json() : {},
     players = await Promise.all(Q.map(p => new (p.q.who === 'rosie' ? Lead : Fine)(p.q, level(p.floor).y, height, len).load(L, sound)));
   players.forEach((p, i) => {
     undo.push(roomOf(Q[i].floor).dress(p.root));
