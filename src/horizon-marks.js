@@ -21,7 +21,7 @@ const liner = (l, w, tiers = 9) => { const o = hull(l, w, 13, 0xf0f0ee, 0x22344e
 /** A crane for containers on the quay: legs, a boom out over the water (+z), stays. */
 const crane = hex => [...[-11, 11].flatMap(x => [...[-14, 14].map(z => rod([x, 0, z], [x, 46, z], 1.1, hex, 1.1, 4)), rod([x, 14, -14], [x, 14, 14], 1, hex, 1, 4), rod([x, 46, 14], [x, 74, 4], 1, hex, .8, 4), rod([x, 46, -14], [x, 74, 4], .9, hex, .8, 4)]), box(7, 3.4, 116, hex, 0, 46, 24), box(9, 7, 14, 0xd8d6cf, 0, 51, -24), rod([0, 74, 4], [0, 48, 78], .5, hex, .5, 4), rod([0, 74, 4], [0, 48, 42], .5, hex, .5, 4), rod([0, 74, 4], [0, 48, -32], .5, hex, .5, 4)];
 
-export function marks(hz) {
+export function marks(hz, scene) {
   const base = [[], [], [], []], own = {}, as = id => { G = id ? own[id] ??= [[], [], [], []] : base; }; let G = base; // as(id): what follows is there only while the city's model of that name is not
   const red = [], put = (lit, ...g) => G[lit].push(...g.flat(9)), beacon = (x, y, z) => red.push(x, y, z), SEA = hz.level;   // lit: 0 not, 1 like a street front, 2 weakly, 3 floodlit all the way up
   // Tibidabo: the crypt of brown stone, the pale church on it, Christ on the highest tower; beside it the wheel and the crane of the fun fair, and the television mast
@@ -48,8 +48,28 @@ export function marks(hz) {
   as('colom'); { const [x, z] = project(41.3758, 2.17777), y = 2.5, ST = 0xa39a8a, IRON = 0x4a403a, BR = 0x35322b, c = (r1, r2, y0, y1, hex, n = 12) => cyl(r1, r2, y1 - y0, hex, n, x, y + (y0 + y1) / 2, z); put(3, c(12, 14, 0, 3.5, ST, 20), c(6.6, 7.4, 3.5, 9, ST, 8), c(4.4, 5.6, 9, 15, ST, 8), c(2.6, 4, 15, 19, ST, 8), c(1.35, 1.7, 19, 44, IRON), c(2.9, 1.4, 44, 47.5, IRON), c(3, 3, 47.5, 48.6, IRON), c(1.7, 1.9, 48.6, 52.3, BR), c(.75, 1, 52.3, 57.8, BR, 8), ball(.62, BR, x, y + 58.5, z), rod([x, y + 57, z], [x + 1.6, y + 57.8, z + 3], .3, BR, .22, 5)); }
   // the big ground of Les Corts, still being rebuilt
   as('camp_nou'); put(1, bowl(106, 93, 44, 40, 0xb9b2a6, 0xd6d3cb, 0x4a4a72, -3942, 28, 673, .65));
-  as(); // ships at the quays with the cranes of the container harbour, and others waiting on the roads
-  { const at = (L, x, z, a) => put(2, set(L, x, SEA, z, -a)); at(liner(330, 38, 11), 552, 3424, -1.12); at(liner(290, 34, 9), 744, 3028, -1.12); at(liner(190, 27, 5), 240, 3076, -2.68); at(cargo(300, 42, 1), -1596, 4696, 1.67); at(cargo(260, 38, 2), -1644, 5152, 1.67); for (const [x, z, a] of [[-1596, 4696, 1.67], [-1644, 5152, 1.67]]) for (const k of [-90, -30, 40, 100]) { const s = Math.sign(-1), n = [-Math.sin(a) * s, Math.cos(a) * s]; put(1, set(crane(0x35608c), x + Math.cos(a) * k - n[0] * 40, .5, z + Math.sin(a) * k - n[1] * 40, Math.atan2(n[0], n[1]))); beacon(x + Math.cos(a) * k - n[0] * 40, 76, z + Math.sin(a) * k - n[1] * 40); }
+  as('working-port');
+  { const at = (L, x, z, a) => put(2, set(L, x, SEA, z, -a));
+    if (scene?.userData.berths) {
+      for (const { id, use, x, z, bearing, length, beam, height } of scene.userData.berths) {
+        if (length < 100) continue;
+        const a = (bearing - 90) * Math.PI / 180;
+        const silhouette = use === 'container' ? cargo(length, beam) : use === 'cruise' || use === 'ferry' ? liner(length, beam, Math.max(4, Math.round((height - 24) / 3))) : tanker(length, beam);
+        if (id === 'wtc-sud') {
+          as('wtc-sud');
+          at(silhouette, 0, 0, 0);
+          as('working-port');
+        } else at(silhouette, x, z, a);
+        if (use !== 'container' || id === 'alvarez') continue;
+        const apron = beam / 2 + 22;
+        for (let k = -length / 2 + 45; k < length / 2; k += 90) {
+          put(1, set(crane(id.startsWith('prat') ? 0x7d3434 : 0x35608c), x + Math.cos(a) * k + Math.sin(a) * apron, .5, z + Math.sin(a) * k - Math.cos(a) * apron, -a));
+        }
+      }
+    } else {
+    at(liner(330, 38, 11), 552, 3424, -1.12); at(liner(290, 34, 9), 744, 3028, -1.12); at(liner(190, 27, 5), 240, 3076, -2.68); at(cargo(300, 42, 1), -1596, 4696, 1.67); at(cargo(260, 38, 2), -1644, 5152, 1.67); for (const [x, z, a] of [[-1596, 4696, 1.67], [-1644, 5152, 1.67]]) for (const k of [-90, -30, 40, 100]) { const s = Math.sign(-1), n = [-Math.sin(a) * s, Math.cos(a) * s]; put(1, set(crane(0x35608c), x + Math.cos(a) * k - n[0] * 40, .5, z + Math.sin(a) * k - n[1] * 40, Math.atan2(n[0], n[1]))); beacon(x + Math.cos(a) * k - n[0] * 40, 76, z + Math.sin(a) * k - n[1] * 40); }
+    }
+    as();
     for (const [x, z, a, k, l] of [[4300, 3600, .4, 0, 240], [6100, 2300, .55, 1, 183], [5200, 5400, .5, 2, 300], [8300, 3900, .35, 1, 228], [7400, 700, .6, 0, 170], [3300, 6100, .45, 1, 250], [10400, 1500, .5, 2, 334], [9800, 7200, .4, 0, 200], [2600, 8800, .3, 1, 180], [13500, -1800, 2.4, 3, 300], [12200, 5200, -.8, 0, 260]]) { at(k === 1 ? tanker(l, l * .15) : k === 3 ? liner(l, 36, 10) : cargo(l, l * .14, k), x, z, a); if (k !== 3) beacon(x, 30, z); } }
 
   const build = (G, name) => { const g = merge(G.flat().map(q => q.index ? q.toNonIndexed() : q)), n = g.attributes.position.count, lit = new Float32Array(n); let o = 0; G.forEach((L, k) => { for (const q of L) { const c = q.index ? q.index.count : q.attributes.position.count; lit.fill([.1, .6, .4, 2.2][k], o, o + c); o += c; q.dispose(); } }); g.deleteAttribute('uv'); g.setAttribute('aLit', new THREE.BufferAttribute(lit, 1)); const mesh = hz.add(g, m, 0, 0, hz.group); mesh.name = name; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
