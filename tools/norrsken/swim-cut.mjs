@@ -1,23 +1,54 @@
 const clamp = t => Math.max(0, Math.min(1, t));
 const curve = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
 const mix = (a, b, t) => a + t * (b - a);
-const overlap = .012;
 
-function pattern(p, arm, male) {
-  const x = Math.abs(p.x), { y, z } = p;
-  if (male) return Math.min(y - .704, .998 - y, .21 - x);
-  if (y < 1.08) {
-    const back = curve(-.045, .066, z);
-    const opening = mix(.793, .74, back) + mix(.112, .155, back) * curve(.028, .179, x);
-    return Math.min(.938 + .03 * curve(.02, .166, x) - y, y - opening, .21 - x);
+function bottoms(x, y, z, cut) {
+  const back = curve(-.04, .065, z), side = curve(.012, .166, x);
+  const rise = .91 + .066 * side + back * (1 - side) * .035;
+  const front = .756 + .197 * curve(.021, .166, x);
+  if (cut === 'brief') {
+    const leg = mix(.726 + .178 * curve(.026, .165, x), .722 + .166 * curve(.049, .165, x), back);
+    return Math.min(.927 + .024 * side + .011 * back - y, y - leg);
   }
-  const back = curve(.02, .083, z);
-  const band = y - 1.176;
-  const neck = mix(1.283 + .062 * curve(0, .107, x), 1.236, back);
-  const outside = 1.357 - .13 * curve(.106, .164, x);
-  const edge = Math.min(neck, outside) - y;
-  const strap = .012 - Math.abs(x - .095 - .009 * curve(1.302, 1.44, y));
-  return Math.min(band, Math.max(edge, strap), (.46 - arm) * .12, 1.487 - y);
+  if (cut === 'square' || cut === 'trunks') {
+    const hem = cut === 'square' ? .729 + .066 * side : .692 + .026 * side;
+    return Math.min(.946 + .012 * side + .012 * back - y, y - hem);
+  }
+  if (cut === 'triangle') {
+    const strap = rise - .016;
+    const rear = Math.min(strap, .742 + .158 * curve(.012, .028, x) + .049 * curve(.028, .082, x));
+    return Math.min(rise - y, y - mix(front, rear, back));
+  }
+  const cheek = cut === 'bandeau';
+  const rear = .74 + (cheek ? .207 : .181) * curve(cheek ? .014 : .042, .163, x);
+  return Math.min(rise - y, y - mix(front - (cheek ? .005 : .022), rear, back));
+}
+
+function top(x, y, z, cut) {
+  const back = curve(.014, .08, z);
+  if (cut === 'bandeau') {
+    const centre = 1 - curve(0, .057, x);
+    const width = mix(.051 - .025 * centre, .023, back);
+    return width - Math.abs(y - mix(1.258, 1.235, back));
+  }
+  if (cut === 'triangle') {
+    const band = .008 - Math.abs(y - 1.212);
+    const inner = x - .006 - .074 * curve(1.212, 1.368, y);
+    const outer = .153 - .062 * curve(1.232, 1.366, y) - x;
+    const cup = Math.min(inner, outer, 1.367 - y, y - 1.208, .036 - z);
+    const strap = .006 - Math.abs(x - .085 - .013 * curve(1.334, 1.434, y));
+    return Math.max(band, cup, Math.min(strap, y - mix(1.337, 1.21, back), 1.484 - y));
+  }
+  const neck = mix(1.245 + .105 * curve(.008, .099, x), 1.214 + .059 * curve(.045, .116, x), back);
+  const outside = 1.36 - .123 * curve(.11, .16, x);
+  const strap = .01 - Math.abs(x - .101 - .006 * curve(1.313, 1.44, y));
+  return Math.min(y - 1.19, Math.max(Math.min(neck, outside) - y, strap), 1.484 - y);
+}
+
+function pattern(p, arm, male, cut) {
+  const x = Math.abs(p.x), { y, z } = p;
+  if (y < 1.08) return Math.min(bottoms(x, y, z, cut), .214 - x);
+  return male ? -1 : Math.min(top(x, y, z, cut), (.46 - arm) * .12);
 }
 
 function between(a, b, t) {
@@ -28,8 +59,8 @@ function between(a, b, t) {
 }
 
 /** Cut once in bind space. Each triangle becomes skin or cloth, never a layer under another surface. */
-export function tailor(samples, faces, male, add, indices) {
-  const distance = ([p, , arm]) => pattern(p, arm, male) - (male ? overlap : 0);
+export function tailor(samples, faces, male, cut, add, indices) {
+  const distance = ([p, , arm]) => pattern(p, arm, male, cut);
   const midpoints = new Map(), cuts = new Map(), skin = new Map(), fabric = new Map();
   const panel = [], seams = new Set(), neighbors = new Map();
   function split(i, j, middle) {
@@ -53,7 +84,7 @@ export function tailor(samples, faces, male, add, indices) {
   function body(i) {
     if (skin.has(i)) return skin.get(i);
     const [p, weights, arm, light] = samples[i];
-    if (pattern(p, arm, male) > overlap + .0001) throw Error(`Skin under swimwear at ${p.toArray()}`);
+    if (pattern(p, arm, male, cut) > .0001) throw Error(`Skin under swimwear at ${p.toArray()}`);
     const v = add(p, weights, 0, Math.round(light));
     skin.set(i, v);
     return v;
@@ -82,26 +113,34 @@ export function tailor(samples, faces, male, add, indices) {
       sides[1].push(v);
     }
     sew(sides[0], false);
-    if (!male) sew(sides[1], true);
+    sew(sides[1], true);
   }
-  function length(i, j) {
+  function midpoint(i, j) {
     const p = samples[i][0], q = samples[j][0], y = (p.y + q.y) / 2;
-    if (male || y < .711 || y > 1.5 || Math.abs(p.x + q.x) > .38) return 0;
+    if (y < .652 || y > (male ? 1.02 : 1.5) || Math.abs(p.x + q.x) > .43) return;
     const d = p.distanceTo(q);
-    if (d < (y > 1.28 ? .014 : .023)) return 0;
-    return Math.min(Math.abs(distance(samples[i])), Math.abs(distance(samples[j]))) < d ? d : 0;
+    if (d < (cut === 'triangle' ? .007 : .013)) return;
+    if (Math.min(Math.abs(distance(samples[i])), Math.abs(distance(samples[j]))) < d) return split(i, j, true);
   }
-  function divide(a, b, c) {
-    const ab = length(a, b), bc = length(b, c), ca = length(c, a);
-    if (!ab && !bc && !ca) return clip([a, b, c]);
-    if (bc > ab && bc >= ca) [a, b, c] = [b, c, a];
-    else if (ca > ab) [a, b, c] = [c, a, b];
-    const m = split(a, b, true);
-    divide(a, m, c);
-    divide(m, b, c);
+  for (let pass = 0; pass < 5; pass++) {
+    const next = [];
+    for (let [a, b, c] of faces) {
+      let ab = midpoint(a, b), bc = midpoint(b, c), ca = midpoint(c, a);
+      if (!ab && !bc && !ca) next.push([a, b, c]);
+      else if (ab && bc && ca) next.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+      else {
+        if (!ab || ca) {
+          if (bc && !ab) [a, b, c, ab, bc] = [b, c, a, bc, ca];
+          else [a, b, c, ab, bc] = [c, a, b, ca, ab];
+        }
+        next.push([a, ab, c]);
+        if (bc) next.push([ab, b, bc], [ab, bc, c]);
+        else next.push([ab, b, c]);
+      }
+    }
+    faces = next;
   }
-  for (const face of faces) divide(...face);
-  if (male) return;
+  for (const face of faces) clip(face);
   const material = new Map();
   for (const i of neighbors.keys()) material.set(i, samples[i][0].clone());
   for (let pass = 0; pass < 5; pass++) {
@@ -115,11 +154,16 @@ export function tailor(samples, faces, male, add, indices) {
     for (const [i, p] of next) material.set(i, p);
   }
   for (const [i, p] of material) {
-    const [source, weights] = samples[i], t = curve(0, .014, distance(samples[i]));
-    p.x += .002 * t * Math.sign(p.x) * curve(.05, .16, Math.abs(p.x));
-    p.z += .004 * t * Math.tanh((p.z - .016) * 28);
+    const [source, weights] = samples[i], t = seams.has(i) ? 0 : curve(0, .014, distance(samples[i]));
+    const ease = cut === 'trunks' ? .011 : .003;
+    p.x += ease * t * Math.sign(p.x) * curve(.05, .16, Math.abs(p.x));
+    p.z += (ease + .002) * t * Math.tanh((p.z - .016) * 28);
+    if (male) {
+      const front = curve(.095, .023, Math.abs(p.x)) * curve(.006, -.05, p.z) * t;
+      p.z = mix(p.z, -.096 - .016 * curve(.76, .9, p.y), front * .84);
+    }
     const edge = Math.min(.03, Math.max(0, distance(samples[i])));
-    fabric.set(i, add(p, weights, source.y > 1.08 ? 1 : 2, Math.round(245 - 28 * (1 - t)), edge));
+    fabric.set(i, add(p, weights, male ? 3 : source.y > 1.08 ? 1 : 2, Math.round(245 - 22 * (1 - t)), edge));
   }
   for (const tri of panel) indices.push(...tri.map(i => fabric.get(i)));
 }

@@ -1,6 +1,6 @@
 import { gait } from '../play/gait.js';
 import { toWorld } from './entrance.js';
-import { changingRoom, colours, swimwear } from './swimwear.js';
+import { changingRoom, colours, styles, swimwear } from './swimwear.js';
 import { changingFixtures } from './shower.js';
 import { swimmers } from './swimmers.js';
 
@@ -124,9 +124,9 @@ export function changing(house) {
     await load();
     if (!suit || ended || !house.on || house.id !== -1 || F.act || !near(...house.own(), room.locker.stand, 1.65)) return;
     if (phase !== 'street') return change();
-    F.ask.show({ chat: true, who: 'Inner Flow', title: who === 'women' ? 'Choose a bikini' : 'Choose swimming shorts',
+    F.ask.show({ chat: true, who: 'Inner Flow', title: who === 'women' ? 'Choose a bikini' : 'Choose briefs or trunks',
       text: 'Your clothes and backpack will stay in this locker.',
-      options: [...Object.entries(colours).map(([name, colour]) => ({ text: `${name} · ${colour.design}`, go: () => change(colour) })), { text: 'Not now', quit: true }],
+      options: [...Object.entries(colours).map(([name, colour]) => ({ text: `${name} · ${styles[colour[who]]}`, go: () => change(colour) })), { text: 'Not now', quit: true }],
     });
   }
 
