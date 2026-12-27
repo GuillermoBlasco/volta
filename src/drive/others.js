@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Color, Group } from 'three';
 import { clamp, damp } from '../data.js';
 import { Crowd } from '../kit.js';
 import { model } from '../world.js';
@@ -8,12 +8,17 @@ import { CAR_FLAGS } from '../together/wire.js';
 import { OWN } from './body.js';
 
 const SEEN = 300, FADES = 30, FINE = 45, NAMED = 40, NEAR = 8, FAR = 24, ROOF = 1.45, AGAIN = 15000, WHEEL = .32, GHOST = .2;
+const FADE_SLOTS = Math.max(NEAR, FAR), WHITE = new Color();
 
 /** A crowd of cars of which each one fades by itself. */
 class Cars {
   constructor(home, c, max) {
-    this.crowd = new Crowd(home, c, max); this.fades = { value: new Float32Array(max) }; this.max = max; const own = new Map();
-    for (const m of this.crowd.meshes) { if (!own.has(m.material)) { const was = m.material, q = was.clone(); q.onBeforeCompile = was.onBeforeCompile; q.customProgramCacheKey = () => was.customProgramCacheKey(); q.userData = was.userData; dissolve(q, this.fades); own.set(was, q); } m.material = own.get(m.material); }
+    this.crowd = new Crowd(home, c, max); this.fades = { value: new Float32Array(FADE_SLOTS) }; this.max = max; const own = new Map();
+    for (const m of this.crowd.meshes) {
+      if (m.tinted) m.setColorAt(0, WHITE);
+      if (!own.has(m.material)) { const was = m.material, q = was.clone(); q.onBeforeCompile = was.onBeforeCompile; q.customProgramCacheKey = () => was.customProgramCacheKey(); q.userData = was.userData; dissolve(q, this.fades); own.set(was, q); }
+      m.material = own.get(m.material);
+    }
   }
   set(L) { L.length = Math.min(L.length, this.max); L.forEach((r, i) => this.fades.value[i] = r.alpha); this.crowd.set(L); }
 }
