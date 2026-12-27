@@ -31,7 +31,7 @@ export class CarView {
   get room() { return this.space ??= new Room(this.feel.B.s, this.feel.B.traffic); }
   /** kind: one of VIEWS; anything else is the one from behind. */
   choose(kind) { this.kind = VIEWS.includes(kind) ? kind : 'behind'; this.changed = true; return this.kind; }
-  next() { return this.choose(VIEWS[(VIEWS.indexOf(this.kind) + 1) % VIEWS.length]); }
+  next(list = VIEWS) { return this.choose(list[(list.indexOf(this.kind) + 1) % list.length]); }
   reset(yaw) { for (const k of ['bend', 'side', 'lift', 'step', 'high', 'lean', 'push', 'headX', 'headZ']) this[k].set(0); this.way.set(yaw); this.far.set(BEHIND.far[0]); this.free = Infinity; this.look = this.tip = this.sway = this.off = 0; this.jolts.reset(); this.fresh = this.cut = true; }
   /** A blow of so many metres a second. */
   shake(blow) { this.jolts.knock(blow); }
@@ -52,6 +52,8 @@ export class CarView {
     if (!still) { const [place, nod] = kind.felt; cam.position.add(P.set(shook.x * place, shook.y * place, shook.z * place).applyQuaternion(cam.quaternion)); cam.quaternion.multiply(Q.setFromEuler(E.set(shook.nod * nod, 0, shook.tilt * nod))); cam.rotation.setFromQuaternion(cam.quaternion, 'YXZ'); }
     this.fresh = false; cam.updateProjectionMatrix();
   }
+  /** The eye is drawn back and opens while the boost burns, and trembles with it. */
+  rush(cam, { on, kick }) { if (this.still) return; this.wide = damp(this.wide || 0, on ? 1 : 0, 5, 1 / 60); cam.fov = Math.min(100, cam.fov + 11 * this.wide + 5 * kick); if (this.wide > .05) { const k = .0022 * this.wide; cam.rotation.x += (Math.random() - .5) * k; cam.rotation.z += (Math.random() - .5) * k; } cam.updateProjectionMatrix(); }
   lens(cam, to, dt) { const want = tall(to, cam.aspect); cam.fov = this.fov = this.fresh || this.still || !(dt > 0) ? want : damp(this.fov, want, 5, dt); }
 
   chase(cam, dt, car, root, drag, behind, fast, back) {

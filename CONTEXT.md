@@ -12,10 +12,27 @@ The rider can use both the road and the pavement. The surface under a tyre and t
 
 **Level crossing**: A place where a street and a railway cross at the same height.
 
+**Dent**: How deep a car is pushed in at one of eight places round it. It can be seen, but does not slow the car.
+_Avoid_: damage, for this alone
+
+**Wear**: How much of a car's life is used up, from new to wrecked.
+_Avoid_: health
+
+**Chase**: The police after the player, from the owner's call to an escape or an arrest.
+_Avoid_: pursuit
+
+**Heat**: How seriously the police take a chase, 1 to 5. The bike has its own, with stars.
+
+**Trap**: Something beside the road that the player brings down on the police.
+
+**Hideout**: A side street where the police stop looking sooner and the car is mended.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 ## Relationships
 
+- Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
+- Every blow leaves **dents**; a hard one also adds **wear**. A car with full **wear** is wrecked.
 - Both the road and the pavement can be laid with **setts**.
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
 - A **dropped kerb** is part of the street, not a trick ramp.

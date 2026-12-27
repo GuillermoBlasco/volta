@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { BYTES, RATE, VERSION, sound, withoutCars } from '../src/together/wire.js';
+import { BYTES, RATE, VERSION, CONVOY, sound, soundConvoy, withoutCars } from '../src/together/wire.js';
 import { nameFor } from '../src/together/names.js';
 import { unpackLook } from '../src/together/people.js';
 
@@ -29,22 +29,23 @@ export class Room extends DurableObject {
   async webSocketMessage(ws, message) {
     const a = ws.deserializeAttachment(); if (!a || !this.calm(ws)) return;
     if (typeof message === 'string') return this.hello(ws, a, message);
+    if (a.rider && soundConvoy(new DataView(message))) { const out = new Uint8Array(2 + message.byteLength); out[0] = CONVOY; out[1] = a.slot; out.set(new Uint8Array(message), 2); for (const [other, b] of this.lines()) if (b.rider && b.convoy && other !== ws) try { other.send(out); } catch {} return; }
     if (!a.rider || message.byteLength !== BYTES || !sound(new DataView(message), 0)) return this.end(ws, 1008, 'not understood');
     this.news.set(a.slot, message); this.timer ??= setTimeout(() => this.tell(), Math.max(5, this.told + 1000 / RATE - Date.now()));
   }
-  /** A line may send 30 messages at once and 15 a second; what is above that is left out, and who goes on and on is shown the door. */
+  /** A line may send 30 messages at once and 21 a second: ten of its own and, in a chase, five of the police cars; what is above that is left out, and who goes on and on is shown the door. */
   calm(ws) {
-    const now = Date.now(), s = this.speed.get(ws) || { left: BURST, at: now, over: 0 }; s.left = Math.min(BURST, s.left + (now - s.at) * .015); s.at = now; this.speed.set(ws, s);
+    const now = Date.now(), s = this.speed.get(ws) || { left: BURST, at: now, over: 0 }; s.left = Math.min(BURST, s.left + (now - s.at) * .021); s.at = now; this.speed.set(ws, s);
     if (s.left >= 1) { s.left--; s.over = Math.max(0, s.over - .5); return true; } if (++s.over > PATIENCE) this.end(ws, 1008, 'too fast'); return false;
   }
-  /** The first words: { v, key, name, look, cars? }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
+  /** The first words: { v, key, name, look, cars?, convoy? }, and again when somebody changes clothes. The key stays here; others get a number made of it, by which they know a rider in two rooms at once and which nobody else can take. */
   async hello(ws, a, text) {
     let h; try { h = text.length <= HELLO && JSON.parse(text); } catch {} if (!h || h.v !== VERSION || typeof h.key !== 'string' || h.key.length < 16) return this.end(ws, 1008, 'not understood');
     const id = a.rider?.id ?? (await digest(h.key)).getUint32(0), was = a.rider?.name, name = was && String(h.name) === was ? was : nameFor(h.name);
     const rider = { slot: a.slot, id, name, look: unpackLook(h.look) ? h.look : 'AAAA' }, fresh = !a.rider;
     for (const [other, b] of this.lines()) if (fresh && b.rider?.id === id && other !== ws) this.end(other, 4000, 'here again');
-    const cars = h.cars === true;
-    ws.serializeAttachment({ ...a, rider, cars }); if (fresh) ws.send(JSON.stringify({ you: a.slot, cars, now: Date.now(), name, all: this.lines().filter(([o, b]) => o !== ws && b.rider).map(([, b]) => b.rider) }));
+    const cars = h.cars === true, convoy = h.convoy === true;
+    ws.serializeAttachment({ ...a, rider, cars, convoy }); if (fresh) ws.send(JSON.stringify({ you: a.slot, cars, convoy, now: Date.now(), name, all: this.lines().filter(([o, b]) => o !== ws && b.rider).map(([, b]) => b.rider) }));
     this.shout(JSON.stringify({ in: rider }), ws);
   }
   /** A batch starts with 1 and the count, then a slot and 18 bytes per player. Older pages share one copy with drivers hidden. */

@@ -55,3 +55,12 @@ export class CarLook {
   takeLamp(lamp) { this.lamp = lamp; this.was = { distance: lamp.distance, angle: lamp.angle, penumbra: lamp.penumbra, decay: lamp.decay, at: lamp.position.clone(), to: lamp.target.position.clone(), home: lamp.parent }; for (const k of ['distance', 'angle', 'penumbra', 'decay']) lamp[k] = LAMP[k]; lamp.position.set(...LAMP.from); lamp.target.position.set(...LAMP.to); this.shell.add(lamp, lamp.target); }
   giveLamp() { const l = this.lamp, w = this.was; if (!l) return; for (const k of ['distance', 'angle', 'penumbra', 'decay']) l[k] = w[k]; l.position.copy(w.at); l.target.position.copy(w.to); w.home.add(l, l.target); l.intensity = 0; this.lamp = null; }
 }
+
+const SWAY = .7;
+/** Somebody else's car with the player in it. The traffic draws it (src/traffic.js); this is only the place from which the camera looks and where the headlamp hangs. */
+export class HotLook extends CarLook {
+  constructor(scene, streets) { super(scene, streets); this.root.name = 'stolen-car'; this.root.add(this.shell); }
+  seat() {}
+  /** Moves the vehicle of the traffic to where the body has got to. */
+  carry(v, car, brake) { const R = car.ride; v.x = car.x; v.z = car.z; v.yaw = car.yaw; v.v = car.v; v.brake = brake; v.y = R.y; v.pitch = R.pitch + car.pitch * SWAY; v.roll = -R.lean - car.lean * SWAY; }
+}

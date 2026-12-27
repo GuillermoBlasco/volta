@@ -38,6 +38,7 @@ Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beac
 | Use a door, dock a bike, hail a bus, sit down | `E` |
 | Open the map, then search | `M` then `/` |
 | Change view, change time of day, take a photo | `V` `T` `P` |
+| On foot, steal a car; in it, boost and slow motion | `E` `Shift` `C` |
 
 Gamepad and touch controls work too. See **Esc → Controls** or the [full key guide](docs/KEYS.md). Try [four bike hire schemes](docs/HIRE.md), [tricks and errands](docs/PLAY.md), [six street races](docs/RACES.md) or [a ride with other players](docs/TOGETHER.md).
 

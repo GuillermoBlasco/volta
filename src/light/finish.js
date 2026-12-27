@@ -11,6 +11,8 @@ import { steady, shake, NOTE } from './steady.js'; import { ways, longest, reach
 const APERTURE = .045;
 /** How much of the light a metre of the thickest mist takes away. */
 const MIST = .012;
+/** The light of a race or a chase, laid over the colours of the hour; src/drive/boost.js sets it. x: how much of the yellow, hard light of a street race; y: slow motion; z: boost, which pulls the edges of the picture outwards; w: the kick at its start. All 0 the rest of the time. */
+export const MOOD = new THREE.Vector4(0, 0, 0, 0);
 const GLOW_HEIGHTS = [675, 337, 168, 84, 42, 21];
 const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
@@ -33,12 +35,12 @@ const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null),
   }`);
 
 /** From light to a print: glow, the eye's opening, the camera's answer to light, the colours of the hour. `film`: colours are first drawn a little together, as in AgX (Troy Sobotka), so that bright ones fade to white and not to a primary; then the S of a real sensor and its print: grey .25 lands in the middle, sunlit stone near the top, and only the last two stops bend over. The sky is held back as a whole and deep shade is opened, the way a camera joins two exposures. */
-const develop = () => pass({ tC: v(null), tB: v(null), tE: v(null), tL: v(null), ex: v(1), look: v4(), night: U.uNight, bl: v(.05), fade: v(0), open: v(1) }, `uniform sampler2D tC, tB, tE, tL; uniform vec4 look; uniform float ex, night, bl, fade, open;
+const develop = () => pass({ tC: v(null), tB: v(null), tE: v(null), tL: v(null), ex: v(1), look: v4(), night: U.uNight, bl: v(.05), fade: v(0), open: v(1), mood: v(MOOD) }, `uniform sampler2D tC, tB, tE, tL; uniform vec4 look, mood; uniform float ex, night, bl, fade, open;
   vec3 film(vec3 c) { c = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104) * c; float p = look.x * .84; c = pow(max(c, 1e-7), vec3(p)); c = pow(min(1.05 * c / (c + pow(.25, p) * 5.774), 1.), vec3(1. / 2.2)); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, look.y); return clamp(mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116) * c, 0., 1.); }
   void main() {
-    vec4 px = texture2D(tC, u); vec3 c = px.rgb, g = texture2D(tB, u).rgb; float opened = texture2D(tE, vec2(.5)).r; c = mix(c, g, bl) + g * bl * night * .9; c *= ex * opened; vec2 q = (u - .5) * vec2(1., .8); c *= 1. - dot(q, q) * .5;
+    vec4 px = texture2D(tC, u); vec3 c = px.rgb, g = texture2D(tB, u).rgb; if (mood.z + mood.w > .01) { vec2 out_ = u - vec2(.5, .46); float far = smoothstep(.12, .62, length(out_)) * (mood.z * .035 + mood.w * .06); vec3 s = c; for (int i = 1; i < 7; i++) s += texture2D(tC, u - out_ * far * float(i) / 6.).rgb; c = s / 7.; } float opened = texture2D(tE, vec2(.5)).r; c = mix(c, g, bl) + g * bl * night * .9; c *= ex * opened; vec2 q = (u - .5) * vec2(1., .8); c *= 1. - dot(q, q) * .5;
     float around = dot(texture2D(tL, u).rgb, vec3(.3, .59, .11)) * ex * opened, held = pow(clamp(around, .5, 1.7) * 2., -.4), lifted = mix(clamp(pow(.22 / max(around, .01), .62), 1., 3.2), 1., 1. - (1. - night * .8) * open); c *= mix(lifted, held, clamp(px.a, 0., 1.));
-    c = film(c); float l = dot(c, vec3(.3, .59, .11)); c += look.z * vec3(-.012, .003, .015) * (1. - l) * smoothstep(0., .25, l) + look.w * vec3(.018, .005, -.02) * l * (1. - l * l * l * .9); gl_FragColor = vec4(clamp(c, 0., 1.) * (1. - fade), 1.);
+    c = film(c); float l = dot(c, vec3(.3, .59, .11)); c += look.z * vec3(-.012, .003, .015) * (1. - l) * smoothstep(0., .25, l) + look.w * vec3(.018, .005, -.02) * l * (1. - l * l * l * .9); if (mood.x + mood.y > .003) { float m = dot(c, vec3(.3, .59, .11)); vec3 street = mix(vec3(m), c, .74); street = street * vec3(1.075, 1.005, .80) + vec3(.012, .009, -.004); street = mix(street, street * street * (3. - 2. * street), .42); street += max(g * ex * opened - .55, 0.) * vec3(.16, .13, .07); vec2 e = (u - .5) * vec2(1.05, .95); street *= 1. - smoothstep(.14, .58, dot(e, e)) * .62; c = mix(c, street, mood.x); vec3 slow = mix(vec3(m), c, .45) * vec3(1.12, 1., .78); slow *= 1. - smoothstep(.06, .42, dot(e, e)) * .8; c = mix(c, slow, mood.y * .8); } gl_FragColor = vec4(clamp(c, 0., 1.) * (1. - fade), 1.);
   }`);
 
 /** A target of the same make as the one the world is drawn into: light, faces (which way, how rough, how strong a mirror), own motion, depth. A driver builds its pipelines for one make, so whatever draws the world elsewhere asks for its target here, or the game stands still while all are built anew. */
@@ -113,7 +115,7 @@ export class Finish {
       }
     }
     this.glow(light); const now = performance.now(), dt = Math.min(.1, (now - (this.then || 0)) / 1000); this.then = now; this.draw(this.mEye, this.eye[1], { t: this.dn.at(-2).texture, old: this.eye[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6), key: this.look.key / ex }); this.eye.reverse(); this.fresh = false;
-    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up.at(-2).texture, ex, bl: this.look.bloom, open: this.look.open });
+    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up.at(-2).texture, ex, bl: this.look.bloom + MOOD.x * .045 + MOOD.y * .06, open: this.look.open });
     write(this.r, scene, camera, this.out, { tD: depth, inner, outer, jit: this.jit, nf: this.nf });
     this.mEnd.uniforms.e.value.set(outer.z, outer.w); this.draw(this.mEnd, null, { t: this.out.texture, tZ: this.z.texture, soft: nice && full ? this.look.near * outer.y / 1350 : 0, steps: this.old ? .13 : .045, sharp: this.old ? .22 : .1 }); this.look.near = this.look.shutter = 0; this.warm = false;
   }
