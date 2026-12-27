@@ -10,7 +10,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | A D, left right | steer; in the air spin | turn; while the mouse is held by a click into the picture, walk sideways | slider, sides | arrows move the map |
 | Shift | full speed, up to 40 km/h | run | | |
 | Space | hop, hold for higher | jump; tackle when the ring is green | say it, go on | |
-| E | riding past a phone in somebody’s hand: snatch it; else dock within reach, else get off when standing | the nearest of: open question's first answer, police desk, company door, own bike, a bike at a dock, a bench or a chair of a terrace; at a bus stop wave, on board tap the card and sit | say it, go on | |
+| E | in thief mode, riding past a phone in somebody’s hand: snatch it; else dock within reach, else get off when standing | the nearest of: open question's first answer, police desk, company door, own bike, a bike at a dock, a bench or a chair of a terrace; at a bus stop wave, on board tap the card and sit | say it, go on | |
 | 1 to 6 | tricks J K L I O U | 1 to 4: answers | 1 to 9: answers | |
 | J K L I O U | bar spin, wheelie, grind, no hands, no feet, special | | | |
 | F | the finger | | | |
@@ -40,6 +40,7 @@ In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop ba
 | top right | weather: Dry, Rain | Ride → Weather |
 | top right | graphics quality: Auto, Low, Medium, High, Ultra | Ride → Graphics |
 | bottom right | bike, walk, pigeon, car; as the pigeon also "Bike, come here" | Z, Tab, N |
+| bottom right, above the bike | the mask: thief mode on and off (on the bike only) | |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
 | right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land, drop and eat | B, Space, V, S, F |
 

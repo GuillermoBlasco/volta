@@ -1,4 +1,4 @@
-import { squarePlate, number } from './_car.js';
+import { squarePlate, number, beacons } from './_car.js';
 // A 125 scooter and its rider: jacket, jeans, open helmet, a black case on the rack. Front faces -z. The body takes the colour of the copy.
 export const meta = {
   id: 'moto_scooter', name: 'Scooter',
@@ -6,17 +6,25 @@ export const meta = {
   kind: 'vehicle', demo: { roll: .5, brake: 0 },
 };
 const BODY = 0xf4f4f2, BLK = 0x17191b, PLA = 0x24272a, GREY = 0x54595d, STL = 0xa9aeb1, TYRE = 0x161718, SILV = 0x8d9296, NAVY = 0x2b3340, JEAN = 0x33445c, SKIN = 0xb07b58, GLOVE = 0x1b1c1e;
+/** What the rider wears and how the case is painted. */
+const CITIZEN = { jacket: NAVY, hem: NAVY, sleeve: NAVY, legs: JEAN, helmet: 0xe9e7e0, crest: 0x2c3e6b, lid: 0x222427, yoke: 0xb8b4a8 }, OFFICER = { jacket: 0xc3d41c, hem: 0x141a2c, sleeve: 0x141a2c, legs: 0x141a2c, helmet: 0xf4f5f4, crest: 0x16296e, lid: 0xeef0ee, yoke: 0xd9dcda };
+/** The blue lamps: beside the screen, and on the lid of the case. */
+const LAMPS = [[.07, .06, .06, .2, 1.06, -.45, .6], [.08, .06, .06, .13, 1.165, .66, .7]];
 const FA = [.27, -.62], RA = [.27, .60], WR = .27;
 
 // ---------- everything printed: one 512 sheet with the plate and the dials
 function art(c, k) {
   c.fillStyle = '#0c0f12'; c.fillRect(0, 0, 512, 512); squarePlate(c, number(k, 5), 0, 0, 256 / 220); c.strokeStyle = '#cfd6d8'; c.lineWidth = 5; c.beginPath(); c.arc(384, 104, 74, Math.PI, 0); c.stroke(); for (let i = 0; i <= 8; i++) { const a = Math.PI * (1 + i / 8); c.beginPath(); c.moveTo(384 + Math.cos(a) * 60, 104 + Math.sin(a) * 60); c.lineTo(384 + Math.cos(a) * 73, 104 + Math.sin(a) * 73); c.stroke(); } c.strokeStyle = '#ff5030'; c.beginPath(); c.moveTo(384, 104); c.lineTo(356, 56); c.stroke();
 }
+function livery(c, k) {
+  c.fillStyle = '#16296e'; c.fillRect(0, 256, 512, 128); c.fillStyle = '#f4f5f4'; c.font = `700 54px ${k.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GUÀRDIA URBANA', 256, 306, 480);
+  for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#f4f5f4' : '#16296e'; c.fillRect(i * 16, 352 + j * 16, 16, 16); }
+}
 
-/** o.bare: the machine alone, with fewer triangles and its lamps off, for moto_parked. */
+/** o.bare: the machine alone, with fewer triangles and its lamps off, for moto_parked. o.police: with an officer of the Guàrdia Urbana, for moto_guardia. */
 export function build(k, detail, o = {}) {
   const { THREE, skin, rod, cyl, lathe, box, paint, clamp, lerp, decal, merge } = k, far = detail > 0, X = Math.PI / 2, H = (a, b) => far ? b : o.bare && typeof a === 'number' ? Math.max(b, Math.round(a * .42)) : a;
-  const tint = [], paintP = [], matte = [], cloth = [], metal = [], signal = [], dec = [], tau = Math.PI * 2, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  const tint = [], paintP = [], matte = [], cloth = [], metal = [], signal = [], dec = [], tau = Math.PI * 2, W = o.police ? OFFICER : CITIZEN, blue = o.police ? beacons(k, LAMPS, far) : null, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
   // smooth values between knots [[t, a, b, ...], ...]
   const at = (K, t) => { const n = K.length; if (t <= K[0][0]) return K[0].slice(1); if (t >= K[n - 1][0]) return K[n - 1].slice(1); let i = 0; while (K[i + 1][0] < t) i++; const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, m = (j, q) => { const p = K[Math.max(0, j - 1)], r = K[Math.min(n - 1, j + 1)]; return (r[q] - p[q]) / (r[0] - p[0]); }; return a.slice(1).map((_, q) => { q++; const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a[q] + (u3 - 2 * u2 + u) * h * m(i, q) + (3 * u2 - 2 * u3) * b[q] + (u3 - u2) * h * m(i + 1, q); }); };
   const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
@@ -99,19 +107,20 @@ export function build(k, detail, o = {}) {
 
   // ---------- the case on the rack
   { const BY = .835, BZ = .66, c = (y, w, d, hw = .0) => Array.from({ length: H(20, 8) }, (_, j) => { const a = (j + .5) / H(20, 8) * tau; return [pw(Math.cos(a), .5) * w, BY + y, BZ + pw(Math.sin(a), .5) * d]; });
-    matte.push(hull([c(0, .15, .15), c(.02, .185, .175), c(.13, .205, .195), c(.135, .205, .195)], 0x1b1d1f)); (far ? matte : paintP).push(hull([c(.142, .208, .198), c(.2, .205, .194), c(.27, .175, .16), c(.295, .11, .1)], 0x222427)); signal.push(bbox(.24, .035, .02, .006, 0x7a0a0a, 0, BY + .1, BZ + .186)); if (!far) metal.push(bbox(.05, .03, .02, .006, STL, 0, BY + .145, BZ + .2)); }
+    matte.push(hull([c(0, .15, .15), c(.02, .185, .175), c(.13, .205, .195), c(.135, .205, .195)], 0x1b1d1f)); (far ? matte : paintP).push(hull([c(.142, .208, .198), c(.2, .205, .194), c(.27, .175, .16), c(.295, .11, .1)], W.lid)); signal.push(bbox(.24, .035, .02, .006, 0x7a0a0a, 0, BY + .1, BZ + .186)); if (!far) metal.push(bbox(.05, .03, .02, .006, STL, 0, BY + .145, BZ + .2));
+    if (o.police) { dec.push(print(.34, .085, [0, 256, 512, 128], 0, BY + .21, BZ + .206)); for (const s of [-1, 1]) dec.push(print(.32, .08, [0, 256, 512, 128], s * .216, BY + .21, BZ, 0, s * X, 0)); for (const [w, h, d, x, y, z] of LAMPS) for (const s of [-1, 1]) matte.push(box(w + .012, .03, d + .012, BLK, s * x, y - h / 2 - .012, z)); for (const s of [-1, 1]) metal.push(rod([s * .11, 1.0, -.41], [s * .2, 1.03, -.45], .009, BLK)); } }
 
   if (!o.bare) {
   // ---------- the rider
   const torso = [[0, .8, .14, .165, .135], [0, .92, .165, .178, .14], [0, 1.08, .155, .188, .145], [0, 1.22, .115, .205, .142], [0, 1.33, .07, .195, .115], [0, 1.4, .045, .11, .085], [0, 1.44, .035, .078, .075]];
-  const jn = H(20, 7), J = sweep(torso, NAVY, { seg: 16, n: jn, e: 2.35, puff: .012 }); cloth.push(quads(J, (x, y, z) => y > 1.235 && y < 1.275 && z < .08 ? 0xb8b4a8 : undefined));
+  const jn = H(20, 7), J = sweep(torso, W.jacket, { seg: 16, n: jn, e: 2.35, puff: .012 }); cloth.push(quads(J, (x, y, z) => y > 1.235 && y < 1.275 && z < .08 || o.police && y > 1.03 && y < 1.075 ? W.yoke : y < .98 ? W.hem : undefined));
   const band = (y0, y1, z0, z1, a, b, d, hex, L = matte) => { const s = H(20, 8), r = (y, z) => Array.from({ length: s }, (_, j) => { const q = (j + .5) / s * tau; return [pw(Math.cos(q), .85) * (a + d), y - Math.sin(q) * 0, z + pw(Math.sin(q), .85) * (b + d)]; }); L.push(hull([r(y0, z0), r(y1, z1)], hex)); };
   if (!far) { band(.8, .835, .14, .145, .176, .143, .006, 0x12192a, cloth); }
   if (!far) { cloth.push(paint(new THREE.TorusGeometry(.077, .024, 6, 18), 0x3a4657).rotateX(X + .15).scale(1, .9, 1).translate(0, 1.44, .03)); matte.push(sheet((u, v) => { const y = lerp(.86, 1.36, v), z = lerp(.02, -.045, v) + Math.sin(v * 3.1) * -.018; return [(.5 - u) * .014, y, z - .004]; }, 1, 6, 0x9ba0a2)); }
   for (const s of [-1, 1]) {
-    cloth.push(sweep([[s * .1, 1.325, .07, .06, .05], [s * .165, 1.318, .068, .078, .064], [s * .225, 1.285, .057, .079, .071], [s * .285, 1.19, .02, .067, .066], [s * .33, 1.085, -.03, .06, .062]], NAVY, { seg: 11, n: 13, ref: [0, 0, 1], puff: .02 }));
-    cloth.push(sweep([[s * .322, 1.105, .0, .058, .06], [s * .336, 1.062, -.045, .063, .063], [s * .35, 1.03, -.11, .05, .052], [s * .352, 1.03, -.185, .04, .042]], NAVY, { seg: 11, n: 9, ref: [0, 1, 0], puff: .03 }));
-    cloth.push(sweep([[s * .07, .815, .17, .1, .09], [s * .1, .825, .06, .092, .085], [s * .145, .82, -.12, .076, .075], [s * .165, .785, -.245, .066, .066], [s * .165, .68, -.268, .062, .06], [s * .16, .52, -.225, .062, .062], [s * .155, .405, -.2, .053, .055]], JEAN, { seg: 11, n: 14, ref: [1, 0, 0] }));
+    cloth.push(sweep([[s * .1, 1.325, .07, .06, .05], [s * .165, 1.318, .068, .078, .064], [s * .225, 1.285, .057, .079, .071], [s * .285, 1.19, .02, .067, .066], [s * .33, 1.085, -.03, .06, .062]], W.jacket, { seg: 11, n: 13, ref: [0, 0, 1], puff: .02 }));
+    cloth.push(sweep([[s * .322, 1.105, .0, .058, .06], [s * .336, 1.062, -.045, .063, .063], [s * .35, 1.03, -.11, .05, .052], [s * .352, 1.03, -.185, .04, .042]], W.sleeve, { seg: 11, n: 9, ref: [0, 1, 0], puff: .03 }));
+    cloth.push(sweep([[s * .07, .815, .17, .1, .09], [s * .1, .825, .06, .092, .085], [s * .145, .82, -.12, .076, .075], [s * .165, .785, -.245, .066, .066], [s * .165, .68, -.268, .062, .06], [s * .16, .52, -.225, .062, .062], [s * .155, .405, -.2, .053, .055]], W.legs, { seg: 11, n: 14, ref: [1, 0, 0] }));
     matte.push(sweep([[s * .155, .355, -.135, .032, .03], [s * .155, .372, -.175, .042, .05], [s * .157, .365, -.25, .046, .042], [s * .162, .347, -.335, .046, .027], [s * .164, .34, -.375, .03, .016]], 0x2f3338, { seg: 10, n: 8, e: 2.5 }), sweep([[s * .155, .327, -.125, .034, .012], [s * .157, .327, -.22, .046, .013], [s * .163, .327, -.33, .049, .013], [s * .164, .33, -.387, .032, .01]], 0xf2f0ea, { seg: 8, n: 6, e: 4 }));
     if (!far) cloth.push(cyl(.05, .05, .05, 0xd8d4c8, 10, s * .155, .4, -.185));
   }
@@ -119,8 +128,8 @@ export function build(k, detail, o = {}) {
   const HC = [0, 1.6, .005], el = d => d * Math.PI / 180, sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const ell = (az, e, r, sx = .126, sy = .137, sz = .15) => [HC[0] + Math.sin(az) * Math.cos(e) * sx * r, HC[1] + Math.sin(e) * sy * r, HC[2] - Math.cos(az) * Math.cos(e) * sz * r]; // az 0 looks along -z
   const open = e => lerp(el(66), 0, sm(el(8), el(30), e)) , nh = H(24, 18), shell = (r, hex, fl, nx = nh, ny = H(11, 10)) => sheet((u, v) => { const e = lerp(el(-48), X, v), o = open(e) , a = lerp(o, tau - o, fl ? 1 - u : u); return ell(-a, e, r * (1 + .05 * sm(0, el(-48), e))); }, nx, ny, hex);
-  paintP.push(shell(1.03, 0xe9e7e0));
-  if (!far) matte.push(shell(.98, 0x1a1b1d, 1, 14, 5)); matte.push(sheet((u, v) => ell(lerp(-.13, .13, 1 - u) , 0, 1).map((q, i) => { const e = lerp(el(33), el(212), v), R = 1.045 * (1 + .05 * sm(0, el(-48), el(180) - e)), w = (.5 - u) * .05; return [w, HC[1] + Math.sin(e) * .137 * R, HC[2] - Math.cos(e) * .15 * R][i]; }), 2, 14, 0x2c3e6b));
+  paintP.push(shell(1.03, W.helmet));
+  if (!far) matte.push(shell(.98, 0x1a1b1d, 1, 14, 5)); matte.push(sheet((u, v) => ell(lerp(-.13, .13, 1 - u) , 0, 1).map((q, i) => { const e = lerp(el(33), el(212), v), R = 1.045 * (1 + .05 * sm(0, el(-48), el(180) - e)), w = (.5 - u) * .05; return [w, HC[1] + Math.sin(e) * .137 * R, HC[2] - Math.cos(e) * .15 * R][i]; }), 2, 14, W.crest));
   matte.push(sweep([[0, 1.45, .02, .052, .055], [0, 1.5, -.025, .062, .078], [0, 1.545, -.03, .078, .095], [0, 1.61, -.02, .09, .108], [0, 1.68, -.01, .07, .09]], SKIN, { seg: 14, n: 9 }));
   if (!far) { const HK = [[1.45, .02, .052, .055], [1.5, -.025, .062, .078], [1.545, -.03, .078, .095], [1.61, -.02, .09, .108]]; matte.push(sheet((u, v) => { const a = lerp(1.35, -1.35, u), y = lerp(1.482 + .03 * (a / 1.35) ** 2, 1.532 + .058 * (a / 1.35) ** 4, v), [z, b, c] = at(HK, y); return [Math.sin(a) * (b + .008), y, z - Math.cos(a) * (c + .008)]; }, 14, 3, 0x4a2f21)); }
   if (!far) { matte.push(sweep([[0, 1.6, -.122, .011, .01], [0, 1.572, -.14, .014, .014], [0, 1.557, -.134, .017, .012]], SKIN, { seg: 6, n: 3 }), sheet((u, v) => { const a = lerp(-.24, .24, 1 - u); return [Math.sin(a) * .1, 1.526 + v * .008 + a * a * .1, -.028 - Math.cos(a) * .1005]; }, 4, 1, 0x7a4034)); }
@@ -133,8 +142,8 @@ export function build(k, detail, o = {}) {
   if (o.bare) return { tint, paint: paintP, matte, cloth, metal, glass: signal };
   return {
     parts: { tint, paint: paintP, matte, cloth, metal, signal },
-    extra: [decal(merge(dec.map(g => g.index ? g.toNonIndexed() : g)), 512, 512, c => art(c, k), { key: 'moto-scooter', rough: .55 })],
-    joints: { ...(far ? {} : { front: { at: [0, ...FA], parts: f }, rear: { at: [0, ...RA], parts: r } }), brake: { at: [0, 0, 0], parts: { signal: brake } } },
-    animate(J, t, s) { if (J.front) J.front.rotation.x = J.rear.rotation.x = -(s.roll || 0); J.brake.scale.setScalar((s.brake || 0) > .05 ? 1 : 1e-4); },
+    extra: [decal(merge(dec.map(g => g.index ? g.toNonIndexed() : g)), 512, 512, c => { art(c, k); if (o.police) livery(c, k); }, { key: o.police ? 'moto-guardia' : 'moto-scooter', rough: .55 })],
+    joints: { ...(far ? {} : { front: { at: [0, ...FA], parts: f }, rear: { at: [0, ...RA], parts: r } }), brake: { at: [0, 0, 0], parts: { signal: brake } }, ...blue?.joints },
+    animate(J, t, s) { if (J.front) J.front.rotation.x = J.rear.rotation.x = -(s.roll || 0); J.brake.scale.setScalar((s.brake || 0) > .05 ? 1 : 1e-4); blue?.flash(J, t, s); },
   };
 }

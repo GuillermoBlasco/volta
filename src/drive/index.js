@@ -163,6 +163,7 @@ export class Drive {
     for (const q of this.extras) q.step(dt); const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
     for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone]) T.riders.push(r.outline);
+    for (const v of T.police) { const k = T.types[v.t]; T.riders.push({ x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: k.L / 2, hw: k.w, v: v.v, drive: true }); }
     if (this.out) T.riders.push({ ...this.outline, x: this.body.x, z: this.body.z, fx: this.body.fx, fz: this.body.fz, v: 0, drive: true });
     if (this.hushed) this.leap.blocked = false; else if (this.on || T.loose.length) this.leap.update(dt, [...(this.on ? [this.body] : []), ...T.loose.map(v => v.loose).filter(b => b.speed > 1.5)]); T.eye = this.on ? this.body : null;
   }

@@ -7,12 +7,13 @@ import { yieldToRiders, closesOnRider, riderBox } from './together/give-way.js';
 import { People } from './people.js';
 
 const CARS = [0x17191b, 0x9da2a6, 0xd9dbda, 0x2a3f5f, 0x4c5155, 0x6e1519, 0x2d4438, 0x77848d], OLD = [0x7a1f1c, 0xd8cfb4, 0x2f5a46, 0x9fb7c4, 0xc99a2e, 0x27476b], COAT = [0x23262b, 0x2d3a52, 0x5b4a3a, 0x8a7a5e, 0x6e2c2f, 0x39473c, 0x7b8086, 0xb89b6e, 0x4a5f78, 0xc9c2b2, 0x9b3b2d, 0xd2a63c];
-// buses have no share: they come by the timetable (src/transit/buses.js). share of traffic, length, half width, colours; top: biggest road class it keeps to; slow: metres a second
+// buses have no share: they come by the timetable (src/transit/buses.js). late: loaded by call(), when it is first needed. share of traffic, length, half width, colours; top: biggest road class it keeps to; slow: metres a second
 export const KINDS = [
   { id: 'taxi_bcn', p: 20, L: 4.65, w: .92, c: [0xffffff] }, { id: 'moto_scooter', p: 16, L: 1.9, w: .42, c: [0xe9eae8, 0x17191b, 0x8a1418, 0x20365c, 0x9da2a6], slow: 9, wheel: .27 }, { id: 'cargo_bike', p: 4, L: 1.9, w: .4, c: COAT, slow: 5, wheel: .31 }, { id: 'van_white_bcn', p: 6, L: 4.4, w: .95, c: [0xf1f1ee, 0xe4e6e6], grime: .6 },
   { id: 'car_hatch', p: 9, L: 4.15, w: .9, c: CARS }, { id: 'car_saloon', p: 5, L: 4.7, w: .93, c: CARS }, { id: 'car_suv', p: 7, L: 4.5, w: .94, c: CARS }, { id: 'car_small', p: 8, L: 3.85, w: .88, c: CARS }, { id: 'car_electric', p: 4, L: 4.7, w: .94, c: CARS },
   { id: 'white_van', p: 6, L: 5.5, w: 1, c: [0xf1f1ee, 0xe4e6e6], grime: .72 }, { id: 'guardia_urbana', p: 2, L: 4.5, w: .94, c: [0xffffff], siren: .3 }, { id: 'ambulance_bcn', p: 1.5, L: 5.95, w: 1.02, c: [0xffffff], siren: .7, top: 4 }, { id: 'bin_lorry', p: 1.5, L: 8.3, w: 1.18, c: [0xffffff], top: 4, wheel: .47 },
   { id: 'tmb_bus', p: 0, L: 12, w: 1.28, c: [0xffffff], top: 3, wheel: .48 }, { id: 'tmb_bus_long', p: 0, L: 18, w: 1.28, c: [0xffffff], top: 3, wheel: .48 }, { id: 'amb_bus', p: 0, L: 12, w: 1.28, c: [0xffffff], top: 3, wheel: .48 }, { id: 'aerobus', p: 0, L: 12, w: 1.28, c: [0xffffff], top: 3, wheel: .48 }, { id: 'bus_turistic', p: 0, L: 12, w: 1.28, c: [0xffffff], top: 3, wheel: .48 },
+  { id: 'moto_guardia', p: 0, L: 1.9, w: .42, c: [0xffffff], wheel: .27, late: true },
 ];
 const TOTAL = KINDS.reduce((a, k) => a + k.p, 0);
 // how far ahead a driver looks, step by step (metres); boxes are [x, z, forward x, forward z, half length, half width]
@@ -28,12 +29,16 @@ export class Traffic {
     this.loose = [];
     this.racers = [];
     this.guests = [];
+    /** Police in a pursuit: motorbikes and patrol cars. */
+    this.police = [];
     this.s = streets; this.scene = scene; this.v = []; this.density = 1;
     this.types = KINDS.map(k => ({ ...k, n: 0, items: [] })); this.sig = 0; this.k = 1; this.at = {}; this.outs = new Map(); this.halve = new Map(); this.rings = new Map(); this.halts = new Map(); this.people = new People(scene, streets);
     this.people.riders = [];
   }
   get p() { return this.people.p; } get np() { return this.people.np; } get walkers() { return this.people.walkers; } get touch() { return this.people.touch; }
-  async load(say) { const f = (id, o) => new Fleet(this.scene, id, [], { live: true, ...o }).load().then(r => { say?.(); return r; }), P = this.people.load(say); for (const t of this.types) { const big = t.L > 6; t.fleet = await f(t.id, { near: big ? 42 : 30, far: 300, maxNear: big ? 6 : 8, maxFar: 26 }); } await P; this.lines = await fetch('./data/buslines.json').then(r => r.json()).then(o => o.n === this.s.n ? new Set(o.ways) : null).catch(() => null); }
+  /** Loads a kind that did not come with the others. */
+  async call(id) { const t = this.types.find(q => q.id === id); return t.fleet ??= await new Fleet(this.scene, id, [], { live: true, near: 45, far: 220, maxNear: 4, maxFar: 4 }).load(); }
+  async load(say) { const f = (id, o) => new Fleet(this.scene, id, [], { live: true, ...o }).load().then(r => { say?.(); return r; }), P = this.people.load(say); for (const t of this.types) { if (t.late) continue; const big = t.L > 6; t.fleet = await f(t.id, { near: big ? 42 : 30, far: 300, maxNear: big ? 6 : 8, maxFar: 26 }); } await P; this.lines = await fetch('./data/buslines.json').then(r => r.json()).then(o => o.n === this.s.n ? new Set(o.ways) : null).catch(() => null); }
   /** Bus stops, all at once or as the cells come and go (gone: these are taken away): every stop belongs to the lane that comes past it. */
   stops(L, gone) { const S = this.s; for (const o of L) { if (o.gone) continue; const g = S.nearest(o.x, o.z, 30, 6); if (!g) continue; const right = (o.z - g.z) * g.dx - (o.x - g.x) * g.dz > 0, d = S.one[g.e] || right === SIDE > 0 ? 1 : -1, A = (this.halts.get(g.e) || []).filter(q => q.o !== o); if (!gone) A.push({ o, s: g.s, d }); this.halts.set(g.e, A); } }
   rnd() { return hash(this.k++, 991); }
@@ -164,8 +169,8 @@ export class Traffic {
     P.riders.length = 0;
     for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
     P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
-    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } T.items.push(v); } }
+    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.police, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } T.items.push(v); } }
     for (const T of this.types) if (T.fleet) { T.fleet.list = T.items; T.fleet.place(B.x, B.z, !on); T.fleet.draw(t); } if (on && !P.hush) P.draw(dt, B, t);
   }
-  hit(B, v) { for (const o of this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
+  hit(B, v) { for (const o of this.police.length ? [...this.v, ...this.police.filter(q => q.solid)] : this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
 }
