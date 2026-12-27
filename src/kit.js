@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shapes.js';
+import { phone } from './lean.js';
 import { U, hash, clamp, lerp } from './data.js';
 import { surfaceTexture, streetTexture } from './textures.js'; import { layerOf, sizeOf } from './surfaces.js';
 import { H, stance, sink } from './land.js';
@@ -236,7 +237,13 @@ export const FONT = "Cabin, 'Gill Sans', 'Gill Sans MT', sans-serif"; const texC
 export function sign(c, o) { let m; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m = new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? .5, transparent: !!o.clear, alphaTest: o.clear ? .35 : 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); if (o.glow) { m.emissiveMap = t; m.emissive.set(0xffffff); m.onBeforeCompile = s => { s.uniforms.uNight = U.uNight; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(.12, ${(+o.glow === 1 ? 1.4 : +o.glow).toFixed(2)}, uNight);`); }; m.customProgramCacheKey = () => 'dg' + o.glow; } if (o.shiny) reflective(m); m.userData.noShadow = true; m.userData.sign = { rough: o.rough, clear: !!o.clear, double: !!o.double, glow: o.glow, shiny: o.shiny }; return m; }
 /** decal(geometry with uv, w, h, draw(ctx, w, h), {glow, clear, key, rough, shiny}). shiny = under glass, reflects the street. Same key = shared texture. */
 export function decal(geo, w, h, draw, o = {}) {
-  const key = o.key; let m = key && texCache.get(key); if (!m) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); m = sign(c, o); if (key) texCache.set(key, m); }
+  const key = o.key; let m = key && texCache.get(key);
+  if (!m) {
+    const c = document.createElement('canvas'), scale = phone && w * h >= 512 * 1024 ? .5 : 1;
+    c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
+    const g = c.getContext('2d'); g.scale(c.width / w, c.height / h); draw(g, w, h);
+    m = sign(c, o); if (key) texCache.set(key, m);
+  }
   return { geo, mat: m };
 }
 

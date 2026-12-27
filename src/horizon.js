@@ -33,7 +33,7 @@ const FW = FINE_W, BOX = [-14000, -13000, 12000, 11000], SEA = -1.7; // the leve
 const TOWN = IN_TOWN; // inTown(p): does the game's own town stand there? See cells.js
 const v4 = (a, w) => new THREE.Vector4(a[0], a[1], 1 / (a[2] - a[0]), w / (rowsOf(a, w) * (a[2] - a[0]))), srgb = 'vec3 S(float r, float g, float b) { return pow(vec3(r, g, b) / 255., vec3(2.2)); }';
 const HASH = 'float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }';
-const SH = phone ? 2048 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
+const SH = phone ? 1024 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
 const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5 ? vec3(1., .64, .29) : vec3(1., .8, .54); }';
 
 /** A picture at half its width and height. */

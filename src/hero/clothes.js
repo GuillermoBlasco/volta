@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { drop } from '../lean.js';
+import { artwork, drop } from '../lean.js';
 
 const PLACE = { top: [0, 0, 2 / 3, 1], bottom: [2 / 3, 0, 1 / 3, .5], shoes: [2 / 3, .5, 1 / 3, .5] };
 export const COVERED = .84;
@@ -14,7 +14,7 @@ export function tuck(points, start, count, longCoat) {
 }
 const raw = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 export const buf = s => { const a = raw(s); return a.byteOffset || a.byteLength !== a.buffer.byteLength ? a.slice().buffer : a.buffer; };
-export const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+export const image = async (u, phoneWidth) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return artwork(await r.blob(), phoneWidth); };
 const pending = new Map();
 function json(url) {
   if (!pending.has(url)) pending.set(url, fetch(url).then(r => {
@@ -43,7 +43,7 @@ export async function shape(outfit, cut, level) {
 }
 
 /** Four grey sheets in one picture (relief x and y, shade, roughness) as one RGBA texture. */
-export async function relief(url) { const im = await image(url), S = im.width / 2, out = new Uint8Array(S * S * 4); await spread(im, out, S, 0, 0); return numbers(out, S, S); }
+export async function relief(url) { const im = await image(url, 1024), S = im.width / 2, out = new Uint8Array(S * S * 4); await spread(im, out, S, 0, 0); return numbers(out, S, S); }
 /** Writes the four sheets of one picture into the four channels of `out`, a picture `wide` dots wide, from x, y on. A pause between two sheets, for each takes some milliseconds. */
 async function spread(im, out, wide, x, y) { const S = im.width / 2, c = new OffscreenCanvas(S * 2, S * 2), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); im.close(); for (let e = 0; e < 4; e++) { const d = g.getImageData((e & 1) * S, (e >> 1) * S, S, S).data; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) out[((y + j) * wide + x + i) * 4 + e] = d[(j * S + i) * 4]; if (e < 3) await pause(); } }
 const numbers = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return drop(t); };
