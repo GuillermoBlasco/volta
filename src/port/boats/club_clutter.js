@@ -1,4 +1,4 @@
-import { mirror, rod, cyl, box, lathe } from '../../kit.js';
+import { mirror, rod, cyl, ball, box, lathe } from '../../kit.js';
 import { mix, sheet, pipe } from './lines.js';
 import { Boat, pad, hoop } from './boat.js';
 import { hank, horseshoe, outboard, STEEL, BLACK, WHITE, set } from './club_gear.js';
@@ -31,7 +31,7 @@ export function board([x, y, z], hex = 0x3aa6a0, { long = 3.1, edge = true } = {
 /** An inflatable tender upside down on the foredeck, 2.4 m long. */
 export function upturned([x, y, z], hex = 0xb4b9bc) {
   const path = [[.5, .19, 1.2], [.52, .19, 0], [.44, .19, -.75], [.2, .19, -1.1], [0, .19, -1.18]], floor = [[.4, .3, 1.05], [.42, .3, 0], [.34, .28, -.7], [.03, .24, -.98]];
-  return set([...mirror(pipe(path, u => u < .02 ? .1 : .18, hex, 8, true)), sheet([floor.map(([a, c, l]) => [-a, c, l]), floor.map(([, , l]) => [0, .4, l]), floor], 0x8f9599), sheet([floor.map(([a, c, l]) => [-a, c, l]), floor.map(([, , l]) => [0, .4, l]), floor], 0x8f9599, true), rod([0, .4, 1.05], [0, .34, -.8], .025, 0x7f858a, .015, 5), ...[-.5, .45].map(d => pipe([[-.72, 0, d], [-.52, .4, d], [0, .46, d], [.52, .4, d], [.72, 0, d]], .009, 0x2f5fa8, 4))], { at: [x, y, z] });
+  return set([...mirror(pipe(path, u => u < .02 ? .1 : .18, hex, 8, true)), ball(.18, hex, 0, .19, -1.12), sheet([floor.map(([a, c, l]) => [-a, c, l]), floor.map(([, , l]) => [0, .4, l]), floor], 0x8f9599), sheet([floor.map(([a, c, l]) => [-a, c, l]), floor.map(([, , l]) => [0, .4, l]), floor], 0x8f9599, true), rod([0, .4, 1.05], [0, .34, -.8], .025, 0x7f858a, .015, 5), ...[-.5, .45].map(d => pipe([[-.72, 0, d], [-.52, .4, d], [0, .46, d], [.52, .4, d], [.72, 0, d]], .009, 0x2f5fa8, 4))], { at: [x, y, z] });
 }
 
 /** Two towels over the upper wire, from z along the rail by `wide` each. The path of the wire: [x, y, z] at both ends. */

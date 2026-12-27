@@ -30,7 +30,7 @@ export function yacht(detail, s) {
 }
 
 /** Coachroof as one moulding. `base`, `top` half breadths at deck and roof, `high` height of the roof; `soft` radius of its shoulder, `camber` how much its middle is higher; glass { z0, z1, low, high [[z, y]], posts, hex } lies in its slanting sides. */
-function roofOf(b, R, deckY, white) {
+export function roofOf(b, R, deckY, white) {
   const base = curve(R.base), top = curve(R.top), high = curve(R.high), crown = curve(R.camber ?? .06), { front, back } = R;
   const shoulder = z => { const y0 = deckY(z) - .02, Y = high(z), r = Math.max(.004, Math.min(R.soft ?? .07, (Y - y0) * .6, top(z) * .5)); return { y0, Y, r, X: base(z), T: top(z) }; };
   const section = z => { const { y0, Y, r, X, T } = shoulder(z), k = b.far ? 1 : 4; return [[X, y0, z], [mix(X, T, .5), mix(y0, Y - r, .5), z], ...Array.from({ length: k + 1 }, (_, i) => { const a = i / k * Math.PI / 2; return [T - r * (1 - Math.cos(a)), Y - r * (1 - Math.sin(a)), z]; }), [(T - r) * .5, Y + crown(z) * .75, z], [0, Y + crown(z), z]]; };
@@ -109,7 +109,7 @@ function rails(b, h, s, deckY) {
  * Mast, boom, wires, furled genoa and the mainsail in its bag. rig: `z`, `top` heights as on the sail plan, `r` half breadth of the mast; `spreaders` [[y, half breadth, sweep]]; `chain` [x, y, z] of the outer shroud, `lower` of the inner ones;
  * `stem` [y, z] and `hang` height of the forestay; `aft` [x, y, z] of a split backstay; `boom` { from: [y, z], to: [y, z] }; `bag` size of the sail bag, or { bare: true } for a sail tied up on the boom.
  */
-function standing(b, h, s, roof, deckY) {
+export function standing(b, h, s, roof, deckY) {
   const R = s.rig, foot = R.foot ?? roof.at(0, R.z)[1], tall = R.top - foot, rake = R.rake ?? .012, lean = y => R.z + (y - foot) * rake, hex = R.hex ?? 0xc9cdd0, r = R.r, k = b.far ? 1.9 : 1, sides = b.far ? 4 : b.close ? 18 : 10, taper = y => { const u = (y - foot) / tall; return u < .72 ? 1 : mix(1, .62, (u - .72) / .28); };
   const oval = (y, q = 1) => Array.from({ length: sides + 1 }, (_, i) => { const a = i / sides * Math.PI * 2; return [Math.cos(a) * r * .68 * k * q * taper(y), y, lean(y) + Math.sin(a) * r * 1.15 * k * q * taper(y)]; });
   b.add('gel', sheet([...(b.far ? [foot, R.top] : [foot, foot + tall * .72, foot + tall * .86, R.top]).map(y => oval(y)), oval(R.top + .005, .02)], hex, true, true));
@@ -140,7 +140,7 @@ function standing(b, h, s, roof, deckY) {
   if (R.topping !== false) wire(on2(.98, br), on(R.top - .1, 0, r), .003);
   return { lean, foot };
 }
-function helix(along, width, hex, n) { return sheet(Array.from({ length: n + 1 }, (_, i) => { const u = i / n, c = along(mix(.035, .94, u)), a = u * n * .62, w = width(u) * 1.05; return [-.5, 0, .5].map(d => [c[0] + Math.cos(a + d) * w, c[1] + d * w * 2, c[2] + Math.sin(a + d) * w]); }), hex); }
+function helix(along, width, hex, n) { return sheet(Array.from({ length: n + 1 }, (_, i) => { const u = i / n, c = along(mix(.035, .94, u)), a = u * n * .62, w = width(u) * 1.05; return [-.5, 0, .5].map(d => [c[0] + Math.cos(a + d) * w, c[1] + d * w * 2, c[2] + Math.sin(a + d) * w]); }), hex, true); }
 
 function fittings(b, h, s, roof, well, deckY) {
   const edge = z => [h.edge(z) - .05, deckY(z) + .012, z];
