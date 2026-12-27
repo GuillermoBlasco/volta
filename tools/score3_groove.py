@@ -72,7 +72,7 @@ class House:
         self.coffee(start('fika'), end('fika'), self.talk['f1'][0] / self.B, self.talk['f1'][1] / self.B)
         self.climb(start('up'), end('up'), cue('up', 'sign'))
         self.ask(start('interview'), round(self.talk['n2'][1] / self.B * 4) / 4)
-        self.hired(cue('interview', 'hired'), cue('interview', 'mug'), round(self.talk['joke'] / self.B * 4) / 4, start('spa'))
+        self.hired(cue('interview', 'hired'), cue('interview', 'mug'), cue('interview', 'stop'), start('spa'))
         self.whole(start('roof'), start('end'), cue('end', 'name'), cue('roof', 'lift'))
         middle, close = sorted((cue('end', 'address'), cue('end', 'under')))
         self.calm(cue('end', 'name'), middle, close, cue('end', 'beep'))
@@ -218,7 +218,7 @@ class Rumba(House):
         self.pattern(a, stop, a, (0, 0, 0, 0, .5, 0, 0, 0), lambda beat, g, step: self.hit('palmes', clap(.4, 1), beat, g * .30, .3))
 
     def hired(self, a, mug, joke, splash):
-        """You are in: the band is back, small, stops before the last words, and holds its breath over the water."""
+        """Bring the band back on the hire and stop it as the mug comes to rest."""
         bar = np.ceil(a)
         self.guitars['left'].strum(CHORDS['D'], a * self.B, .5, ring=.4)
         self.desk.put('bass', round_bass(38, .30, .6), a)

@@ -78,7 +78,8 @@ def words_over_rest(voice, rest, a, b):
 
 def plain(text):
     text = text.lower().replace('’', '').replace("'", '').replace('one hundred and forty-four', '144')
-    return ' '.join(re.sub(r'[^a-z0-9 ]', ' ', text).split())
+    numbers = {'one': '1', 'twelve': '12'}
+    return ' '.join(numbers.get(word, word) for word in re.findall(r'[a-z0-9]+', text))
 
 
 def hear(mix, lines):
