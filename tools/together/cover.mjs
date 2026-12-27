@@ -1,4 +1,5 @@
 import fs from 'node:fs'; import path from 'node:path'; import sharp from 'sharp'; import { serve, ROOT } from '../serve.mjs'; import { open } from '../chrome.mjs'; import { PEOPLE, CLOTHES } from '../../src/together/people.js';
+import { BRANDS } from '../../src/hire/brands.js';
 export const WAYS = { bike: { shot: 'key_bike', at: 1.5, box: [812, 130, 676, 900] }, walk: { shot: 'key_street', at: 1.1, box: [1060, 280, 440, 800] } };
 async function rig() {
   process.env.DATA = path.join(ROOT, 'work/hero/data'); const s = await serve(), b = await open('about:blank', { w: 1280, h: 720 }); b.p.setDefaultTimeout(400000);
@@ -9,13 +10,20 @@ const RAW = path.join(ROOT, 'work/together/layers'), OUT = path.join(ROOT, 'publ
 const [what, ways = 'bike,walk'] = process.argv.slice(2);
 const layers = way => [
   { id: 'empty' },
+  ...(way === 'bike' ? Object.entries(BRANDS).map(([id, { bike }]) => ({ id, part: 'bike', bike })) : []),
   ...CLOTHES.flatMap(([part, , styles]) => part === 'shoes' && way === 'walk' ? [] : styles.flatMap(([style]) =>
     (part === 'shoes' ? [''] : ['', '-m']).map(cut => ({ id: style + cut, part, style, person: cut ? 'm12' : 'rosie' })))),
   ...PEOPLE.flatMap(({ id: person }) => [false, true].map(helmet => ({ id: person + (helmet ? '-hat' : ''), part: 'head', person, helmet })))
 ];
 async function capture({ layer, at, box: [x, y, w, h] }) {
-  const { part, person = 'rosie', style, helmet } = layer, F = window.FILM, star = F.lead, hero = star.h;
+  const { part, person = 'rosie', style, helmet, bike } = layer, F = window.FILM, star = F.lead, hero = star.h;
   const { DYE } = await import('/src/hero/skin.js'), THREE = await import('three'), { lift, lower } = await import('/src/land.js');
+  const [{ model }, { single }] = await Promise.all([import('/src/world.js'), import('/src/kit.js')]);
+  star.bike.removeFromParent(); star.bike = single(await model(bike || 'bicing_bike', -2, false)); F.L.scene.add(star.bike);
+  const tick = star.bike.tick.bind(star.bike), kickstandUp = { ride: 1 };
+  star.bike.tick = (time, state) => tick(time, { ...state, ...kickstandUp });
+  const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), ridden = [];
+  if (!bike) star.bike.traverse(o => { if (o.isMesh) { ridden.push([o, o.material, o.onBeforeRender]); o.material = ghost; o.onBeforeRender = () => {}; } });
   const white = 0xffffff, look = { person, top: ['jacket', white], bottom: ['jeans', white], shoes: ['trainers', white], helmet: helmet ? white : null };
   if (style) look[part][0] = style;
   await hero.become(look);
@@ -56,10 +64,10 @@ async function capture({ layer, at, box: [x, y, w, h] }) {
     };
     mask.customProgramCacheKey = () => 'layer-' + !!style;
     const meshes = [];
-    hero.root.traverseVisible(o => { if (o.isMesh) { meshes.push([o, o.material, o.onBeforeRender, o.onAfterRender]); o.material = mask; o.onBeforeRender = o.onAfterRender = () => {}; } });
+    (bike ? star.bike : hero.root).traverseVisible(o => { if (o.isMesh) { meshes.push([o, o.material, o.onBeforeRender, o.onAfterRender]); o.material = mask; o.onBeforeRender = o.onAfterRender = () => {}; } });
     const up = lift(cam);
     r.shadowMap.autoUpdate = false;
-    r.setRenderTarget(target); r.setClearColor(0, 0); r.clear(); r.render(hero.root, cam);
+    r.setRenderTarget(target); r.setClearColor(0, 0); r.clear(); r.render(bike ? star.bike : hero.root, cam);
     r.readRenderTargetPixels(target, 0, 0, 1920, 1080, rgba);
     r.setRenderTarget(old); r.setClearColor(bg, alpha); r.shadowMap.autoUpdate = auto;
     lower(cam, up); target.dispose(); mask.dispose();
@@ -67,6 +75,7 @@ async function capture({ layer, at, box: [x, y, w, h] }) {
     result.mask = region();
   }
   star.set = set;
+  for (const [o, material, onBeforeRender] of ridden) Object.assign(o, { material, onBeforeRender });
   geometry.setDrawRange(0, Infinity);
   return { result, skin };
 }
@@ -101,7 +110,7 @@ function grade(x, y) {
 async function pack(way, { id, part, helmet }) {
   const [x0, y0, w, h] = WAYS[way].box, base = path.join(RAW, way + '-' + id);
   const read = suffix => sharp(base + '-' + suffix + '.png').raw().toBuffer();
-  const light = await read('light'), dark = helmet || (part && part !== 'head') ? await read('dark') : light;
+  const light = await read('light'), dark = helmet || (part && part !== 'head' && part !== 'bike') ? await read('dark') : light;
   const mask = part && await read('mask');
   let left = w, top = h, right = 0, bottom = 0;
   if (mask) {
@@ -111,7 +120,7 @@ async function pack(way, { id, part, helmet }) {
     }
     if (left > right) throw Error('Empty layer ' + base);
   } else { left = 0; top = 0; right = w - 1; bottom = h - 1; }
-  const pad = part === 'head' ? 12 : 5;
+  const pad = part === 'head' || part === 'bike' ? 12 : 5;
   left = Math.max(left - pad, 0); top = Math.max(top - pad, 0);
   const width = Math.min(right + 1 + pad, w) - left, height = Math.min(bottom + 1 + pad, h) - top;
   const stride = mask ? width * 2 : width, data = Buffer.alloc(stride * height * 4);
@@ -135,9 +144,9 @@ async function pack(way, { id, part, helmet }) {
 }
 if (what === 'pack') {
   fs.mkdirSync(OUT, { recursive: true });
-  const result = {};
-  for (const [way, { box }] of Object.entries(WAYS)) {
-    const pos = {}, skin = {};
+  const { WHO: result } = await import('../../src/cover/who.js');
+  for (const way of ways.split(',')) {
+    const { box } = WAYS[way], pos = {}, skin = {};
     for (const layer of layers(way)) {
       const { id, part } = layer;
       pos[id] = await pack(way, layer);

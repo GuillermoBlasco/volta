@@ -1,13 +1,16 @@
-// The choice of a hire scheme at work in the game: another bike under the rider, other signs on the maps, and a word at a bike that is not for her. The rules themselves are in docs/HIRE.md.
+// The choice of a hire scheme at work in the game: the old hire ends, other signs stand on the maps, and a word at a bike that is not for her. The rules themselves are in docs/HIRE.md.
 import { ICONS } from '../play/blips.js';
+import { euro } from '../play/bikeloss.js';
+import { bill } from '../play/fare.js';
 import { BRANDS, hire, mine, rideWith } from './brands.js';
+import { PENALTY } from './penalty.js';
 const ROOM = 170; // metres round her in which stands with room show on the maps
 
 export class Schemes {
   /** o: { bike, game, foot, walk, ui, props, A, gps(), again(): back on the street from a dock } */
   constructor(o) {
     Object.assign(this, o); this.was = hire.brand; this.drawn = new Set(); this.near = new Set(); this.t = 0; this.A.scheme = id => this.choose(id); addEventListener('brand', () => this.change()); const word = this.foot.hint.bind(this.foot), key = this.foot.key.bind(this.foot);
-    this.foot.hint = () => word() || this.word(); this.foot.key = k => k === 'use' && this.foot.active && !word() && this.word(true) || key(k); const beat = this.game.update.bind(this.game); this.game.update = (dt, ...a) => { this.step(dt); return beat(dt, ...a); };
+    this.foot.ended = () => this.end(); this.foot.tied = () => this.tied(); this.foot.hint = () => word() || this.word(); this.foot.key = k => k === 'use' && this.foot.active && !word() && this.word(true) || key(k); const beat = this.game.update.bind(this.game); this.game.update = (dt, ...a) => { this.step(dt); return beat(dt, ...a); };
   }
   /** From the menu. A bike that stands in the street, on the meter, ties her to its scheme. */
   choose(id) {
@@ -16,7 +19,19 @@ export class Schemes {
   change() {
     const G = this.game, F = this.foot, now = hire.brand, was = this.was; if (now === was) return; this.was = now; const back = s => { if (s.rack) this.props.racks.hand(s, was); else { s.b.gone = false; s.p.state.light = 0; for (const f of [this.props.dockPosts, this.props.dockBikes]) if (f) f.dirty = true; } };
     if (G.docked) { const s = G.docked.slot; this.again(); back(s); } else if (F.active) { if (F.left?.slot) { back(F.left.slot); F.left = null; this.walk.begin(true); /* no bike, no hire, no meter */ } this.bike.locked = false; } else G.trip = { from: 'the street', t: 0, m: 0 };
-    this.bike.saddle(now); this.signs(true); this.ui.toast(BRANDS[now].name, now === 'bicing' ? 'Hire and return at the red docks.' : 'Take one and leave it at the bike stands, never at a Bicing dock.', now === 'bicing' ? '' : 'Only bikes of this company open for you.', 5200);
+    this.signs(true); this.ui.toast(BRANDS[now].name, now === 'bicing' ? 'Hire and return at the red docks.' : 'Take one and leave it at the bike stands, never at a Bicing dock.', now === 'bicing' ? '' : 'Only bikes of this company open for you.', 5200);
+  }
+  /** She wants to go on without her bike. A shared one on the meter does not find its own way home as Bicing's does: true if she has to say first where it stays. */
+  tied() {
+    const F = this.foot, L = F.left, fee = PENALTY[hire.brand]; if (!fee || F.on && (!L || L.dock || L.away)) return false;
+    if (F.on) F.ask.show({ title: `Your ${mine().name} is on the meter`, text: 'It is not at a bike stand. Fetch it, or end the hire where it stands.', ...F.loss.warning(), options: [{ text: 'Let the meter run' }, { text: 'End the hire there', note: `${euro(fee.euros)} extra`, go: () => this.end() }] });
+    else if (Math.abs(this.bike.v) > 2.2) this.ui.toast('Stop first', 'Then lock it at a bike stand, or leave it here.', '', 2400); else if (F.near0(F.pos.x, F.pos.z)) this.ui.toast('Lock it first', 'You are at the bike stands. There the hire ends without a penalty.', '', 3200); else F.offer(); return true;
+  }
+  /** The hire ends away from the stands: the penalty of the company goes on the bill, and the bike waits in the street for whoever comes next. */
+  end() {
+    const F = this.foot, T = this.game.trip, L = F.left, fee = PENALTY[hire.brand], rows = [...bill(F.loss.minutes, T.fines), ['Not at a bike stand', fee.euros]], total = rows.reduce((a, q) => a + q[1], 0), S = this.ui.saved;
+    S.trips = (S.trips || 0) + 1; S.spent = (S.spent || 0) + total; this.ui.save(); F.loss.stop(); this.props.racks.abandon({ x: L.x, y: L.y, z: L.z, yaw: L.yaw }, hire.brand); F.left = null; this.walk.begin(true);
+    F.ask.show({ title: 'Hire ended in the street', text: 'At a bike stand it would have cost nothing extra.', rows: [...rows.map(([a, b]) => [a, euro(b)]), ['To pay', euro(total)]], sum: true, source: fee.source, options: [{ text: 'Pay, and walk on' }] });
   }
   /** What somebody on foot is told beside a bike that is not hers to take. aloud: she tried. */
   word(aloud) {
