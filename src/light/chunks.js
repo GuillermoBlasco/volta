@@ -5,7 +5,7 @@ import '../land.js'; // the lie of the land goes into the same text blocks. lW i
 
 const open = new THREE.DataArrayTexture(new Uint8Array([255, 255, 128, 128, 255, 255, 128, 128, 0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 90, 0]), 1, 1, 5); open.minFilter = open.magFilter = THREE.LinearFilter; open.needsUpdate = true;
 export const L = {
-  lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
+  lTown: { value: open }, lMap: { value: new THREE.Vector4(-1e4, -1e4, 5e-5, 5e-5) }, lSun: { value: new THREE.Vector4(0, 1, 0, 0) }, lSunC: { value: new THREE.Vector3() }, lSky: { value: new THREE.Vector3(.4, .45, .5) }, lGlow: { value: new THREE.Vector4() }, lFar: { value: new THREE.Vector4() }, lAir: { value: new THREE.Vector4(60, 0, 0, 0) },
   lKept: { value: new THREE.Texture() }, lWas: { value: new THREE.Matrix4() }, lTick: { value: 0 }, /* moves every scatter from picture to picture while pictures are laid over one another (steady.js); nought keeps it still */ lSh: { value: new THREE.Vector4(1, 1, 8, 0) }, lQ: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const WALL_H = 200; // the tallest height the map can hold; stored as a square root, so low walls stay exact
@@ -43,13 +43,17 @@ float envShare(float f0, float rough, float nv) { vec4 r = rough * vec4(-1., -.0
 export const HAZE = /* glsl */`
 vec3 hazeAt(vec3 d, vec3 base, vec3 sun, vec4 glow) { float s = max(dot(d, sun), 0.); return base + glow.rgb * (pow(s, 5.) * .3 + pow(s, 40.) * .5) * smoothstep(-.35, .1, d.y); }
 float hazeDepth(vec3 v, float eye, float k, float h) { float l = length(v), a = max(eye, 0.) / h, b = v.y / h; return k * (l + 900. * (1. - exp(-l / 600.))) * exp(-min(a, 20.)) * (abs(b) < .01 ? 1. - b * .5 : (1. - exp(-clamp(b, -20., 20.))) / clamp(b, -20., 20.)); }`;
+/** Light of a distant surface before the haze is laid over it. metres: hazeDepth with a density of one. shine: glow of the sun in the haze, hazeAt over black. far: colour of the air between (rgb) and strength (a, 0 leaves the surface as it is). */
+const DISTANCE = /* glsl */`
+vec3 distant(vec3 c, float metres, vec3 shine, vec4 far) { float away = far.a * (1. - exp(-max(metres - 300., 0.) / 3200.)); return mix(mix(c, vec3(dot(c, vec3(.3, .59, .11))), away * .65), far.rgb + shine, away * .42); }`;
 C.fog_pars_fragment = `
 #ifndef LIGHT_PARS
 #define LIGHT_PARS
-uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lWas; uniform float lTick;
+uniform highp sampler2DArray lTown; uniform vec4 lMap, lSun, lGlow, lFar, lAir, lSh, lQ; uniform vec3 lSunC, lSky; uniform highp mat4 lWas; uniform float lTick;
 #define lDot (gl_FragCoord.xy + lTick)
 float lGrain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 ${HAZE}
+${DISTANCE}
 ${FACE}
 vec3 lUv(vec2 p, float k) { return vec3((p - lMap.xy) * lMap.zw, k); }
 // how much of the sky a surface sees over the roofs around it: 1 in an open square, about .3 at the foot of a narrow street
@@ -65,7 +69,7 @@ vec3 mirrored(vec3 sky, vec3 p, vec3 n, vec3 r, float rough, float v) {
 #endif
 ` + C.fog_pars_fragment;
 C.fog_fragment = `#ifdef USE_FOG
-  { vec3 hv = vHz * mat3(viewMatrix); float hd = hazeDepth(hv, cameraPosition.y, fogDensity, max(lAir.x, 1.)); gl_FragColor.rgb = mix(hazeAt(normalize(hv), fogColor, lSun.xyz, lGlow), gl_FragColor.rgb, exp(-hd)); }
+  { vec3 hv = vHz * mat3(viewMatrix), hs = hazeAt(normalize(hv), vec3(0.), lSun.xyz, lGlow); float hm = hazeDepth(hv, cameraPosition.y, 1., max(lAir.x, 1.)), hd = fogDensity * hm; gl_FragColor.rgb = mix(fogColor + hs, distant(gl_FragColor.rgb, hm, hs, lFar), exp(-hd)); }
 #endif`;
 
 const TURN = 'o = vec2(o.x * -.7374 - o.y * .6755, o.x * .6755 + o.y * -.7374);', look = (name, map, c, z, n, more = '', swing = '') => { const at = p => `texture(m, ${c === 'vec3' ? `vec3(${p}, ${z})` : `vec4(${p}, c.z, ${z})`})`, d = c === 'vec3' ? 'c.z' : 'c.w'; return `
