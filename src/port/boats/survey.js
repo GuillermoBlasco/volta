@@ -116,3 +116,19 @@ export function flight(b, [x, y, z], w, run, rise, { steps = Math.round(rise / .
     b.add('chrome', pipe([[x + s * w / 2, y, z], [x + s * w / 2, y + .95, z], [x + s * w / 2, y + rise + .95, z + run], [x + s * w / 2, y + rise, z + run]], .02, 0xd3d7da, 5));
   }
 }
+
+/**
+ * A flush panel on both sides of a superstructure, between two curves: glass let into a white flank, a sweep of paint, louvres.
+ * `X(z, y)` gives the half breadth there; `lo`, `hi` heights as numbers or [[z, y]]; `off` lifts the panel from the flank. Where `hi` falls below `lo` nothing is drawn.
+ */
+export function flank(b, X, { z0, z1, lo, hi, off = 0, slot = 'gel', hex = 0xf2f1ec, n = Math.max(2, Math.round((z1 - z0) / (b.far ? 4 : .9))), rows = b.far ? 1 : 3, side }) {
+  const a = curve(lo), c = curve(hi), zs = Array.from({ length: n + 1 }, (_, i) => mix(z0, z1, i / n)), g = sheet(Array.from({ length: rows + 1 }, (_, k) => zs.map(z => { const y = mix(a(z), Math.max(a(z), c(z)), k / rows); return [X(z, y) + off, y, z]; })), hex, true);
+  if (!side) b.add(slot, mirror(g)); else b.add(slot, side > 0 ? g : put(mirror(g), {}));
+}
+
+/** The flat top of a hull that is closed at the stern by a curved face: a sheet from side to side at height y, between two z, `inset` from the skin, following a bulge of the stern. */
+export function floorTo(b, h, { z0, y, inset = .1, bulge = 0, slot = 'teak', hex = 0x997d5e, level = y }) {
+  const P = h.stations.filter(t => h.zAt(t, level) > z0).map(t => { const [x, , z] = h.at(t, level); return [Math.max(.01, x - inset), z]; }), last = P.at(-1), n = b.far ? 3 : 8;
+  const ring = [[Math.max(.01, h.halfAt(h.tAt(z0, level), level) - inset), z0], ...P.slice(0, -1), ...Array.from({ length: n + 1 }, (_, i) => { const u = 1 - i / n; return [last[0] * u, last[1] + bulge * (1 - u * u) - inset]; })];
+  b.add(slot, sheet(ring.map(([x, z]) => [[-x, y, z], [0, y, z], [x, y, z]]), hex, true));
+}
