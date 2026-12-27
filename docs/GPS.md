@@ -10,7 +10,7 @@
 
 **Companies** show their logo, larger than other signs. On the small map those at one address stand side by side.
 
-**Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better.
+**Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better. By car one-way streets count, wide streets and ring roads are liked, and streets for walkers are left out.
 
 **Check.** `node tools/gps-check.mjs [streets.json]` runs ten trips in all three ways and tests names, search, goals and signs.
 

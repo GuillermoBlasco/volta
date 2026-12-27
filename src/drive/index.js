@@ -1,0 +1,180 @@
+import { angleTo, clamp, U } from '../data.js';
+import { SIDE } from '../city.js';
+import { rise } from '../land.js';
+import { isReady } from '../outline.js';
+import { bird } from '../pigeon/bird.js';
+import { emit } from '../play/bus.js';
+import { CarBody, OWN, GROUND } from './body.js';
+import { Obstacles } from './obstacles.js';
+import { Leap } from './leap.js';
+import { CarLook } from './look.js';
+import { CarView } from './view.js';
+import { Shots } from './shots.js';
+import { DriveHud } from './hud.js';
+import { Motor } from './motor.js';
+import { drawScreen } from './screen.js';
+import { stepCabin } from './cabin.js';
+import { extras } from './extras.js';
+import { Under } from './under.js';
+import { Races } from './race/index.js';
+
+const NEAR = 3.4, PLUG = 3.2, SHUT = .35;
+const KEYS = '<kbd>W</kbd> <kbd>S</kbd> go and brake, <kbd>A</kbd> <kbd>D</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>V</kbd> view, <kbd>E</kbd> get out';
+
+/** Driving as a fourth way to be in the city, beside bike, walk and pigeon. While one drives, bike.pos is where the car is, so that maps, cells and traffic follow it, as they do on foot. */
+export class Drive {
+  /** o: { scene, bike, foot, walk, pigeon, traffic, streets, street, cells, ground, ui, sound, I, K, keys, fx, gps(), hour(), glide(seconds), mode(), busy(), prepare(object), arrive(x, z), saved(), save(), now(): the clock of the lights } */
+  constructor(o) {
+    Object.assign(this, o); this.on = false; this.out = false; this.body = new CarBody(OWN); this.looks = null; this.view = new CarView(this.bike.feel, this.ui.saved);
+    this.obstacles = new Obstacles(o); this.leap = new Leap({ people: this.traffic.people, bodies: this.street.bodies, streets: this.streets }); this.hud = new DriveHud(this.ui, this); this.motor = new Motor(this.sound);
+    this.under = new Under(this.streets);
+    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
+    this.shots = new Shots(this);
+  }
+  hook() {
+    const wrap = (o, n, f) => { const was = o[n].bind(o); o[n] = (...a) => f(was, ...a); }, B = this.bike;
+    wrap(B, 'update', (was, dt, I, bus) => { if (this.on) return this.update(dt, I); was(dt, I, bus); if (this.out) this.keepOut(); });
+    wrap(B, 'camera', (was, cam, dt, I) => this.on ? this.watch(cam, dt, I) : was(cam, dt, I));
+    wrap(B, 'place', (was, x, z, yaw) => { this.races.giveUp(); if (!this.on) return was(x, z, yaw); const g = this.spot(x, z, yaw) || { x, z, yaw }; this.stand(g.x, g.z, g.yaw); });
+    wrap(this.traffic, 'hit', (was, ...a) => !this.on && was(...a));
+    wrap(this.traffic, 'update', (was, dt, at, ...a) => { this.beside(dt, at); was(dt, at, ...a); });
+    wrap(this.traffic, 'clear', was => { this.obstacles.clear(); was(); });
+    wrap(this.foot, 'key', (was, k) => this.on ? this.key(k) : was(k));
+    wrap(this.sound, 'update', (was, dt, b, ...a) => was(dt, this.motor.step(dt, this, b, a[1]), ...a));
+    this.foot.more.push({ key: k => k === 'use' && this.offer(true), hint: () => this.offer(false) });
+    addEventListener('keydown', e => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || this.mode() !== 'ride' || this.busy()) return;
+      if (e.code === 'KeyN' && !bird.on) { e.preventDefault(); this.walk.go(this.on ? 'walk' : 'car'); }
+      if (e.code === 'Tab' && this.on) { e.preventDefault(); e.stopImmediatePropagation(); this.walk.go('pigeon'); }
+      if (e.code === 'Enter' && this.on && e.target.tagName !== 'BUTTON' && this.races.enter()) e.preventDefault();
+      if (e.code === 'KeyF' && this.on) { e.preventDefault(); this.flash(); }
+    }, true);
+  }
+
+  /** Several people in one city (src/together): draws the cars of the others, from the moment the first one comes near. */
+  meet(G) {
+    let cars = null, coming = null;
+    G.together.register('car', (L, dt, street) => { if (cars) cars.draw(L, dt, street); else if (L.length) coming ??= import('./others.js').then(m => cars = new m.OtherCars(G)).catch(() => setTimeout(() => coming = null, 15000)); });
+  }
+
+  // ---------- in and out
+  /** What E does beside a charging point or beside one's own car. */
+  offer(now) {
+    if (this.on || this.foot.away || !this.foot.active || this.foot.busy) return now ? false : '';
+    const p = this.bike.pos, own = this.out && Math.hypot(this.body.x - p.x, this.body.z - p.z) < NEAR, plug = own ? null : this.plug(p);
+    if (!own && !plug) return now ? false : '';
+    if (now) { this.enter(plug); return true; }
+    return `<kbd class="tap">E</kbd> ${own ? 'Get in' : 'Take the electric car'}`;
+  }
+  /** The charging point within reach, looked for a few times a second. */
+  plug(p) {
+    const now = performance.now(); if (now - (this.asked || 0) < 250) return this.found; this.asked = now; this.found = null; let best = PLUG;
+    for (const c of this.cells.live.values()) for (const q of c.L?.things?.carregador || []) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; this.found = q; } }
+    return this.found;
+  }
+  /** Behind the wheel, from whatever one was. at: the charging point the car stands at. */
+  async enter(at) {
+    if (this.on || this.coming) return; const from = this.walk.way;
+    if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
+    this.coming = true; const wait = !this.looks && setTimeout(() => this.ui.toast('Your car is on its way', '', '', 1600), 250);
+    try { this.looks ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of this.extras) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
+    if (this.mode() !== 'ride' || this.on) return;
+    const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : this.walk.way === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.body.x - p.x, this.body.z - p.z) < NEAR;
+    const g = own ? this.body : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
+    if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(); } this.walk.begin(true); if (!this.walk.free) return;
+    if (from !== 'pigeon') this.glide(own ? .7 : 1.1);
+    this.on = true; this.out = false; this.sink(); this.stand(g.x, g.z, g.yaw); this.looks.takeLamp(this.bike.lampL);
+    this.view.choose(this.saved().carView); this.hud.inside(this.view.inside);
+    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Hold and slide to steer' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
+  }
+  /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
+  async seated() { if (!this.on) await this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }
+  /** Out of the car. The car stays where it is; one steps out on the side with room. quick: something else follows at once, so the camera does not travel. */
+  leave(quick = false) {
+    if (!this.on) return true; const c = this.body, F = this.foot; this.on = false; this.out = true; c.place(c.x, c.z, c.yaw); this.looks.giveLamp(); this.looks.park(c); this.hud.show(false); this.motor.stop(); this.traffic.riders[0] = this.traffic.bike;
+    stepCabin(this, 0);
+    let best = null; for (const [a, b] of [[-.1, -1.5], [-.1, 1.5], [-3, 0], [3, 0]]) { const q = { x: c.x + c.fx * a - c.fz * b, z: c.z + c.fz * a + c.fx * b }, w = { ...q }; if (this.streets.resolve(w, .3) || this.streets.bumpPosts(w, .3) || !this.obstacles.free({ x: q.x, z: q.z, fx: c.fx, fz: c.fz, hl: .3, hw: .3 })) continue; best = q; break; }
+    best ??= { x: c.x - c.fz * -1.5, z: c.z + c.fx * -1.5 }; this.bike.v = 0; F.pos.set(best.x, 0, best.z); F.yaw = this.walk.head = this.bike.camYaw = c.yaw; this.bike.look = this.bike.camPitch = 0; F.stand(); F.tell(); this.ui.root.classList.add('strolling'); if (!quick) this.glide(.8); this.walk.mark(); emit('driving', { on: false }); emit('onfoot', { on: true, free: true }); return true;
+  }
+  /** The person is not drawn beside the car: out of sight, as the bike is during a walk. */
+  sink() { this.bike.root.position.y = this.bike.hero.root.position.y = -80; }
+  stand(x, z, yaw) { this.body.place(x, z, yaw); this.view.reset(yaw); this.looks?.park(this.body); this.tell(); }
+
+  /** A free place for the car on the street nearest to x, z, in the lane that goes the way of yaw; beside: at the kerb instead. */
+  spot(x, z, yaw, beside = false) {
+    const S = this.streets, g = S.nearest(x, z, 60, 5) || S.nearest(x, z, 260, 6); if (!g) return null;
+    const e = g.e, dir = !S.one[e] && Math.sin(yaw) * g.dx - Math.cos(yaw) * g.dz < 0 ? -1 : 1, half = S.w[e] / 2, kerb = Math.sign((z - g.z) * g.dx - (x - g.x) * g.dz) || 1, lane = S.parking ? S.parking.lane(e, g.s, dir) : S.one[e] ? 0 : SIDE * dir * half / 2, o = {};
+    const across = beside ? [kerb * (half - 1.15), kerb * (half - 3.2), lane, 0] : [lane, 0, lane * .5, -lane];
+    for (const m of [0, 3, -3, 6, -6, 10, -10, 15, -15, 22, -22, 30, -30]) { const s = g.s + m; if (s < 2 || s > S.len[e] - 2) continue; S.at(e, s, o); for (const k of across) { const q = { x: o.x - o.dz * k, z: o.z + o.dx * k, fx: o.dx * dir, fz: o.dz * dir, hl: OWN.hl + .4, hw: OWN.hw + .15 }; if (this.obstacles.free(q)) return { x: q.x, z: q.z, yaw: Math.atan2(q.fx, -q.fz) }; } }
+    return S.len[e] > 6 ? { x: g.x, z: g.z, yaw: Math.atan2(g.dx * dir, -g.dz * dir) } : null;
+  }
+
+  // ---------- keys
+  key(k) {
+    if (k === 'time') return false; const c = this.body; if (k === 'drop') { if (!this.races.on) return false; this.races.giveUp(); return true; }
+    if (k === 'use' && this.races.on) { this.ui.toast('You are in a race', 'X gives it up.', '', 1800); return true; }
+    if (k === 'use') { if (c.speed > 11) this.ui.toast('Slow down first', 'Then press E to get out.', '', 1800); else this.leaving = true; }
+    if (k === 'view') { this.saved().carView = this.view.next(); this.hud.inside(this.view.inside); this.save(); }
+    if (k === 'bell') { this.motor.horn(); this.traffic.people.bell(c.x, c.z); }
+    if (k === 'finger') this.flash();
+    if (k === 'recover' && !this.held) { const g = this.races.on ? this.races.back() : this.spot(c.x, c.z, c.yaw); if (g) { this.glide(.5); this.stand(g.x, g.z, g.yaw); } }
+    return true;
+  }
+  flash() { this.lit = .5; emit('flash', { x: this.body.x, z: this.body.z }); }
+
+  // ---------- each step of the world
+  /** Metres of finished city in the direction of travel. */
+  road() { const c = this.body, v = c.speed; if (v < 12) return 900; const dx = c.vx / v, dz = c.vz / v; for (let m = 64; m < 800; m += 48) { const x = c.x + dx * m, z = c.z + dz * m; if (this.cells.all.has(`${Math.floor(x / 512)}_${Math.floor(z / 512)}`) && !isReady(x, z)) return m; } return 900; }
+  hands(I) {
+    const g = this.keys.g, pad = this.keys.pad && g ? { go: g.buttons[7]?.value || 0, brake: g.buttons[6]?.value || 0 } : null;
+    return { go: pad ? pad.go : I.go ? 1 : 0, brake: pad ? pad.brake : I.brake ? 1 : 0, steer: I.steer, stick: !!pad || I.steer % 1 !== 0, hold: !!this.keys.held.hop || !!this.K.skid };
+  }
+  update(dt, I) {
+    if (!(dt > 0)) return this.tell(); const c = this.body, P = this.bike.pos, h = this.shots.hands(dt, this.hands(I));
+    if (Math.hypot(P.x - c.x, P.z - c.z) > .002) { c.x = P.x; c.z = P.z; c.vx *= .4; c.vz *= .4; }
+    if ((this.scan = (this.scan || 0) - dt) < 0) { this.scan = .1; this.limit = clamp((this.road() - 60) / 2.4, 8, OWN.top); }
+    if (this.held) { this.revs = h.go; h.go = h.brake = 0; h.hold = true; } else this.revs = 0;
+    if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
+    if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
+    const kind = this.streets.surface(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
+    const contact = (blow, t, what) => {
+      this.motor.rub(c, t, what); if (blow > worst) worst = blow;
+      for (const q of this.extras) q.touch?.(blow, t, what);
+      if (blow > .4) this.struck(blow, t, what);
+    };
+    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, contact); }
+    if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
+  }
+  /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
+  map(dt) {
+    if ((this.age = (this.age || 0) + dt) < (this.view.inside ? .08 : 1.2)) return; this.age = 0; const G = this.gps(), c = this.body, n = G?.next, on = !!G?.way && !!G.goal; if (!G?.mini) return;
+    drawScreen(G.mini, { kmh: Math.round(Math.abs(c.v) * 3.6), limit: this.hud.limit, gear: this.throttle || c.v > .3 ? 'D' : c.v < -.3 ? 'R' : 'P', street: G.ui?.st || '', hour: this.hour(), night: G.night, goal: on ? n.querySelector('span').textContent : '', turn: on ? n.querySelector('b').textContent : '', line: { yaw: c.yaw } }, this);
+  }
+  /** Somebody had to jump: those in the street have something to say about it. */
+  hooted() { if (!((this.quiet ||= 0) > performance.now())) { this.quiet = performance.now() + 2600; this.street.speak?.('near', this.street.near?.(12) || [], .8); } this.leap.saved = 0; }
+  struck(blow, t, what) {
+    const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(this, blow, t, what); }
+    if (what !== 'wall' && blow > 1.5) emit('crashed', { x: t.x, z: t.z, blow });
+  }
+  /** Tells the rest of the game where the car is. */
+  tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; if (this.on) this.traffic.riders[0] = o; }
+  /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */
+  beside(dt, at) {
+    for (const q of this.extras) q.step(dt); const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
+    for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
+    for (const r of [...this.races.rivals, ...this.races.dare.gone]) T.riders.push(r.outline);
+    if (this.out) T.riders.push({ ...this.outline, x: this.body.x, z: this.body.z, fx: this.body.fx, fz: this.body.fz, v: 0, drive: true });
+    if (this.hushed) this.leap.blocked = false; else if (this.on || T.loose.length) this.leap.update(dt, [...(this.on ? [this.body] : []), ...T.loose.map(v => v.loose).filter(b => b.speed > 1.5)]); T.eye = this.on ? this.body : null;
+  }
+  /** In a race there is only the road: nobody walks about until it is over. Afterwards people come back from round the corners. */
+  hush(on) { if (on === !!this.hushed) return; this.hushed = on; const P = this.traffic.people; P.clear(); P.hush = on; P.soft = P.t + 14; }
+  /** Walkers and the bike go round the parked car. */
+  keepOut() { const c = this.body, p = this.bike.pos, x = p.x - c.x, z = p.z - c.z; if (this.foot.away || bird.on || Math.abs(x) > 4 || Math.abs(z) > 4) return; const u = x * c.fx + z * c.fz, v = z * c.fx - x * c.fz, r = this.foot.active ? .3 : .45, a = c.hl + r - Math.abs(u), b = c.hw + r - Math.abs(v); if (a <= 0 || b <= 0) return; const k = a < b ? [Math.sign(u) * a, 0] : [0, Math.sign(v) * b]; p.x += k[0] * c.fx - k[1] * c.fz; p.z += k[0] * c.fz + k[1] * c.fx; if (!this.foot.active && Math.abs(this.bike.v) > 2) this.bike.v *= .3; }
+
+  watch(cam, dt, I) {
+    const B = this.bike; if (!I.looking) { const k = Math.exp(-dt * 3.2); B.look *= k; B.camPitch *= k; } this.looks.seat(this.view.inside); this.looks.pose(dt, this.body, { brake: this.brake, night: Math.max(U.uNight.value, this.lit > 0 ? 1.4 : 0) });
+    this.view.put(cam, dt, this.body, this.looks.root, { look: B.look, tip: B.camPitch, held: I.looking }, I.back);
+    this.shots.film(cam, dt);
+    stepCabin(this, dt);
+  }
+}

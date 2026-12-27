@@ -2,9 +2,11 @@
 //   bike, obey:      keeps one-way streets, likes bike lanes and quiet streets, goes round steep climbs when that is not much longer
 //   bike, shortest:  the fewest metres; only the ring roads stay taboo
 //   foot:            every street both ways, best where no cars are
+//   car:             keeps one-way streets, likes wide ones and the ring roads, never enters a street for walkers
 const WIDE = 64, key = (i, j) => (i + 4096) * 8192 + j + 4096, TAU = Math.PI * 2; export const wrap = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 /** Metres a second: by bike on the flat, on foot. */
 export const PACE = { bike: 4, foot: 1.35 };
+const CAR = { toll: [.5, .62, .7, .8, .95, 1.05, 1.35, 1.6], pace: [19, 11, 10, 9, 8, 6.5, 4, 3.5] };
 
 export class Ways {
   /** g: at, xy (the lines), a, b, rank, one, w, name (typed arrays, an entry an edge), names; perhaps bikeinfo and nobike as in streets.json, signals; height(x, z) in metres. */
@@ -28,20 +30,20 @@ export class Ways {
   point(e, s, o = {}) { const X = this.xy, m = this.at[e + 1] - 1; for (let k = this.at[e]; k < m; k++) { const dx = X[k * 2 + 2] - X[k * 2], dz = X[k * 2 + 3] - X[k * 2 + 1], L = Math.hypot(dx, dz); if (s <= L || k === m - 1) { const t = L ? Math.min(1, s / L) : 0; o.x = X[k * 2] + dx * t; o.z = X[k * 2 + 1] + dz * t; return o; } s -= L; } o.x = X[m * 2]; o.z = X[m * 2 + 1]; return o; }
   /** The spot on a street nearest to x, z: { e, s, x, z, d }. */
   nearest(x, z, r = 60, mode = 'obey') {
-    for (; r < 3000; r *= 2.2) { let b = null, bd = r; const seen = new Set(); for (let i = Math.floor((x - r) / WIDE); i <= Math.floor((x + r) / WIDE); i++) for (let j = Math.floor((z - r) / WIDE); j <= Math.floor((z + r) / WIDE); j++) for (const q of this.grid.get(key(i, j)) || []) { if (seen.has(q)) continue; seen.add(q); const g = this.seg[q], e = g[0]; if (this.isle[this.a[e]] !== this.main) continue; const dx = g[3] - g[1], dz = g[4] - g[2], t = Math.max(0, Math.min(1, ((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]))), px = g[1] + dx * t, pz = g[2] + dz * t, d = Math.hypot(px - x, pz - z) + (mode !== 'foot' && (this.nobike?.[e] || !this.rank[e]) ? 25 : 0); if (d < bd) { bd = d; b = { e, s: g[6] + t * g[5], x: px, z: pz, d }; } } if (b) return b; }
+    for (; r < 3000; r *= 2.2) { let b = null, bd = r; const seen = new Set(); for (let i = Math.floor((x - r) / WIDE); i <= Math.floor((x + r) / WIDE); i++) for (let j = Math.floor((z - r) / WIDE); j <= Math.floor((z + r) / WIDE); j++) for (const q of this.grid.get(key(i, j)) || []) { if (seen.has(q)) continue; seen.add(q); const g = this.seg[q], e = g[0]; if (this.isle[this.a[e]] !== this.main) continue; const dx = g[3] - g[1], dz = g[4] - g[2], t = Math.max(0, Math.min(1, ((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]))), px = g[1] + dx * t, pz = g[2] + dz * t, d = Math.hypot(px - x, pz - z) + (mode === 'car' ? this.rank[e] > 7 ? 60 : 0 : mode !== 'foot' && (this.nobike?.[e] || !this.rank[e]) ? 25 : 0); if (d < bd) { bd = d; b = { e, s: g[6] + t * g[5], x: px, z: pz, d }; } } if (b) return b; }
     return null;
   }
   /** What a metre of this edge counts, ridden in this direction. */
   toll(s, mode) {
-    const e = s >> 1, d = s & 1, r = this.rank[e], no = this.nobike?.[e]; if (mode === 'foot') return r === 0 ? 5 : r === 1 ? 1.1 : r === 8 || r === 6 ? .92 : 1; const L = this.lane[e], mine = L >> d & 1, shy = no ? 6 : r === 0 && !L ? 5 : 1; if (mode === 'shortest') return shy;
+    const e = s >> 1, d = s & 1, r = this.rank[e], no = this.nobike?.[e]; if (mode === 'foot') return r === 0 ? 5 : r === 1 ? 1.1 : r === 8 || r === 6 ? .92 : 1; if (mode === 'car') return (CAR.toll[r] ?? 30) * (d && this.one[e] ? 40 : 1); const L = this.lane[e], mine = L >> d & 1, shy = no ? 6 : r === 0 && !L ? 5 : 1; if (mode === 'shortest') return shy;
     const k = mine ? .74 : [1.6, 1.5, 1.3, 1.12, 1.04, 1, 1.02, 1.4, 1.6, 1, 1.9, 1.7][r] ?? 1.5; return k * shy * (d && this.one[e] && !mine ? 7 : 1);
   }
   /** from, to: [x, z]; heading: where the rider looks (bearing), so that the way does not begin with a turn on the spot. Null if there is none. */
   find(from, to, mode = 'obey', heading) {
     const A = this.nearest(from[0], from[1], 40, mode), B = this.nearest(to[0], to[1], 40, mode); if (!A || !B) return null; const N = this.n * 2, D = this.D ??= new Float64Array(N), P = this.P ??= new Int32Array(N); D.fill(Infinity); P.fill(-1);
     const H = [], push = (f, s) => { let i = H.length; H.push(null); while (i) { const p = i - 1 >> 1; if (H[p][0] <= f) break; H[i] = H[p]; i = p; } H[i] = [f, s]; }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= l[0]) break; H[i] = H[c]; i = c; } H[i] = l; } return r; };
-    const hill = mode === 'obey' ? 9 : mode === 'foot' ? 5 : 0, low = mode === 'obey' ? .74 : mode === 'foot' ? .92 : 1, cost = (s, m) => m * this.toll(s, mode) + this.up[s] * hill * m / (this.len[s >> 1] || 1), guess = s => { const e = s >> 1, m = (s & 1 ? this.at[e] : this.at[e + 1] - 1) * 2; return Math.hypot(this.xy[m] - B.x, this.xy[m + 1] - B.z) * low; };
-    let best = Infinity, last = -1, same = -1; const wrong = s => mode === 'obey' && s & 1 && this.one[s >> 1] && !(this.lane[s >> 1] & 2) ? 160 : 0, against = s => wrong(s) + (heading === undefined ? 0 : Math.abs(wrap(this.course(A, s) - heading)) > 1.9 ? 70 : 0);
+    const hill = mode === 'obey' ? 9 : mode === 'foot' ? 5 : 0, low = mode === 'obey' ? .74 : mode === 'foot' ? .92 : mode === 'car' ? .5 : 1, cost = (s, m) => m * this.toll(s, mode) + this.up[s] * hill * m / (this.len[s >> 1] || 1), guess = s => { const e = s >> 1, m = (s & 1 ? this.at[e] : this.at[e + 1] - 1) * 2; return Math.hypot(this.xy[m] - B.x, this.xy[m + 1] - B.z) * low; };
+    let best = Infinity, last = -1, same = -1; const wrong = s => mode === 'car' && s & 1 && this.one[s >> 1] ? 160 : mode === 'obey' && s & 1 && this.one[s >> 1] && !(this.lane[s >> 1] & 2) ? 160 : 0, against = s => wrong(s) + (heading === undefined ? 0 : Math.abs(wrap(this.course(A, s) - heading)) > 1.9 ? 70 : 0);
     for (const d of [0, 1]) { const s = A.e * 2 + d, rest = d ? A.s : this.len[A.e] - A.s, c = against(s); if (B.e === A.e && (d ? B.s <= A.s : B.s >= A.s)) { const q = c + cost(s, Math.abs(B.s - A.s)); if (q < best) { best = q; same = s; } } D[s] = c + cost(s, rest); push(D[s] + guess(s), s); }
     while (H.length) {
       const [f, s] = pop(), g = D[s]; if (f >= best) break; if (f > g + guess(s) + 1e-6) continue; const e = s >> 1, v = s & 1 ? this.a[e] : this.b[e], end = this.dirs[s * 2 + 1], alone = this.first[v + 1] - this.first[v] === 1;
@@ -54,11 +56,11 @@ export class Ways {
 
   /** The list of edges as a line and a list of turns. pts: x, z, how far right of the line one rides, metres so far. */
   tell(S, A, B, mode) {
-    const P = [], cuts = []; let L = 0, t = 0, climb = 0, lane = 0; const X = this.xy, foot = mode === 'foot'; const add = (x, z, o) => { const n = P.length; if (n) { const d = Math.hypot(x - P[n - 4], z - P[n - 3]); if (d < .05) return; L += d; } P.push(x, z, o, L); };
+    const P = [], cuts = []; let L = 0, t = 0, climb = 0, lane = 0; const X = this.xy, foot = mode === 'foot', car = mode === 'car'; const add = (x, z, o) => { const n = P.length; if (n) { const d = Math.hypot(x - P[n - 4], z - P[n - 3]); if (d < .05) return; L += d; } P.push(x, z, o, L); };
     S.forEach((s, i) => {
-      const e = s >> 1, d = s & 1, len = this.len[e]; let a = 0, b = len; if (i === 0) a = d ? len - A.s : A.s; if (i === S.length - 1) b = d ? len - B.s : B.s; const r = this.rank[e], w = this.w[e], sd = this.side[s], o = foot ? r < 6 ? w / 2 + 1.6 : 0 : this.lane[e] >> d & 1 && !Number.isNaN(sd) ? d ? -sd : sd : r >= 6 ? 0 : this.one[e] ? 0 : w / 4;
+      const e = s >> 1, d = s & 1, len = this.len[e]; let a = 0, b = len; if (i === 0) a = d ? len - A.s : A.s; if (i === S.length - 1) b = d ? len - B.s : B.s; const r = this.rank[e], w = this.w[e], sd = this.side[s], o = foot ? r < 6 ? w / 2 + 1.6 : 0 : !car && this.lane[e] >> d & 1 && !Number.isNaN(sd) ? d ? -sd : sd : r >= 6 ? 0 : this.one[e] ? 0 : w / 4;
       cuts.push([L, e, d]); const n = this.at[e + 1] - this.at[e]; let m = 0, x0, z0; for (let k = 0; k < n; k++) { const q = (d ? this.at[e + 1] - 1 - k : this.at[e] + k) * 2, x = X[q], z = X[q + 1]; if (k) { const l = Math.hypot(x - x0, z - z0) || 1e-6; if (m < a && m + l > a) { const f = (a - m) / l; add(x0 + (x - x0) * f, z0 + (z - z0) * f, o); } if (m < b && m + l > b) { const f = (b - m) / l; add(x0 + (x - x0) * f, z0 + (z - z0) * f, o); } m += l; } if (m >= a - .01 && m <= b + .01) add(x, z, o); x0 = x; z0 = z; }
-      const part = Math.max(0, b - a), up = this.up[s] * part / (len || 1); climb += up; if (this.lane[e] >> d & 1) lane += part; const v = foot ? PACE.foot : PACE.bike * (r === 8 || r === 10 ? .6 : r === 6 ? .8 : this.lane[e] >> d & 1 ? 1.08 : 1); t += part / v + up * (foot ? 5 : 7) + (r < 5 && i && this.first[this.b[e] + 1] - this.first[this.b[e]] > 2 ? 5 : 0);
+      const part = Math.max(0, b - a), up = this.up[s] * part / (len || 1); climb += up; if (this.lane[e] >> d & 1) lane += part; const v = foot ? PACE.foot : car ? CAR.pace[r] ?? 3 : PACE.bike * (r === 8 || r === 10 ? .6 : r === 6 ? .8 : this.lane[e] >> d & 1 ? 1.08 : 1); t += part / v + up * (foot ? 5 : car ? 0 : 7) + (r < 5 && i && this.first[this.b[e] + 1] - this.first[this.b[e]] > 2 ? 5 : 0);
     });
     if (P.length === 4) P.push(P[0] + .1, P[1], P[2], .1); const way = { mode, pts: Float32Array.from(P), len: L, seconds: t, climb, lane, steps: [] }; way.steps = this.steps(cuts, way, S); way.hills = this.hills(way); return way;
   }

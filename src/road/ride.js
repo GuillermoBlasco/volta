@@ -2,7 +2,7 @@ import { clamp, lerp } from '../data.js';
 import { KERB } from '../ground.js';
 import { DROP } from './kerb.js';
 
-function ramp(tile, x, z) {
+export function ramp(tile, x, z) {
   for (const r of tile.ramps || []) {
     const dx = x - r.x, dz = z - r.z, across = Math.abs(dx * r.tx + dz * r.tz), back = dx * r.nx + dz * r.nz;
     if (across > DROP.half + DROP.flare || back < -.4 || back > DROP.to) continue;

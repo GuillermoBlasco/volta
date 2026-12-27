@@ -1,6 +1,6 @@
 // Walking as a way of its own to be in the city, beside the bike and the pigeon: no hire, no meter, nothing to look after. How she moves is src/play/foot.js; this is how a walk begins and ends,
 // the hands on mouse and keys while it lasts, seats, passers-by, and the short lesson. The old way, off the bike with E while the meter runs, stays as it was.
-//   go('walk' | 'bike' | 'pigeon')   changes over, from wherever one is      free   she walks without a hire      turn()   what Tab does
+//   go('walk' | 'bike' | 'pigeon' | 'car')   changes over, from wherever one is      free   she walks without a hire      turn()   what Tab does
 import { angleTo, clamp } from '../data.js';
 import { bird } from '../pigeon/bird.js';
 import { emit } from './bus.js';
@@ -23,11 +23,11 @@ export class Walk {
   }
 
   // ---------- from one way to another
-  get way() { return bird.on ? 'pigeon' : this.foot.active ? 'walk' : 'bike'; }
+  get way() { return this.drive?.on ? 'car' : bird.on ? 'pigeon' : this.foot.active ? 'walk' : 'bike'; }
   get above() { return !this.foot.away; }
   go(way) {
-    if (this.mode() !== 'ride' || this.busy()) return; const from = this.way; if (way === 'call') { this.pigeon.go('call'); return this.mark(); } if (way === from && !(way === 'walk' && !this.free)) return; if (!this.above) return this.ui.toast('Up in the street first', way === 'bike' ? 'There is no riding down here.' : 'A pigeon needs the sky.', '', 2400);
-    if (from === 'pigeon') { this.home = way; way === 'bike' ? this.pigeon.go('bike') : this.alight(); } else if (way === 'pigeon') { this.home = from; if (from === 'walk' && !this.ride(true)) return; this.pigeon.go('pigeon'); } else if (way === 'walk') this.begin(); else this.ride();
+    if (this.mode() !== 'ride' || this.busy()) return; if (this.drive?.races.on) return this.drive.key('use'); const from = this.way; if (way === 'car') return this.drive.enter(); if (from === 'car') { this.drive.leave(way !== 'walk'); if (way === 'walk') return; } if (way === 'call') { this.pigeon.go('call'); return this.mark(); } if (way === from && !(way === 'walk' && !this.free)) return; if (!this.above) return this.ui.toast('Up in the street first', way === 'bike' ? 'There is no riding down here.' : 'A pigeon needs the sky.', '', 2400);
+    if (from === 'pigeon') { this.home = way; way === 'bike' ? this.pigeon.go('bike') : this.alight(); } else if (way === 'pigeon') { this.home = from; if (from !== 'bike' && !this.ride(true)) return; this.pigeon.go('pigeon'); } else if (way === 'walk') this.begin(); else this.ride();
     this.mark(); this.canvas.focus();
   }
   /** What was chosen on the first screen: the opening flies down to her feet, or the bird takes off as soon as it has landed. */
@@ -73,7 +73,7 @@ export class Walk {
 
   // ---------- hands
   hear() {
-    const F = this.foot, c = this.canvas, mine = () => this.mode() === 'ride' && F.active && !this.busy(); let down = null;
+    const F = this.foot, c = this.canvas, mine = () => this.mode() === 'ride' && F.active && !this.drive?.on && !this.busy(); let down = null;
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || this.mode() !== 'ride') return;
       if (e.code === 'KeyZ') { e.preventDefault(); return this.go(this.way === 'walk' && this.free ? 'bike' : 'walk'); } if (!mine()) return; if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); this.turn(); } if (e.code === 'KeyC') this.pace(!this.brisk); if (e.code === 'Enter' && this.at >= 0) this.learnt();

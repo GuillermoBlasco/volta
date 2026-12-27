@@ -87,8 +87,8 @@ export class People {
   /** The bell: everyone close by looks round, and whoever is in the way steps aside. */
   bell(x, z) { for (const p of this.p) { const d = Math.hypot(p.x - x, p.z - z); if (d < 22) { p.heed = this.t + .12 + d * .02 + hash(p.n, 5) * .25; p.stop = p.heed + 1.4 + hash(p.n, 6) * 1.4; } } }
   update(dt, B, t, on, cars) {
-    const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
-    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3); this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < want; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
+    const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on || this.hush) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
+    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t); this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < want; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
     const cells = this.cells = new Map(); for (const p of L) { const k = Math.floor(p.x / 2) * 7919 + Math.floor(p.z / 2); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(p); }
     for (const p of L) if (p.at) p.at.wait = 0; for (const p of L) if (p.mode === 'cross' && !p.over) p.at.wait += 1 + (p.team ? p.team.filter(q => q !== p && !q.gone && q.lead === p).length : 0);
     if (this.riders) for (const r of this.riders) {

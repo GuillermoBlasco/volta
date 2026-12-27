@@ -1,6 +1,6 @@
 # Volta
 
-**Fes una volta per Barcelona.** The whole city as a game in your browser: by bike, on foot, by metro and bus, or as a pigeon.
+**Fes una volta per Barcelona.** The whole city as a game in your browser: by bike, on foot, by metro and bus, in an electric car, or as a pigeon.
 
 Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.dev)
 
@@ -10,6 +10,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 - **By bike:** a Bicing from its dock, or a Cooltra, Lime or Bolt from the city's bike stands. Tricks, runs and dares, errands, fares, thieves, and people who shout at you in Catalan, Spanish and English.
 - **On foot, by metro, FGC and bus:** 216 stations to walk into, and trains and buses that keep to the real timetable.
 - **As a pigeon**, with everything a pigeon does.
+- **In a Tesla Model 3 Long Range AWD:** up to 201 km/h, with a live map on its screen. Walkers leap aside; lamp posts do not. Six races on the map, and rivals who dare you at red lights.
 - **Companies that are hiring:** find them on the map, ring the bell, go up and try the job interview. It is a game: the talk is made up, the adverts were real on the day given in each.
 - **The light of the moment:** Barcelona's own time and sun, or morning, midday, golden hour and night, dry or in the rain.
 
@@ -17,7 +18,7 @@ Play it: [volta.jan-carbonell.workers.dev](https://volta.jan-carbonell.workers.d
 |---|---|
 | `W` `A` `S` `D` | ride, walk, steer |
 | `Space`, `K`, `L`, `J` | hop, wheelie, grind, bar spin |
-| `Z`, `Tab` | on foot, pigeon |
+| `Z`, `Tab`, `N` | on foot, pigeon, car |
 | `E` | use what is nearest: door, bell, bench, bus |
 | `M`, `V`, `T`, `P` | map, view, time of day, camera |
 
@@ -54,7 +55,7 @@ A pull request that passes leaves a mark for exactly the files it was tested wit
 
 | Where | What |
 |---|---|
-| `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/` |
+| `src/` | the game: `play/` rules and people, `transit/` stations, trains and buses, `light/`, `green/`, `facade/`, `models/`, `pigeon/`, `hero/`, `drive/` |
 | `src/together/` | who one is, and the others who ride along: [TOGETHER](docs/TOGETHER.md) |
 | `src/hire/` | the four hire schemes, and who stands at the bike stands: [HIRE](docs/HIRE.md) |
 | `src/play/interview/` | doors, bells, offices and interviews |

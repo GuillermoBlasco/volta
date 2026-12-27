@@ -14,6 +14,8 @@ import { detour } from './give-way.js';
 import { advance, pose } from './motion.js';
 
 const FULL = 4;
+/** Whoever drives goes through the others without a bump: from two metres on they fade, down to a tenth. */
+const beside = (drive, r) => { if (!drive?.on) return 1; const c = drive.body, x = r.x - c.x, z = r.z - c.z; return Math.max(.1, Math.min(1, (Math.hypot(Math.max(0, Math.abs(x * c.fx + z * c.fz) - c.hl), Math.max(0, Math.abs(z * c.fx - x * c.fz) - c.hw)) - .2) / 1.8)); };
 class Close {
   constructor(r) {
     this.look = r.look;
@@ -119,7 +121,7 @@ export class Riders {
       this.map.push(sample);
       r.arrival = r.d < 160 ? Math.min(1, r.arrival + dt * 4) : 0;
       if (r.d < 160) {
-        r.alpha *= r.arrival * Math.min(1, (160 - r.d) / 16);
+        r.alpha *= r.arrival * Math.min(1, (160 - r.d) / 16) * beside(this.G.drive, r);
         list.push(r);
       }
     }

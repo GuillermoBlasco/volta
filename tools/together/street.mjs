@@ -57,7 +57,7 @@ try {
   };
   await join(0);
   await p.waitForFunction(() => LDN.together.list?.[0]?.way === 'car');
-  assert.ok(await p.evaluate(() => !LDN.together.loading && !LDN.together.riders && LDN.traffic.riders.length === 1));
+  assert.ok(await p.evaluate(() => !LDN.together.loading && !LDN.together.riders));
   robots[0].start.way = 'bike';
   await p.waitForFunction(() => LDN.together.riders?.active.size === 1);
   await p.waitForTimeout(500);

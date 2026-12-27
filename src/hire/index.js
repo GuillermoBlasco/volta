@@ -20,7 +20,7 @@ export class Schemes {
   }
   /** What somebody on foot is told beside a bike that is not hers to take. aloud: she tried. */
   word(aloud) {
-    const F = this.foot, p = F.pos; if (F.away || F.busy || F.ask.open || F.left && !F.left.dock) return ''; let b = null, bd = 1.5; const fx = Math.sin(F.yaw), fz = -Math.cos(F.yaw); for (const s of this.props.racks.near(p.x, p.z, 2)) { if (s.b.gone || s.hers) continue; const x = s.b.x - p.x, z = s.b.z - p.z, d = Math.hypot(x, z), at = d - .6 * (x * fx + z * fz) / d; /* they stand close: the one she looks at */ if (at < bd) { bd = at; b = s; } }
+    const F = this.foot, p = F.pos; if (F.away || F.busy || this.walk.drive?.on || F.ask.open || F.left && !F.left.dock) return ''; let b = null, bd = 1.5; const fx = Math.sin(F.yaw), fz = -Math.cos(F.yaw); for (const s of this.props.racks.near(p.x, p.z, 2)) { if (s.b.gone || s.hers) continue; const x = s.b.x - p.x, z = s.b.z - p.z, d = Math.hypot(x, z), at = d - .6 * (x * fx + z * fz) / d; /* they stand close: the one she looks at */ if (at < bd) { bd = at; b = s; } }
     const other = b && BRANDS[b.b.brand], dock = !b && hire.brand !== 'bicing' && this.props.docks.some(d => Math.abs(d.x - p.x) < 30 && Math.abs(d.z - p.z) < 30 && d.slots.some(q => !q.b.gone && Math.hypot(q.b.x - p.x, q.b.z - p.z) < 1.9)); if (!b && !dock) return ''; const name = other?.name || (dock ? 'Bicing' : '');
     if (aloud) { this.ui.toast(name ? `This one is a ${name}` : 'Somebody’s own bicycle', name ? `You ride with ${mine().name}. Change it in the menu, under Ride.` : 'Locked. As it should be.', '', 3200); this.foot.sound.one('gear', .12, { rate: .7 }); return true; } return name ? `A ${name}. You ride with ${mine().name}` : '';
   }
