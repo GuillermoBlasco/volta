@@ -28,7 +28,9 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | P H | camera, hide the display | the same | | |
 | Esc | menu | menu | leave | close |
 
-In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop backwards, A D steer, Space or C handbrake, V cycle through chase, driver’s seat, bonnet and wheel views, Q look behind, B horn, F flash the headlamps, E stop and get out, R back to the street, Enter at a golden ring or beside a rival at a red light: race, X gives the race up, N out again, Z on foot, Tab the pigeon. M, T, P, H, G and Esc as always. N on the bike or on foot calls the car; as the pigeon it is a dare.
+In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop backwards, A D steer, Space handbrake, Shift boost, C slow motion, V cycle through chase, driver’s seat, bonnet and wheel views, Q look behind, B horn, F flash the headlamps, E stop and get out, R back to the street, Enter at a golden ring or beside a rival at a red light: race, X gives the race up, N out again, Z on foot, Tab the pigeon. M, T, P, H, G and Esc as always. N on the bike or on foot calls the car; as the pigeon it is a dare.
+
+On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). With a gamepad X boosts and Y is slow motion.
 
 ## Buttons on the screen
 

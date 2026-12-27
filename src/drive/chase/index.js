@@ -59,7 +59,7 @@ export class Chase {
   /** Police cars that are on patrol close by turn their siren on. */
   recruit() { const T = this.traffic, c = this.target; for (let i = T.v.length - 1; i >= 0; i--) { const v = T.v[i]; if (T.types[v.t].id !== 'guardia_urbana' || Math.hypot(v.x - c.x, v.z - c.z) > 190 || this.units.length >= this.level.cars) continue; T.drop(i); this.add({ x: v.x, z: v.z, yaw: v.yaw, v: v.v }, null); } }
 
-  add(at, way) { const D = this.drive, u = new Unit({ traffic: this.traffic, streets: this.streets, obstacles: D.obstacles, room: this.room, ask: (...a) => D.gps().tiles.ask(...a) }, at, way, ++this.k, Math.floor(this.heat)); this.units.push(u); this.tally.cars++; this.traffic.police = this.units.map(q => q.item); this.signs(); return u; }
+  add(at, way) { const D = this.drive, u = new Unit({ traffic: this.traffic, streets: this.streets, obstacles: D.obstacles, room: this.room, ask: (...a) => D.gps().tiles.ask(...a) }, at, way, ++this.k, Math.floor(this.heat), D.on ? D.body.spec : undefined); this.units.push(u); this.tally.cars++; this.traffic.police = this.units.map(q => q.item); this.signs(); return u; }
   /** Another car joins in, from round a corner. */
   async send() {
     if (this.sending) return; this.sending = true;

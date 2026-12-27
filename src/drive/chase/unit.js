@@ -8,16 +8,18 @@ import { Pilot } from '../race/pilot.js';
 import { racingLine } from '../race/route.js';
 
 const CLOSE = 62, SLOWLY = 8, LOOKS = [0, .22, -.22, .5, -.5, .95, -.95, 1.5, -1.5], SWAY = .7, WAIT = 2.2, HOPELESS = 4, GONE = 330, BEHIND = 185, HEAVY = 2700;
+/** How strong a police car is beside the one it hunts. */
+const FASTER = heat => .78 + heat * .12;
 /** Where the cars of a box stand round a car that hardly moves: metres ahead and to the right of it. */
 const BOX = [[-6, 0], [5.8, 0], [.4, -2.9], [.4, 2.9], [-5.4, 3.6], [-5.4, -3.6], [6.4, 3.2], [6.4, -3.2]];
 
 /** A police car in a chase: the same physics as every other car. Far off it follows the streets with a Pilot; with the target in view it drives at the target itself, to ram it, to push its tail round, or to stand in its way. `item` is what src/traffic.js draws. */
 export class Unit {
-  /** at: { x, z, yaw, v }; way: how it gets to the target, from ways.js, or null; n: its number in this chase; heat: 1 to 5. */
-  constructor({ traffic, streets, obstacles, room, ask }, at, way, n, heat) {
+  /** at: { x, z, yaw, v }; way: how it gets to the target, from ways.js, or null; n: its number in this chase; heat: 1 to 5; prey: what the hunted car can do, as OWN in body.js. The first who come are a little slower than that, the last much faster. */
+  constructor({ traffic, streets, obstacles, room, ask }, at, way, n, heat, prey = OWN) {
     Object.assign(this, { traffic, streets, obstacles, room, ask, n, heat }); const ti = traffic.types.findIndex(t => t.id === 'guardia_urbana'), T = traffic.types[ti], heavy = heat > 3 && n % 3 === 2; this.role = n % 4;
-    this.body = new CarBody({ ...OWN, ...CARS.guardia_urbana, frontalArea: 2.6, mass: heavy ? HEAVY : 1820, push: 6.6 + heat * .45, power: 130 + heat * 17, top: 58 + heat * 3.4, grip: 1.13 + heat * .025, hl: T.L / 2, hw: T.w, track: T.w * 1.72, front: T.L * .3, back: T.L * .31 }); this.body.frail = .22; this.body.tender = heavy ? 1 : 2.1; this.body.police = true;
-    this.under = new Under(streets); this.skill = 1.12 + heat * .035; this.pilot = null; this.look = 0; this.turn = 0; this.still = this.back = this.lost = 0; this.asked = -9; this.sees = false; this.age = 0; this.seenFor = 0;
+    this.body = new CarBody({ ...OWN, ...CARS.guardia_urbana, frontalArea: 2.6, mass: heavy ? HEAVY : 1820, push: Math.max(4, prey.push * FASTER(heat)), power: Math.max(62, prey.power * FASTER(heat)), top: Math.max(44, prey.top * (.9 + heat * .045)), grip: Math.max(1.02, prey.grip * (.96 + heat * .022)), hl: T.L / 2, hw: T.w, track: T.w * 1.72, front: T.L * .3, back: T.L * .31 }); this.body.frail = .22; this.body.tender = heavy ? 1 : 2.1; this.body.police = true;
+    this.under = new Under(streets); this.skill = 1.04 + heat * .05; this.pilot = null; this.look = 0; this.turn = 0; this.still = this.back = this.lost = 0; this.asked = -9; this.sees = false; this.age = 0; this.seenFor = 0;
     this.item = { ...traffic.fresh(ti, 0, 0, 1, { x: 0, z: 0, dx: 0, dz: -1 }), color: 0xffffff, loose: this.body, chasing: true, racer: true, dirt: .1 }; this.item.state.siren = 1; this.body.vehicle = this.item; this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: T.L / 2, hw: T.w, v: 0, drive: true, body: this.body };
     this.body.place(at.x, at.z, at.yaw); this.body.vx = this.body.fx * (at.v || 0); this.body.vz = this.body.fz * (at.v || 0); if (way) this.follow(way); this.tell();
   }

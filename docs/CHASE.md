@@ -44,7 +44,7 @@ Every body that can be hit has a `damage` (`src/drive/damage.js`): eight **dents
 | File | What |
 |---|---|
 | `index.js` | The states, the heat, who sees whom, bounty and fines |
-| `unit.js` | One police car. Far off it follows the streets with the `Pilot` of the races, on a way of the mode `siren`, which ignores one-way signs. With the car in view it rams it, pushes its tail round, drives in front of it or boxes it in |
+| `unit.js` | One police car. Far off it follows the streets with the `Pilot` of the races, on a way of the mode `siren`, which ignores one-way signs. With the car in view it rams it, pushes its tail round, drives in front of it or boxes it in. Its motor follows the car it hunts: .9 times as strong at heat 1, 1.4 times at heat 5 |
 | `block.js` | Roadblocks from heat 2, spike strips from heat 3. They are only put up out of sight, or more than 235 m away |
 | `traps.js` | Scaffolds, sewer pipes and a very large ensaïmada that come down on whoever drives behind. Each looks for a clear place along its street once that is built |
 | `places.js` | Where traps and hideouts are |
