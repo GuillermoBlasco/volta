@@ -122,7 +122,7 @@ export class Quay {
       row('tyre', 3.2, 0, 1, 1.6);
     }
     if (q.kind === 'pier') return;
-    if (q.length > 12) put('lifering', ...q.at(q.length - 1.6, 0), y, heading);
+    if (q.length > 12) put('lifering', ...q.at(q.length - 1.6, q.w - 0.35), y, heading - Math.PI / 2);
     for (const u of q.length > 30 ? [-0.3, q.length + 0.3] : [q.length + 0.3]) if (free(u, 0)) put('pile', ...q.at(u, 0), -1.7, 0);
   }
   *add(c) {
@@ -137,7 +137,7 @@ export class Quay {
       mine = (x, z) => cellOf(x) === c.cx && cellOf(z) === c.cz,
       show = (g, material, name, casts = true) => {
         const m = new THREE.Mesh(g, material);
-        if (name === 'port') m.position.set(...ORIGIN);
+        if (name === 'port' || name === 'port front') m.position.set(...ORIGIN);
         m.castShadow = casts;
         m.receiveShadow = true;
         m.name = name;

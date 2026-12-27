@@ -15,6 +15,13 @@ const WAYS = {
   'pontoon C of Marina Vela': [[1397, 2404.7], [1409.2, 2410.1], [1446, 2424]],
   'raised walk from the square by Hotel W': [[1679.6, 2163], [1664, 2195], [1640, 2244], [1470, 2592]],
   'promenade Joan de Borbó': [[1392, 765], [1440, 900], [1462, 985], [1462, 1050], [1444, 1200]],
+  'Rambla de Mar': [[800, 1236], [812, 1250], [850, 1278], [908, 1318], [930, 1330], [990, 1366], [1016, 1376]],
+  'Moll d’Espanya along the big yachts': [[1144, 728], [1250, 1125]],
+  'quay in the north': [[1146, 716], [1224, 695], [1320, 754]],
+  'fishing pier 2': [[1280, 1389.6], [1268, 1387.2], [1219, 1377.2]],
+  'harbour road of Marina Vela': [[1500, 2190], [1600, 2246], [1606, 2262], [1454, 2592]],
+  'west mole of Marina Vela': [[1490, 2206], [1366, 2480], [1356, 2520], [1392, 2534]],
+  'square to the beach by Hotel W': [[1660, 2150], [1740, 2040], [1752, 1974]],
   'Moll de la Fusta along the water': [[1016, 838], [900, 1024], [806, 1174]],
 };
 /** Places one must not reach: from the first point straight to the second, which lies in the water. */
@@ -48,7 +55,11 @@ const push = points =>
         heights.push(S.height(p.x, p.z));
       }
       const left = Math.hypot(x - p.x, z - p.z);
-      if (left > 1 && !stray) stray = { at: [+p.x.toFixed(1), +p.z.toFixed(1)], towards: points[i], left: +left.toFixed(1) };
+      const round = r => [...S.solid.near(p.x, p.z, r)].map(i => S.side(i)).filter(([a, b, c, d]) => {
+          const t = Math.max(0, Math.min(1, ((p.x - a) * (c - a) + (p.z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1)));
+          return Math.hypot(a + (c - a) * t - p.x, b + (d - b) * t - p.z) < r;
+        });
+      if (left > 1 && !stray) stray = { walls: round(0.6).map(w => w.map(v => +v.toFixed(1))), posts: S.posts.near(p.x, p.z, 1).filter(q => Math.hypot(q[0] - p.x, q[1] - p.z) < q[2] + 0.5).map(q => q.map(v => +v.toFixed(1))), at: [+p.x.toFixed(1), +p.z.toFixed(1)], towards: points[i], left: +left.toFixed(1) };
     }
     return { stray, end: [+p.x.toFixed(1), +p.z.toFixed(1)], low: Math.min(...heights), high: Math.max(...heights), jump: Math.max(...heights.map((h, i) => (i ? Math.abs(h - heights[i - 1]) : 0))) };
   }, points);
