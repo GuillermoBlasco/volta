@@ -18,7 +18,8 @@ const CSS = `.top { position: absolute; right: 20px; top: 20px; display: flex; f
 .top .quality:after { content: ''; position: absolute; right: 17px; width: 6px; height: 6px; border: solid #14161a; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); pointer-events: none }
 @media (min-width: 1900px) { .top { flex-direction: row } }
 @media (max-width: 1240px) { .top .pick button { padding: 0 9px } }
-@media (max-width: 370px) { .top .quality b { display: none } .top .quality select { padding: 0 23px 0 8px; font-size: 14px } .top .quality:after { right: 13px } }
+@media (max-width: 380px) { .top .quality select { padding: 0 23px 0 8px; font-size: 14px } .top .quality:after { right: 13px } }
+@media (max-width: 370px) { .top .quality b { display: none } }
 @media (max-width: 700px), (max-height: 560px) { .top .quality b { margin: 0 8px } }
 @media (max-width: 700px) { .top .pick svg { display: block } .top .pick span, .top .pick i { display: none } }
 @media (max-width: 640px) { .top { right: 12px; top: 12px; gap: 6px } .top .pick { padding: 3px } .top .pick button { height: 34px; min-width: 34px; padding: 0 6px } }
