@@ -1,7 +1,7 @@
 import { LooseBody } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
 
-const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13, ASIDE = 1.1, DEEP = .05, PATIENCE = 4;
+const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .55, SLIP = .13, ASIDE = 1.1, DEEP = .05, PATIENCE = 4;
 const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
 
 /** Everything solid the car can drive into. Walls, posts and parked cars stay where they are; a vehicle that is hit hard leaves its lane and slides until its tyres stop it (`traffic.loose`). Scooters and cargo bikes are never hit: they are moved aside. */
@@ -55,12 +55,12 @@ export class Obstacles {
   /** A corner that catches by less than a forearm slips past and scrapes, instead of stopping the car dead: the touch turned sideways. A thin post has to be met with the middle of the bonnet to stop it. */
   glance(body, t) {
     const wide = Math.abs(t.side); if (!wide || wide > (t.thin ? POLE : CORNER) || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75 || body.speed < .1) return t;
-    const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: Math.min(wide, SLIP) };
+    const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: t.radius ? wide : Math.min(wide, SLIP) };
   }
 
   /** Whoever pushes on against a lamp post or a sign comes off it to the nearer side, instead of standing there for ever. */
   round(body, t) {
-    if (!t.thin || body.speed > 2.5 || !(body.gas > .1 || body.pedal > .1) || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75) return;
+    if (!t.radius || t.radius > .5 || body.speed > 2.5 || !(body.gas > .1 || body.pedal > .1) || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75) return;
     const s = Math.sign(t.side) || 1, d = s * ASIDE * body.lasted; body.x -= body.fz * d; body.z += body.fx * d; body.yaw += (t.nx * body.fx + t.nz * body.fz < 0 ? s : -s) * .35 * body.lasted; body.turn();
   }
 

@@ -25,7 +25,8 @@ export class Drive {
   constructor(o) {
     Object.assign(this, o); this.on = false; this.out = false; this.body = new CarBody(OWN); this.looks = null; this.view = new CarView(this.bike.feel);
     this.obstacles = new Obstacles(o); this.leap = new Leap({ people: this.traffic.people, bodies: this.street.bodies, streets: this.streets }); this.hud = new DriveHud(this.ui, this); this.motor = new Motor(this.sound);
-    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.under = new Under(this.streets); this.hook();
+    this.under = new Under(this.streets);
+    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
   }
   hook() {
     const wrap = (o, n, f) => { const was = o[n].bind(o); o[n] = (...a) => f(was, ...a); }, B = this.bike;

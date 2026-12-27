@@ -30,11 +30,12 @@ export class CarBody {
    * load: weight on it, 1 at rest, 0 in the air; slip: metres a second the rubber scrapes over the ground, 0 while it holds; ground: the kind of streets.surface() under it; up: metres its spring is pushed in from rest; y: metres its hub stands above where it is on a level road.
    * `ride` is the plane the car stands on, calmed: its height `y`, `pitch` and `lean`. The body on its springs, over that plane: `pitch` (nose up) and `lean` (right side down) in radians, `heave` in metres (up).
    */
-  settle(dt) {
+  settle(dt, { kind = 0, under } = {}) {
     const [p, q, r, s] = this.wheels, R = this.ride, k = 1 - Math.exp(-dt * 18), half = p.a - r.a, wide = (q.b - p.b) * 2;
     R.y += ((p.y + q.y + r.y + s.y) / 4 - (p.a + r.a) / 2 * R.pitch - R.y) * k; R.pitch += ((p.y + q.y - r.y - s.y) / 2 / half - R.pitch) * k; R.lean += ((p.y + r.y - q.y - s.y) / wide - R.lean) * k;
     this.pitch = this.nose - R.pitch; this.lean = this.tip - R.lean; this.heave = this.y - R.y; this.slip = this.scrub = 0;
     for (const w of this.wheels) {
+      if (!under) w.ground = kind;
       w.turn += w.rate * dt; w.up = w.y - this.y - w.a * this.nose + w.b * this.tip; w.load = w.n / w.rest; w.slip = w.n > 0 && w.far > .8 ? Math.hypot(w.along, w.across) * ease(.8, 1.15, w.far) : 0;
       const out = Math.max(0, Math.abs(w.side) - (w.a > 0 ? .16 : .13)) * ease(3, 7, this.speed) / 2; if (w.a > 0) this.scrub += out; else this.slip += out;
     }
@@ -43,8 +44,8 @@ export class CarBody {
   place(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.clear = null; this.stuckFor = 0; this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.turn(); this.fresh = true; }
   /** Stands still on its springs on the ground there is. under: see under.js; without it the ground is level. */
   rest(under) {
-    let y = 0, pitch = 0, lean = 0; for (const w of this.wheels) { const x = this.x + this.fx * w.a - this.fz * w.b, z = this.z + this.fz * w.a + this.fx * w.b; w.ground = under ? under.kind(x, z) : 0; w.y = under ? under.height(x, z, w.ground) : 0; w.vy = w.side = w.along = w.across = w.far = w.rate = 0; w.n = w.rest; y += w.y / 4; pitch += Math.sign(w.a) * w.y / 2 / this.length; lean -= w.y / 4 / w.b; }
-    y -= (this.front - this.back) / 2 * pitch; Object.assign(this.ride, { y, pitch, lean }); this.y = y; this.nose = pitch; this.tip = lean; this.vy = this.vnose = this.vtip = 0; this.fresh = false; this.settle(0);
+    let y = 0, pitch = 0, lean = 0; for (const w of this.wheels) { const x = this.x + this.fx * w.a - this.fz * w.b, z = this.z + this.fz * w.a + this.fx * w.b; w.ground = under ? under.kind(x, z) : 0; w.y = under ? under.height(x, z, w.ground) : 0; w.vy = w.side = w.along = w.across = w.far = w.steer = 0; w.rate = (this.v - this.spin * w.b) / RADIUS; w.n = w.rest; y += w.y / 4; pitch += Math.sign(w.a) * w.y / 2 / this.length; lean -= w.y / 4 / w.b; }
+    y -= (this.front - this.back) / 2 * pitch; Object.assign(this.ride, { y, pitch, lean }); this.y = y; this.nose = pitch; this.tip = lean; this.vy = this.vnose = this.vtip = 0; this.fresh = false; this.settle(0, { under });
   }
   /** Metres a second forwards, and to the right. */
   get v() { return this.vx * this.fx + this.vz * this.fz; }
@@ -61,7 +62,7 @@ export class CarBody {
   drive(dt, hands, world) {
     const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)), h = dt / n; this.lasted = dt; if (this.fresh) this.rest(world.under);
     for (let i = 0; i < n; i++) this.tick(h, hands, world);
-    this.settle(dt);
+    this.settle(dt, world);
   }
   /** Turns the front wheels. Keys: the hand goes out quickly in town and slower at speed, and home faster still. In a slide the wheel follows the way the car goes, as it does by itself in a real car, so that the slide can be held. */
   wheel(h, steer, stick, u, back, most) {
@@ -75,12 +76,12 @@ export class CarBody {
     this.held = hold ? 1 : Math.max(0, this.held - h / .35); this.gas += clamp(go - this.gas, -h * 14, h * 9); this.pedal += clamp(brake - this.pedal, -h * 14, h * 10);
     const wish = this.wheel(h, steer, stick, u, s - this.spin * this.back, most), backwards = brake > 0 && !go && u < .4, onward = go > 0 && u > -.4;
     let ask = 0, slow = 0;
-    if (onward) ask = this.gas * Math.min(this.push, this.power / Math.max(fast, 1)) * (1 - ease(limit - 2.5, limit, u)); else if (go > 0) slow = go * this.brake;
+    if (onward) ask = this.gas * Math.min(this.push, this.power / Math.max(fast, 1)) * (1 - ease(limit - .25, limit, u)); else if (go > 0) slow = go * this.brake;
     if (backwards) ask = -brake * 4.2 * (1 - ease(this.reverse - 2, this.reverse, -u)); else if (brake > 0) slow = this.pedal * this.brake;
     if (!go && !brake) ask = -Math.sign(u) * LIFT * ease(.4, 5, fast);
     if (u > limit) slow = Math.max(slow, clamp((u - limit) * 2.5, 0, this.brake * .8)); if (hold) ask = Math.min(ask, 0);
     let X = 0, Y = 0, M = 0, up = 0, nod = 0, rock = 0, sum = 0, down = 0; for (const w of W) { sum += w.n; if (w.n > 0) down += .25; } sum = Math.max(sum, 1);
-    const slope = Math.tan(this.steer) / length, F = this.pushed ??= [0, 0, 0, 0];
+    const slope = Math.tan(this.steer) / length;
     for (let i = 0; i < 4; i++) {
       const w = W[i], front = i < 2, x = this.x + fx * w.a - fz * w.b, z = this.z + fz * w.a + fx * w.b, k = front ? 0 : 1; let [hard, drag] = ground, floor = 0;
       if (under) { w.ground = under.kind(x, z); [hard, drag] = GROUND[w.ground] || GROUND[0]; floor = under.height(x, z, w.ground) + under.rough(x, z, w.ground); }
@@ -95,9 +96,9 @@ export class CarBody {
       const f = held * slip - Math.sign(along) * Math.min(1, Math.abs(along)) * (n * .012 + drag * mass / 4), g = -held * far, fxw = f * c - g * d, fyw = f * d + g * c; X += fxw; Y += fyw; M += w.a * fyw - w.b * fxw;
       const corner = this.y + w.a * this.nose - w.b * this.tip, vc = this.vy + w.a * this.vnose - w.b * this.vtip, push = w.y - corner, dv = w.vy - vc, other = beside.y - this.y - beside.a * this.nose + beside.b * this.tip;
       let p = RIDE.spring[k] * push + (dv > 0 ? RIDE.in : RIDE.out)[k] * dv + RIDE.bar[k] * (push - other); if (push > RIDE.bump) p += RIDE.stop * (push - RIDE.bump);
-      F[i] = Math.max(p, -w.rest); F[i] -= Math.sign(w.a) * RIDE.anti * fxw * RIDE.high / length * 2; F[i] -= Math.sign(w.b) * RIDE.roll[k] * fyw * RIDE.high / Math.abs(w.b);
-      w.vy += (n - w.rest - F[i]) / RIDE.hub * h; w.y += w.vy * h; if (w.y - corner < -RIDE.droop) { w.y = corner - RIDE.droop; w.vy = Math.max(w.vy, vc); } else if (w.y - corner > RIDE.droop * 1.3) { w.y = corner + RIDE.droop * 1.3; w.vy = Math.min(w.vy, vc); }
-      up += F[i]; nod += w.a * F[i]; rock -= w.b * F[i];
+      const force = Math.max(p, -w.rest) - Math.sign(w.a) * RIDE.anti * fxw * RIDE.high / length * 2 - Math.sign(w.b) * RIDE.roll[k] * fyw * RIDE.high / Math.abs(w.b);
+      w.vy += (n - w.rest - force) / RIDE.hub * h; w.y += w.vy * h; if (w.y - corner < -RIDE.droop) { w.y = corner - RIDE.droop; w.vy = Math.max(w.vy, vc); } else if (w.y - corner > RIDE.droop * 1.3) { w.y = corner + RIDE.droop * 1.3; w.vy = Math.min(w.vy, vc); }
+      up += force; nod += w.a * force; rock -= w.b * force;
     }
     const sprung = mass - 4 * RIDE.hub; this.vy += up / sprung * h; this.vnose += (nod + X * RIDE.high) / (mass * RIDE.pitch) * h; this.vtip += (rock - Y * RIDE.high) / (mass * RIDE.lean) * h; this.y += this.vy * h; this.nose += this.vnose * h; this.tip += this.vtip * h;
     this.spin += (M / this.inertia + this.steady(u, s, wish, most, stick) * down) * h;
