@@ -1,7 +1,7 @@
 import { row, cue } from './card.js';
 import { dive } from './dive.js';
 import { LENGTH, party } from './party.js';
-export const ADDRESS = 'volta.jan-carbonell.workers.dev';
+export const ADDRESS = 'tourbarcelona.live';
 const beats = row('end').beats, end = beats * .6, at = name => cue('end', name), beat = .6, NAME = 'Norrsken House';
 const line = (kind, t, text, size, y, more) => ({ kind, t, len: end - t, hold: 1, live: 9, text, size, at: [.5, y], ...more });
 export default {
