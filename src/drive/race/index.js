@@ -95,7 +95,7 @@ export class Races {
   }
   giveUp() { if (!this.on) return; const race = this.race; this.stop(); this.drive.ui.toast('Race given up', race.name, '', 1800); emit('race', { id: race.id, state: 'off' }); }
   /** The light, the sound and the bodywork of a race: a scrape does not end it. */
-  fast(on) { const D = this.drive; this.fastened = on; D.boost.light(on ? 'race' : null); D.motor.choose(on ? 'race' : 'sport'); D.body.frail = on ? .3 : 1; if (on) { D.boost.gas = D.boost.focus = 1; for (const r of this.rivals) r.body.frail = .1; } }
+  fast(on) { const D = this.drive; this.fastened = on; D.boost.light(on ? 'race' : null); D.motor.choose(on ? 'race' : 'sport'); D.body.frail = on ? .15 : 1; if (on) { D.boost.gas = D.boost.focus = 1; for (const r of this.rivals) r.body.frail = .1; } }
   /** The street belongs to everybody again. */
   after() { const D = this.drive; if (this.fastened) this.fast(false); D.held = false; D.view.overlook(false); D.hush(false); this.marks?.next(null); this.guide?.stop(); D.gps()?.clear(); }
   /** Back to driving about; the rivals go home as soon as nobody looks, or at once if a new race begins. */
