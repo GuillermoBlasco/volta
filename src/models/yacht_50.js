@@ -52,8 +52,8 @@ function mainDeck(b, k) {
 }
 function upperDeck(b, k) {
   const belt = { front: -3.2, back: 20.45, half: 4.58, aft: 4.32, nose: .05, square: 40, corner: 1.4, tail: 1.3 };
-  tier(b, belt, [[.7, [[4, 4.56], [19, 4.58], [20.4, 4.72]]], [.1, [[4, 4.6], [19, 4.66], [20.4, 4.86]]], [0, 4.92], [.03, 5.02, true], [.12, 5.04, true], [.16, 5.3], [.34, [[-3, 5.58], [17, 5.57], [20.4, 5.72]]], [.5, [[-3, 5.58], [17, 5.57], [20.4, 5.72]]], [.55, UPPER]], { slot: 'hull', hex: 0xffffff, top: false, under: { slot: 'gel', hex: W }, lights: 1.7, start: .35 }); planks(b, belt, UPPER, { inset: .5 });
-  ribbon(b, skin(4.56), { z0: -2.6, z1: 3.95, low: 5.04, high: [[-2.6, 6.09], [2.95, 6.09], [3.95, 5.58]], thick: .3, slot: 'hull', hex: 0xffffff, step: .5 });
+  tier(b, belt, [[.7, [[4, 4.56], [19, 4.58], [20.4, 4.72]]], [.1, [[4, 4.6], [19, 4.66], [20.4, 4.86]]], [0, 4.92], [.03, 5.02, true], [.12, 5.04, true], [.16, 5.3], [.34, [[-3, 5.58], [17, 5.57], [20.4, 5.72]]], [.5, [[-3, 5.58], [17, 5.57], [20.4, 5.72]]], [.55, UPPER]], { hex: W, top: false, under: { slot: 'gel', hex: W }, lights: 1.7, start: .35 }); planks(b, belt, UPPER, { inset: .5 });
+  ribbon(b, skin(4.56), { z0: -2.6, z1: 3.95, low: 5.04, high: [[-2.6, 6.09], [2.95, 6.09], [3.95, 5.58]], thick: .3, hex: W, step: .5 });
   openings(b, skin([[-3, 4.46], [17, 4.46], [20.4, 4.2]]), [[8.6, 5.2, 1.4, .13], [6.9, 5.2, 1.4, .13], [16.4, 5.2, 1.2, .13]], { hex: 0x2b2f33, round: .5, small: 9, off: .04 });
   const p = plan({ ...belt, half: 4.18, aft: 3.92, back: 20.05 }); rail(b, Array.from({ length: 24 }, (_, i) => { const [x, z] = p(mix(.44, 1, i / 23)); return [x, 5.6, z]; }), { h: .26, gap: 1.4, wires: 0 });
   const lounge = { front: 1.5, back: 13.4, half: 2.95, nose: .1, square: 20, corner: 1.2, tail: 1.1 }, wheel = { front: -8.1, back: 3.6, half: 4.1, aft: 4.1, nose: 5.6, square: 2.3, corner: .1 };
