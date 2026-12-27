@@ -24,7 +24,6 @@ export function build(k, detail) {
     lines: [{ y: () => .52, r: [.015, .06], slot: 'gel', hex: 0xb5222c, n: b.far ? 10 : 30 }, { t1: .4, y: t => h0(t) - .06, r: [.06, .09], slot: 'timber', hex: 0x9a6233 }], anchor: [.075, 2.2, 1.15], fenders: [.62, .7, .78],
   });
   helipad(b, [0, 6.42, -24.5], 2.9, 0x8d5f34); b.near('gel', () => [[-31, .12, 2.4], [-28.2, .1, 4.6]].map(([z, w, x]) => k.box(x, .008, w, 0x8d5f34, 0, 6.62, z)));
-  // the arch that carries the mast sweeps down to the after deck
   fin(b, [[-7, F[3]], [-1.2, 12.25], [3.6, 13.6], [9.6, 13.7], [12.4, 12.7], [16.6, F[3] + .1], [12.6, F[3]], [10.6, 12.1], [8.6, 12.6], [5.5, 12.4], [2.6, F[3]]], 3.55, { thick: .55, hex: W, lean: .3, foot: F[3], soft: .16 });
   b.add('gel', b.far ? k.box(5.6, .5, 5.8, W, 0, 13.3, 6.8) : pad(6.2, .62, 6.6, W, 0, 13.05, 6.6, { soft: .28 })); for (const s of [-1, 1]) { dome(b, [s * 2.3, 13.6, 7.6], .85, { foot: .3 }); dome(b, [s * 1.7, 13.6, 4.4], .4); aerial(b, [s * 3.2, 13.5, 9], 5.5, .2); }
   for (const s of [-1, 1]) { b.add('gel', b.far ? k.box(1.6, 1.0, 2.6, W, s * 6.6, F[1] + 1, -10.8) : pad(1.8, 1.05, 2.8, W, s * 6.6, F[1] + .55, -10.8, { soft: .3 })); if (!b.far) b.add('gel', pad(1.7, .7, 3.0, NAVY, s * 6.45, F[1] - .1, -10.8, { soft: .25 })); }
