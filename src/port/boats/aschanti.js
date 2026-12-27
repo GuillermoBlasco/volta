@@ -1,6 +1,6 @@
 import { rod, cyl, box, put, lathe } from '../../kit.js';
 import { mix, sheet, pipe, curve } from './lines.js';
-import { loft, plank } from './loft.js';
+import { loft, plank, post } from './loft.js';
 import { deck, bulwark, strake } from './hull.js';
 import { Boat, pad, hoop } from './boat.js';
 import { wall } from './plating.js';
@@ -20,7 +20,7 @@ function shape(far) {
 
 function hull(b, h) {
   const S = h.sheerTrue, T = (z, y = 1.6) => h.tAt(z, y), f = curve([[0, .32], [T(-6, .4), .42], [T(1, .4), .46], [T(7, .4), .4], [1, .22]]);
-  plank(b, h, [{ from: () => -.78, to: () => .06, hex: 0x6b1f1b, rows: 2 }, { from: () => .06, to: f, hex: 0xefece4 }, { from: f, to: S, hex: BLACK, rows: 9 }], { bulge: .08 });
+  plank(b, h, [{ from: () => -.78, to: () => .06, hex: 0x6b1f1b, rows: 2 }, { from: () => .06, to: f, hex: 0xefece4 }, { from: f, to: S, hex: BLACK, rows: 9 }], { bulge: .08 }); post(b, h, [[-.6, .32, 'gel', 0xefece4], [.32, S(0), 'gel', BLACK]]);
   const floor = t => S(t) - .3; deck(b, h, { t1: .985, y: floor, inset: .07, slot: 'teak', hex: TEAK, camber: .06 }); bulwark(b, h, { y: floor, thick: .07, hex: WHITE, cap: b.far ? 'gel' : 'timber', capHex: MAHOGANY, capWide: .05, capHigh: .05 }); strake(b, h, { t0: T(-15.6, 2.3), t1: T(15.4, 1.5), y: t => S(t) - .42, r: [.007, .035], slot: 'gold', hex: GOLD });
   for (const z of [-6.6, -4.33, -2.06, .25, 1.92, 5.49, 7.76, 10.7]) for (const s of [-1, 1]) { const t = T(z, .9), p = h.at(t, .9), o = h.out(t, .9); porthole(b, [s * (p[0] + .03), .9, z], Math.atan2(s * o[0], o[2]), .125, 0x6f6a5c); } if (b.far) return;
   for (const s of [-1, 1]) { const at = (z, y, d) => { const t = T(z, y), p = h.at(t, y), o = h.out(t, y); return [s * (p[0] + o[0] * d), y, p[2] + o[2] * d, s * Math.atan2(o[0], o[2])]; }, a = at(-14.9, 1.95, .03); b.add('gel', put(hoop(.12, .04, 0xd9d6cb, b.close ? 16 : 9), { at: a.slice(0, 3), rot: [0, a[3], 0] })); b.add('metal', rod(at(-14.9, 1.95, .1).slice(0, 3), at(-14.35, 1.3, .1).slice(0, 3), .045, 0xb5babd, .045, 6), pipe([at(-14.75, 1.2, .1), at(-14.4, 1.16, .16), at(-14.05, 1.42, .1)].map(p => p.slice(0, 3)), .05, 0xb5babd, 6, true)); const n = at(-13.6, 2.0, .02); name(b, n.slice(0, 3), 'ASCHANTI IV', { w: 1.5, h: .17, turn: n[3], colour: '#d3a544', font: '600 78px Georgia, serif', space: '3px', key: 'aschanti-bow' }); for (const z of [-11.5, -1.5, 8.6, 14]) { const y = S(T(z)) - .16, c = at(z, y, .01); b.add('chrome', put(put(hoop(.07, .02, STEEL, 12, 4), { scale: [2, 1, 1] }), { at: c.slice(0, 3), rot: [0, c[3], 0] })); } }

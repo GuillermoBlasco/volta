@@ -29,6 +29,9 @@ export function loft({ z0, z1, sheer, bow = 0, aft = 0, levels, breadths, depth 
 export function plank(b, h, bands, { bulge = 0 } = {}) {
   for (const { from, to, hex, slot = 'gel', rows = 1 } of bands) {
     const n = b.far ? Math.min(rows, 2) : rows, ys = Array.from({ length: n + 1 }, (_, i) => t => mix(from(t), to(t), i / n)); b.add(slot, mirror(sheet(ys.map(y => h.stations.map(t => h.at(t, Math.min(y(t), h.sheer(t))))), hex, true)));
-    const m = b.far ? 2 : 10; b.add(slot, sheet(ys.map(y => { const [x, q, z] = h.at(1, y(1)); return Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [x * u, q, z + bulge * (1 - u * u) * Math.min(1, x)]; }); }), hex));
+    const m = b.far ? 2 : 10; b.add(slot, sheet(ys.map(y => { const [x, q, z] = h.at(1, y(1)); return Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [x * u, q, z + bulge * (1 - u * u) * Math.min(1, x)]; }); }), hex), sheet(ys.map(y => { const [x, q, z] = h.at(1, y(1)); return Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [x * u, q, z + bulge * (1 - u * u) * Math.min(1, x)]; }); }), hex, true));
   }
 }
+
+/** Closes the narrow gap between the two halves of a hull at its stem, or at its sternpost with `end` 1. `bands` from below: [from y, to y, slot, hex]. */
+export function post(b, h, bands, end = 0) { for (const [low, high, slot, hex] of bands) { const n = b.far ? 1 : 6; b.add(slot, sheet(Array.from({ length: n + 1 }, (_, i) => { const y = mix(low, high, i / n), [x, , z] = h.at(end, y); return [[-x, y, z], [x, y, z]]; }), hex, end === 0)); } }

@@ -1,6 +1,6 @@
 import { rod, cyl, box, put, lathe, FONT } from '../../kit.js';
 import { mix, sheet, pipe } from './lines.js';
-import { loft } from './loft.js';
+import { loft, post } from './loft.js';
 import { shell, deck, bulwark, strake, inlay } from './hull.js';
 import { Boat, pad, hoop } from './boat.js';
 import { prism } from './plating.js';
@@ -12,12 +12,12 @@ const pane = (u0, u1, v0 = .2, v1 = .86) => ({ u: [u0, u1], v: [v0, v1], hex: GL
 
 /** Steel hull of a fishing boat: painted topsides that take the colour of the copy, bulwark with its ribs inside, a rubber or steel band outside. */
 function hull(b, h, { floor, fore, rise, cap, inside = RIBS, boot = 0x6b231d, bootAt = [.02, .16], deckHex = GREEN, ports }) {
-  const S = h.sheerTrue, T = z => h.tAt(z, 1.2); shell(b, h, { slot: 'hull', side: 0xffffff, boot: bootAt, bootHex: boot, bottom: 0x4a2320, transom: .12 });
+  const S = h.sheerTrue, T = z => h.tAt(z, 1.2); shell(b, h, { slot: 'hull', side: 0xffffff, boot: bootAt, bootHex: boot, bottom: 0x4a2320, transom: .12 }); post(b, h, [[-.6, bootAt[1], 'gel', boot], [bootAt[1], S(0), 'hull', 0xffffff]]);
   deck(b, h, { t0: .015, t1: T(rise), y: fore, inset: .09, slot: 'gel', hex: deckHex }); deck(b, h, { t0: T(rise), y: floor, inset: .09, slot: 'gel', hex: deckHex });
   bulwark(b, h, { t1: T(rise), y: fore, thick: .1, hex: inside, cap: 'gel', capHex: cap, capWide: .05, capHigh: .07 }); bulwark(b, h, { t0: T(rise), y: floor, thick: .1, hex: inside, cap: 'gel', capHex: cap, capWide: .05, capHigh: .07 });
-  const w = y => h.halfAt(h.tAt(rise, y), y) - .12, f = fore(T(rise)); b.add('gel', sheet([[-1, 1].map(s => [s * w(floor), floor, rise]), [-1, 1].map(s => [s * w(f), f, rise])], inside)); { const y = S(1), x = h.halfAt(1, y) - .1, z = h.zAt(1, y); b.add('gel', sheet([floor, mix(floor, y, .5), y + .03].map(q => [-1, 1].map(k => [k * (h.halfAt(1, Math.min(q, y)) - .1), q, h.zAt(1, Math.min(q, y)) - .1])), inside, true), box(x * 2, .07, .22, cap, 0, y + .035, z)); }
+  const w = y => h.halfAt(h.tAt(rise, y), y) - .12, f = fore(T(rise)); b.add('gel', sheet([[-1, 1].map(s => [s * w(floor), floor, rise]), [-1, 1].map(s => [s * w(f), f, rise])], inside)); { const y = S(1), x = h.halfAt(1, y) - .1, z = h.zAt(1, y); b.add('gel', sheet([floor, mix(floor, y, .5), y + .03].map(q => [-1, 1].map(k => [k * (h.halfAt(1, Math.min(q, y)) - .1), q, h.zAt(1, Math.min(q, y)) - .1])), inside, true), sheet([floor, mix(floor, y, .5), y + .03].map(q => [-1, 1].map(k => [k * (h.halfAt(1, Math.min(q, y)) - .1), q, h.zAt(1, Math.min(q, y)) - .1])), inside), box(x * 2, .07, .22, cap, 0, y + .035, z)); }
   if (!b.far) for (let z = rise + .4; z < h.zAt(1, 1) - .2; z += b.close ? .55 : 1.1) { const t = T(z), y = S(t); b.add('gel', twin(sheet([[[h.halfAt(t, y) - .11, y, z], [h.halfAt(t, floor) - .13, floor, z]], [[h.halfAt(t, y) - .2, y, z], [h.halfAt(t, floor) - .28, floor, z]]], inside), sheet([[[h.halfAt(t, y) - .11, y, z], [h.halfAt(t, floor) - .13, floor, z]], [[h.halfAt(t, y) - .2, y, z], [h.halfAt(t, floor) - .28, floor, z]]], inside, true))); }
-  if (!b.far) { for (const z of ports) inlay(b, h, { z0: z - .28, z1: z + .28, low: floor + .02, high: floor + .11, round: .3, off: .006, slot: 'gel', hex: 0x23272a }); b.add('gel', twin(...ports.flatMap((d, i) => [-.2, -.02, .15].map((q, k) => { const z = d + q, long = .2 + ((i * 5 + k * 3) % 4) * .07, w = .018 + .012 * ((i + k) % 3), at = (zz, y) => { const u = T(zz), p = h.at(u, y), o = h.out(u, y); return [p[0] + o[0] * .014, y, p[2] + o[2] * .014]; }; return sheet([[at(z - w, floor + .02), at(z + w, floor + .02)], [at(z - w * .7, floor - long * .5), at(z + w * .5, floor - long * .5)], [at(z, floor - long), at(z + .004, floor - long)]], 0x94694a, false); })))); }
+  if (!b.far) { for (const z of ports) inlay(b, h, { z0: z - .28, z1: z + .28, low: floor + .02, high: floor + .11, round: .3, off: .006, slot: 'gel', hex: 0x23272a }); b.add('gel', twin(...ports.flatMap((d, i) => [-.2, -.02, .15].map((q, k) => { const z = d + q, long = .2 + ((i * 5 + k * 3) % 4) * .07, w = .018 + .012 * ((i + k) % 3), at = (zz, y) => { const u = T(zz), p = h.at(u, y), o = h.out(u, y); return [p[0] + o[0] * .014, y, p[2] + o[2] * .014]; }; return sheet([[at(z - w, floor + .02), at(z + w, floor + .02)], [at(z - w * .7, floor - long * .5), at(z + w * .5, floor - long * .5)], [at(z, floor - long), at(z + .004, floor - long)]], 0x94694a); })))); }
   return { S, T };
 }
 
