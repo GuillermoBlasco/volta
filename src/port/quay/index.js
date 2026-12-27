@@ -37,7 +37,7 @@ export class Quay {
   }
   async load(base = './data/') {
     const [fingers] = await Promise.all([
-      fetch(new URL(base + 'port/quay-fingers.json', location.href)).then(r => (r.ok ? r.json() : [])),
+      fetch(base + 'port/quay-fingers.json').then(r => (r.ok ? r.json() : [])),
       ...Object.entries(PARTS).map(async ([id, { crowd, build }]) => {
         const make = async far => pack(await compile({ meta: { id }, build }, far)),
           f = await new Still(this.scene, 'port_' + id, [], { ...crowd, make: far => (far && !crowd.maxFar ? null : make(far)) }).load();
