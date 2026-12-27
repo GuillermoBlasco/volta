@@ -24,7 +24,7 @@ function hull(b, h, { floor, fore, rise, cap, inside = RIBS, boot = 0x6b231d, bo
 /** A pile of net: folds of twine over a soft mound, with a rope or two and floats on top when one stands near. */
 export function netpile(b, [x, y, z], w, high, d, hex, { seed = 1, floats, rope = true } = {}) {
   const n = b.far ? 3 : b.close ? 18 : 10, m = b.far ? 5 : b.close ? 26 : 14, fold = (u, a) => 1 + (b.far ? 0 : .09 * Math.sin(a * 5 + u * 9 + seed) + .07 * Math.sin(a * 11 - u * 14 + seed * 3) + .04 * Math.sin(a * 23 + u * 31)), at = (u, a, k = 1) => { const r = Math.sin(Math.min(1, u) * Math.PI / 2) ** .8, f = fold(u, a) * k; return [x + Math.cos(a) * w / 2 * r * f, y + high * (1 - u ** 2.4) * (.92 + .1 * fold(u * 2, a * 2)), z + Math.sin(a) * d / 2 * r * f]; };
-  const rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, (j % m) / m * Math.PI * 2))); b.add('cloth', sheet(rows, hex, true, true)); if (b.far) return;
+  const rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, (j % m) / m * Math.PI * 2))); b.add('cloth', sheet(rows, hex, false, true)); if (b.far) return;
   if (rope) for (let k = 0; k < (b.close ? 7 : 2); k++) b.add('cloth', pipe(Array.from({ length: 12 }, (_, i) => { const p = at(.15 + .8 * i / 11, k * 2.1 + Math.sin(i * .7 + k) * .7 + seed); return [p[0], p[1] + .015, p[2]]; }), b.close ? .016 : .025, k % 2 ? 0xb9ad8c : 0x2c4a3e, 4));
   if (floats) for (let i = 0; i < (b.close ? 34 : 12); i++) { const a = i * 2.399 + seed, u = .25 + .6 * ((i * .618) % 1), p = at(u, a); b.add('rubber', put(cyl(.055, .055, .13, i % 7 ? floats : 0xd9d2bf, b.close ? 9 : 6), { at: [p[0], p[1] + .05, p[2]], rot: [Math.PI / 2, i, 0] })); }
 }

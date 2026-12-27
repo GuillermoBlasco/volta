@@ -39,7 +39,7 @@ export function hull(b) {
 /** The long eye in the blue side amidships: a gallery with two windows behind it. */
 function recess(b) {
   const { from, to } = EYE; panel(b, 8.55, from - .3, to + .3, 7, 8.7, 0xdad9d3); if (b.far) return;
-  const Z = Array.from({ length: 19 }, (_, i) => mix(from, to, i / 18)), X = 9.62; b.add('gel', mirror(sheet([Z.map(z => [8.55, EYE.low(z) - .02, z]), Z.map(z => [X, EYE.low(z), z])], W)), mirror(sheet([Z.map(z => [8.55, EYE.high(z), z]), Z.map(z => [X, EYE.high(z), z])], 0xc9c8c2, true)));
+  const Z = Array.from({ length: 19 }, (_, i) => mix(from, to, i / 18)), X = 9.62; b.add('gel', mirror(sheet([Z.map(z => [8.55, EYE.low(z) - .02, z]), Z.map(z => [X, EYE.low(z), z])], W)), mirror(sheet([Z.map(z => [8.55, EYE.high(z), z]), Z.map(z => [X, EYE.high(z), z])], 0xc9c8c2, false)));
   const w = side(8.55); for (const [a, c] of [[1.45, 2.79], [-.9, .23]]) inlay(b, w, { z0: a, z1: c, low: 7.42, high: 8.16, corner: .12, frame: .05 }); inlay(b, w, { z0: 5.05, z1: 5.4, low: 7.6, high: 7.95, round: .5, frame: .04 });
   b.add('gel', mirror(sheet([Z.map(z => [8.55, EYE.low(z) - .02, z]), Z.map(z => [9.6, EYE.low(z), z])], W, true)));
   b.add('chrome', mirror(pipe(Z.slice(1, -1).map(z => [9.4, Math.min(EYE.high(z) - .02, 7.95), z]), .02, 0xd3d7da, 5)));

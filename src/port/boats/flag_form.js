@@ -98,7 +98,7 @@ export function radome(b, [x, y, z], r, { tall = 0, foot = .2, hex = 0xf4f4f1 } 
 export function petal(b, edge, root, y, rise, { ribs = 5, hex = 0xf0eee8, under = 0xd9d3c4, steel = 0xc9cdd0 } = {}) {
   const step = b.far ? 1 : b.close ? 4 : 2, n = ribs * step, E = trace(edge, n), R = trace(root, n), fold = i => Math.abs(Math.sin(i / n * ribs * Math.PI)) ** .8, level = b.far ? [0, 1] : b.close ? [0, .2, .5, .8, 1] : [0, .35, .7, 1];
   const at = (i, u, d = 0) => { const e = E[i], r = R[i], q = Math.sin(u * Math.PI / 2); return [mix(e.x, r.x, u), y + .42 * Math.sin(i / n * Math.PI) * (1 - u) + rise * q - .15 * fold(i) * Math.sin(u * Math.PI) - d, mix(e.z, r.z, u)]; };
-  b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u))), hex, true))); b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u, .05))), under)));
+  b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u))), hex, true))); b.add('cloth', mirror(sheet(level.map(u => E.map((_, i) => at(i, u, .05))), under, true)));
   if (b.far) return; b.add('chrome', mirror(pipe(E.map((_, i) => at(i, 0, .02)), .045, steel, 6))); for (let k = 1; k < ribs; k++) b.add('chrome', mirror(pipe([.0, .5, 1].map(u => at(k * step, u, .09)), .025, steel, 4)));
 }
 
