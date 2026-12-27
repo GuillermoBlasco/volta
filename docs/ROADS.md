@@ -13,6 +13,7 @@
 | `road/paint.js` | all line markings, worked out from the street graph |
 | `road/decals.js` | small flat things: ironwork, words, stains, leaves |
 | `road/water.js` | the Thames, lakes, river walls, foam |
+| `road/reflection.js` | the mirror picture that the water reads, see [LIGHT](LIGHT.md#the-mirror-of-the-water) |
 
 `tools/kerb-ease.mjs` has been run over the map's `ground.json` before it was cut into cells: where a street changes its width the map made the kerb jump sideways by half a metre to two metres in one step; about 4,800 such steps are now tapers of roughly 1 in 4, in road, paving, kerb and yellow lines alike. Some 1,000 steps are left where the triangles would have folded or something stands beside the kerb. Run it again after `tools/build_map.py`, before the bakes.
 

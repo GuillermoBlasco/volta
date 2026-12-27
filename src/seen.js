@@ -17,7 +17,7 @@ export class Seen {
       w.postMessage({ land: grid() });
     } catch { this.stop(); return; }
     const shadows = renderer.shadowMap, draw = shadows.render; shadows.render = (...a) => { const now = this.now; this.now = false; try { return draw.apply(shadows, a); } finally { this.now = now; } };
-    scene.onBeforeRender = (r, s, eye) => { this.now = this.on && eye === camera && this.look(); }; scene.onAfterRender = () => { this.now = false; }; screen.ask = (o, view) => this.passes(o, view);
+    scene.onBeforeRender = (r, s, eye) => { this.now = this.on && (eye === camera ? this.look() : eye === this.twin && this.again()); }; scene.onAfterRender = () => { this.now = false; }; screen.ask = (o, view) => this.passes(o, view);
   }
 
   stop() { this.on = this.now = false; this.worker?.terminate(); this.worker = null; screen.ask = null; }
@@ -58,6 +58,8 @@ export class Seen {
     this.near = this.camera.near * 2.5; if (dt > 0) { this.pace.lerp(was.sub(p).multiplyScalar(-1 / dt), Math.min(1, dt * 6)); if (this.pace.length() > 60) this.pace.set(0, 0, 0); } was.copy(p);
     if (this.next && (this.holds(this.next, p) || !this.holds(this.answer, p))) { if (this.answer) this.spare.push(this.answer.maps); this.answer = this.next; this.next = null; } const ok = this.holds(this.answer, p); this.stats.frames++; if (!ok) this.stats.blind++; this.view = this.ahead(); this.ask(p, t, ok); return ok;
   }
+  /** For the eye in the water (src/road/reflection.js), which looks the same way from below: what the camera cannot see is taken as hidden from it too. */
+  again() { const ok = this.holds(this.answer, AT.setFromMatrixPosition(this.camera.matrixWorld)); this.frame++; if (ok) this.view = this.ahead(); return ok; }
   /** The parts of the round view that lie in the picture, as bits; all of them if it holds the point straight above or below. */
   ahead() {
     const c = this.camera, w = c.matrixWorldInverse.elements, u = c.projectionMatrix.elements, x = Math.abs(w[4] * u[0]), y = Math.abs(w[5] * u[5]), z = Math.abs(w[6]); if (x <= z && y <= z) return -1; const M = c.matrixWorld.elements, mid = Math.atan2(-M[10], -M[8]); let lo = 0, hi = 0;
