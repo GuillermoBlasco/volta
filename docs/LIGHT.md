@@ -92,7 +92,7 @@ Cost, measured one by one at 1280 x 720 on the card: 2 to 3 ms once at the start
 - Distance: in `distant`, 300 is where it starts and 3200 how slowly it grows (both in the metres of `hazeDepth`, which count the first kilometre more), .65 the loss of colour, .42 the blue air.
 - `L` in `chunks.js`: shared uniforms. `lQ` = soft sun (3 high, 1 plain), far shadows, building mirrors, bounce strength. Where the kept shadows lie stands in a block of its own (`Keep`, written by `Kept.lay` and `tell`), so that no shader has to be told one by one. Rain scales the sun and sky in `Sky.set`.
 - Lamp brightness, colour and reach: `lampLight` in `town.js`.
-- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors, eye or streaks. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
+- Quality: high = all; medium = plain shadow edges, no contact shadows, no sun in the air, mirrors only in the rain, the rest on; low = no corner shade, mirrors or streaks. The eye works at every level, so a change of level does not change how bright the street is. All three have the memory, so that all have smooth edges. The kept pictures are as large as the sun's own: 4096, 3072, 2048 dots.
 
 ## Taking part
 - **Glowing things** (lamps, signs, windows): write to `totalEmissiveRadiance`, 1 to 4 at night. They glow and appear in wet roads, but do not light their surroundings.
