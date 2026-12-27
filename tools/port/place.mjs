@@ -7,7 +7,7 @@ import { heading, lie } from '../../src/port/moor.js';
 
 /** Puts a boat into every berth that has one: node tools/port/place.mjs. Named yachts first, where they were seen; then boats of the size and kind the orthophoto shows; then a believable rest. */
 const DATA = path.join(ROOT, 'public/data/port'), MODELS = path.join(ROOT, 'src/models');
-const SPARE = .25, STRETCH = .07, FILLED = .86;
+const SPARE = .07, STRETCH = .07, FILLED = .86;
 globalThis.self ??= globalThis;
 
 const read = name => JSON.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
@@ -33,7 +33,7 @@ async function models() {
 /** The outline of a hull seen from above, a box that narrows to the bow, with room for a fender round it. */
 function outline({ x, z, bearing }, length, beam) {
   const { ahead, right } = heading(bearing), b = beam / 2 + SPARE, l = length / 2 + SPARE;
-  return [[-b, l], [b, l], [b, -l * .3], [b * .3, -l], [-b * .3, -l], [-b, -l * .3]]
+  return [[-b * .88, l], [b * .88, l], [b, l * .4], [b, -l * .1], [b * .72, -l * .55], [b * .16, -l], [-b * .16, -l], [-b * .72, -l * .55], [-b, -l * .1], [-b, l * .4]]
     .map(([across, aft]) => [x + right[0] * across - ahead[0] * aft, z + right[1] * across - ahead[1] * aft]);
 }
 
@@ -72,10 +72,13 @@ const placed = [], notes = [], water = await waterOf(ROOT);
 /** Does a hull float freely, stem to stern? */
 const afloat = (at, length, beam) => outline(at, length - 1, beam - 1).every(([x, z]) => water(x, z));
 
+let why = null;
+const fail = reason => { why = reason; return false; };
+
 function put(berth, meta, scale, extra) {
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale, at = lie(berth, length, beam), ring = outline(at, length, beam);
-  if (!afloat(at, length, beam)) return false;
-  if (placed.some(p => Math.hypot(p.at.x - at.x, p.at.z - at.z) < (p.length + length) / 2 + 2 && touch(p.ring, ring))) return false;
+  if (!afloat(at, length, beam)) return fail('ashore');
+  if (placed.some(p => Math.hypot(p.at.x - at.x, p.at.z - at.z) < (p.length + length) / 2 + 2 && touch(p.ring, ring))) return fail('crowded');
   placed.push({ at, ring, length, model: meta.id, entry: {
     id: berth.id, model: meta.id, x: +at.x.toFixed(2), z: +at.z.toFixed(2), bearing: +at.bearing.toFixed(1), scale: +scale.toFixed(3),
     edge: [+berth.x.toFixed(2), +berth.z.toFixed(2)], deck: berth.deck, mooring: berth.mooring, ...(berth.side && { side: berth.side }), ...(berth.bowIn && { bowIn: true }), ...extra,
@@ -134,6 +137,7 @@ for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
 }
 
 let empty = 0;
+const left = {};
 for (const berth of [...berths].sort((a, b) => b.length - a.length)) {
   if (berth.seen === null || (berth.seen === undefined && chance(berth.id, 1) > FILLED)) { empty++; continue; }
   const want = berth.seen?.length ?? berth.length * (.72 + .24 * chance(berth.id, 2));
@@ -145,7 +149,11 @@ for (const berth of [...berths].sort((a, b) => b.length - a.length)) {
     const off = Math.abs(length * scale - want) / want, repeats = beside.filter(id => id === meta.id).length;
     return { meta, scale, cost: off * 6 + strange(meta, berth) + repeats * .32 + chance(berth.id + meta.id, 3) * .9 };
   }).filter(Boolean).sort((a, b) => a.cost - b.cost);
-  if (!choice.slice(0, 6).some(({ meta, scale }) => put(berth, meta, scale, { verified: false, ...coat(meta, berth.id) }))) empty++;
+  if (!choice.some(({ meta, scale }) => put(berth, meta, scale, { verified: false, ...coat(meta, berth.id) }))) {
+    empty++;
+    const reason = choice.length ? why : want > 24 ? 'no big model yet' : 'no model fits';
+    (left[reason] ??= []).push(berth.id);
+  }
 }
 
 const boats = placed.map(p => p.entry).sort((a, b) => a.id < b.id ? -1 : 1);
@@ -153,5 +161,6 @@ const missing = fleet.filter(v => !boats.some(b => b.vessel === v.id)).map(v => 
 fs.writeFileSync(path.join(DATA, 'placements.json'), JSON.stringify({ made: new Date().toISOString().slice(0, 10), about: 'verified: a named vessel seen in that marina on the day given. Everything else is simulated from berth sizes and the orthophoto.', boats }) + '\n');
 console.log(`${boats.length} boats, ${boats.filter(b => b.verified).length} of them named and seen there; ${empty} berths left empty; ${catalogue.size} models`);
 for (const [id, n] of Object.entries(boats.reduce((all, b) => ({ ...all, [b.model]: (all[b.model] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(5), id);
+for (const [reason, ids] of Object.entries(left)) console.log(`empty, ${reason}: ${ids.length}, for example ${ids.slice(0, 6).join(', ')}`);
 for (const note of notes) console.log('note:', note);
 if (missing.length) console.log('in the inventory but not placed:', missing.join(', '));
