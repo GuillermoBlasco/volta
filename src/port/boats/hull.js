@@ -121,5 +121,5 @@ export function inlay(b, h, { z0, z1, low, high, round = .5, lean = 0, off = .01
     const g = sheet(rows, colour, true); b.add(name, sides === 2 ? both(g) : g);
   };
   if (frame && !b.far) patch(frame, off * .5, frameSlot, frameHex);
-  patch(0, b.far ? off * 3 : off, slot, hex);
+  patch(0, b.far ? .1 + off : off, slot, hex);
 }
