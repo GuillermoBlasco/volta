@@ -56,7 +56,7 @@ export class Port {
         ...entry, scale, length, y: WATER, yaw: entry.bearing * Math.PI / 180, roll: 0, pitch: 0, state: {},
         phase: (entry.x * .86 + entry.z * .51) * .16 + hash(entry.x | 0, entry.z | 0) * 1.4,
         period: 2 + beam * .32, heave: Math.max(.006, .034 - beam * .002), lean: Math.max(.0016, .021 - beam * .0017),
-        ropes: ropes({ ...entry, scale }, hull, WATER), gangway: gangway(entry, hull), rope: Math.floor(hash(entry.z | 0, entry.x | 0) * 97),
+        ropes: ropes({ ...entry, scale }, hull, WATER), gangway: gangway({ ...entry, scale }, hull, WATER), rope: Math.floor(hash(entry.z | 0, entry.x | 0) * 97),
       };
       const key = `${cellOf(entry.x)}_${cellOf(entry.z)}`;
       if (!this.cells.has(key)) this.cells.set(key, []);

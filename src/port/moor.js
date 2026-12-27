@@ -71,14 +71,16 @@ export function ropes(boat, hull, water) {
   return lines;
 }
 
-/** The gangway of a boat that lies with its stern to the quay: from its stern to a step ashore. Null for small boats, and for those that lie another way. */
-export function gangway(boat, hull) {
+/** The gangway of a boat that lies with its stern to the quay: from its stern to a step ashore. Null for small boats, for those that lie another way, and where it would be as steep as a ladder. */
+export function gangway(boat, hull, water) {
   const s = boat.scale ?? 1;
   if (boat.mooring === 'alongside' || boat.mooring === 'free' || boat.bowIn || hull.length * s < 11.5) return null;
   const { ahead, right } = heading(boat.bearing), across = hull.stern[0] * s;
+  const to = [boat.edge[0] + right[0] * across - ahead[0] * .5, boat.deck + .05, boat.edge[1] + right[1] * across - ahead[1] * .5], [x, y, z] = aboard(boat, hull.stern, water);
+  if (Math.abs(to[1] - y) > .6 * Math.hypot(to[0] - x, to[2] - z)) return null;
   return {
     from: hull.stern,
-    to: [boat.edge[0] + right[0] * across - ahead[0] * .5, boat.deck + .05, boat.edge[1] + right[1] * across - ahead[1] * .5],
+    to,
     wide: hull.length * s > 38 ? 1.7 : hull.length * s > 22 ? 1.3 : .95,
   };
 }

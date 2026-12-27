@@ -1,10 +1,9 @@
 import { support } from '../port/boats/support.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 55.51, B = 9.25;
 export const meta = {
   id: 'yacht_power_play', name: 'Power Play', vessel: 'power-play',
   about: 'Not a yacht but its helper: she carries the boats, the toys and the landing deck that a large yacht has no room for.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.2, height: 14, deck: 2.1, z1: 27.4, platform: 27.75, sternHalf: 3.9, sternY: 2.8, bowZ: -22, bowHalf: 2.2, bowY: 7, sideY: 2.8, fenders: 4 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.2, height: 17.2, deck: 2.1, stern: [0, 2.8, 27.75], cleats: [[-3.95, 2.1, 27.75], [3.95, 2.1, 27.75], [-1.78, 7.47, -21.85], [1.78, 7.47, -21.85]], fenders: [[-4.57, 2.86, 21.92], [4.57, 2.86, 21.92], [-4.62, 2.89, 12.05], [4.62, 2.89, 12.05], [-4.61, 3.89, 2.17], [4.61, 3.89, 2.17], [-4.13, 3.89, -7.7], [4.13, 3.89, -7.7]] },
 };
 export const build = (k, detail) => support(detail, { length: L, beam: B, title: 'POWER PLAY', port: 'GEORGE TOWN', c: { bow: 0x4a86a8, panel: 0xf0f0ee, frame: 0x14171a, aft: 0x17191c, stern: 0x4a86a8, house: 0xf0f0ee, roof: 0x1d2429 } });

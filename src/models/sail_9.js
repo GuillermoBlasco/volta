@@ -1,4 +1,3 @@
-import { moorings } from '../port/boats/motor.js';
 import { sloop } from '../port/boats/sail.js';
 
 const L = 9.53, B = 2.99;
@@ -6,7 +5,7 @@ export const meta = {
   id: 'sail_9', name: 'Small cruising yacht, 30 feet',
   about: 'Nine metres, one mast and four berths: the kind of boat most sailors in this harbour begin with.',
   kind: 'boat', tints: ['#223a63', '#35608a', '#8a1f28', '#5f6a70', '#2b5b4a', '#c3b59a', '#1f2f3f'],
-  hull: moorings({ length: L, beam: B, draught: 1.88, height: 13.66, deck: 1.02, z1: 4.3, platform: 4.7, sternHalf: 1.2, sternY: 1.16, bowZ: -4, bowHalf: .45, bowY: 1.36, sideY: 1.2, fenders: 2 }),
+  hull: { length: L, beam: B, draught: 1.88, height: 13.7, deck: 1.02, stern: [0, 1.01, 4.71], cleats: [[-1.33, 1.12, 4.33], [1.33, 1.12, 4.33], [-0.23, 1.35, -3.91], [0.23, 1.35, -3.91]], fenders: [[-1.48, 1.38, 3.44], [1.48, 1.38, 3.44], [-1.18, 1.28, -1.4], [1.18, 1.28, -1.4]] },
 };
 export function build(k, detail) {
   return sloop(detail, {

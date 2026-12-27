@@ -1,4 +1,3 @@
-import { moorings } from '../port/boats/motor.js';
 import { sloop } from '../port/boats/sail.js';
 import { slab } from '../port/boats/house.js';
 import { sofa, dome, strip, table } from '../port/boats/outfit.js';
@@ -7,7 +6,7 @@ const L = 49.9, B = 10.25, BLUE = 0x17348a, DARK = 0x14171b;
 export const meta = {
   id: 'yacht_better_place', name: 'Better Place', vessel: 'better-place',
   about: 'Her black carbon mast measures 67.5 metres, a third more than the whole boat is long.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 6.5, height: 68.5, deck: 2.1, z1: 24.6, platform: 24.95, sternHalf: 3.8, sternY: 2.3, bowZ: -21, bowHalf: 1.7, bowY: 2.9, sideY: 2.5, fenders: 5 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 6.5, height: 68.5, deck: 2.1, stern: [0, 2.35, 24.95], cleats: [[-3.99, 2.4, 24.91], [3.99, 2.4, 24.91], [-1.1, 2.9, -21.35], [1.1, 2.9, -21.35]], fenders: [[-4.73, 2.4, 19.68], [4.73, 2.4, 19.68], [-5.05, 2.46, 12.92], [5.05, 2.46, 12.92], [-5.16, 2.53, 6.17], [5.16, 2.53, 6.17], [-4.93, 2.61, -0.59], [4.93, 2.61, -0.59], [-4.28, 2.71, -7.35], [4.28, 2.71, -7.35]] },
 };
 export function build(k, detail) {
   return sloop(detail, {

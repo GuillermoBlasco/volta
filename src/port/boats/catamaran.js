@@ -43,4 +43,4 @@ export function catamaran(detail, { length: L, beam: B, hullBeam = 2.1 }) {
 }
 function deckTeak(b, y) { b.add('teak', sheet([[[-2.2, y, 2.0], [2.2, y, 2.0]], [[-2.2, y, 4.5], [2.2, y, 4.5]]], 0x997d5e, true)); }
 /** A small inflatable, three metres long, as it hangs in davits. */
-export function dinghy(g, { hex = 0xb9bdc0, long = 3 } = {}) { const l = long / 2, path = [[.55, 0, l], [.58, 0, 0], [.5, .03, -l * .62], [.24, .08, -l * .92], [0, .1, -l]]; g.add('rubber', mirror(pipe(path, .19, hex, 8, true))); g.add('gel', sheet([[[-.5, -.06, l * .9], [.5, -.06, l * .9]], [[-.5, -.06, -l * .5], [.5, -.06, -l * .5]], [[-.1, 0, -l * .9], [.1, 0, -l * .9]]], 0xd9dbda), box(1.0, .34, .05, 0xd9dbda, 0, .05, l * .9)); }
+function dinghy(g, { hex = 0xb9bdc0, long = 3 } = {}) { const l = long / 2, path = [[.55, 0, l], [.58, 0, 0], [.5, .03, -l * .62], [.24, .08, -l * .92], [0, .1, -l]]; g.add('rubber', mirror(pipe(path, .19, hex, 8, true))); g.add('gel', sheet([[[-.5, -.06, l * .9], [.5, -.06, l * .9]], [[-.5, -.06, -l * .5], [.5, -.06, -l * .5]], [[-.1, 0, -l * .9], [.1, 0, -l * .9]]], 0xd9dbda), box(1.0, .34, .05, 0xd9dbda, 0, .05, l * .9)); }

@@ -2,14 +2,13 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail } from '../port/boats/ship.js';
 import { fin } from '../port/boats/house.js';
 import { ensign, rail, edge, aerial, dome } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 49.71, B = 9.17, W = 0xf3f2ee, F = [2.9, 5.55, 8.2, 10.4];
 export const meta = {
   id: 'yacht_50', name: 'Tri-deck yacht, 50 m',
   about: 'Under five hundred gross tons the rules are lighter: that is why so many yachts end just short of fifty metres.',
   kind: 'boat', tints: ['#f4f3ef', '#f4f3ef', '#141f34', '#f4f3ef', '#2a2e33', '#d9d6cb'],
-  hull: moorings({ length: L, beam: B, draught: 2.6, height: 15.5, deck: 1.0, z1: 22.4, platform: 24.8, sternHalf: 3.9, bowZ: -20.5, bowHalf: 1.8, bowY: 5.8, sideY: 3.5, fenders: 4 }),
+  hull: { length: L, beam: B, draught: 2.6, height: 14.8, deck: 1, stern: [0, 1, 24.77], cleats: [[-3.92, 0.95, 22.4], [3.92, 0.95, 22.4], [-1.69, 6.02, -20.52], [1.69, 6.02, -20.52]], fenders: [[-4.29, 3.69, 17.92], [4.29, 3.69, 17.92], [-4.52, 3.76, 9.55], [4.52, 3.76, 9.55], [-4.54, 4.37, 1.19], [4.54, 4.37, 1.19], [-4.14, 4.4, -7.18], [4.14, 4.4, -7.18]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

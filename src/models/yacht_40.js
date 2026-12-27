@@ -2,14 +2,13 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail } from '../port/boats/ship.js';
 import { fin, slab } from '../port/boats/house.js';
 import { ensign, rail, edge, aerial, sunpad, sofa } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 40.8, B = 8.5, W = 0xf2f1ec, F = [2.5, 5.15, 7.75, 10.0];
 export const meta = {
   id: 'yacht_40', name: 'Tri-deck yacht, 41 m',
   about: 'The bulwarks beside the bathing deck fold down into terraces over the water when she lies at anchor.',
   kind: 'boat', tints: ['#f3f3f0', '#1d2a3a', '#f3f3f0', '#7c858b', '#f3f3f0', '#1b2027'],
-  hull: moorings({ length: L, beam: B, draught: 2.14, height: 13.2, deck: 1.0, z1: 17.4, platform: 20.3, sternHalf: 3.7, bowZ: -17, bowHalf: 1.6, bowY: 4.9, sideY: 3, fenders: 4 }),
+  hull: { length: L, beam: B, draught: 2.14, height: 13, deck: 1, stern: [0, 0.95, 20.32], cleats: [[-3.77, 0.96, 17.48], [3.77, 0.96, 17.48], [-1.54, 5.07, -16.76], [1.54, 5.07, -16.76]], fenders: [[-4.07, 3.15, 13.92], [4.07, 3.15, 13.92], [-4.22, 3.43, 7.3], [4.22, 3.43, 7.3], [-4.21, 3.74, 0.67], [4.21, 3.74, 0.67], [-3.89, 3.73, -5.95], [3.89, 3.73, -5.95]] },
 };
 export function build(k, detail) {
   const b = new Boat(detail), h = ship(b, {

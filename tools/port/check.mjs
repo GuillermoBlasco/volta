@@ -47,7 +47,7 @@ for (const { boat, hull, length, beam, ring } of hulls) {
     const [x, y, z] = aboard(boat, cleat, WATER), pull = Math.hypot(to[0] - x, to[1] - y, to[2] - z);
     if (pull > 16 + length * .35) say(boat, `a rope of ${pull.toFixed(0)} m`);
   }
-  const bridge = gangway(boat, hull);
+  const bridge = gangway(boat, hull, WATER);
   if (bridge) {
     const [x, y, z] = aboard(boat, bridge.from, WATER), reach = Math.hypot(bridge.to[0] - x, bridge.to[2] - z);
     if (reach > 9 || Math.abs(bridge.to[1] - y) > reach) say(boat, `a gangway ${reach.toFixed(1)} m long that climbs ${(bridge.to[1] - y).toFixed(1)} m`);

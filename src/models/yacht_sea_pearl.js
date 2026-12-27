@@ -2,13 +2,12 @@ import { Boat, pad } from '../port/boats/boat.js';
 import { ship, sternrail, bollard } from '../port/boats/ship.js';
 import { fin, slab } from '../port/boats/house.js';
 import { ensign, rail, edge, dome, aerial, name, stairs, strip } from '../port/boats/outfit.js';
-import { moorings } from '../port/boats/motor.js';
 
 const L = 82.48, B = 12.4, W = 0xf3f3f1, F = [4.9, 7.7, 10.5, 13.3, 15.8], BLACK = 0x101214;
 export const meta = {
   id: 'yacht_sea_pearl', name: 'Sea Pearl', vessel: 'sea-pearl',
   about: 'One thin black line runs along her white side, dips, and climbs to the deck above, like a stroke of the pen.',
-  kind: 'boat', hull: moorings({ length: L, beam: B, draught: 3.45, height: 27, deck: 1.0, z1: 39, platform: 41.2, sternHalf: 5.2, bowZ: -34.5, bowHalf: 2.4, bowY: 8.6, sideY: 5.8, fenders: 5 }),
+  kind: 'boat', hull: { length: L, beam: B, draught: 3.45, height: 26.52, deck: 1, stern: [0, 0.95, 41.17], cleats: [[-5.09, 0.98, 38.8], [5.09, 0.98, 38.8], [-2.04, 8.89, -34.8], [2.04, 8.89, -34.8]], fenders: [[-5.55, 5.99, 31.2], [5.55, 5.99, 31.2], [-5.93, 6.36, 20.38], [5.93, 6.36, 20.38], [-6.15, 6.78, 9.56], [6.15, 6.78, 9.56], [-6.2, 7.41, -1.26], [6.2, 7.41, -1.26], [-6.1, 7.38, -12.08], [6.1, 7.38, -12.08]] },
 };
 export function build(k, detail) {
   const line = [[0, 8.35], [.3, 7.35], [.52, 6.5], [.62, 6.35], [.7, 7.0], [.76, 7.75], [1, 7.8]], b = new Boat(detail), h = ship(b, {

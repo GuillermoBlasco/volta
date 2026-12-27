@@ -86,7 +86,7 @@ export function build(k, detail) {
     }
   };
   mole(LONG, [0, 0, 0], 0, { masts: true });
-  add('plain', prism(oblong(0, -DEEP, LONG, -7), 0, TOP - 0.2, 0x8f8c84), prism(oblong(0, -DEEP, LONG, -0.3), TOP - 0.3, TOP, 0xbd9468));
+  add('plain', prism(oblong(0, -DEEP, LONG, -7), 0, TOP - 0.2, 0x8f8c84), prism(oblong(0, -DEEP, LONG, -0.3), TOP - 0.3, TOP, 0xb8996f));
   add('plain', box(LONG, 1.1, 0.5, 0xb7b3a8, LONG / 2, TOP + 0.5, -DEEP + 0.2), box(0.4, 1.1, DEEP, 0xb7b3a8, LONG, TOP + 0.5, -DEEP / 2));
   add('plain', prism([[LONG, -DEEP + 1], [LONG, -3], [LONG + 0.5, -3], [LONG + 0.5, -DEEP + 1]], 0, TOP, PLAIN));
   for (let x = 20; x < LONG; x += 34) {
@@ -99,7 +99,7 @@ export function build(k, detail) {
   mole(65.4, [0, 0, 65.6], Q, { seed: 50 });
   mole(84, [-84.3, 0, 65.6], 0, { seed: 90, columns: 6 });
   add('plain', prism([[-0.4, 0.2], [-0.4, 65.3], [-84.4, 65.3], [-84.6, 1.2]], TOP - 0.3, TOP, 0xb4afa3), prism([[-7, 1], [-7, 58.5], [-78, 58.5], [-78, 1.4]], 0, TOP - 0.4, 0x74726c));
-  add('plain', prism([[0, -DEEP], [0, 0.5], [-84.6, 1.2], [-84.6, -DEEP]], 0, TOP, 0xbd9468));
+  add('plain', prism([[0, -DEEP], [0, 0.5], [-84.6, 1.2], [-84.6, -DEEP]], 0, TOP, 0xb8996f));
   for (let i = 0; i < STEPS; i++) {
     const y = TOP * (1 - (i + 1) / (STEPS + 1));
     add('stone', prism(oblong(-85.4 - i, -DEEP, -84.3 - i, 65.4), 0, y, i % 2 ? 0xa9a498 : 0xbab5a8));
@@ -109,7 +109,7 @@ export function build(k, detail) {
   house(-49, 27, -20, 36.5, 3.6, 0xe1ded4);
   for (const [a, b, c, d] of [[-34, 36.5, -23, 47], [-37, 14.5, -15, 27]]) {
     add('paint', prism(oblong(a, b, c, d), TOP + 3, TOP + 3.2, 0x2f6688));
-    add('window', prism(oblong(a + 0.7, b + 0.7, c - 0.7, d - 0.7), TOP, TOP + 3, 0x4b4333));
+    add('room', prism(oblong(a + 0.7, b + 0.7, c - 0.7, d - 0.7), TOP, TOP + 3, 0x3c4748));
     for (const x of [a + 0.3, c - 0.3]) for (const z of [b + 0.3, d - 0.3]) add('metal', box(0.12, 3, 0.12, 0xd2d4d0, x, TOP + 1.5, z));
   }
   for (const [x, z, w, d] of [[-66, 30, 3, 3], [-66, 24, 3, 3], [-12, 45, 6, 3.4], [-8, 36, 8, 4], [-6, 16, 3, 3], [-7, 10, 3, 3], [-70, 8, 7, 2.6]]) {

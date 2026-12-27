@@ -1,7 +1,7 @@
-import { mirror, rod, box, cyl, ball, lathe, put } from '../../kit.js';
+import { mirror, rod, box, cyl, ball, put } from '../../kit.js';
 import { mix, sheet, pipe, curve } from './lines.js';
 import { lines, shell, deck, bulwark, strake, inlay } from './hull.js';
-import { house, slab, lid, plan, parapet, fin, grid } from './house.js';
+import { house, slab, lid, plan, parapet, grid, within } from './house.js';
 import { pad } from './boat.js';
 import { rail, dome, scanner, aerial, anchorlight, sofa, sunpad, table, chair, strip, name, stairs, searchlight, WHITE, CREAM, STEEL, TEAK } from './outfit.js';
 
@@ -11,7 +11,7 @@ export function sternrail(b, shape, y, { from = .6, to = 1, inset = .12, gap = 1
   rail(b, Array.from({ length: n + 1 }, (_, i) => { const [x, z] = p(mix(from, to, i / n)); return [x, y, z]; }), { h: 1.0, wires: 2, gap, ...o });
 }
 /** A warm line of light under the edge of a roof. */
-export function rim(b, shape, y, { inset = .25, from = .3, r = .014, hex = 0xffd9a0 } = {}) { const p = plan({ ...shape, half: shape.half - inset, aft: (shape.aft ?? shape.half) - inset, back: shape.back - inset }), n = b.far ? 6 : 26; strip(b, Array.from({ length: n + 1 }, (_, i) => { const [x, z] = p(mix(from, 1, i / n)); return [x, y, z]; }), r, hex); }
+function rim(b, shape, y, { inset = .25, from = .3, r = .014, hex = 0xffd9a0 } = {}) { const p = plan({ ...shape, half: shape.half - inset, aft: (shape.aft ?? shape.half) - inset, back: shape.back - inset }), n = b.far ? 6 : 26; strip(b, Array.from({ length: n + 1 }, (_, i) => { const [x, z] = p(mix(from, 1, i / n)); return [x, y, z]; }), r, hex); }
 
 /**
  * One storey: walls with glass, and the deck above it. `floor`, `ceil` heights; `walls` outline (as plan()), `rake` how far the top of the front leans aft, `tumble` how far the sides lean in;
@@ -88,10 +88,10 @@ export function loungers(b, [x, y, z], n, gap = .95, hex = CREAM) { for (let i =
 export function dining(b, [x, y, z], w, d, hex) { if (b.far) return; table(b, [x, y, z], w, d, { turn: 0 }); const n = Math.max(1, Math.round(w / .8)); for (let i = 0; i < n; i++) for (const s of [-1, 1]) chair(b, [x + (i - (n - 1) / 2) * w / n, y, z + s * (d / 2 + .3)], s > 0 ? 0 : Math.PI, hex); }
 /** Tender boat, about `long` metres, white with a dark collar, for a chock on deck or beside the stern. */
 export function tender(b, at, turn = 0, long = 6, { hex = 0xf0f0ec, collar = 0x2a2e33 } = {}) { b.group(at, turn, g => { const l = long / 2, w = long * .19, S = g.far ? 5 : 14, half = t => w * Math.min(1, (1 - (1 - Math.min(1, t / .55)) ** 2.1) + .02), sheer = t => .75 - .15 * t, rows = [.02, .35, .75, 1].map(k => Array.from({ length: S + 1 }, (_, i) => { const t = i / S; return [half(t) * mix(.1, 1, k ** .6), sheer(t) * k, mix(-l + (1 - k) * .8 * (1 - t), l, t)]; })); g.add('gel', mirror(sheet(rows, hex, true)), sheet([Array.from({ length: S + 1 }, (_, i) => { const t = i / S; return [-half(t), sheer(t) - .03, mix(-l, l, t)]; }), Array.from({ length: S + 1 }, (_, i) => { const t = i / S; return [half(t), sheer(t) - .03, mix(-l, l, t)]; })], 0xcfc9bb), sheet([[[-w, 0, l], [w, 0, l]], [[-w, .6, l], [w, .6, l]]], hex)); g.add('rubber', mirror(pipe(Array.from({ length: S + 1 }, (_, i) => { const t = i / S; return [half(t), sheer(t), mix(-l, l, t)]; }), .07, collar, g.far ? 3 : 6))); if (!g.far) { g.add('gel', pad(.9, .5, .7, hex, 0, .6, -.2, { soft: .1 })); g.add('pane', put(box(.85, .4, .03, 0x0b0d0f), { at: [0, 1.25, -.45], rot: [-.5, 0, 0] })); g.add('cloth', pad(w * 1.5, .3, .6, CREAM, 0, .6, .9, { soft: .06 }), pad(w * 1.5, .3, .7, CREAM, 0, .6, l - .7, { soft: .06 })); } }); }
-export { fin, ball, lathe, sofa, sunpad, TEAK };
+
 
 /** Furniture for the open back of a deck: `kind` 0 sofas round low tables, 1 a dining table, 2 loungers, 3 a round pool with beds. `z` is the back edge, `half` the half breadth there. */
-export function terrace(b, y, z, half, kind = 0, hex = CREAM, accent = 0x2f4a68) {
+function terrace(b, y, z, half, kind = 0, hex = CREAM, accent = 0x2f4a68) {
   if (b.far) return; const w = half - .9;
   if (kind === 0) { sofa(b, [0, y, z - 1.1], Math.min(3.6, w * 1.1), .95, { hex, pillows: accent }); for (const s of [-1, 1]) sofa(b, [s * (w - .35), y, z - 2.9], 2.6, .9, { turn: -s * Math.PI / 2, hex, pillows: accent }); table(b, [0, y, z - 2.7], 1.6, .9, { high: .42 }); }
   if (kind === 1) { dining(b, [0, y, z - 3.0], Math.min(4.8, w * 1.5), 1.3, hex); sofa(b, [0, y, z - .95], Math.min(3.6, w * 1.2), .8, { hex }); }
@@ -110,7 +110,8 @@ export function ship(b, s) {
   const m = s.main; if (m) { deck(b, h, { t0: m.t0, t1: m.t1, y: m.y, inset: .18, edge: .1 }); bulwark(b, h, { t0: m.wall ?? m.t0, t1: s.shoulder?.t0 ?? 1, y: m.y, thick: .2, hex: white, cap: m.cap ?? 'timber', capHex: m.capHex ?? 0x7d5230, capHigh: .05 }); }
   if (s.shoulder) bulwark(b, h, { t0: s.shoulder.t0, t1: 1, y: s.stern.platform.y, thick: s.shoulder.thick, slot: s.paint.slot || 'gel', hex: s.paint.side ?? 0xffffff, cap: s.paint.slot || 'gel', capHex: s.shoulder.hex ?? s.paint.side ?? 0xffffff, round: s.shoulder.round ?? .25 });
   { const w = s.storeys[0].walls, y = s.storeys[0].floor; while (h.halfAt(h.tAt(w.front, y), y) < w.half + .25 && w.front < w.back - 2) w.front += .25; }
-  s.storeys.forEach((q, i) => { const next = s.storeys[i + 1]; q.teakFrom ??= next ? next.walls.back - 1 : q.roof ? mix(q.roof.front, q.roof.back, .3) : undefined; });
+  { const q = s.storeys[0], R = q.roof, y = q.ceil - .15; if (R.square > 5) { while (h.halfAt(h.tAt(R.front, y), Math.min(y, S(h.tAt(R.front, y)))) < R.half + .06 && R.front < 4) R.front += .25; const full = curve(q.coaming); q.coaming = [[0, .04], [.36, .05], [.5, full(.5)], ...q.coaming.filter(([u]) => u > .55)]; } }
+  s.storeys.forEach((q, i) => { if (i) q.walls = within(h, { nose: q.walls.half * .9, square: 2.8, corner: .15, ...q.walls }, q.floor, .15); const next = s.storeys[i + 1]; q.teakFrom ??= next ? next.walls.back - 1 : q.roof ? mix(q.roof.front, q.roof.back, .3) : undefined; });
   for (const q of s.storeys) { storey(b, q); if (q.seat !== undefined && q.roof) terrace(b, q.ceil + .02, q.roof.back, (q.roof.aft ?? q.roof.half) * .92, q.seat, s.cushion, s.accent); }
   if (s.stern) transom(b, { hex: s.paint.side ?? 0xffffff, slot: s.paint.slot || 'gel', ...s.stern });
   if (s.mast) tower(b, s.mast); for (const p of s.ports || []) ports(b, h, p); for (const w of s.windows || []) inlay(b, h, w); for (const l of s.lines || []) strake(b, h, l);

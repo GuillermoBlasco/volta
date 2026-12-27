@@ -19,6 +19,14 @@ export function plan({ front, back, half, aft = half, nose = half, square = 2.3,
   f.corner = Math.max(corner, tail); return f;
 }
 
+/** The same outline with a longer or narrower nose, so that at height y it stays `gap` inside the hull `h` and does not show through the bow. */
+export function within(h, shape, y, gap = .1) {
+  const s = { nose: shape.half, ...shape }, most = (s.back - s.front - (s.tail ?? s.corner ?? .2)) * .96;
+  const out = () => { const p = plan(s); for (let i = 1; i <= 24; i++) { const [x, z] = p(i / 24 * .9), t = h.tAt(z, y); if (h.sheer(t) > y && x > h.halfAt(t, y) - gap) return true; } return false; };
+  for (let i = 0; i < 60 && out(); i++) if (s.nose < most) s.nose = Math.min(most, s.nose + most * .05); else { s.half -= .04; if (s.aft) s.aft -= .04; }
+  return s;
+}
+
 /** v on a plan `p` where its starboard side has the given z. */
 export function vAt(p, z) { let a = 0, b = SIDE; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (p(m)[1] < z) a = m; else b = m; } return (a + b) / 2; }
 
