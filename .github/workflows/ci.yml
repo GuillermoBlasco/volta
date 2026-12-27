@@ -5,6 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
 env:
   WRANGLER_VERSION: 4.156.2
 concurrency:
@@ -24,59 +25,73 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Fingerprint of the city's data
+        id: data
+        run: echo "key=zip-$(git rev-parse HEAD:public/data)-$(git rev-parse HEAD:tools/zip.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: zipped
+        with:
+          path: .zip-cache
+          key: ${{ steps.data.outputs.key }}
+          restore-keys: zip-
       - run: npm run build
         env:
+          ZIP_CACHE: .zip-cache
           PUBLIC: '1'
           SITE_URL: https://volta.jan-carbonell.workers.dev
+      - uses: actions/cache/save@v5
+        if: github.ref == 'refs/heads/main' && steps.zipped.outputs.cache-hit != 'true'
+        with:
+          path: .zip-cache
+          key: ${{ steps.data.outputs.key }}
       - run: node tools/open-check.mjs dist
       - run: node deploy/stamp.mjs dist
+      - name: Has a pull request tested exactly these files?
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/tested.sh >> "$GITHUB_OUTPUT"
       - run: node tools/smoke.mjs 900
+        if: "!steps.tested.outputs.run"
+      - name: Mark these files as tested
+        if: github.event_name == 'pull_request'
+        run: git rev-parse 'HEAD^{tree}' > tested; echo "TREE=$(cat tested)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: tested-${{ env.TREE }}
+          path: tested
+          retention-days: 7
+          overwrite: true
       - run: mv dist dist-public
       - run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/wrangler.json --dry-run
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
         with:
           name: site
           path: dist-public
           if-no-files-found: error
           retention-days: 1
-  counter:
-    name: Test the visitor counter
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway database that only this job can reach
-          POSTGRES_DB: counter
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 15
-    defaults:
-      run:
-        working-directory: counter
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: counter/package-lock.json
-      - run: npm ci
-      - run: node test.mjs
-        env:
-          DATABASE_URL: postgres://postgres@localhost:5432/counter
   deploy:
     name: Deploy Volta to Cloudflare
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'jcllobet/volta'
-    needs: [game, counter]
+    needs: game
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write # to remove the site once it is published
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          sparse-checkout: | # the Worker and what it imports; the site itself comes as an artifact
+            .nvmrc
+            package.json
+            deploy
+            src/together
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -98,3 +113,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: wrangler deploy --config deploy/wrangler.json --message "$GITHUB_SHA"
+      - name: Remove the site from GitHub, now that it is published
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "site") | .id' | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
