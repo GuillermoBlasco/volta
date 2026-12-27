@@ -62,6 +62,6 @@ In thief mode on the bike, at more than 2.4 m/s, ride past somebody with a phone
 - **Ahead of her** (`roadblock.js`, thefts only, every 11 to 19 s by turns). A patrol car comes towards her in a lane without other cars and stops across it. It is solid: go round it. An officer runs at her from the pavement: swerve in the last metres, or ride at 31 km/h or more and they jump aside; slower, they grab the bike.
 - **Caught**: under 19 km/h with a motorbike within 3.5 m for about two seconds, or for longer under 27 km/h. **Lost**: three seconds out of everybody's sight, by a corner or by 40 m.
 - **On the screen**: blue light from both sides, stronger the closer they are; it swells about once in two seconds and stands still with reduced motion. A card says how far they are, and fills up red or green. They are on the small map.
-- `traffic.police` holds all their vehicles. The traffic draws them and waits for them, `ears.js` gives them the siren.
+- `traffic.patrol` holds all their vehicles (`traffic.police` are the cars of the car chase, which have bodies). The traffic draws them and waits for them, `ears.js` gives them the siren.
 
 Measured on 27 December 2026 with simulated rides over the real street map (24 a kind, four quarters): at full speed 81 of 96 got away, with a median of 60 to 65 s in each quarter; at 25 km/h all were caught, after 10 to 19 s.

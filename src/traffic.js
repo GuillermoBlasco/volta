@@ -28,9 +28,12 @@ export class Traffic {
     this.riders = [this.bike];
     this.loose = [];
     this.racers = [];
-    this.guests = [];
-    /** Police in a pursuit: motorbikes and patrol cars. */
+    /** Police cars in a chase, and the stolen car the player drives. */
     this.police = [];
+    /** Motorbikes and patrol cars after a thief on the bike (src/play/patrol.js). They have no bodies. */
+    this.patrol = [];
+    this.hot = [];
+    this.guests = [];
     this.s = streets; this.scene = scene; this.v = []; this.density = 1;
     this.types = KINDS.map(k => ({ ...k, n: 0, items: [] })); this.sig = 0; this.k = 1; this.at = {}; this.outs = new Map(); this.halve = new Map(); this.rings = new Map(); this.halts = new Map(); this.people = new People(scene, streets);
     this.people.riders = [];
@@ -169,8 +172,8 @@ export class Traffic {
     P.riders.length = 0;
     for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
     P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
-    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.police, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } T.items.push(v); } }
-    for (const T of this.types) if (T.fleet) { T.fleet.list = T.items; T.fleet.place(B.x, B.z, !on); T.fleet.draw(t); } if (on && !P.hush) P.draw(dt, B, t);
+    this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.police, ...this.patrol, ...this.hot, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } T.items.push(v); } }
+    for (const T of this.types) if (T.fleet) { if (on) this.battered?.draw(T, B.x, B.z, t); T.fleet.list = T.items; T.fleet.place(B.x, B.z, !on); T.fleet.draw(t); } if (on && !P.hush) P.draw(dt, B, t);
   }
-  hit(B, v) { for (const o of this.police.length ? [...this.v, ...this.police.filter(q => q.solid)] : this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
+  hit(B, v) { for (const o of this.patrol.length ? [...this.v, ...this.patrol.filter(q => q.solid)] : this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
 }

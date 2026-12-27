@@ -48,7 +48,7 @@ export class Patrol {
     u.item = Object.assign(T.fresh(this.type, 0, 0, 1, { x: 0, z: 0, dx: fx, dz: fz }), { color: 0xffffff, chasing: true, v: Math.max(6, this.bike.v), dirt: 0 }); u.item.state.siren = 1; u.item.hue = .3 + n * .1; this.units.push(u); this.put(u, 1); this.tell();
   }
   /** What the traffic draws, hears and waits for. */
-  tell() { this.traffic.police = [...this.units.map(u => u.item), ...this.block.items, ...this.parked]; }
+  tell() { this.traffic.patrol = [...this.units.map(u => u.item), ...this.block.items, ...this.parked]; }
 
   /** Ends the pursuit at once, wherever they are. */
   stop() { this.call = null; this.coming = this.on = false; this.force = 0; this.caught = this.lost = 0; this.units = []; this.parked = []; this.block.clear(); this.tell(); }

@@ -20,7 +20,7 @@ const tyre = slip => Math.sin(1.45 * Math.atan(1.89 * slip));
 export class CarBody {
   constructor(spec = OWN) {
     Object.assign(this, spec); this.spec = spec; this.length = this.front + this.back; this.inertia = this.mass * (this.hl * this.hl + this.hw * this.hw) / 3 * .88;
-    this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.turn();
+    this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.pull = 0; this.damage = null; this.turn();
     this.pitch = this.lean = this.heave = this.slip = this.scrub = 0; this.ride = { y: 0, pitch: 0, lean: 0 }; this.y = this.vy = this.nose = this.vnose = this.tip = this.vtip = 0;
     this.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => ({ a: a > 0 ? this.front : -this.back, b: b * this.track / 2, steer: 0, turn: 0, rate: 0, load: 1, slip: 0, ground: 0, up: 0, y: 0, vy: 0, n: 0, rest: this.mass * GRAVITY * (a > 0 ? this.back : this.front) / this.length / 2, side: 0, along: 0, far: 0 })); this.fresh = true;
   }
@@ -69,7 +69,7 @@ export class CarBody {
     const fast = clamp(Math.abs(u) / 36, 0, 1), side = Math.atan2(back, Math.max(Math.abs(u), 3));
     if (stick) this.hand += (steer - this.hand) * Math.min(1, h * 20); else { const [a, b] = steer === 0 || steer * this.hand < 0 ? HAND.home : HAND.out; this.hand += clamp(steer - this.hand, -h * lerp(a, b, fast), h * lerp(a, b, fast)); }
     const wish = Math.sign(this.hand) * Math.abs(this.hand) ** (stick ? 1 : HAND.bend) * this.lockAt(u, most), help = u > 0 ? Math.sign(side) * Math.max(0, Math.abs(side) - .07) * (stick ? .6 : .95) * lerp(1, .3, this.held) * ease(3, 7, u) : 0;
-    this.steer += clamp(clamp(wish + help, -this.lock, this.lock) - this.steer, -HAND.rate * h, HAND.rate * h); return wish;
+    this.steer += clamp(clamp(wish + help + this.pull * ease(1, 8, Math.abs(u)), -this.lock, this.lock) - this.steer, -HAND.rate * h, HAND.rate * h); return wish;
   }
   tick(h, { go = 0, brake = 0, steer = 0, hold = false, stick = false }, { ground = GROUND[0], under = null, wet = 0, climb = 0, limit = this.top }) {
     const W = this.wheels, { fx, fz, mass, length } = this, u = this.v, s = this.slide, fast = Math.abs(u), hold4 = this.grip * lerp(1, .78, wet), most = hold4 * GRAVITY * (under ? ((GROUND[W[0].ground] || GROUND[0])[0] + (GROUND[W[1].ground] || GROUND[0])[0]) / 2 : ground[0]);

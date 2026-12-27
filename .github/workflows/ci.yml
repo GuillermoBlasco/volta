@@ -114,6 +114,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: wrangler deploy --config deploy/wrangler.json --message "$GITHUB_SHA"
+      - name: Check that tourbarcelona.live serves this version
+        if: steps.main.outputs.sha == github.sha
+        run: |
+          for n in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 https://tourbarcelona.live/ | cmp - dist-public/index.html; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::https://tourbarcelona.live/ does not serve the page of $GITHUB_SHA. Look at the routes of the Worker volta in Cloudflare."
+          exit 1
       - name: Remove the site from GitHub, now that it is published
         if: success()
         continue-on-error: true

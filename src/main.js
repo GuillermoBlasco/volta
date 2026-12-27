@@ -248,7 +248,7 @@ function roadMap() { // pale street lines, only seen from the city map
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 let prev = 0;
 function tick(now) {
-  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw); prev = now; if (frozen || hold) return requestAnimationFrame(tick); sim(dt);
+  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw) * (drive?.boost.pace ?? 1); prev = now; if (frozen || hold) return requestAnimationFrame(tick); sim(dt);
   render(raw, dt); requestAnimationFrame(tick);
 }
 let frozen = false, dry = false;
@@ -282,8 +282,8 @@ function render(raw, dt) {
 }
 const reader = new Reader(); setTimeout(() => reader.load().catch(e => console.error('heritage', e)), 12000);
 function see(dt = 0) {
-  const p = bike.pos; if (!drive.races.on) for (const s of SIGHTS) if (!ui.saved.found.includes(s[0])) { const [x, z] = project(s[1], s[2]); if (Math.hypot(x - p.x, z - p.z) < s[3]) { ui.saved.found.push(s[0]); ui.save(); ui.marks(); sound.found(); if (s[0] === 'Barcelona Cathedral') setTimeout(() => sound.chime(), 700); ui.toast(s[0], s[4], `${ui.saved.found.length} of ${SIGHTS.length} sights`); break; } }
-  const site = !drive.races.on && !below?.place && ui.toastEl.classList.contains('off') && reader.near(p.x, p.z, bike.v, dt); if (site) { ui.toast(site.name, maker(site), standing(site), 5200); const at = `${site.x},${site.z}`; if (!ui.saved.plaques.includes(at)) { ui.saved.plaques.push(at); ui.save(); } }
+  const p = bike.pos, busy = drive.races.on || !!drive.chase.state; if (!busy) for (const s of SIGHTS) if (!ui.saved.found.includes(s[0])) { const [x, z] = project(s[1], s[2]); if (Math.hypot(x - p.x, z - p.z) < s[3]) { ui.saved.found.push(s[0]); ui.save(); ui.marks(); sound.found(); if (s[0] === 'Barcelona Cathedral') setTimeout(() => sound.chime(), 700); ui.toast(s[0], s[4], `${ui.saved.found.length} of ${SIGHTS.length} sights`); break; } }
+  const site = !busy && !below?.place && ui.toastEl.classList.contains('off') && reader.near(p.x, p.z, bike.v, dt); if (site) { ui.toast(site.name, maker(site), standing(site), 5200); const at = `${site.x},${site.z}`; if (!ui.saved.plaques.includes(at)) { ui.saved.plaques.push(at); ui.save(); } }
   dock = game.near(p.x, p.z); if (dock && Math.abs(bike.v) < 6) ui.hint(`<kbd class="tap">E</kbd> ${dock.kind === 'rack' ? 'Lock it at the b' + dock.name.slice(1).replace(/[<&]/g, '') : 'Dock at ' + dock.name.replace(/[<&]/g, '')}`); else if (bike.stuck > .8) ui.hint('<kbd class="tap">R</kbd> Back to the street'); else if (/Dock at|Lock it at/.test(ui.h0) || /Back to the street/.test(ui.h0) && !bike.walk) ui.hint(''); if ((frames & 31) === 0) ui.save();
 }
 boot().catch(e => { console.error(e); root.innerHTML = '<div class="err"><h1>Barcelona could not load</h1><p></p></div>'; root.querySelector('p').textContent = /webgl/i.test(e.message) ? 'This needs a browser with WebGL 2 turned on.' : 'Check your connection, then reload the page.'; });

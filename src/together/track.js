@@ -22,7 +22,7 @@ export class Track {
   }
   /** Where they are at second T of their own clock, without what is still to be smoothed away: on the curve that leaves one place and reaches the next with the speeds told there, unless those do not fit the way really gone; after the last news on along the last bend, slower and slower. */
   place(T, o) {
-    const L = this.L; let i = L.length - 1; while (i > 0 && L[i].T > T) i--; const a = L[i], b = L[i + 1], stand = Math.abs(a.v) < .25; o.way = a.way; o.flags = a.flags; o.alpha = 1;
+    const L = this.L; let i = L.length - 1; while (i > 0 && L[i].T > T) i--; const a = L[i], b = L[i + 1], stand = Math.abs(a.v) < .25; o.way = a.way; o.flags = a.flags; o.car = a.car; o.wrecked = !!a.wrecked; o.dents = a.dents; o.alpha = 1;
     if (!b || T < a.T) {
       const { coast, decay } = limits(a.way), e = Math.max(0, (T - a.T) / 1000);
       const speed = e < coast ? 1 : Math.exp((coast - e) / decay), go = Math.min(e, coast) + decay * (1 - speed);
