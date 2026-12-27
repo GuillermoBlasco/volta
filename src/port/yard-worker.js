@@ -19,7 +19,8 @@ async function build({ key, id, level }) {
   };
   const list = boat.list.map(({ joint, slot, geo, mat, tint }) => {
     let picture;
-    if (slot === 'extra') {
+    const recipe = mat.userData.recipe;
+    if (slot === 'extra' && !recipe) {
       if (!mat.userData.sign) throw new Error(`a material of its own: ${mat.name || mat.type}`);
       picture = signs.indexOf(mat);
       if (picture < 0) {
@@ -27,7 +28,7 @@ async function build({ key, id, level }) {
         pictures.push({ sign: mat.userData.sign, bitmap: mat.map.image.transferToImageBitmap() });
       }
     }
-    return { joint, slot, tint, picture, slim: geo.userData.slim, index: geo.index && numbers(geo.index), at: Object.fromEntries(Object.entries(geo.attributes).map(([name, a]) => [name, numbers(a)])) };
+    return { joint, slot, tint, picture, recipe, slim: geo.userData.slim, index: geo.index && numbers(geo.index), at: Object.fromEntries(Object.entries(geo.attributes).map(([name, a]) => [name, numbers(a)])) };
   });
   postMessage({ key, list, pictures, joints: boat.joints }, [...send, ...pictures.map(p => p.bitmap)]);
 }

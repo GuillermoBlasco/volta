@@ -67,10 +67,10 @@ const FLAGS = {
   germany: (u, v) => v > .667 ? 0x17181a : v > .333 ? 0xb8141c : 0xf0c400,
   italy: u => u < .333 ? 0x118a45 : u < .667 ? 0xf0eee8 : 0xc4212c,
 };
-/** The ensign on its staff at the stern. */
-export function ensign(b, [x, y, z], { kind = 'spain', long = .9, staff = 1.3, lean = .22 } = {}) {
+/** The ensign on its staff at the stern. `cells` [along, up]: into how many patches the cloth is cut; fewer are cheaper but must still meet the stripes. */
+export function ensign(b, [x, y, z], { kind = 'spain', long = .9, staff = 1.3, lean = .22, cells } = {}) {
   const tip = [x, y + staff, z + staff * lean]; b.add(b.far ? 'gel' : 'timber', pipe([[x, y, z], tip], b.far ? .03 : .016, 0x8a5a30, b.far ? 3 : 6));
-  const n = b.far ? 3 : kind === 'red' ? 26 : 12, m = b.far ? 2 : kind === 'red' ? 18 : 8, high = long * .66, at = (u, v) => { const w = Math.sin(u * 7 + v * 1.6) * .07 * u * long, drop = u * u * .34 * long; return [x + w + u * long * .16, tip[1] - .06 - high * (1 - v) - drop - (1 - v) * 0, tip[2] - (staff * lean) * (1 - v) * high / staff + u * long * .86]; };
+  const n = cells?.[0] ?? (b.far ? 3 : kind === 'red' ? 26 : 12), m = cells?.[1] ?? (b.far ? 2 : kind === 'red' ? 18 : 8), high = long * .66, at = (u, v) => { const w = Math.sin(u * 7 + v * 1.6) * .07 * u * long, drop = u * u * .34 * long; return [x + w + u * long * .16, tip[1] - .06 - high * (1 - v) - drop - (1 - v) * 0, tip[2] - (staff * lean) * (1 - v) * high / staff + u * long * .86]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const hex = FLAGS[kind]((i + .5) / n, (j + .5) / m), q = [[at(i / n, j / m), at((i + 1) / n, j / m)], [at(i / n, (j + 1) / m), at((i + 1) / n, (j + 1) / m)]]; b.add(b.far ? 'gel' : 'cloth', sheet(q, hex), sheet(q, hex, true)); }
 }
 

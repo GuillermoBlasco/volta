@@ -1,63 +1,12 @@
 import { mirror, rod, box, put, cyl } from '../../kit.js';
-import { mix, sheet, pipe, curve } from './lines.js';
-import { lines, shell, deck, bulwark, strake, inlay } from './hull.js';
+import { mix, sheet, pipe } from './lines.js';
+import { lines, shell, deck, bulwark, strake } from './hull.js';
 import { house, slab, lid, plan, fin } from './house.js';
 import { Boat, pad, hoop } from './boat.js';
-import { rail, edge, cleat, fender, sofa, sunpad, table, outboard, ensign, wheel, helmseat, aerial, anchor, windlass, name, scanner, dome, stairs, strip, hatch, anchorlight, WHITE, CREAM, STEEL, TEAK } from './outfit.js';
+import { rail, edge, cleat, fender, sofa, table, ensign, aerial, anchor, windlass, name, scanner, hatch, anchorlight, WHITE, STEEL, TEAK } from './outfit.js';
 import { bimini } from './rig.js';
 
 const DARK = 0x0b0d0f;
-
-/** A steering stand with a small windscreen; the helm faces the bow. */
-function steering(b, [x, y, z], { w = .85, h = 1.05, deep = .7, hex = WHITE, screen = .45, seat = CREAM } = {}) {
-  b.add('gel', b.far ? box(w, h, deep, hex, x, y + h / 2, z) : pad(w, h, deep, hex, x, y, z, { soft: .09, taper: .14 }));
-  const lo = [], hi = []; for (let i = 0; i <= 6; i++) { const a = (i / 6 - .5) * 2.5, s = Math.sin(a), c = Math.cos(a); lo.push([x + s * w * .5, y + h - .02, z - c * deep * .42 + .05]); hi.push([x + s * w * .42, y + h + screen * (.6 + .4 * c), z - c * deep * .42 + .22]); }
-  b.add('pane', sheet([lo, hi], DARK, true), sheet([lo, hi], DARK)); if (b.far) return;
-  b.add('chrome', pipe(hi, .012, STEEL, 5)); wheel(b, [x, y + h - .12, z + deep * .5 + .02], .19, { lean: .45 }); b.add('pane', put(box(w * .7, .02, .24, DARK), { at: [x, y + h + .02, z + deep * .16], rot: [.5, 0, 0] })); b.add('chrome', rod([x + w * .3, y + h - .02, z + deep * .28], [x + w * .32, y + h + .14, z + deep * .3], .014, STEEL, .014, 5));
-  if (seat) { b.add('gel', pad(w * .95, .62, .5, hex, x, y, z + deep + .5, { soft: .06 })); b.add('leather', pad(w, .14, .52, seat, x, y + .6, z + deep + .48, { soft: .05 }), put(pad(w, .42, .12, seat, 0, 0, 0, { soft: .05 }), { at: [x, y + .72, z + deep + .72], rot: [.12, 0, 0] })); }
-}
-
-/** An inflatable boat with a stiff hull, seven metres long. The tubes are the colour of the copy. */
-export function rib(detail, { length: L, beam: B, tube = .3 }) {
-  const b = new Boat(detail), z1 = L / 2 - .72, h = lines({ z0: -L / 2 + .45, z1, beam: 2.2, sheer: [[0, .8], [.4, .56], [1, .42]], bow: [[-.4, 1.6], [0, 1.0], [.85, 0]], deck: { widest: .5, entry: 2.1, stern: .98 }, water: { widest: .7, entry: 1.5, stern: .98 }, narrow: .84, flare: [[0, 1.4], [1, .9]], depth: .42, bilge: 1.05, stations: 24 }, b.far);
-  shell(b, h, { slot: 'gel', side: 0xeeefec, boot: [.02, .05], bootHex: 0xeeefec, bottom: 0xe2e3e0, transom: 0 }); deck(b, h, { t0: .1, y: .42, inset: .02, slot: 'teak' });
-  const x = B / 2 - tube, path = [[x, .4, L / 2 - .12], [x, .4, L / 2 - .5], [x, .41, .4], [x * .98, .45, -L * .2], [x * .82, .54, -L * .34], [x * .48, .66, -L * .445], [0, .73, -L / 2 + tube]], c = path.map((p, i) => [i, p]);
-  const at = u => { const q = u * (path.length - 1); return [0, 1, 2].map(k => curve(c.map(([i, p]) => [i, p[k]]))(q)); }, n = b.far ? 7 : 22, line = Array.from({ length: n + 1 }, (_, i) => at(i / n));
-  b.add('hull', mirror(pipe(line, u => u < .02 ? .1 : tube, 0xffffff, b.far ? 5 : 12, true))); if (!b.far) { b.add('rubber', mirror(pipe(line.slice(2).map(p => { const l = Math.hypot(p[0], p[2] < -L * .2 ? (p[2] + L * .2) * .9 : 0) || 1, ox = p[2] < -L * .2 ? p[0] / l : 1, oz = p[2] < -L * .2 ? (p[2] + L * .2) * .9 / l : 0; return [p[0] + ox * tube * .98, p[1] - .02, p[2] + oz * tube * .98]; }), .045, 0x2b2e31, 5))); for (const u of [.2, .38, .56]) { const p = at(u); b.add('rubber', mirror(put(hoop(.09, .012, 0x2b2e31), { at: [p[0] * .98, p[1] + tube, p[2]], rot: [0, Math.PI / 2, 0], scale: [1.4, .7, 1] }))); } }
-  steering(b, [0, .42, .15], { w: .95, h: .95 }); sofa(b, [0, .42, 2.35], 1.5, .6, { high: .45, hex: 0xc9c4b8 }); sunpad(b, [0, .42, -1.55], 1.4, 1.3, { hex: 0xc9c4b8, high: .34, head: false });
-  b.add(b.far ? 'gel' : 'chrome', mirror(pipe([[.78, .5, 2.7], [.72, 1.75, 2.95], [.45, 2.02, 3.0], [0, 2.05, 3.0]], b.far ? .035 : .024, STEEL, b.far ? 3 : 6))); anchorlight(b, [0, 2.12, 3.0]); outboard(b, [0, .68, z1 + .06], 1.05, { hex: 0x1a1c1f, tilt: .5 });
-  if (!b.far) for (const s of [-1, 1]) cleat(b, [s * .3, .86, -L / 2 + .95]); ensign(b, [.6, .75, z1 + .02], { long: .5, staff: .8 }); return b.done();
-}
-
-/** An open motorboat for a day at sea, with an outboard. */
-export function runabout(detail, { length: L, beam: B, awning = true }) {
-  const b = new Boat(detail), z1 = L / 2 - .7, h = lines({ z0: -L / 2, z1, beam: B, sheer: [[0, 1.08], [.4, .96], [1, .82]], bow: [[-.4, 1.9], [0, 1.15], [1.08, 0]], aft: [[0, 0], [.8, .08]], deck: { widest: .55, entry: 2.4, stern: .95 }, water: { widest: .72, entry: 1.5, stern: .96 }, narrow: .84, flare: [[0, 1.7], [.6, .9]], depth: .42, bilge: 1.1, stations: 28 }, b.far), sheer = h.sheerTrue;
-  shell(b, h, { boot: [.05, .1], bootHex: 0xf0f0ec, bottom: 0xe6e6e1, transom: .05 }); deck(b, h, { t1: .42, y: t => sheer(t) - .03, slot: 'gel', hex: 0xecebe5 }); deck(b, h, { t0: .42, y: .36, inset: .08, slot: 'gel', hex: 0xd9d6cc });
-  bulwark(b, h, { t0: .42, y: .36, thick: .2, capWide: .04, cap: 'gel', capHex: WHITE }); { const z = h.zAt(.42, 1), w = h.halfAt(.42, .9) - .1; b.add('gel', box(w * 2, .62, .06, WHITE, 0, .66, z)); }
-  strake(b, h, { y: t => sheer(t) - .06, r: [.035, .06], slot: 'rubber', hex: 0x34383c });
-  sunpad(b, [0, sheer(.2) - .02, -1.75], 1.35, 1.5, { hex: 0xe9e6dc, high: .1, head: false }); steering(b, [.1, .36, .25], { w: .8, h: .92, screen: .5, seat: 0xd7d2c4 }); sofa(b, [0, .36, z1 - .42], B * .72, .5, { hex: 0xd7d2c4, high: .42 });
-  rail(b, edge(h, .02, .4, t => sheer(t), .07, 10), { h: .28, gap: .8, wires: 0, r: .014, lean: .04 }); if (awning) { bimini(b, { z0: -.3, z1: 1.6, y: 2.15, foot: .85, half: .95, camber: .1 }); }
-  slab(b, { front: z1 - .1, back: z1 + .5, half: B * .4, nose: .02, square: 20, corner: .12 }, .34, { thick: .1, soft: .04 }); outboard(b, [0, .82, z1 + .18], 1, { hex: 0x15171a, tilt: .5 });
-  anchor(b, [0, sheer(0) + .02, -L / 2 + .1], .6); if (!b.far) for (const s of [-1, 1]) for (const t of [.1, .95]) cleat(b, [s * (h.halfAt(t, sheer(t)) - .1), sheer(t) + .02, h.zAt(t, 1)], 0, .8);
-  if (!b.far) for (const s of [-1, 1]) for (const t of [.5, .8]) fender(b, [s * h.halfAt(t, .9), sheer(t) + .02, h.zAt(t, .9)], s * (h.halfAt(t, .4) + .11), .42, { r: .09, long: .42 }); ensign(b, [.7, .85, z1], { long: .5, staff: .8 }); return b.done();
-}
-
-/** An open sports boat with a plumb bow, high bulwarks to walk round inside, and a slim roof on dark struts. */
-export function sport(detail, { length: L, beam: B, seats = 0xb9b1a2 }) {
-  const b = new Boat(detail), z1 = L / 2 - 1.2, z0 = -L / 2, h = lines({ z0, z1, beam: B, sheer: [[0, 1.86], [.5, 1.72], [.82, 1.52], [1, 1.28]], bow: [[-.5, .5], [0, .06], [1.86, 0]], aft: [[0, 0], [1.3, -.25]], deck: { widest: .5, entry: 2.5, stern: .94 }, water: { widest: .7, entry: 1.5, stern: .95 }, narrow: .84, flare: [[0, 1.2], [.6, .9]], depth: .5, bilge: 1.1, knuckle: { y: [[0, 1.02], [1, .55]], out: .05 }, stations: 38 }, b.far), sheer = h.sheerTrue, floor = .92;
-  shell(b, h, { boot: [.06, .16], bootHex: 0x16181b, bottom: 0x1c2126, transom: .1 }); deck(b, h, { t0: .02, y: floor, inset: .1 }); bulwark(b, h, { y: floor, thick: .16, cap: 'gel', capHex: 0xe9e8e3, capWide: .02, hex: 0xe9e8e3 });
-  strake(b, h, { y: t => sheer(t) - .09, r: .022 }); inlay(b, h, { z0: -3.6, z1: -.4, low: [[-3.6, 1.02], [-.4, .86]], high: [[-3.6, 1.24], [-.4, 1.1]], round: .5, lean: .3 });
-  { const N = { front: -5.5, back: -2.0, half: 1.25, nose: 2.6, square: 1.9, corner: .15 }, up = { ...N, front: -5.35, half: 1.16 }; house(b, { y0: floor + .3, y1: floor + .52, low: up, hex: 0xe9e8e3 }); lid(b, plan(up), floor + .52, { hex: 0xe9e8e3 }); sunpad(b, [0, floor + .5, -3.3], 1.9, 2.1, { hex: seats, high: .14 }); } sofa(b, [0, floor + .1, -1.75], 1.9, .6, { turn: Math.PI, hex: seats, high: .45 });
-  const low = { front: -1.55, back: 1.15, half: 1.12, nose: .9, square: 2.6, corner: .1 }, high = { front: -.55, back: 1.15, half: 1.0, nose: .7, square: 2.6, corner: .1 }; house(b, { y0: floor, y1: 1.95, low: { ...low, front: -1.55 }, high: { ...low, front: -1.25, half: 1.08 }, hex: 0xe9e8e3 }); lid(b, plan({ ...low, front: -1.25, half: 1.08 }), 1.95, { hex: 0x2a2d30 });
-  { const p = plan({ ...low, front: -1.25, half: 1.08 }), q = plan(high), V = Array.from({ length: b.far ? 5 : 21 }, (_, i, n = b.far ? 4 : 20) => mix(-.62, .62, i / n)), lo = V.map(v => { const [x, z] = p(v); return [x, 1.94, z]; }), hi = V.map(v => { const [x, z] = q(v); return [x * .98, 2.82, z + .1]; }); b.add('pane', sheet([lo, hi], DARK, true), sheet([lo, hi], DARK)); }
-  slab(b, { front: -.75, back: 3.1, half: 1.45, aft: 1.3, nose: .8, square: 3.4, corner: .3 }, 3.02, { thick: .11, soft: .05, hex: 0x3a3e42, under: 0xe4e2da, camber: .04, lights: 1 }); for (const [z, t] of [[.4, .1], [2.35, 2.55]]) fin(b, [[z, floor], [z + .2, floor], [t + .2, 2.93], [t, 2.93]], 1.22, { thick: .06, hex: 0x22262a, lean: -.02, foot: floor });
-  wheel(b, [.45, 2.0, .15], .2); b.near('pane', () => put(box(1.3, .02, .45, DARK), { at: [0, 2.0, -.3], rot: [.35, 0, 0] })); for (const x of [-.45, .45]) helmseat(b, [x, floor + .25, 1.0], seats, .6);
-  b.add('gel', pad(1.9, .92, .9, 0xe9e8e3, 0, floor, 2.05, { soft: .06 })); b.near('chrome', () => pipe([[.4, floor + .92, 2.0], [.4, floor + 1.15, 2.05], [.55, floor + 1.15, 2.05]], .015, STEEL, 5)); sofa(b, [0, floor, 3.35], 2.3, .65, { hex: seats }); table(b, [0, floor, 2.8], .1, .1, { high: .02 }); sunpad(b, [0, floor + .25, 4.7], 2.5, 1.5, { hex: seats, high: .42 });
-  slab(b, { front: z1 - .2, back: L / 2, half: B * .46, aft: B * .43, nose: .02, square: 30, corner: .4 }, .42, { thick: .2, top: { margin: .07 }, hex: 0xe9e8e3 }); for (const s of [-1, 1]) stairs(b, [s * (B / 2 - .5), .42, z1 + .5], .6, .6, .55, { n: 2, hex: 0xe9e8e3 }); strip(b, [[-1.5, .33, L / 2 + .01], [1.5, .33, L / 2 + .01]], .011, 0x8fd8e6, false);
-  rail(b, edge(h, .02, .36, t => sheer(t), .08, 10), { h: .3, gap: 1.3, wires: 0, r: .016, lean: .04 }); aerial(b, [.9, 3.02, 2.4], 1.8, .3); dome(b, [-.6, 3.05, 2.3], .17, { foot: .06 }); anchorlight(b, [0, 3.2, 2.7]); anchor(b, [0, sheer(0) - .25, z0 + .05], .8); windlass(b, [0, sheer(0) - .35, z0 + 1.0], .6);
-  if (!b.far) for (const s of [-1, 1]) { for (const t of [.1, .52, .94]) cleat(b, [s * (h.halfAt(t, sheer(t)) - .08), sheer(t) + .04, h.zAt(t, sheer(t))]); for (const t of [.4, .58, .76]) fender(b, [s * h.halfAt(t, sheer(t)), sheer(t) + .04, h.zAt(t, sheer(t))], s * (h.halfAt(t, .75) + .15), .75, { r: .13, long: .6, hex: 0x24282c }); }
-  ensign(b, [1.4, 1.3, z1 + .02], { long: .7, staff: 1.1 }); return b.done();
-}
 
 /** The llaüt of the Balearics as it is built today: high stem, round stern, broad wooden rubbing strakes, a cabin and a covered cockpit. */
 export function llaut(detail, { length: L, beam: B }) {
@@ -110,19 +59,6 @@ export function trawler(detail, { length: L, beam: B, folio = '3a BA-2-1-07', ti
   }
   windlass(b, [0, fore(.1), z0 + 2.4], 1.6); anchor(b, [.35, 3.2, z0 + .55], 1.5); if (!b.far) for (const s of [-1, 1]) { for (const t of [.14, .45, .93]) b.add('metal', cyl(.07, .07, .3, 0x5a5f62, 8, s * (h.halfAt(t, sheer(t)) - .08), sheer(t) + .2, h.zAt(t, sheer(t)))); for (const t of [.35, .55, .75]) b.add('rubber', put(hoop(.32, .12, 0x1a1b1c), { at: [s * (h.halfAt(t, 1.1) + .14), 1.1, h.zAt(t, 1.1)], rot: [0, Math.PI / 2, 0] })); for (const [text, t, w, hgt] of [[title, .13, 2.4, .34], [folio, .27, 1.7, .26]]) { const y = sheer(t) - .78, p = h.at(t, y), o = h.out(t, y); name(b, [s * (p[0] + .05), y, p[2]], text, { w, h: hgt, turn: s * Math.atan2(o[0], o[2]), tilt: 0, colour: ink, key: text }); } }
   ensign(b, [0, 2.0, z1 + .12], { long: .8, staff: 1.4 }); return b.done();
-}
-
-/** A motorboat with a wheelhouse amidships, open cockpit aft and two outboards. */
-export function cabin(detail, { length: L, beam: B }) {
-  const b = new Boat(detail), z0 = -L / 2, z1 = L / 2 - .85, h = lines({ z0, z1, beam: B, sheer: [[0, 1.58], [.35, 1.42], [.7, 1.24], [1, 1.12]], bow: [[-.5, 2.2], [0, 1.4], [1, .4], [1.6, 0]], aft: [[0, 0], [1.1, .08]], deck: { widest: .54, entry: 2.5, stern: .95 }, water: { widest: .7, entry: 1.5, stern: .96 }, narrow: .85, flare: [[0, 1.5], [.6, .9]], depth: .45, bilge: 1.1, stations: 32 }, b.far), S = h.sheerTrue, floor = .72;
-  shell(b, h, { boot: [.05, .13], bootHex: 0x2b2f33, bottom: 0x24405c, transom: .05 }); deck(b, h, { t1: .66, y: t => S(t) - .1, slot: 'gel', hex: 0xe9e8e2, inset: .06 }); deck(b, h, { t0: .66, y: floor, inset: .1 }); bulwark(b, h, { t1: .66, y: t => S(t) - .12, thick: .07, cap: 'gel', capHex: WHITE, capWide: .02 }); bulwark(b, h, { t0: .66, y: floor, thick: .2, cap: 'gel', capHex: WHITE, capWide: .02 });
-  strake(b, h, { y: t => S(t) - .1, r: [.035, .06], slot: 'rubber', hex: 0x34383c }); inlay(b, h, { z0: -2.6, z1: -1.4, low: .82, high: [[-2.6, 1.05], [-1.4, 1.02]], round: .5, lean: .2 }); { const z = h.zAt(.66, 1), w = h.halfAt(.66, 1) - .1; b.add('gel', box(w * 2, S(.66) - floor, .05, WHITE, 0, (S(.66) + floor) / 2, z)); }
-  const T = { front: -3.05, back: -1.2, half: .95, nose: 1.3, square: 2, corner: .05 }, Th = { ...T, front: -2.8, half: .84 }; house(b, { y0: 1.38, y1: 1.72, low: T, high: Th }); lid(b, plan(Th), 1.72, { camber: .08 }); hatch(b, [0, 1.8, -2.2], .5, .5); sunpad(b, [0, 1.76, -1.75], 1.3, .7, { high: .08, head: false, hex: 0xd7d2c4 });
-  const W = { front: -1.55, back: 1.35, half: 1.12, nose: .55, square: 3.4, corner: .06 }, Wh = { ...W, front: -.5, half: 1.0, aft: 1.02 }; house(b, { y0: 1.05, y1: 2.72, low: W, high: Wh, bands: [{ from: [[0, 1.72], [.34, 1.62], [.9, 1.5]], to: 2.6, start: 0, end: .9, posts: [.18, .36, .62], post: .02 }] }); slab(b, { front: -.75, back: 2.1, half: 1.14, aft: 1.05, nose: .6, square: 3.4, corner: .25 }, 2.84, { thick: .11, soft: .05, camber: .05, lights: 1 }); b.near('pane', () => box(1.75, 1.75, .02, 0x14191d, 0, 1.78, 1.36));
-  sofa(b, [0, floor, z1 - .35], 1.9, .5, { hex: 0xd7d2c4 }); sofa(b, [-1.0, floor, 2.3], 1.2, .45, { turn: -Math.PI / 2, hex: 0xd7d2c4 }); table(b, [-.1, floor, 2.4], .7, .6); slab(b, { front: z1 - .05, back: z1 + .55, half: B * .43, nose: .02, square: 20, corner: .12 }, .4, { thick: .12, soft: .04, top: { margin: .05 } }); for (const x of [-.36, .36]) outboard(b, [x, .95, z1 + .28], 1.05, { hex: 0xe9e9e6, stripe: 0x2b2f33, tilt: .12 });
-  rail(b, edge(h, .012, .5, t => S(t) + .02, .07, 14), { h: .55, gap: .95, wires: 1, r: .014, lean: .05 }); aerial(b, [.7, 2.85, 1.2], 1.7, .4); dome(b, [-.5, 2.86, 1.2], .16, { foot: .06 }); b.add('gel', rod([0, 2.86, 1.3], [0, 3.25, 1.35], .014, WHITE, .014, 4)); anchorlight(b, [0, 3.28, 1.35]); windlass(b, [0, S(.08) - .08, z0 + .75], .55); anchor(b, [0, S(0) - .02, z0 + .05], .65);
-  if (!b.far) for (const s of [-1, 1]) { for (const t of [.1, .55, .95]) cleat(b, [s * (h.halfAt(t, S(t)) - .07), S(t) + .03, h.zAt(t, S(t))], 0, .9); for (const t of [.5, .75]) fender(b, [s * h.halfAt(t, S(t)), S(t) + .03, h.zAt(t, S(t))], s * (h.halfAt(t, .55) + .13), .55, { r: .1, long: .5, hex: 0x24405c }); }
-  ensign(b, [1.1, 1.15, z1], { long: .55, staff: .95 }); return b.done();
 }
 
 function purse(b, { floor, g, z1, back }) {
