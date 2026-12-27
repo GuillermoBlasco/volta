@@ -5,6 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
 env:
   WRANGLER_VERSION: 4.156.2
 concurrency:
@@ -45,7 +46,24 @@ jobs:
           key: ${{ steps.data.outputs.key }}
       - run: node tools/open-check.mjs dist
       - run: node deploy/stamp.mjs dist
+      - name: Has a pull request tested exactly these files?
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/tested.sh >> "$GITHUB_OUTPUT"
       - run: node tools/smoke.mjs 900
+        if: "!steps.tested.outputs.run"
+      - name: Mark these files as tested
+        if: github.event_name == 'pull_request'
+        run: git rev-parse 'HEAD^{tree}' > tested; echo "TREE=$(cat tested)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: tested-${{ env.TREE }}
+          path: tested
+          retention-days: 7
+          overwrite: true
       - run: mv dist dist-public
       - run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/wrangler.json --dry-run
       - uses: actions/upload-artifact@v7
