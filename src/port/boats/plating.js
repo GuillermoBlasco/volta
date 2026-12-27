@@ -42,5 +42,5 @@ export function prism(b, low, high, y0, y1, openings = [], { slot = 'gel', hex =
   }
   if (!roof) return;
   const { over = .12, thick = .1, hex: tone = hex, crown = .06, under = 0xd9d7ce } = roof, mid = (high[0][1] + high.at(-1)[1]) / 2, rim = (d, y) => high.map(([x, z]) => [x ? x + d : 0, y, z + Math.sign(z - mid) * d]);
-  b.add(slot === 'timber' ? 'gel' : slot, mirror(sheet([rim(over, y1), rim(over, y1 + thick), rim(over, y1 + thick), rim(over * .4, y1 + thick + crown * .5), rim(over, 0).map(([, , z]) => [0, y1 + thick + crown, mix(z, mid, .3)])], tone, true)), mirror(sheet([rim(over, y1).map(([, , z]) => [0, y1, z]), rim(over, y1)], under)));
+  b.add(slot === 'timber' ? 'gel' : slot, mirror(sheet([rim(over, y1), rim(over, y1 + thick), rim(over, y1 + thick), rim(over * .4, y1 + thick + crown * .5), rim(over, 0).map(([, , z]) => [0, y1 + thick + crown, mix(z, mid, .3)])], tone, true)), mirror(sheet([rim(over, y1).map(([, , z]) => [0, y1, z]), rim(over, y1)], under, true)));
 }

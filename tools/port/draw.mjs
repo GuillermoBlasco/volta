@@ -59,7 +59,7 @@ function draw(lens, w, h) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const u = x + .5, v = y + .5, p = ((b[0] - u) * (c[1] - v) - (c[0] - u) * (b[1] - v)) / area, q = ((c[0] - u) * (a[1] - v) - (a[0] - u) * (c[1] - v)) / area, r = 1 - p - q;
         if (p < 0 || q < 0 || r < 0) continue;
-        const d = lens.flat ? p * a[2] + q * b[2] + r * c[2] : 1 / (p / a[2] + q / b[2] + r / c[2]), o = y * W + x, back = faces && area > 0 && !/^(clear|leaf)$/.test(slot) ? .03 : 0;
+        const d = lens.flat ? p * a[2] + q * b[2] + r * c[2] : 1 / (p / a[2] + q / b[2] + r / c[2]), o = y * W + x, back = faces && area > 0 && !/^(clear|leaf)$/.test(slot) ? .004 : 0;
         if (d + back >= depth[o]) continue;
         depth[o] = d + back;
         let m = [0, 1, 2].map(k => N ? N[i * 3 + k] * p + N[i * 3 + 3 + k] * q + N[i * 3 + 6 + k] * r : k === 1 ? 1 : 0);

@@ -115,7 +115,7 @@ function top(b, k) {
 }
 
 /** Cloth stretched between points: rows from fore to aft, each from port to starboard, seen from both sides. */
-const sail = (b, rows) => b.add('cloth', sheet(rows, CLOTH, true), sheet(rows.map(r => r.map(([x, y, z]) => [x, y - .015, z])), CLOTH, true));
+const sail = (b, rows) => b.add('cloth', sheet(rows, CLOTH, true), sheet(rows.map(r => r.map(([x, y, z]) => [x, y - .015, z])), CLOTH, false));
 
 function awnings(b, k) {
   const spread = (z0, y0, x0, z1, y1, x1, sag) => { const n = b.far ? 2 : 8, m = b.far ? 2 : 8; sail(b, Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return Array.from({ length: m + 1 }, (_, j) => { const v = j / m * 2 - 1, half = mix(x0, x1, u) - .16 * Math.sin(u * Math.PI); return [v * half, mix(y0, y1, u) + sag * u * (1 - v * v) - .1 * Math.sin(u * Math.PI) * (1 - v * v), mix(z0, z1, u) - .28 * (1 - v * v) * u ** 4]; }); })); };
