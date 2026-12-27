@@ -24,7 +24,6 @@ export function sloop(detail, s) {
   if (s.cove) strake(b, h, { t0: .04, t1: .97, y: t => sheer(t) - (s.cove.y ?? .16), r: [.006, s.cove.high ?? .045], slot: s.cove.slot || 'canvas', hex: s.cove.hex ?? 0xffffff });
   for (const w of s.windows || []) inlay(b, h, { off: .014, ...w });
   well(b, h, C, floor, z1, s, white);
-  // coachroof
   const R = s.roof, y0 = sheer(.5) - .06, low = { front: R.front, back: R.back, half: R.half, aft: R.aft ?? R.half * .96, nose: R.nose ?? (R.back - R.front) * .55, square: R.square ?? 1.9, corner: .06 }, high = { ...low, front: R.front + (R.rake ?? .55), half: R.half - .2, aft: (R.aft ?? R.half * .96) - .16, nose: (R.nose ?? (R.back - R.front) * .55) * .95 };
   const top = y0 + R.high, eye = R.window || [.22, .72]; house(b, { y0, y1: top, low, high, hex: R.hex ?? white, slot: R.slot || 'gel', bands: R.bands ? R.bands(y0) : [{ from: [[0, y0 + R.high * .8], [.12, y0 + R.high * .55], [.5, y0 + R.high * eye[0]]], to: [[0, y0 + R.high * .82], [.12, y0 + R.high * .74], [.5, y0 + R.high * eye[1]]], start: R.glassFrom ?? .16, end: R.glassTo ?? .84, posts: R.posts || [], post: .015, inset: .012, edge: 0x33373a }] });
   lid(b, plan(high), top, { hex: s.teakRoof ? TEAK : R.topHex ?? white, slot: s.teakRoof ? 'teak' : 'gel', camber: R.camber ?? .1 });
@@ -33,7 +32,6 @@ export function sloop(detail, s) {
   b.near('chrome', () => mirror(pipe([[high.half * .72, top + .06, mix(R.front, R.back, .45)], [high.half * .74, top + .15, mix(R.front, R.back, .48)], [high.half * .8, top + .15, R.back - .5], [high.half * .8, top + .06, R.back - .4]], .013, STEEL, 5)));
   for (const r of [s.rig].flat()) rig(b, { foot: top + .06, ...r }); s.above?.(b, h, { top, floor, z1, white });
   if (s.hood) hood(b, { y: top - .1, half: R.half * .96, ...s.hood }); if (s.bimini) bimini(b, { foot: sheer(.85) + .2, ...s.bimini });
-  // pulpit, pushpit and lifelines
   const E = edge(h, .035, .985, t => sheer(t) + .02, .06, 30), at = t => { const y = sheer(t) + .02; return [Math.max(.05, h.halfAt(t, sheer(t)) - .06), y, h.zAt(t, y)]; };
   if (!b.far) {
     const bow = at(.012), side = at(.13), tip = [0, bow[1] + .64, z0 - .02 + (h.zAt(0, bow[1]) - z0)]; const loop = [[side[0], side[1], side[2]], [side[0] * .96, side[1] + .62, side[2] - .1], [bow[0] + .16, bow[1] + .66, bow[2] + .12]];
