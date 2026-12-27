@@ -74,6 +74,12 @@ export function surface(name) {
   materials.set(name, m); return m;
 }
 
+/** One map of a surface as a texture, for a shader of one's own: colour is sRGB, the others are numbers. */
+export function scan(name, map) {
+  const s = SURFACES[name]; if (!s?.maps.includes(map)) throw new Error(`The surface "${name}" has no map "${map}" in src/art/manifest.js`);
+  return picture(`./data/art/textures/${name}/${map}.webp`, s.size, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, ...(map === 'colour' && { colorSpace: THREE.SRGBColorSpace }) });
+}
+
 /** A model with its materials, ready to be put into the scene. It casts and takes shadows. */
 export function model(kit, name) {
   const g = new THREE.Group(); g.name = name;

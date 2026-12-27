@@ -13,6 +13,8 @@ About 60 to 220 people are out around the rider. There are 26 different bodies, 
 | `src/people.js` | Where people go: pavements, crossings, bus stops, pubs, cafes, benches, friends, the bell |
 | `src/people/statue.js` | One person as an ordinary still model, for the album or for your own model |
 
+The [beach crowd](BEACHES.md) loads separately. Its adult bathers, lifeguard and vendors share the street skeleton but have their own clothes, colours and poses.
+
 ## Add a person
 
 1. Write `tools/people/cast/<id>.mjs`. Copy the one closest to what you want. It needs `as` (which of `ped_man`, `ped_woman`, `ped_city`, `ped_young` the photo album should count), `seed`, `body`, `skin`, `hairC`, `eyes`, and `wear(p, k)`, which returns the pieces from the skin outwards.

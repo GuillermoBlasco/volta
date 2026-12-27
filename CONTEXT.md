@@ -27,12 +27,14 @@ _Avoid_: pursuit
 
 **Hideout**: A side street where the police stop looking sooner and the car is mended.
 
+**Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
+
 ## Relationships
 
 - Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
 - Every blow leaves **dents**; a hard one also adds **wear**. A car with full **wear** is wrecked.
-
 - Both the road and the pavement can be laid with **setts**.
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
+- The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.

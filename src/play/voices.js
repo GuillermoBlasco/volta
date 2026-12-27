@@ -4,7 +4,7 @@ import { H, under } from '../land.js';
 import { Vector3 } from 'three'; import { project, clamp } from '../data.js'; import { SHORE } from '../life.js'; import { Channel } from '../sound/mixer.js';
 import { ALL } from './lines.js'; import { english } from './english.js'; import { emit } from './bus.js';
 export const GAP = 5, AGAIN = 240; const KEEP = 24, LOUD = 1.5, HOME = './data/voices/';
-const WHO = { office_man: 'm', suit_man: 'm', builder: 'm', tourist_man: 'm', dad: 'm', polo_man: 'm', beach_man: 'm', waiter: 'm', guardia: 'm', sweeper: 'm', chore_man: 'm', runner_man: 'm', office_woman: 'f', dress_woman: 'f', linen_woman: 'f', hijab_woman: 'f', runner_woman: 'f', tourist_woman: 'f', mum: 'f', shopper_woman: 'f', boss_woman: 'f', beach_woman: 'f', old_man: 'o', old_woman: 'w', student_f: 'y', student_m: 'y', skater: 'y', teen: 'y', biker_woman: 'y' };
+const WHO = { office_man: 'm', suit_man: 'm', builder: 'm', tourist_man: 'm', dad: 'm', polo_man: 'm', beach_man: 'm', waiter: 'm', guardia: 'm', sweeper: 'm', chore_man: 'm', runner_man: 'm', office_woman: 'f', dress_woman: 'f', linen_woman: 'f', hijab_woman: 'f', runner_woman: 'f', tourist_woman: 'f', mum: 'f', shopper_woman: 'f', boss_woman: 'f', beach_woman: 'f', beach_food: 'f', beach_masseuse: 'f', old_man: 'o', old_woman: 'w', student_f: 'y', student_m: 'y', skater: 'y', teen: 'y', biker_woman: 'y' };
 /** Which voice of lines.js fits this person: m, f, o, w or y. */
 export const voiceOf = p => WHO[p.id] || 'm';
 // what is heard where: [latitude, longitude, metres, Catalan, Spanish, English]
@@ -24,10 +24,12 @@ export class Voices {
   dice() { const q = Math.sin(this.k++ * 91.17) * 43758.5453; return q - Math.floor(q); }
   /** May somebody start to speak? ahead: seconds from now. */
   open(ahead = 0) { return !this.now && this.t + ahead >= this.free; }
+  /** Has this line been silent for long enough to be said again? */
+  rested(l) { return this.t - (this.said.get(l.id) ?? -1e9) >= (l.again ?? AGAIN); }
   /** The line this person would say. thief: who the shout is about, if anybody. */
   choose(when, p, thief) {
     const who = p.voice || voiceOf(p), W = tongues(p.x, p.z), tour = p.C?.tags?.includes('tour'), he = !thief || 'mo'.includes(voiceOf(thief)) || thief.id === 'student_m'; let sum = 0, best = null;
-    for (const l of ALL) { if (l.when !== when || l.who !== who || this.t - (this.said.get(l.id) ?? -1e9) < AGAIN || (!he && HE.has(l.id)) || p.fits?.(l) === false) continue; const w = W[I[l.lang]] * (tour ? [.04, .5, 3][I[l.lang]] : who === 'o' || who === 'w' ? [1.4, 1.2, .3][I[l.lang]] : 1) * (this.bufs.has(l.id) ? 3 : 1); sum += w; if (this.dice() * sum < w) best = l; } return best;
+    for (const l of ALL) { if (l.when !== when || l.who !== who || !this.rested(l) || (!he && HE.has(l.id)) || p.fits?.(l) === false) continue; const w = W[I[l.lang]] * (tour ? [.04, .5, 3][I[l.lang]] : who === 'o' || who === 'w' ? [1.4, 1.2, .3][I[l.lang]] : 1) * (this.bufs.has(l.id) ? 3 : 1); sum += w; if (this.dice() * sum < w) best = l; } return best;
   }
   /** Lets one of these people say something that fits the moment. L: whoever should speak rather, first. Returns the speaker, or null if nobody may or can. */
   say(when, L, o = {}) { if (!this.open()) return null; for (const p of L) { if (p.gone) continue; const l = this.choose(when, p, o.thief); if (l) { this.start(l, p); return p; } } return null; }
@@ -56,7 +58,7 @@ export class Voices {
   update(dt) {
     this.t += dt; const N = this.now; if (N) { N.t += dt; if (!N.p.gone) { N.x = N.p.x; N.z = N.p.z; } if (!N.src && this.files) this.sing(N); if (N.src) this.hear(N, dt); if (N.t > N.sec) { this.now = null; this.el.classList.add('off'); } }
     const Q = this.queue; while (Q.length && (this.t > Q[0].till || (this.open() && (this.say(Q[0].when, Q[0].L, Q[0].o), true)))) Q.shift();
-    if (this.files && this.wish.length && this.busy < 2) { const [w, p] = this.wish.shift(), who = p.voice || voiceOf(p); if (!p.gone && !ALL.some(l => l.when === w && l.who === who && this.bufs.has(l.id) && this.t - (this.said.get(l.id) ?? -1e9) > AGAIN)) { const l = this.choose(w, p); if (l) this.fetch(l.id); } } // one that fits is enough
+    if (this.files && this.wish.length && this.busy < 2) { const [w, p] = this.wish.shift(), who = p.voice || voiceOf(p); if (!p.gone && !ALL.some(l => l.when === w && l.who === who && this.bufs.has(l.id) && this.rested(l))) { const l = this.choose(w, p); if (l) this.fetch(l.id); } } // one that fits is enough
   }
   /** Something waits for its turn: small talk must hold its tongue. */
   get kept() { return this.queue.length > 0; }
