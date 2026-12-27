@@ -45,30 +45,32 @@ function silhouette(ctx, hero, lift, hang) {
   ctx.strokeStyle = ctx.fillStyle = '#283738';
   const hip = joint('hips'), neck = joint('neck'), [x, y] = joint('head');
   const shoulders = [neck[0], neck[1] - .07];
-  stroke(.335, hip, shoulders);
-  stroke(.135, shoulders, [x, y + .03]);
+  stroke(.31, hip, shoulders);
+  stroke(.122, shoulders, [x, y + .03]);
   ctx.beginPath();
-  ctx.ellipse(x, y + .062, .105, .144, 0, 0, 2 * Math.PI);
+  ctx.ellipse(x, y + .065, .105, .135, 0, 0, 2 * Math.PI);
   ctx.fill();
+  if (['sf2', 'f02', 'f12'].includes(hero.look.person)) stroke(.085, [x + .072, y + .072], [x + .145, y - .103]);
   for (const s of ['L', 'R']) {
     const arm = joint('arm' + s), fore = joint('fore' + s), hand = joint('hand' + s);
     stroke(.146, shoulders, arm);
-    stroke(.116, arm, fore);
-    stroke(.089, fore, hand);
-    stroke(.092, hand, joint('middle1' + s));
+    stroke(.108, arm, fore);
+    stroke(.078, fore, hand);
+    stroke(.078, hand, joint('middle1' + s));
     stroke(.189, joint('thigh' + s), joint('shin' + s));
     stroke(.108, joint('shin' + s), joint('foot' + s));
   }
   if (lift > 0) {
     const left = joint('handL'), right = joint('handR');
-    const held = [right[0] * (1 - hang) + .315 * hang, right[1] * (1 - hang) + 1.56 * hang];
-    const fold = [left[0] * (1 - hang) + .305 * hang, left[1] * (1 - hang) + 1.32 * hang];
-    ctx.lineWidth = .05;
+    const held = [right[0] * (1 - hang) + .326 * hang, right[1] * (1 - hang) + 1.54 * hang];
+    const fold = [left[0] * (1 - hang) + .331 * hang, left[1] * (1 - hang) + 1.26 * hang];
+    ctx.lineWidth = .039;
     ctx.beginPath();
     ctx.moveTo(...fold);
-    ctx.quadraticCurveTo((held[0] + fold[0]) * .5, held[1] - .14, ...held);
+    ctx.quadraticCurveTo((held[0] + fold[0]) * .5, held[1] - .076, ...held);
     ctx.stroke();
-    stroke(.072, held, [held[0] - .025, held[1] - .114]);
+    stroke(.083, [held[0] - .04, held[1] - .096], [held[0] - .016, held[1] - .168]);
+    stroke(.079, [fold[0] + .048 * (1 - hang), fold[1] - .08], [fold[0] + .07 * (1 - hang), fold[1] - .036]);
   }
   ctx.restore();
 }
@@ -81,7 +83,7 @@ export function showerGlass(hero) {
   map.minFilter = LinearFilter;
   const material = new MeshBasicMaterial({ map });
   const light = ctx.createLinearGradient(0, 0, 0, 600);
-  for (const [at, colour] of [[0, '#f4e3c9'], [.24, '#c2cfca'], [.7, '#95acac'], [1, '#556a70']]) light.addColorStop(at, colour);
+  for (const [at, colour] of [[0, '#e1cfae'], [.24, '#acb9b1'], [.7, '#879d9c'], [1, '#475859']]) light.addColorStop(at, colour);
   const edge = ctx.createLinearGradient(0, 0, 240, 0);
   for (const [at, colour] of [[0, '#21393999'], [.06, '#34434917'], [.42, '#fff3d41c'], [.79, '#efffff08'], [1, '#27343770']]) edge.addColorStop(at, colour);
   const fog = ctx.createLinearGradient(0, 0, 0, 600);
@@ -100,9 +102,10 @@ export function showerGlass(hero) {
       silhouette(shadow, hero, state.lift, state.hang);
       ctx.save();
       ctx.globalAlpha = .79 * state.shadow;
-      ctx.filter = 'blur(8px)';
+      ctx.filter = 'blur(6px)';
       ctx.drawImage(shadow.canvas, 0, 0, 240, 600);
       ctx.restore();
+      ctx.globalAlpha = state.shadow;
       ctx.fillStyle = fog;
       ctx.fillRect(0, 0, 240, 600);
       ctx.globalAlpha = state.water;

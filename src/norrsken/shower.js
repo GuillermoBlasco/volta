@@ -9,18 +9,20 @@ function bathSheet(hero) {
   const { hip, waist } = builds[hero.look.person];
   const cloth = new PlaneGeometry(1, 1, 72, 32);
   const { position, uv } = cloth.attributes, colours = new Float32Array(position.count * 3);
-  const ivory = new Color(0xf5edda), stripe = new Color(0x567c79);
+  const ivory = new Color(0xf4ebda), stripe = new Color(0x4e7570);
+  const drape = v => Math.sign(v) * Math.abs(v) ** .76;
   for (let i = 0; i < position.count; i++) {
     const u = uv.getX(i), v = 1 - uv.getY(i);
-    const a = u * 7.3 - .23 - .13 * v;
-    const fold = .005 * Math.sin(14 * a + v) + .003 * Math.sin(25 * a - v) + .013 * smooth((u - .82) * 7);
-    const flare = smooth(v * 3), tuck = v < .07 ? .008 : 0;
-    const w = .171 * waist * (1 - flare) + .222 * hip * flare + fold + tuck;
-    const d = .139 + .064 * flare + .055 * v + fold + tuck;
-    const y = .074 - .531 * v + .019 * Math.sin(a * 3) * v - .043 * u * u;
-    position.setXYZ(i, w * Math.sin(a), y, -d * Math.cos(a));
+    const a = u * 7.3 - .4 + .21 * v, crease = Math.sin(13 * a + v * 3) + .54 * Math.sin(21 * a - v);
+    const fold = .005 * crease + .016 * smooth((u - .82) * 7);
+    const flare = smooth(v * 3.7), tuck = v < .07 ? .006 : 0;
+    const w = .16 * waist * (1 - flare) + .224 * hip * flare + fold + tuck;
+    const d = .121 + .065 * flare + fold + tuck;
+    const y = .063 - .515 * v + .017 * Math.sin(a * 3) * v - .023 * u * u;
+    position.setXYZ(i, w * drape(Math.sin(a)), y, -d * drape(Math.cos(a)));
     const band = v === .84375 || v === .90625 || u === 1;
-    (band ? stripe : ivory).toArray(colours, 3 * i);
+    const shade = .91 + .095 * crease - (v === .09375 ? .13 : 0);
+    (band ? stripe : ivory).clone().multiplyScalar(shade).toArray(colours, 3 * i);
   }
   cloth.setAttribute('color', new BufferAttribute(colours, 3));
   cloth.computeVertexNormals();
@@ -28,7 +30,21 @@ function bathSheet(hero) {
   sheet.name = 'Bath towel';
   sheet.visible = false;
   hero.body.bones[INDEX.hips].add(sheet);
-  return sheet;
+  const rest = position.array.slice(), { body } = hero;
+  function follow() {
+    const local = body.Q('hips').clone().invert();
+    const reach = shin => Math.max(.035, -body.P(shin).clone().sub(body.P('hips')).applyQuaternion(local).z);
+    const left = reach('shinL'), right = reach('shinR');
+    for (let i = 0; i < position.count; i++) {
+      const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2];
+      const swing = left + (right - left) * smooth(.5 + x * 5);
+      const bend = Math.max(0, -y * 2.25) * smooth(.74 - z * 5);
+      position.setZ(i, z - bend * (swing + .023));
+    }
+    position.needsUpdate = true;
+    cloth.computeVertexNormals();
+  }
+  return { sheet, follow };
 }
 
 /** Dimensions in house metres. The two moving doors fill openings left by the room bake. */
@@ -97,7 +113,7 @@ export function changingFixtures(level, rooms, hero) {
     cloud.addColorStop(1, '#e0edee00');
     ctx.fillStyle = cloud;
     ctx.fillRect(0, 0, 128, 128);
-  }, .18), 42);
+  }, .12), 36);
   mist.name = 'Shower steam';
   mist.frustumCulled = false;
   mist.visible = false;
@@ -113,19 +129,21 @@ export function changingFixtures(level, rooms, hero) {
   function run(room, t, state = { door: 0 }) {
     const { stand, leaf } = rooms[room].shower;
     const { glass, frost } = hinges[room];
-    wrap.visible = state.travel != null;
+    wrap.sheet.visible = state.travel != null;
+    if (wrap.sheet.visible && !state.shadow) wrap.follow();
     glass.rotation.y = 1.48 * state.door;
     frost.draw(t, state);
     mist.visible = state.steam > 0;
     if (!mist.visible) return;
     mist.position.set(stand[0], level.info.y, leaf.z - .09);
-    mist.material.opacity = .155 * state.steam;
+    mist.material.opacity = .094 * state.steam;
     for (let i = 0; i < mist.count; i++) {
-      const u = (i * .618 + t * (.43 + .02 * (i % 8))) % 1, a = 2.4 * i + t * 1.14;
-      const side = i % 3, size = (.38 + .47 * u) * Math.sin(Math.PI * u);
-      const x = side ? (side === 1 ? -1 : 1) * (.36 + .24 * u) : .33 * Math.sin(i);
-      const y = side ? .18 + 1.78 * u : 2.02 + .74 * u;
-      mat.makeScale(-size, size * 1.34, -1).setPosition(x + .1 * Math.sin(a), y, -.29 * u);
+      const u = (i * .618 + t * (.32 + .035 * (i % 7))) % 1, a = 2.4 * i + t * 1.14;
+      const size = (.39 + .86 * u) * Math.sin(Math.PI * u);
+      const side = i % 4, drift = .19 * Math.sin(a) + .27 * Math.sin(i + t) * u;
+      const x = side < 2 ? .27 * Math.cos(i * 3.7) + .32 * u : (side === 2 ? -.38 : .38) + .09 * u;
+      const y = side < 2 ? 1.97 + .57 * u : .35 + .82 * Math.sin(i * 2.7) + 1.79 * u;
+      mat.makeScale(-size, size * (1 + .34 * Math.sin(a)), -1).setPosition(x + drift, y, -.38 * u);
       mist.setMatrixAt(i, mat);
     }
     mist.instanceMatrix.needsUpdate = true;
@@ -136,9 +154,9 @@ export function changingFixtures(level, rooms, hero) {
   function dispose() {
     root.removeFromParent();
     towel.removeFromParent();
-    wrap.removeFromParent();
+    wrap.sheet.removeFromParent();
     for (const { frost } of Object.values(hinges)) frost.dispose();
-    for (const disposable of [cube, plane, ...materials, mist, wrap.geometry, wrap.material]) disposable.dispose();
+    for (const disposable of [cube, plane, ...materials, mist, wrap.sheet.geometry, wrap.sheet.material]) disposable.dispose();
   }
   return { root, towel, run, open, dispose };
 }
