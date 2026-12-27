@@ -87,7 +87,7 @@ export function oceanis30(detail, { length: L, second = false }) {
 }
 
 /** The usual company of a cruising yacht, one of each row to a copy. Places: `stern` z and `rail` half breadth of the pushpit, `fore` [x, z] free deck before the mast, `gate` z from and to of a field of wire, `bucket` [x, z]. */
-export function clutter(b, { deckY, edge, stern, rail, fore, gate, bucket, top = .62, flags = ['spain', 'france', 'germany', 'red'], sup = 3.1 }) {
+export function clutter(b, { deckY, edge, stern, rail, fore, gate, bucket, top = .62, flags = ['spain', 'france', 'germany', 'netherlands'], sup = 3.1 }) {
   const y = deckY(stern), up = z => { const p = edge(z); return [p[0] + .02, p[1] + top - .01, z]; }, down = p => [-p[0], p[1], p[2]], f = [fore[0], deckY(fore[1]) + .02, fore[1]];
   if (b.few) return [
     [flag(b, [rail - .35, y + .2, stern], flags[0]), flag(b, [rail - .35, y + .2, stern], flags[2]), []],

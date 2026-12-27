@@ -48,7 +48,7 @@ export function puma34(detail, { length: L, second = false }) {
       if (second) { b.near('timber', () => pad(.5, .03, .4, 0x7a5330, 0, 1.0, 4.5, { soft: .01 })); } else { { const y = roof.at(0, -1.05)[1]; b.near('gel', () => [pad(.72, .16, .48, WHITE, 0, y, -1.05, { soft: .05 }), pad(.72, .15, .48, 0xe6e5df, 0, y + .165, -1.05, { soft: .06 })]); b.near('cloth', () => [-.2, .2].map(x => pipe([[x, y, -1.31], [x, y + .325, -1.3], [x, y + .325, -.8], [x, y, -.79]], .012, 0x2f5fa8, 4))); } netting(b, { edge: z => [h.edge(z) - .05, deckY(z), z] }, -3.9, 4.1); }
       b.near('gel', () => mirror(lathe([[.05, 0], [.05, .1], [.09, .17], [.09, .22], [0, .23]], WHITE, 8, .42, roof.at(.42, .75)[1] - .02, .75))); ladder(b, [.4, .42, 5.2], { h: .85, lean: -.3, w: .3 });
     },
-    dice: (b, h, { deckY, edge }) => clutter(b, { deckY, edge, stern: 4.72, rail: .82, fore: [0, -3.55], gate: [1.2, 1.9], bucket: [1.22, 1.9], top: .6, sup: 2.8, flags: ['spain', 'spain', 'france', 'red'] }),
+    dice: (b, h, { deckY, edge }) => clutter(b, { deckY, edge, stern: 4.72, rail: .82, fore: [0, -3.55], gate: [1.2, 1.9], bucket: [1.22, 1.9], top: .6, sup: 2.8, flags: ['spain', 'spain', 'france', 'netherlands'] }),
   });
 }
 
@@ -85,6 +85,6 @@ export function first407(detail, { length: L, second = false }) {
       b.near('teak', () => box(1.05, .015, .3, 0x9a7c58, 0, 1.075, 5.2)); b.near('gel', () => pad(.95, .34, .34, WHITE, 0, .4, 4.02, { soft: .05 })); b.near('gel', () => box(1.7, .035, .05, BLACK, 0, .9, 3.98)); b.fine('gel', () => mirror(ball(.045, 0xe4e4de, 1.02, .92, 5.62)));
       if (second) b.add('gel', pipe([[.75, 1.24, -4.3], [.72, 1.27, -.9]], .05, 0xbfc4c7, b.far ? 3 : 8, true));
     },
-    dice: (b, h, { deckY, edge }) => clutter(b, { deckY, edge, stern: 5.3, rail: 1.24, fore: [0, -4.35], gate: [1.6, 2.35], bucket: [1.45, 2.0], top: .6, flags: ['spain', 'france', 'italy', 'red'] }),
+    dice: (b, h, { deckY, edge }) => clutter(b, { deckY, edge, stern: 5.3, rail: 1.24, fore: [0, -4.35], gate: [1.6, 2.35], bucket: [1.45, 2.0], top: .6, flags: ['spain', 'france', 'italy', 'netherlands'] }),
   });
 }

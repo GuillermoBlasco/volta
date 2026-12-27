@@ -14,12 +14,12 @@ const DECK = 0xe6e4dc, both = g => mirror(g);
  * hull, stripes, side: see measured() and skin(). roof, cockpit, rig: see roofOf(), wellOf(), standing(). `after(b, h, own)` adds what only this boat has.
  */
 export function yacht(detail, s) {
-  const b = new Boat(detail), few = b.few = s.length < 11.6, lite = b.lite = few && !b.close, h = measured({ stations: b.close ? 30 : lite ? 15 : 24, ...s.hull }, b.far), deckY = z => h.sheerZ(z) - (s.toe ?? .03), white = s.white ?? WHITE;
+  const b = new Boat(detail), few = b.few = s.length < 11.6, lite = b.lite = few && !b.close, h = measured({ stations: b.close ? 30 : lite ? 12 : 24, farStations: few ? 6 : 9, ...s.hull }, b.far), deckY = z => h.sheerZ(z) - (s.toe ?? .03), white = s.white ?? WHITE;
   skin(b, h, { stripes: s.stripes, side: s.side, slot: s.hullSlot, bottom: s.bottom, upper: s.upper });
   const aft = stern(b, h, { hex: s.sternHex ?? s.side ?? 0xf3f3f0, slot: s.sternSlot ?? s.hullSlot, ...s.stern });
   for (const w of s.windows || []) pane(b, h, w);
-  if (s.cove) strake(b, h, { t0: s.cove.t0 ?? .05, t1: s.cove.t1 ?? .97, y: t => h.sheerTrue(t) - s.cove.y, r: [.004, s.cove.high ?? .02], slot: 'gel', hex: s.cove.hex ?? 0x33383d });
-  strake(b, h, { y: t => h.sheerTrue(t) + .004, r: b.far ? .03 : s.rail ?? .022, slot: s.railSlot ?? 'gel', hex: s.railHex ?? 0xdedfdc, sides: b.close ? 8 : 5 });
+  if (s.cove && !(few && b.far)) strake(b, h, { t0: s.cove.t0 ?? .05, t1: s.cove.t1 ?? .97, y: t => h.sheerTrue(t) - s.cove.y, r: [.004, s.cove.high ?? .02], slot: 'gel', hex: s.cove.hex ?? 0x33383d });
+  strake(b, h, { y: t => h.sheerTrue(t) + .004, r: b.far ? .03 : s.rail ?? .022, slot: s.railSlot ?? 'gel', hex: s.railHex ?? 0xdedfdc, sides: b.close ? 8 : lite ? 4 : 5, ...(b.far && { n: 5 }) });
   const roof = roofOf(b, s.roof, deckY, white), well = wellOf(b, h, s.cockpit, roof, deckY, white, s);
   decks(b, h, s, roof, well, deckY);
   rails(b, h, s, deckY);
@@ -34,7 +34,7 @@ export function roofOf(b, R, deckY, white) {
   const base = curve(R.base), top = curve(R.top), high = curve(R.high), crown = curve(R.camber ?? .06), { front, back } = R;
   const shoulder = z => { const y0 = deckY(z) - .02, Y = high(z), r = Math.max(.004, Math.min(R.soft ?? .07, (Y - y0) * .6, top(z) * .5)); return { y0, Y, r, X: base(z), T: top(z) }; };
   const section = z => { const { y0, Y, r, X, T } = shoulder(z), k = b.far ? 1 : 4; return [[X, y0, z], [mix(X, T, .5), mix(y0, Y - r, .5), z], ...Array.from({ length: k + 1 }, (_, i) => { const a = i / k * Math.PI / 2; return [T - r * (1 - Math.cos(a)), Y - r * (1 - Math.sin(a)), z]; }), [(T - r) * .5, Y + crown(z) * .75, z], [0, Y + crown(z), z]]; };
-  const n = b.far ? 5 : b.close ? 26 : b.lite ? 9 : 16, zs = [...new Set([...Array.from({ length: n + 1 }, (_, i) => mix(front, back, (i / n) ** (R.crowd ?? 1.25))), ...(b.far ? [] : R.marks ?? [])])].sort((p, q) => p - q);
+  const n = b.far ? b.few ? 4 : 5 : b.close ? 26 : b.lite ? 9 : 16, zs = [...new Set([...Array.from({ length: n + 1 }, (_, i) => mix(front, back, (i / n) ** (R.crowd ?? 1.25))), ...(b.far ? [] : R.marks ?? [])])].sort((p, q) => p - q);
   face(b, R.slot || 'gel', zs.map(section), R.hex ?? white, [0, 1, 0], true);
   const side = (z, y, lift = 0) => { const { y0, Y, r, X, T } = shoulder(z), u = Math.min(1, (y - y0) / Math.max(.01, Y - r - y0)), l = Math.hypot(X - T, Y - r - y0) || 1; return [mix(X, T, u) + lift * (Y - r - y0) / l, y + lift * (X - T) / l, z]; };
   const at = (x, z, lift = 0) => { const { Y, r, T } = shoulder(z), u = Math.min(1, Math.abs(x) / Math.max(.01, T - r)); return [x, Y + crown(z) * (u < .5 ? 1 - u * .5 : 1.5 - u * 1.5) + lift, z]; };
@@ -170,7 +170,7 @@ function astern(aft, c) { const x = c.x ?? 0, p = aft(x, c.stern - .05), q = aft
 /** A place on the topsides for a card of letters: where, and how it is turned. */
 /** Net against children and dogs falling through, laced between toe rail and upper wire from z0 to z1. */
 export function netting(b, { edge, h = .6 }, z0, z1) {
-  if (b.far) return; const gap = b.close ? .13 : .26, n = Math.round((z1 - z0) / gap), p = (i, k) => { const z = mix(z0, z1, Math.max(0, Math.min(1, i / n))), q = edge(z); return [q[0] + .02 * k, q[1] + .03 + (h - .04) * k, z]; }, lean = Math.round(h / gap * .75);
+  if (b.far) return; const gap = b.close ? .13 : .34, n = Math.round((z1 - z0) / gap), p = (i, k) => { const z = mix(z0, z1, Math.max(0, Math.min(1, i / n))), q = edge(z); return [q[0] + .02 * k, q[1] + .03 + (h - .04) * k, z]; }, lean = Math.round(h / gap * .75);
   const cord = []; for (let i = -lean; i <= n; i++) for (const s of [1, -1]) { const a = Math.max(0, i), c = Math.min(n, i + lean), ka = (a - i) / lean, kc = (c - i) / lean; cord.push(rod(p(a, s > 0 ? ka : 1 - ka), p(c, s > 0 ? kc : 1 - kc), .0028, 0xe9e8e2, .0028, 3)); }
   b.add('cloth', both(cord));
 }

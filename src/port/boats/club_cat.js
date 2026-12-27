@@ -7,11 +7,12 @@ import { sofa, table } from './outfit.js';
 import { measured, skin, pane, face, stern } from './club_hull.js';
 import { standing, onSide } from './club_sail.js';
 import { winch, hank, wheel, stanchion, fender, hatch, anchor, set, STEEL, WHITE, TEAK } from './club_gear.js';
+import { skylight } from './club_motor.js';
 import { letter, oddments } from './club_variety.js';
 import { bicycle, board, buoy, cable, cleaning, crate, flag, hose, towels, upturned } from './club_clutter.js';
 
 /** A roof like a wing: outline as plan(), its upper and lower side curves [[z, y]] of their own, so that it is thick in the middle and thin at the ends. */
-function wing(b, shape, top, under, { hex = WHITE, below = 0xe4e2da, camber = .07, soft = .05 } = {}) {
+export function wing(b, shape, top, under, { hex = WHITE, below = 0xe4e2da, camber = .07, soft = .05 } = {}) {
   const p = plan(shape), V = grid(b.far, [], p.corner), T = curve(top), U = curve(under), at = (v, d, y) => { const [x, z] = p(v), e = 1e-3, a = p(v - e), c = p(v + e), nx = c[1] - a[1], nz = a[0] - c[0], l = Math.hypot(nx, nz) || 1; return [x - nx / l * d, y(z), z - nz / l * d]; };
   b.add('gel', sheet([V.map(v => at(v, soft * 2.2, U)), V.map(v => at(v, soft * .3, z => mix(U(z), T(z), .3))), V.map(v => at(v, 0, z => mix(U(z), T(z), .6))), V.map(v => at(v, soft, T))], hex, true));
   const half = V.filter(v => v >= 0), row = (d, y, k) => half.map(v => { const [x, h, z] = at(v, d, y); return [-1, -.6, 0, .6, 1].map(u => [x * u, h + k * (1 - u * u), z]); }); face(b, 'gel', row(soft, T, camber), hex, [0, 1, 0]); face(b, 'gel', row(soft * 2.2, U, 0), below, [0, -1, 0]);
@@ -23,11 +24,11 @@ export function lagoon42(detail, { length: L, beam: B }) {
   const b = new Boat(detail), c = B / 2 - 1.02, deck = 1.72, W = WHITE;
   const spec = {
     z0: -6.32, z1: 6.36, bow: [[0, 0], [1.6, .12]], aft: [[0, 0], [.42, -.02], [1.74, -.7]], sheer: [[-6.2, 1.52], [-5.6, 1.62], [0, 1.76], [4.6, 1.75], [5.35, 1.56], [5.95, .8], [6.3, .46]],
-    deck: [[-6.2, .16], [-5.4, .55], [-4, .86], [-2, 1.0], [1, 1.02], [4, .98], [6.3, .84]], water: [[-6.3, .05], [-4, .42], [-1, .66], [2, .68], [5, .58], [6.36, .42]], depth: .55, stations: 30, farStations: 10,
+    deck: [[-6.2, .16], [-5.4, .55], [-4, .86], [-2, 1.0], [1, 1.02], [4, .98], [6.3, .84]], water: [[-6.3, .05], [-4, .42], [-1, .66], [2, .68], [5, .58], [6.36, .42]], depth: .55, stations: 30, farStations: 6,
     chine: { y: [[-6.3, .95], [0, .62], [6.3, .4]], x: [[-6.2, .14], [-5.4, .4], [-4, .72], [-2, .92], [1, .97], [4, .93], [6.3, .78]] },
   }, h = measured(spec, b.far);
   for (const side of [-1, 1]) {
-    const own = new Boat(detail); skin(own, h, { stripes: [[.05, .12, 0xf3f3f0], [.14, .2, 0x3b4147]], bottom: 0x20262c, side: 0xf3f3f0 }); strake(own, h, { t0: 0, t1: .9, y: t => h.sheerTrue(t), r: b.far ? .03 : .02, slot: 'gel', hex: W, sides: 5 });
+    const own = new Boat(detail); skin(own, h, { stripes: [[.05, .12, 0xf3f3f0], [.14, .2, 0x3b4147]], bottom: 0x20262c, side: 0xf3f3f0 }); strake(own, h, { t0: 0, t1: .9, y: t => h.sheerTrue(t), r: b.far ? .03 : .02, slot: 'gel', hex: W, sides: 5, ...(b.far && { n: 4 }) });
     for (const w of [{ z0: 1.8, z1: 2.95, low: .85, high: 1.22 }, { z0: -3.26, z1: -2.07, low: .82, high: 1.17 }, { z0: 3.45, z1: 3.84, low: .92, high: 1.13, round: .06 }, { z0: -4.14, z1: -3.76, low: .92, high: 1.12, round: .06 }]) pane(own, h, { ...w, side, frame: 0xb9bdbf });
     const Z = Array.from({ length: b.far ? 4 : 14 }, (_, i, { length: n } = { length: b.far ? 4 : 14 }) => mix(-6.18, 5.02, i / (n - 1))); face(own, 'gel', Z.map(z => [[-h.edge(z) + .015, h.sheerZ(z) - .015, z], [h.edge(z) - .015, h.sheerZ(z) - .015, z]]), 0xe6e4dc);
     if (!b.far) for (const [a, d] of [[-5.3, -2.6], [-2.5, .4], [.5, 4.6]]) face(own, 'gel', [a, mix(a, d, .5), d].map(z => { const x = h.edge(z) - .14; return [[side > 0 ? -x : -x, h.sheerZ(z) - .008, z], [x, h.sheerZ(z) - .008, z]]; }), 0xd9d7ce);
@@ -59,8 +60,8 @@ export function lagoon42(detail, { length: L, beam: B }) {
   sofa(b, [1.5, deck, 4.35], 1.75, .62, { hex: 0x9a9a96 }); sofa(b, [2.05, deck, 3.2], 1.6, .62, { turn: Math.PI / 2, hex: 0x9a9a96 }); table(b, [1.1, deck, 3.2], .95, 1.45, { hex: 0xb08a5c }); sofa(b, [-1.0, deck, 4.35], 1.4, .6, { hex: 0x9a9a96 });
   b.add('gel', b.far ? box(1.5, 1.0, .9, W, -1.75, 2.2, 1.95) : [pad(1.45, .98, .55, W, -1.78, deck, 1.82, { soft: .08 }), pad(1.35, .62, .6, W, -1.8, deck, 3.0, { soft: .06 }), pad(.5, .3, .6, W, -1.0, deck, 2.45, { soft: .04 })]); b.near('pane', () => set(box(1.05, .02, .3, 0x0b0d0f), { at: [-1.72, 2.73, 1.92], rot: [.5, 0, 0] })); wheel(b, [-1.95, 2.62, 2.24], .36, { spokes: 5 }); b.near('cloth', () => [pad(1.25, .1, .52, 0x9a9a96, -1.8, 2.34, 3.0, { soft: .035 }), set(pad(1.25, .4, .1, 0x9a9a96, 0, 0, 0, { soft: .035 }), { at: [-1.8, 2.46, 3.27], rot: [.12, 0, 0] })]);
   for (const [px, z] of [[-1.15, 1.55], [-1.4, 1.3], [-2.2, 1.35]]) winch(b, [px, roof.top(z) + .04, z], 1.05, { rope: [0xb3242c, 0x2f5fa8, 0xe8e4d6][Math.round(-px * 2) % 3] }); b.near('cloth', () => [0, 1, 2, 3].map(i => rod([-.12 - i * .03, roof.top(.2) + .06, .2], [-1.1 - i * .06, roof.top(1.2) + .07, 1.25], .007, [0xb3242c, 0x2f5fa8, 0xe8e4d6, 0x2f7a4a][i], .007, 3)));
-  wing(b, { front: .36, back: 2.6, half: 1.02, nose: .3, square: 4, corner: .25 }, [[.36, 4.02], [1.5, 4.08], [2.6, 4.02]], [[.36, 3.95], [2.6, 3.94]], { soft: .03, camber: .04 }); const roofOver = b.parts.gel.splice(-3); b.add('gel', set(roofOver, { at: [-1.62, 0, 0] })); for (const [px, z, tz] of [[-.75, .62, .55], [-2.5, .62, .55], [-.75, 2.5, 2.25], [-2.5, 2.5, 2.25]]) b.add('gel', rod([px, roof.top(z), z], [px, 3.97, tz], .026, 0xc9ccce, .026, b.far ? 3 : 6)); b.near('pane', () => box(.9, .012, .8, 0x171d22, -1.62, 4.12, 1.4));
-  b.near('pane', () => mirror([box(.95, .012, .62, 0x101826, 1.35, roof.top(2.9) + .085, 2.9), box(.95, .012, .62, 0x101826, 1.35, roof.top(3.6) + .085, 3.6)]).slice(0, 2)); b.near('cloth', () => pad(1.6, .07, 1.2, 0xb9a88a, .9, roof.top(-.35) + .06, -.3, { soft: .03 }));
+  wing(b, { front: .36, back: 2.6, half: 1.02, nose: .3, square: 4, corner: .25 }, [[.36, 4.02], [1.5, 4.08], [2.6, 4.02]], [[.36, 3.95], [2.6, 3.94]], { soft: .03, camber: .04 }); const roofOver = b.parts.gel.splice(-3); b.add('gel', set(roofOver, { at: [-1.62, 0, 0] })); for (const [px, z, tz] of [[-.75, .62, .55], [-2.5, .62, .55], [-.75, 2.5, 2.25], [-2.5, 2.5, 2.25]]) b.add('gel', rod([px, roof.top(z), z], [px, 3.97, tz], .026, 0xc9ccce, .026, b.far ? 3 : 6)); b.near('pane', () => box(.9, .012, .8, 0x171d22, -1.62, 4.125, 1.4));
+  for (const z of [2.6, 3.3]) skylight(b, roof.top, [.85, 1.85, z, z + .6], 2.7, { hex: 0x101826 }); b.near('cloth', () => pad(1.6, .07, 1.2, 0xb9a88a, .9, roof.top(-.35) + .06, -.3, { soft: .03 }));
   standing(b, h, { length: 12, rig: { z: .1, foot: 3.12, top: 19.4, r: .125, spreaders: [[10.4, 1.35, .3]], chain: [c + .82, 1.76, 2.3], lower: [c + .8, 1.76, 2.2], stem: [1.98, -5.36], hang: 16.8, aft: null, boom: { from: [4.4, .34], to: [4.95, 4.85], r: .11 }, bag: { big: .42 }, genoa: .09, strip: 0xffffff, sheet: [[.5, 3.42, 4.6], [-.5, 3.42, 4.6]], topping: false } }, { at: () => [0, 3.12, 0] });
   anchor(b, [0, 1.36, -5.5], .95);
   if (!b.far) for (const s of [-1, 1]) b.add('chrome', pipe([[s * 1.15, 1.72, 4.9], [s * 1.15, 2.35, 5.25], [s * 1.15, 2.5, 6.0]], .035, STEEL, 7)); b.add('gel', pad(4.0, .5, .12, W, 0, 1.72, 4.88, { soft: .04 }));
@@ -69,5 +70,5 @@ export function lagoon42(detail, { length: L, beam: B }) {
     const dinghy = hex => set(upturned([0, 0, 0], hex), { at: [0, 2.15, 5.7], rot: [Math.PI, Math.PI / 2, 0] }), side = z => [c + h.edge(z) - .03, h.sheerZ(z) + .6, z];
     oddments(b, [[flag(b, [2.2, 2.1, 4.95], 'spain'), flag(b, [2.2, 2.1, 4.95], 'france'), flag(b, [2.2, 2.1, 4.95], 'spain')], [dinghy(0xb4b9bc), dinghy(0x5a6066), []], [[], board([side(.6)[0] + .06, 2.16, .6]), towels(side(1.6), side(2.9)), towels(side(1.6).map((v, i) => i ? v : -v), side(2.9).map((v, i) => i ? v : -v), [0xc7522a, 0xe8e2d2])], [bicycle([.6, deck + .02, -2.6], 0x2f5fa8, .2), [], crate([-1.2, deck + .02, -2.6]), cleaning([-2.4, 1.77, -1.4])], [hose(b, [side(4.3)[0], 2.32, 4.3], 0x3f8f5a), cable(b, [side(4.3)[0], 2.32, 4.3]), buoy(b, [-side(4.3)[0], 2.2, 4.2], Math.PI / 2, 0xe9e6dc)]]);
   }
-  return b.done();
+  return { ...b.done(), hull: h };
 }

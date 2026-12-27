@@ -11,7 +11,7 @@ const ring = (at, r, y, n) => Array.from({ length: n + 1 }, (_, i) => { const a 
 /** A self-tailing winch with black drum; `rope` winds a coloured sheet round it. The close version adds the handle and the jaws. */
 export function winch(b, [x, y, z], s = 1, { rope, handle = false, bright = false } = {}) {
   if (b.far) return;
-  const n = b.close ? 18 : 8, drum = [[.078, 0], [.078, .022], [.05, .045], [.047, .1], [.06, .118]], jaws = [[.06, .118], [.072, .128], [.055, .136], [.072, .144], [.066, .156], [0, .16]];
+  const n = b.close ? 18 : b.lite ? 6 : 8, drum = [[.078, 0], [.078, .022], [.05, .045], [.047, .1], [.06, .118]], jaws = [[.06, .118], [.072, .128], [.055, .136], [.072, .144], [.066, .156], [0, .16]];
   b.add(bright ? 'chrome' : 'gel', set(lathe(drum, bright ? STEEL : BLACK, n), { at: [x, y, z], scale: s }));
   b.add('chrome', set(lathe(b.close ? jaws : [[.06, .118], [.072, .14], [.06, .158], [0, .16]], STEEL, n), { at: [x, y, z], scale: s }));
   if (rope !== undefined) b.fine('cloth', () => Array.from({ length: 4 }, (_, i) => pipe(ring([x, y, z], .056 * s, (.052 + i * .013) * s, 14), .0065 * s, rope, 5)));
@@ -50,7 +50,7 @@ export function wheel(b, [x, y, z], r = .45, { spokes = 5, rim = BLACK, cover } 
   if (b.far) return b.add('gel', set(hoop(r, .022, rim, 9, 3), { at: [x, y, z] }));
   const at = { at: [x, y, z], rot: [-.09, 0, 0] };
   if (cover !== undefined) return b.add('canvas', set([-1, 1].map(s => lathe([[0, s * .05], [r * .6, s * .05], [r * 1.03, s * .022], [r * 1.05, 0]], cover, 20)), { at: [x, y, z], rot: [Math.PI / 2 - .09, 0, 0] }));
-  b.add('leather', set(hoop(r, .0165, rim, b.close ? 40 : 22, b.close ? 8 : 5), at));
+  b.add('leather', set(hoop(r, .0165, rim, b.close ? 40 : b.lite ? 16 : 22, b.close ? 8 : b.lite ? 4 : 5), at));
   b.add('chrome', set(Array.from({ length: spokes }, (_, i) => { const a = i / spokes * Math.PI * 2 + .3; return rod([0, 0, -.06], [Math.cos(a) * r, Math.sin(a) * r, 0], .008, STEEL, .008, b.close ? 6 : 3); }), at), set(cyl(.045, .05, .07, STEEL, b.close ? 14 : 7), { at: [x, y, z - .07], rot: [Math.PI / 2, 0, 0] }));
 }
 
@@ -75,7 +75,7 @@ export function stanchion(b, [x, y, z], h = .62, lean = .02) {
 /** Fender with moulded eye and line; `sock` dresses it in a knitted cover, as boats of a club wear them. */
 export function fender(b, [ax, ay, az], x, low, { r = .11, long = .58, hex = 0xf0efe9, sock, line = 0x23262b } = {}) {
   if (b.far) return;
-  const n = b.close ? 14 : 8, body = [[.02, -.5], [.55, -.47], [.92, -.4], [1, -.32], [1, .32], [.92, .4], [.55, .47], [.22, .5]].map(([a, c]) => [a * r, c * long]);
+  const n = b.close ? 14 : b.lite ? 6 : 8, body = [[.02, -.5], [.55, -.47], [.92, -.4], [1, -.32], [1, .32], [.92, .4], [.55, .47], [.22, .5]].map(([a, c]) => [a * r, c * long]);
   if (sock === undefined) b.add('rubber', lathe(b.close ? body : body.filter((_, i) => i !== 1 && i !== 6), hex, n, x, low, az));
   else { b.add('cloth', lathe([[.3, -.485], [.94, -.41], [1.04, -.3], [1.04, .32], [.6, .45], [.25, .49]].map(([a, c]) => [a * r, c * long]), sock, n, x, low, az)); b.fine('rubber', () => [lathe([[0, -.52], [.32, -.485]].map(([a, c]) => [a * r, c * long]), hex, 8, x, low, az)]); }
   b.add('rubber', lathe([[.24, .47], [.2, .6]].map(([a, c]) => [a * r, c * long]), sock === undefined ? 0x2f5fa8 : hex, b.close ? 8 : 5, x, low, az));
@@ -120,7 +120,7 @@ export function anchor(b, [x, y, z], s = 1) {
 export function outboard(b, [x, y, z], s = 1, { hex = 0x15171a, band = 0xc9ccce, tilt = 0, accent } = {}) {
   const round = (rows, colour, n = b.close ? 20 : b.far ? 6 : 12, e = .62) => sheet(rows.map(([yy, w, front, back]) => Array.from({ length: n + 1 }, (_, j) => { const a = j / n * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = v => Math.sign(v) * Math.abs(v) ** e; return [f(c) * w, yy, (front + back) / 2 + f(q) * (back - front) / 2]; })), colour, true, true);
   const place = { at: [x, y, z], rot: [-tilt, 0, 0], scale: s };
-  const cowl = round([[.1, 0, .2, .3], [.1, .19, -.02, .5], [.2, .215, -.05, .55], [.4, .22, -.05, .57], [.56, .2, -.03, .55], [.68, .15, .03, .47], [.73, .08, .12, .36], [.74, 0, .2, .28]], hex), leg = round([[.1, .1, .02, .44], [-.12, .075, .06, .4], [-.5, .05, .1, .36], [-.86, .04, .13, .34]], hex);
+  const cowl = round([[.1, 0, .2, .3], [.1, .19, -.02, .5], [.2, .215, -.05, .55], [.4, .22, -.05, .57], [.56, .2, -.03, .55], [.68, .15, .03, .47], [.73, .08, .12, .36], [.74, 0, .2, .28]], hex), leg = round([[-.86, .04, .13, .34], [-.5, .05, .1, .36], [-.12, .075, .06, .4], [.1, .1, .02, .44]], hex);
   b.add('gel', set([cowl, leg], place)); if (b.far) return;
   b.add('gel', set([round([[.235, .2175, -.054, .556], [.262, .2185, -.054, .559]], band), box(.24, .34, .1, 0x24272a, 0, -.02, -.02), sheet([[[-.14, -.5, .08], [.14, -.5, .08]], [[-.1, -.49, .56], [.1, -.49, .56]]], hex), sheet([[[-.14, -.5, .08], [.14, -.5, .08]], [[-.1, -.49, .56], [.1, -.49, .56]]], hex, true), set(round([[-.3, .001, -.01, .01], [-.22, .055, -.055, .055], [.12, .06, -.06, .06], [.22, .045, -.045, .045]], hex, 8, 1), { at: [0, -.78, .24], rot: [Math.PI / 2, 0, 0] }), sheet([[[0, -.82, .1], [0, -.82, .3]], [[0, -1.02, .2], [0, -1.0, .3]]], hex), sheet([[[0, -.82, .1], [0, -.82, .3]], [[0, -1.02, .2], [0, -1.0, .3]]], hex, true)], place));
   b.add('metal', set(Array.from({ length: 3 }, (_, i) => { const a = i / 3 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), P = (r, t, d) => [c * r - q * t, -.78 + q * r + c * t, .47 + d]; const B = [[P(.05, -.03, -.03), P(.05, .03, .03)], [P(.13, -.08, -.03), P(.13, .07, .05)], [P(.18, -.03, 0), P(.18, .04, .03)]]; return [sheet(B, 0x3a3e42), sheet(B, 0x3a3e42, true)]; }).flat(), place));

@@ -5,6 +5,6 @@ export const meta = {
   id: 'catamaran_13', name: 'Lagoon 42',
   about: 'Two hulls need no lead keel and hardly heel, but they pay for two berths in most marinas.',
   kind: 'boat', tints: ['#7d8387', '#26364f', '#2d3134', '#b3a78f', '#1f3557'],
-  hull: { length: L, beam: B, draught: 1.25, height: 20.7, deck: 1.55, stern: [2.8, 0.5, 6.3], cleats: [[-3.27, 0.97, 5.59], [3.27, 0.97, 5.59], [-2.8, 1.98, -5.18], [2.8, 1.98, -5.18]], fenders: [[-3.78, 1.32, 4.4], [3.78, 1.32, 4.4], [-3.85, 1.84, 1.29], [3.85, 1.84, 1.29], [-3.8, 1.91, -1.82], [3.8, 1.91, -1.82]] },
+  hull: { length: L, beam: B, draught: 1.25, height: 19.82, deck: 0.5, stern: [2.83, 0.5, 6.2], cleats: [[-3.65, 1.81, 4.7], [3.65, 1.81, 4.7], [-3.36, 1.7, -5.2], [3.36, 1.7, -5.2]], fenders: [[-3.8, 1.75, 3.6], [3.8, 1.75, 3.6], [-3.85, 1.76, 1.1], [3.85, 1.76, 1.1], [-3.84, 1.75, -1.4], [3.84, 1.75, -1.4]] },
 };
 export const build = (k, detail) => lagoon42(detail, { length: L, beam: B });

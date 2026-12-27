@@ -5,6 +5,6 @@ export const meta = {
   id: 'sail_12', name: 'Beneteau Oceanis 40.1',
   about: 'Two wheels leave the middle of the cockpit free, so that one can walk straight through to the bathing step.',
   kind: 'boat', tints: ['#1f3557', '#26364f', '#7c8288', '#5a1f28', '#b7ab96', '#2d3134', '#235a5e'],
-  hull: { length: L, beam: B, draught: 2.17, height: 18.4, deck: 1.2, stern: [0, 1.0, 6.25], cleats: [[-1.9, 1.35, 5.7], [1.9, 1.35, 5.7], [-0.4, 1.6, -4.9], [0.4, 1.6, -4.9]], fenders: [[-2.01, 1.39, 4.72], [2.01, 1.39, 4.72], [-2.0, 1.42, 1.43], [2.0, 1.42, 1.43], [-1.45, 1.5, -1.85], [1.45, 1.5, -1.85]] },
+  hull: { length: L, beam: B, draught: 2.17, height: 18.37, deck: 1.02, stern: [0, 1.02, 6.3], cleats: [[-1.92, 1.36, 5.72], [1.92, 1.36, 5.72], [-0.32, 1.6, -4.85], [0.32, 1.6, -4.85]], fenders: [[-2.05, 1.31, 5.1], [2.05, 1.31, 5.1], [-2, 1.35, 1.6], [2, 1.35, 1.6], [-1.48, 1.45, -1.7], [1.48, 1.45, -1.7]] },
 };
 export const build = (k, detail) => oceanis40(detail, { length: L });

@@ -6,7 +6,7 @@ import { ensign } from './outfit.js';
 
 /** Things people leave on a boat in winter. Each gives a list of shapes for oddments(); `level` is that of the boat. */
 export const taken = (b, make) => { const own = new Boat(b.level); own.lite = b.lite; make(own); return Object.values(own.parts).flat(); };
-export const flag = (b, at, kind, o = {}) => taken(b, q => ensign(q, at, { kind, long: .6, staff: 1.1, lean: .28, ...o }));
+export const flag = (b, at, kind, o = {}) => taken(b, q => ensign(q, at, { kind, long: .6, staff: 1.1, lean: .28, cells: b.close ? undefined : [6, /spain/.test(kind) ? 4 : 3], ...o }));
 export const ropes = (b, at, hex, o) => taken(b, q => hank(q, at, hex, o));
 export const buoy = (b, at, turn, hex) => taken(b, q => horseshoe(q, at, turn, hex));
 
