@@ -6,7 +6,7 @@ const L = 23.25, B = 5.75, SILVER = 0xb9bec2;
 export const meta = {
   id: 'yacht_hardtop_23', name: 'Hardtop yacht, 23 m',
   about: 'Mahogany, chrome and a long dark flank: the Italian sports yacht keeps the manners of the runabouts of the fifties.',
-  kind: 'boat', tints: ['#3a4248', '#15191e', '#5b2a22', '#22334a', '#8b9296', '#2c3a34'],
+  kind: 'boat', tints: ['#3a4248', '#15191e', '#5b2a22', '#182536', '#8b9296', '#2c3a34'],
   hull: moorings({ length: L, beam: B, draught: 1.8, height: 6.3, deck: 1.45, z1: 9.7, platform: 11.6, sternHalf: 2.5, sternY: 1.95, bowZ: -10.3, bowHalf: .9, bowY: 2.95, sideY: 2.2, fenders: 4 }),
 };
 export function build(k, detail) {

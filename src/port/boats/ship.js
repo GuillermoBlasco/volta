@@ -30,10 +30,10 @@ export function storey(b, { floor, ceil, walls, rake = 0, tumble = .1, sill = .9
   if (under) rim(b, roof, ceil - thick - .015);
 }
 
-/** Portholes or windows in the topsides, `n` of them from z0 to z1 at height y(z), each w by h; `groups` puts them together by so many. */
-export function ports(b, h, { z0, z1, n, y, w = .45, high = .45, round = .5, groups = 0, frame = .05, hex, sides = 2, lean = 0, slot }) {
+/** Portholes or windows in the topsides, `n` of them from z0 to z1 at height y(z), each w by `high`, `off` in front of the skin; `groups` puts them together by so many. */
+export function ports(b, h, { z0, z1, n, y, w = .45, high = .45, round = .5, groups = 0, frame = .05, hex, sides = 2, lean = 0, slot, off = .018 }) {
   if (b.far && high < .8) return; const f = curve(y);
-  for (let i = 0; i < n; i++) { let u = n === 1 ? .5 : i / (n - 1); if (groups) { const g = Math.ceil(n / groups), k = Math.floor(i / groups), c = g === 1 ? .5 : k / (g - 1); u = c + (i % groups - (groups - 1) / 2) * (w * 1.55) / (z1 - z0); } const z = mix(z0, z1, u), m = f(z); inlay(b, h, { z0: z - w / 2, z1: z + w / 2, low: m - high / 2, high: m + high / 2, round, frame, hex, sides, lean, slot, n: 1 }); }
+  for (let i = 0; i < n; i++) { let u = n === 1 ? .5 : i / (n - 1); if (groups) { const g = Math.ceil(n / groups), k = Math.floor(i / groups), c = g === 1 ? .5 : k / (g - 1); u = c + (i % groups - (groups - 1) / 2) * (w * 1.55) / (z1 - z0); } const z = mix(z0, z1, u), m = f(z); inlay(b, h, { z0: z - w / 2, z1: z + w / 2, low: m - high / 2, high: m + high / 2, round, frame, hex, sides, lean, slot, off, n: 1 }); }
 }
 
 /**
@@ -109,6 +109,7 @@ export function ship(b, s) {
   const f = { t1: .3, drop: 1, slot: 'teak', gear: 1, ...s.fore }, fy = t => S(t) - f.drop; deck(b, h, { t1: f.t1, y: fy, inset: .16, slot: f.slot, hex: f.hex ?? (f.slot === 'teak' ? TEAK : 0xe6e4dd), edge: f.slot === 'teak' ? .25 : 0 }); if (f.drop > .3) bulwark(b, h, { t1: f.t1, y: fy, thick: .2, hex: white, cap: f.cap ?? 'gel', capHex: f.capHex ?? white, capHigh: .05 }); foredeck(b, h, { y: fy, s: f.gear, t1: f.t1 * .7, staff: f.staff ?? 2.4 });
   const m = s.main; if (m) { deck(b, h, { t0: m.t0, t1: m.t1, y: m.y, inset: .18, edge: .1 }); bulwark(b, h, { t0: m.wall ?? m.t0, t1: s.shoulder?.t0 ?? 1, y: m.y, thick: .2, hex: white, cap: m.cap ?? 'timber', capHex: m.capHex ?? 0x7d5230, capHigh: .05 }); }
   if (s.shoulder) bulwark(b, h, { t0: s.shoulder.t0, t1: 1, y: s.stern.platform.y, thick: s.shoulder.thick, slot: s.paint.slot || 'gel', hex: s.paint.side ?? 0xffffff, cap: s.paint.slot || 'gel', capHex: s.shoulder.hex ?? s.paint.side ?? 0xffffff, round: s.shoulder.round ?? .25 });
+  { const w = s.storeys[0].walls, y = s.storeys[0].floor; while (h.halfAt(h.tAt(w.front, y), y) < w.half + .25 && w.front < w.back - 2) w.front += .25; }
   s.storeys.forEach((q, i) => { const next = s.storeys[i + 1]; q.teakFrom ??= next ? next.walls.back - 1 : q.roof ? mix(q.roof.front, q.roof.back, .3) : undefined; });
   for (const q of s.storeys) { storey(b, q); if (q.seat !== undefined && q.roof) terrace(b, q.ceil + .02, q.roof.back, (q.roof.aft ?? q.roof.half) * .92, q.seat, s.cushion, s.accent); }
   if (s.stern) transom(b, { hex: s.paint.side ?? 0xffffff, slot: s.paint.slot || 'gel', ...s.stern });

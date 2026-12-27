@@ -1,7 +1,7 @@
 import { Boat, pad } from '../port/boats/boat.js';
 import { lines, shell, deck, bulwark, strake, inlay } from '../port/boats/hull.js';
 import { storey, ports, transom, tower, helipad, foredeck, pocket, sternrail, loungers, dining, bollard } from '../port/boats/ship.js';
-import { dome, ensign, sofa, strip, name, rail, edge, aerial, TEAK } from '../port/boats/outfit.js';
+import { chair, dome, ensign, sofa, strip, name, rail, edge, aerial, TEAK } from '../port/boats/outfit.js';
 import { moorings } from '../port/boats/motor.js';
 
 const L = 133.2, B = 20.87, NAVY = 0x0f1b34, W = 0xf2f1ec, F = [6.7, 9.7, 12.7, 15.9, 19.2];
@@ -44,6 +44,16 @@ export function build(k, detail) {
   sternrail(b, { front: 42, back: 51.6, half: 4.2, nose: .1, square: 20, corner: .4 }, F[0] + .95, { from: .36, gap: 1.3 }); rail(b, edge(h, .56, .915, t => S(t) + .06, .15, 14), { h: .45, gap: 1.8, wires: 0 });
   // stern
   transom(b, { deckZ: 51.8, deckY: F[0], panel: 8.1, run: 7.2, platform: { y: 1.7, back: L / 2, half: 10, thick: 1.35 }, stair: 2.0, inner: 6.15, hex: NAVY, slot: 'gel', door: [3.4, 3.1, true], title: 'AL MIRQAB', port: 'GEORGE TOWN', titleHex: '#d9dee2', titleY: .82, letters: { w: 5.4, h: 1.15, space: '14px', font: "italic 500 78px Cabin, 'Gill Sans', sans-serif" }, red: 0xb5222c, bandHigh: .22, stairHex: 0x2a3348, corner: 1.4 });
+  if (!b.far) {
+    const white = 0xe9e7df, steel = 0xd3d7da; for (const s of [-1, 1]) {
+      for (const z of [61.2, 63, 64.8]) b.add('chrome', k.rod([s * 9.55, 1.7, z], [s * 9.55, 2.65, z], .03, steel, .03, 6)); b.add('chrome', k.rod([s * 9.55, 2.65, 61.2], [s * 9.55, 2.65, 64.8], .03, steel, .03, 6), k.rod([s * 9.55, 2.18, 61.2], [s * 9.55, 2.18, 64.8], .018, steel, .018, 5));
+      b.add('chrome', k.put(k.torus(.34, .06, steel), { at: [s * 8.35, 5.4, 55.9], rot: [-.75, 0, 0], scale: [1.35, 1, 1] }), k.put(k.torus(.22, .045, steel), { at: [s * 8.5, 3.1, 58.4], rot: [-.95, 0, 0], scale: [1.3, 1, 1] }));
+      b.add('gel', pad(1.5, .95, .62, white, s * 4.9, 1.7, 60.0, { soft: .1 })); b.add('timber', k.box(1.3, .04, .5, 0x8a5a30, s * 4.9, 2.67, 60.0)); b.add('cloth', pad(.42, .1, .3, 0x2f4a68, s * 4.6, 2.69, 60, { soft: .04 }), pad(.42, .1, .3, 0xf0ece2, s * 5.1, 2.69, 60, { soft: .04 }));
+      b.add('gel', k.put(k.torus(.36, .085, 0xf0efe9), { at: [s * 5.95, 3.0, 59.4], rot: [-.5, 0, 0] })); b.add('glow', ...[0, 1, 2, 3, 4, 5, 6].map(i => k.box(1.5, .02, .03, 0xffd9a0, s * 5.15, 2.3 + i * .72, 58.9 - i * 1.02)));
+    }
+    b.add('rubber', k.put(k.cyl(.42, .42, 5.2, 0x15171a, 18), { at: [0, 1.3, 67.05], rot: [0, 0, Math.PI / 2] })); for (const x of [-7.6, 7.6]) b.add('rubber', k.put(k.cyl(.5, .5, 2.2, 0x15171a, 18), { at: [x, 1.0, 67.15], rot: [0, 0, Math.PI / 2] }));
+    b.add('gel', k.box(6.4, .06, .8, 0x24303f, 0, 1.45, 66.95)); for (const [x, t] of [[-2.7, .3], [2.4, -.5], [3.3, 2.6]]) chair(b, [x, 1.71, 62.4], t, 0x24385a);
+  }
   strip(b, [[6.2, 7.1, 52], [6.2, 2.0, 59]], .02); for (const s of [-1, 1]) bollard(b, [s * 7.2, 1.71, 60.6], 1.5); ensign(b, [0, 8.1, 51.9], { kind: 'red', long: 2.4, staff: 4.4, lean: .3 });
   for (const s of [-1, 1]) name(b, [s * 9.62, 10.05, -1.5], 'AL MIRQAB', { w: 5, h: .5, turn: s * Math.PI / 2, colour: '#8d949a', key: 'al-mirqab-side' });
   return b.done();

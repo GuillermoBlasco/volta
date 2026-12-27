@@ -8,7 +8,7 @@ const L = 49.71, B = 9.17, W = 0xf3f2ee, F = [2.9, 5.55, 8.2, 10.4];
 export const meta = {
   id: 'yacht_50', name: 'Tri-deck yacht, 50 m',
   about: 'Under five hundred gross tons the rules are lighter: that is why so many yachts end just short of fifty metres.',
-  kind: 'boat', tints: ['#f4f3ef', '#f4f3ef', '#1f2f4c', '#f4f3ef', '#2a2e33', '#d9d6cb'],
+  kind: 'boat', tints: ['#f4f3ef', '#f4f3ef', '#141f34', '#f4f3ef', '#2a2e33', '#d9d6cb'],
   hull: moorings({ length: L, beam: B, draught: 2.6, height: 15.5, deck: 1.0, z1: 22.4, platform: 24.8, sternHalf: 3.9, bowZ: -20.5, bowHalf: 1.8, bowY: 5.8, sideY: 3.5, fenders: 4 }),
 };
 export function build(k, detail) {

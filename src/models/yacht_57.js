@@ -8,7 +8,7 @@ const L = 57.7, B = 10.3, W = 0xf3f2ee, F = [3.3, 6.1, 8.9, 11.6, 13.9];
 export const meta = {
   id: 'yacht_57', name: 'Four-deck yacht, 58 m',
   about: 'Thirteen people work on board so that twelve may rest: on a large yacht the crew is always the bigger half.',
-  kind: 'boat', tints: ['#f4f3ef', '#1f2f4c', '#f4f3ef', '#51585f', '#f4f3ef', '#15191f'],
+  kind: 'boat', tints: ['#f4f3ef', '#141f34', '#f4f3ef', '#51585f', '#f4f3ef', '#15191f'],
   hull: moorings({ length: L, beam: B, draught: 3.35, height: 19.5, deck: 1.1, z1: 26.2, platform: 28.8, sternHalf: 4.4, bowZ: -24, bowHalf: 2, bowY: 6.8, sideY: 4, fenders: 5 }),
 };
 export function build(k, detail) {

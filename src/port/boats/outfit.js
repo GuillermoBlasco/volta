@@ -62,7 +62,7 @@ export function passerelle(b, [x, y, z], long = 3.2, { w = .42, tilt = .1, rails
 
 const FLAGS = {
   spain: (u, v) => v > .25 && v < .75 ? 0xf2b705 : 0xb3121c,
-  red: (u, v) => u < .5 && v > .5 ? (Math.abs(u - .25) < .05 || Math.abs(v - .75) < .07 ? 0xc8102e : Math.abs(u - .25) < .085 || Math.abs(v - .75) < .12 ? 0xf0eee8 : 0x1c2f63) : 0xb8142a,
+  red: (u, v) => { if (u > .5 || v < .5) return 0xb8142a; const a = Math.abs(u - .25) / .25, c = Math.abs(v - .75) / .25; return a < .12 || c < .17 ? 0xc8102e : a < .24 || c < .34 || Math.abs(a - c) < .17 ? 0xf0eee8 : 0x1c2f63; },
   malta: u => u < .5 ? 0xf0eee8 : 0xb8142a,
   netherlands: (u, v) => v > .667 ? 0xa91f32 : v > .333 ? 0xf0eee8 : 0x1e4785,
   france: u => u < .333 ? 0x1f3a7a : u < .667 ? 0xf0eee8 : 0xc0202c,
@@ -72,7 +72,7 @@ const FLAGS = {
 /** The ensign on its staff at the stern. */
 export function ensign(b, [x, y, z], { kind = 'spain', long = .9, staff = 1.3, lean = .22 } = {}) {
   const tip = [x, y + staff, z + staff * lean]; b.add(b.far ? 'gel' : 'timber', pipe([[x, y, z], tip], b.far ? .03 : .016, 0x8a5a30, b.far ? 3 : 6));
-  const n = b.far ? 3 : 12, m = b.far ? 2 : 8, high = long * .66, at = (u, v) => { const w = Math.sin(u * 7 + v * 1.6) * .07 * u * long, drop = u * u * .34 * long; return [x + w + u * long * .16, tip[1] - .06 - high * (1 - v) - drop - (1 - v) * 0, tip[2] - (staff * lean) * (1 - v) * high / staff + u * long * .86]; };
+  const n = b.far ? 3 : kind === 'red' ? 26 : 12, m = b.far ? 2 : kind === 'red' ? 18 : 8, high = long * .66, at = (u, v) => { const w = Math.sin(u * 7 + v * 1.6) * .07 * u * long, drop = u * u * .34 * long; return [x + w + u * long * .16, tip[1] - .06 - high * (1 - v) - drop - (1 - v) * 0, tip[2] - (staff * lean) * (1 - v) * high / staff + u * long * .86]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const hex = FLAGS[kind]((i + .5) / n, (j + .5) / m), q = [[at(i / n, j / m), at((i + 1) / n, j / m)], [at(i / n, (j + 1) / m), at((i + 1) / n, (j + 1) / m)]]; b.add(b.far ? 'gel' : 'cloth', sheet(q, hex), sheet(q, hex, true)); }
 }
 

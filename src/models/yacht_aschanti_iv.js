@@ -4,7 +4,7 @@ import { house, lid, plan } from '../port/boats/house.js';
 import { hatch, raft } from '../port/boats/outfit.js';
 import { bollard } from '../port/boats/ship.js';
 
-const L = 34.67, B = 6.38, BLACK = 0x101114, VARNISH = 0x8a5229, SPRUCE = 0xb07a42;
+const L = 34.67, B = 6.38, BLACK = 0x101114, VARNISH = 0x6f4527, SPRUCE = 0x9c6d3d;
 export const meta = {
   id: 'yacht_aschanti_iv', name: 'Aschanti IV of Vegesack', vessel: 'aschanti-iv',
   about: 'A steel schooner of 1954 with two masts of varnished spruce, among hundreds of boats that were never near a tree.',

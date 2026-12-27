@@ -6,7 +6,7 @@ const L = 18.25, B = 5.05;
 export const meta = {
   id: 'yacht_fly_18', name: 'Flybridge yacht, 18 m',
   about: 'A flybridge is a second steering place on the roof: the skipper sees over the bow, the guests lie in the sun.',
-  kind: 'boat', tints: ['#f4f4f1', '#f4f4f1', '#f4f4f1', '#c9cdd1', '#20304a', '#8d9399'],
+  kind: 'boat', tints: ['#f4f4f1', '#f4f4f1', '#f4f4f1', '#c9cdd1', '#152138', '#8d9399'],
   hull: moorings({ length: L, beam: B, draught: 1.46, height: 6.9, deck: 1.32, z1: 7.4, platform: 9.1, sternHalf: 2.2, sternY: 1.75, bowZ: -8, bowHalf: .75, bowY: 2.55, sideY: 1.9 }),
 };
 export function build(k, detail) {

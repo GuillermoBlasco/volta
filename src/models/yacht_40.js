@@ -8,7 +8,7 @@ const L = 40.8, B = 8.5, W = 0xf2f1ec, F = [2.5, 5.15, 7.75, 10.0];
 export const meta = {
   id: 'yacht_40', name: 'Tri-deck yacht, 41 m',
   about: 'The bulwarks beside the bathing deck fold down into terraces over the water when she lies at anchor.',
-  kind: 'boat', tints: ['#f3f3f0', '#2b3a4c', '#f3f3f0', '#7c858b', '#f3f3f0', '#1b2027'],
+  kind: 'boat', tints: ['#f3f3f0', '#1d2a3a', '#f3f3f0', '#7c858b', '#f3f3f0', '#1b2027'],
   hull: moorings({ length: L, beam: B, draught: 2.14, height: 13.2, deck: 1.0, z1: 17.4, platform: 20.3, sternHalf: 3.7, bowZ: -17, bowHalf: 1.6, bowY: 4.9, sideY: 3, fenders: 4 }),
 };
 export function build(k, detail) {
