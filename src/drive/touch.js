@@ -1,5 +1,5 @@
 /** Where the outline of a car touches a wall, a post or another vehicle. An outline is { x, z, fx, fz, hl, hw }: centre, unit forward vector, half length and half width in metres. Every function gives null, or { nx, nz: the way out for the outline, depth: metres, x, z: the point of contact, side: how far it would have to move to its right to be clear, below nought to its left, thin: a sign or a lamp post }. No three.js. */
-const THIN = .25, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const THIN = .25, FLAT = .2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /** A wall from x1, z1 to x2, z2. The outline is pushed back to the side its middle is on. */
 export function wallTouch(o, x1, z1, x2, z2) {
@@ -19,6 +19,8 @@ export function wallTouch(o, x1, z1, x2, z2) {
     const m = h - Math.min(p * s, q * s);
     if (m < depth) { depth = m; nu = n[0] * s; nv = n[1] * s; at = inside(p * s < q * s ? 0 : 1); }
   }
+  const nose = Math.abs(nu) > Math.abs(nv), slant = Math.min(Math.abs(nu), Math.abs(nv)) / FLAT; // a whole bumper against a wall does not turn the car, a corner does
+  if (slant < 1) { const [p, d, h] = nose ? [v1, dv, hw] : [u1, du, hl], cut = s => Math.abs(d) < 1e-6 ? .5 : clamp((s * h - p) / d, 0, 1), mid = inside((cut(-1) + cut(1)) / 2); at = at.map((q, i) => mid[i] + (q - mid[i]) * slant); }
   return { nx: nu * fx - nv * fz, nz: nu * fz + nv * fx, depth, side, x: o.x + at[0] * fx - at[1] * fz, z: o.z + at[0] * fz + at[1] * fx };
 }
 

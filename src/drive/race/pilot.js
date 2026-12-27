@@ -20,10 +20,10 @@ export class Pilot {
     const turn = ahead < 0 ? Math.sign(side) * car.lock : Math.atan2(2 * car.length * side / d, d); let steer = clamp(turn / car.lockAt(v), -1, 1);
     const dare = this.skill * this.pace * this.form(dt), aim = Math.min(L[Math.min(n, this.i + 1)].v * dare, this.slow), off = Math.abs((car.z - q.z) * q.dx - (car.x - q.x) * q.dz), most = off > 6 ? Math.min(aim, 11) : ahead < 0 ? 5 : aim;
     this.still = car.speed < 1.2 && this.slow > 1.5 ? this.still + dt : Math.max(0, this.still - dt * 2);
-    if (this.back > 0) { this.back -= dt; return { go: 0, brake: 1, steer: -Math.sign(steer || 1), hold: false }; }
+    if (this.back > 0) { this.back -= dt; return { go: 0, brake: 1, steer: -Math.sign(steer || 1), stick: true, hold: false }; }
     if (this.still > 1.6) { this.back = 1.1 + (this.seed % 3) * .2; this.still = .5; this.lost++; }
     if (car.speed > 6) this.lost = Math.max(0, this.lost - dt * .4);
-    return { go: v < most ? clamp((most - v) * .6, .25, 1) : 0, brake: v > most + 1 ? clamp((v - most) * .35, .2, 1) : 0, steer, hold: false };
+    return { go: v < most ? clamp((most - v) * .6, .25, 1) : 0, brake: v > most + 1 ? clamp((v - most) * .35, .2, 1) : 0, steer, stick: true, hold: false };
   }
   /** Nobody drives a whole race without a mistake: now and then one lifts too early, or brakes too late and runs wide. Gives how much of the skill is there. */
   form(dt) { if (this.lapse > 0) { this.lapse -= dt; return this.late ? 1.16 : .66; } if ((this.calm -= dt) > 0) return 1; const n = Math.floor(this.t), r = k => hash(n + k, 97 + this.seed); this.calm = SLIPS[0] + r(1) * (SLIPS[1] - SLIPS[0]); this.lapse = LAPSE[0] + r(2) * (LAPSE[1] - LAPSE[0]); this.late = r(3) < .3; return 1; }

@@ -1,7 +1,7 @@
 import { LooseBody } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
 
-const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13, DEEP = .05, PATIENCE = 4;
+const AROUND = 2.7, SHOVED = 1.6, MOST = 9, CORNER = .45, POLE = .8, SLIP = .13, ASIDE = 1.1, DEEP = .05, PATIENCE = 4;
 const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
 
 /** Everything solid the car can drive into. Walls, posts and parked cars stay where they are; a vehicle that is hit hard leaves its lane and slides until its tyres stop it (`traffic.loose`). Scooters and cargo bikes are never hit: they are moved aside. */
@@ -58,6 +58,12 @@ export class Obstacles {
     const s = Math.sign(t.side), k = 1 - .25 * wide; body.vx *= k; body.vz *= k; return { ...t, nx: -body.fz * s, nz: body.fx * s, depth: Math.min(wide, SLIP) };
   }
 
+  /** Whoever pushes on against a lamp post or a sign comes off it to the nearer side, instead of standing there for ever. */
+  round(body, t) {
+    if (!t.thin || body.speed > 2.5 || !(body.gas > .1 || body.pedal > .1) || Math.abs(t.nx * body.fx + t.nz * body.fz) < .75) return;
+    const s = Math.sign(t.side) || 1, d = s * ASIDE * body.lasted; body.x -= body.fz * d; body.z += body.fx * d; body.yaw += (t.nx * body.fx + t.nz * body.fz < 0 ? s : -s) * .35 * body.lasted; body.turn();
+  }
+
   /** All that body is in at this moment, as [touch, the vehicle or null]. Scooters are left out: they are moved aside. */
   *touches(body) {
     const T = this.traffic;
@@ -80,7 +86,7 @@ export class Obstacles {
     const met = [...this.touches(body)]; if (!met.length) { this.stood(body); return; }
     for (const [t, v] of met) {
       const g = this.glance(body, t), hard = v && !v.loose && this.approach(body, g, v) > SHOVED && T.types[v.t].L < 7 && T.loose.length < MOST;
-      tell(body.hit(g, v && (v.loose || (hard ? this.loosen(v) : this.asFixed(v)))), t, v || 'wall'); if (g !== t) slid.push(g);
+      tell(body.hit(g, v && (v.loose || (hard ? this.loosen(v) : this.asFixed(v)))), t, v || 'wall'); if (g !== t) slid.push(g); else if (!v) this.round(body, t);
     }
     if (slid.length && [...this.touches(body)].some(([q]) => slid.some(g => q.nx * g.nx + q.nz * g.nz < -.4))) this.wedged(body);
     if ([...this.touches(body)].every(([t]) => Math.min(t.depth, Math.abs(t.side) || 9) < DEEP)) this.stood(body); else if (++body.stuckFor > PATIENCE && body.clear) this.restore(body);
