@@ -10,10 +10,12 @@ export const KITS = {
 /** Triangles that one model of a kit may have at most. */
 export const BUDGET = { course: 5000, props: 4000, food: 6000 };
 
-/** textures/<name>/<map>.webp. from: the scan at ambientCG or Poly Haven, both CC0; metres: what one tile covers; maps: colour, normal (y up), orm (red shade, green roughness, blue metal); size: dots along an edge; tone: the mean colour that the scan is brought to; pale: how much of its own colours is left. A model names its surface by its material; one without maps is plain. */
+/** textures/<name>/<map>.webp. from: the scan at ambientCG or Poly Haven, both CC0; metres: what one tile covers; maps: colour, normal (y up), orm (red shade, green roughness, blue metal), relief (red and green the normal, blue the height); size: dots along an edge; tone: the mean colour that the scan is brought to; pale: how much of its own colours is left. A model names its surface by its material; one without maps is plain. */
 export const SURFACES = {
   'tread-plate': { from: 'DiamondPlate001', metres: .8, size: 512, tone: 0x868a8d, pale: .8, maps: ['colour', 'normal', 'orm'], metalness: 1, roughness: 1 },
   granite: { from: 'Granite005B', metres: 1, size: 512, tone: 0xa7a298, pale: .55, maps: ['colour', 'normal', 'orm'], metalness: 0, roughness: 1 },
+  'sand-trodden': { from: 'Ground054', metres: 3.5, size: 1024, tone: 0xc9b38e, pale: .85, maps: ['colour', 'relief'], metalness: 0, roughness: 1 },
+  'sand-grain': { from: 'Ground079S', metres: 1.1, size: 1024, tone: 0xbfa57c, pale: .9, maps: ['colour', 'relief'], metalness: 0, roughness: 1 },
   wool: { maps: [], metalness: 0, roughness: .95, bothSides: true },
   'bare-steel': { maps: [], metalness: .8, roughness: .35 },
   painted: { maps: [], metalness: 0, roughness: .7 },

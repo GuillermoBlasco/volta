@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U } from './data.js';
 import { roadMat, paveMat, kerbMat } from './road/shade.js';
-import { waterMat, wallMat, WATER } from './road/water.js';
+import { waterMat, surfMat, wallMat, WATER } from './road/water.js'; import { surf } from './beach/surf.js';
 import { cutRamps, Kerbs } from './road/kerb.js';
 import { beach, sandMat } from './road/beach.js';
 import { CELL } from './pack.js';
@@ -94,9 +94,9 @@ export function buildGround(head, T, scene) {
     groundMat(T.grass, 2, { noise: T.noise, key: 'grass', rough: 1, puddle: '0.', vary: '.6 + .9 * n1.r' }),
     groundMat(T.gravel, 2, { noise: T.noise, key: 'gravel', rough: 1 }),
   ];
-  const Y = [0, KERB, KERB + .015, KERB + .005, KERB + .005], tiles = new Map(), stones = kerbMat(), water = waterMat(T, true), sea = aloof(waterMat(T, true)), pond = aloof(waterMat(T, false)), wall = wallMat(T), sand = sandMat(T), under = new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, side: THREE.DoubleSide }), iron = lies(girder()), arch = lies(vault()), ballast = groundMat(T.gravel, 2, { noise: T.noise, key: 'ballast', color: 0x8b8378 }); under.down = true; lies(under); const earth = lies(new THREE.MeshLambertMaterial({ color: 0x4a4636, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 200 })); /* where the horizon's ground stands in for this one, no earth is wanted either */ earth.onBeforeCompile = s => { s.uniforms.tGround = GROUND; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE = (modelMatrix * vec4(position, 1.)).xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;' + ON_GROUND).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (!onGround(vE)) discard;'); }; earth.customProgramCacheKey = () => 'earth';
+  const Y = [0, KERB, KERB + .015, KERB + .005, KERB + .005], tiles = new Map(), stones = kerbMat(), water = waterMat(T, true), breakers = surfMat(T), sea = aloof(waterMat(T, true)), pond = aloof(waterMat(T, false)), wall = wallMat(T), sand = sandMat(T), under = new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, side: THREE.DoubleSide }), iron = lies(girder()), arch = lies(vault()), ballast = groundMat(T.gravel, 2, { noise: T.noise, key: 'ballast', color: 0x8b8378 }); under.down = true; lies(under); const earth = lies(new THREE.MeshLambertMaterial({ color: 0x4a4636, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 200 })); /* where the horizon's ground stands in for this one, no earth is wanted either */ earth.onBeforeCompile = s => { s.uniforms.tGround = GROUND; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE = (modelMatrix * vec4(position, 1.)).xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;' + ON_GROUND).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (!onGround(vE)) discard;'); }; earth.customProgramCacheKey = () => 'earth';
   // one speck of every material stays, hidden, so that its shader is made while loading, whatever the first cells hold
-  for (const m of [...mats, stones, water, sea, pond, wall, under, sand, iron, arch, ballast, earth]) { const g = new THREE.PlaneGeometry(.01, .01), n = 4; for (const [k, s] of [['aK', 2], ['aD', 1]]) if (k === 'aK' ? m === stones : m === sand) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); const o = new THREE.Mesh(g, m); o.visible = false; o.receiveShadow = true; o.name = 'seed'; group.add(o); }
+  for (const m of [...mats, stones, water, breakers, sea, pond, wall, under, sand, iron, arch, ballast, earth]) { const g = new THREE.PlaneGeometry(.01, .01), n = 4; for (const [k, s] of [['aK', 2], ['aD', 1], ['aAt', 3]]) if (k === 'aK' ? m === stones : k === 'aAt' ? m === breakers : m === sand) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); const o = new THREE.Mesh(g, m); o.visible = false; o.receiveShadow = true; o.name = 'seed'; group.add(o); }
   // land beyond the edge of the data, under everything
   const far = new THREE.Mesh(new THREE.PlaneGeometry(26000, 26000).rotateX(-Math.PI / 2), aloof(new THREE.MeshStandardMaterial({ color: 0x6f716c, roughness: 1 }))); far.position.y = WATER - 9; group.add(far);
   function* add(c) {
@@ -129,7 +129,7 @@ export function buildGround(head, T, scene) {
   // railway viaducts
   const RS = new Strips(), R = pack.lines('railedge'); for (let i = 0; i < R.n; i++) { const l = R.of(i); RS.add(l, 0, 7.9, 0, 5.4); RS.add(l, -.12, 7.9, .12, 7.9); }
   casts(put(RS, iron, 0)); yield; raw('rail', 5.45, arch); yield; casts(raw('rail', 6.9, ballast, true)); yield;
-  if (c.sand) { beach(c.sand, sand, c.put); c.sand = null; } yield; yield* soil(c, earth);
+  if (c.sand) { beach(c.sand, sand, c.put); c.sand = null; } yield; if (c.surf) { surf(c.surf, breakers, c.put); c.surf = null; } yield; yield* soil(c, earth);
   while (laid.some(q => !q.mesh)) { for (const q of laid) if (q.g && !q.mesh) { q.mesh = c.put(q.make()); into(q.x, q.z, q.mesh); yield; } if (laid.some(q => !q.mesh)) yield 'wait'; } c.laid = laid; c.squares = [...squares.values()];
   }
   return { group, stones, tiles, mats, tile: head.tile, bounds: head.bounds, water, sea, pond, level: WATER, keepIn: keeper(head), add, shown(c) { for (const q of c.laid) tile(q.mesh, q.x, q.z, head.tile, q.shape); }, *remove(c) { for (const [tx, tz] of c.pack.head.tiles) tiles.delete(tx + ',' + tz); for (const q of c.laid || []) untile(q.mesh); c.laid = c.squares = c.earth = null; }, update(dt) { this.road?.update(dt); } };
