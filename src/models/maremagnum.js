@@ -112,7 +112,7 @@ export function build(k, detail) {
     };
     const a = 53,
       b = 69,
-      S = Array.from({ length: 7 }, (_, i) => 0.05 + i * 0.27),
+      S = Array.from({ length: 7 }, (_, i) => 0.9 + i * 0.75),
       V = [],
       U = [];
     for (let i = 0; i < 6; i++) {
@@ -139,7 +139,7 @@ export function build(k, detail) {
         { clear: 1, glow: 1, key: 'maremagnum-mirror' }
       ),
       k.decal(
-        put(card(12.4, 8.77), { at: [x1 - 0.03, 7.4, -6.6], rot: [0, -Q, 0] }),
+        put(card(10.6, 7.5), { at: [x1 - 0.03, 6.9, -6.2], rot: [0, -Q, 0] }),
         1024,
         724,
         (g, w, h) => {
