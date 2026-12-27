@@ -9,9 +9,10 @@
 - Third person: the camera hangs 3.9 m behind on a soft line. It stops short of walls and vehicles, starts to move up .4 s before traffic drives in between, swings to the freer side, and leans out round posts before it reaches them. `node work/chase.mjs` rides 30 starts and counts any overlap.
 
 ## Sound
-No recordings. `src/sound/cook.js` works out 81 sounds as numbers on a second thread (about a second), with a slower fallback on the main one. `src/sound/mixer.js` is the desk: beds that always run, 12 voices for things that move, short single sounds, and echoes for a street, a square and a railway arch. `src/sound/ears.js` looks round the town five times a second and moves the controls thirty times a second.
+No recordings. `src/sound/cook.js` works out 102 sounds as numbers on a second thread (about a second), with a slower fallback on the main one. `src/sound/mixer.js` is the desk: beds that always run, 12 voices for things that move, short single sounds, and echoes for a street, a square and a railway arch. `src/sound/ears.js` looks round the town five times a second and moves the controls thirty times a second.
 - **Traffic:** each engine has two loops, one at tick-over and one at work (`<name>Run`, `RUN` times faster), because metal rings at the same notes however fast it turns. Then gears, tyre noise and doppler, and is dulled when a wall stands between. New buses and cars switch off at the lights.
 - **Echo:** eight rays through a map of roof heights give the width and height of the street.
+- **Rain:** `rain` is the far wash of the whole street, `patter` the drops near the rider, `leafrain` the drops under trees, `brolly` those on umbrellas close by, `drip0`-`drip3` the water off balconies. The loops differ in length and `squall` in `ears.js` moves them, so nothing comes round again. The balance follows recordings of rain in Barcelona streets: as much at 300 Hz as at 2 kHz, about 3 dB less at 5 kHz, and a few loud drops over many soft ones. Too much treble sounds like frying, too many `bubble`s like a stream, too few near drops like a waterfall.
 - **Clock:** Westminster and the parish bells keep the time on the Elizabeth Tower dial, where an hour lasts 15 minutes of riding.
 - Sound starts at the first click or key, stops with the menu or a hidden tab, and obeys the volume setting.
 
