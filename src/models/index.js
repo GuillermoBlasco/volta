@@ -857,6 +857,28 @@ export const CREDITS = [
   ]
  },
  {
+  "id": "tx-art-sand-grain",
+  "name": "Ground 079 S",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Ground079S",
+  "changed": "resized, recoloured and packed the relief and colour maps for the grain of the sand",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-art-sand-trodden",
+  "name": "Ground 054",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Ground054",
+  "changed": "resized, recoloured and packed the relief and colour maps for trodden beach sand",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
   "id": "tx-art-tread-plate",
   "name": "Diamond Plate 001",
   "by": "Lennart Demes (ambientCG)",
@@ -885,6 +907,17 @@ export const CREDITS = [
   "licence": "CC0",
   "url": "https://polyhaven.com/a/bark_platanus",
   "changed": "recoloured with pale and dark patches for the distant plane trees",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-beach-skins",
+  "name": "MakeHuman system assets: skin textures",
+  "by": "the MakeHuman community",
+  "licence": "CC0",
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "changed": "sampled, colour matched and baked into the textures of the adult beach crowd",
   "usedBy": [
    "photograph"
   ]
@@ -928,7 +961,7 @@ export const CREDITS = [
   "by": "the MakeHuman community",
   "licence": "CC0",
   "url": "https://github.com/makehumancommunity/mpfb2",
-  "changed": "26 bodies shaped from the targets, posed and thinned; all clothes, hair, skin and colours are made by our own code",
+  "changed": "street and beach bodies shaped from the targets, posed and thinned; clothes and hair made in code, with separately credited skin textures for the beach",
   "usedBy": [
    "photograph"
   ]

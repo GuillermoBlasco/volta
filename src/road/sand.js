@@ -2,7 +2,7 @@
 // A long sum, so cells-worker.js does it beside the game. No three.js here. How sand looks is in beach.js.
 import { Grid } from '../grid.js';
 export const WATER = -1.7; // how high the water stands
-export const FALL = 22, TOP = .02; // metres from the water at which the beach is level; its height there
+export const FALL = 22, TOP = .02;
 /** How high the sand lies, d metres up the beach from the water's edge. */
 export const sandHeight = d => { const t = Math.min(1, Math.max(0, d) / FALL); return WATER + .012 + (TOP - WATER - .012) * (1 - (1 - t) ** 2.2); };
 
