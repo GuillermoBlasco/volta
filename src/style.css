@@ -187,3 +187,23 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .swap .call { bottom: 112px; right: auto; left: 0 }
   #ui.touch .hint { max-width: 46%; bottom: 78px }
 }
+@media (max-height: 560px) {
+  #ui.touch :is(.meter, .top, .gps-mini, .tools > :nth-child(2)) { display: none }
+  #ui.touch :is(.swap, .swap .tools) { display: contents }
+  #ui.touch .swap button { position: absolute; top: 10px; bottom: auto; right: auto }
+  #ui.touch .swap button:not(.call) { width: 40px; height: 40px }
+  #ui.touch .swap svg { width: 28px; height: 28px }
+  #ui.touch .swap > :nth-child(2) { left: 12px }
+  #ui.touch .swap > :nth-child(3) { left: 56px }
+  #ui.touch .swap > :nth-child(4) { left: 100px }
+  #ui.touch .swap > :nth-child(5) { left: 144px }
+  #ui.touch .swap .call { top: 10px; left: 192px; right: auto; bottom: auto; width: auto; padding: 0 14px }
+  #ui.touch .tools > :nth-child(1) { top: auto; left: 165px; bottom: 6px }
+  #ui.touch .tools > :nth-child(3) { left: auto; right: 12px }
+  #ui.touch .where { bottom: 12px }
+  #ui.touch :is(.points, .beak, .race) { top: 60px }
+  #ui.touch .spec { top: 86px }
+  #ui.touch .wind, #ui.touch:is(.strolling, .driving) .wind { left: 14px; right: auto; bottom: 52px; width: 145px }
+  #ui.touch .stick { left: calc(env(safe-area-inset-left, 0px) + 110px); top: calc(100% - env(safe-area-inset-bottom, 0px) - 128px) }
+  #ui.touch:has(> .panel:not(.off)) > :is(.swap, .pads, .wingpads, .carpads, .stick, .where, .speed, .points, .spec, .roadsign) { visibility: hidden }
+}
