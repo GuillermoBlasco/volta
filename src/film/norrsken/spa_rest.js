@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SANS } from '../../type.js';
 import { hash } from '../../data.js';
 import { Hero } from '../../hero.js';
 import { carry, solve } from '../../hero/acts.js';
@@ -151,16 +152,15 @@ function message(c, w, h) {
   c.fillStyle = '#142f60';
   c.fillRect(w * 0.045, h * 0.24, w * 0.91, h * 0.5);
   c.fillStyle = '#ffffff';
-  c.font = `600 ${w * 0.135}px Cabin, sans-serif`;
+  c.font = `500 ${w * 0.135}px ${SANS}`;
   c.fillText('Reception:', w / 2, h * 0.335);
-  c.font = `700 ${w * 0.198}px Cabin, sans-serif`;
+  c.font = `700 ${w * 0.194}px ${SANS}`;
   c.fillText('144 mugs', w / 2, h * 0.485);
   c.fillText('for you.', w / 2, h * 0.61);
 }
 
 /** Her phone, face up, dark until it hums. q: { at, yaw, hum: second, to: the place it creeps to, in how many seconds }. */
 export const phone = q => async ({ room }) => {
-  await Promise.all(['600 40px Cabin', '700 40px Cabin'].map(f => document.fonts.load(f)));
   const root = new THREE.Group(),
     body = new THREE.Mesh(rbox(0.0725, 0.1435, 0.0082, 0.0105, 0x17181c).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x24262b, roughness: 0.32, metalness: 0.6 })),
     map = drawn(1024, Math.round((1024 * H) / W), message),

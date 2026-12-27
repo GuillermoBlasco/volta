@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SANS } from '../type.js';
 import { H } from '../land.js';
 import { ink, writingOf } from '../light/writing.js';
 
@@ -27,7 +28,7 @@ export class Names {
     let i = this.rows.findIndex(q => !live.some(r => r.looks.name === q.name));
     if (i < 0) i = this.rows.length;
     const ctx = this.ctx, y = HROW * i;
-    ctx.clearRect(0, y, W, HROW); ctx.font = 'bold 27px Cabin, sans-serif';
+    ctx.clearRect(0, y, W, HROW); ctx.font = `bold 27px ${SANS}`;
     const width = Math.min(W, Math.ceil(ctx.measureText(name).width) + 32);
     ctx.fillStyle = 'rgba(17,24,29,.8)'; ctx.beginPath(); ctx.roundRect(1, y + 2, width - 2, HROW - 4, 18); ctx.fill();
     ctx.fillStyle = 'white'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -2,7 +2,7 @@
 // Add ?ride to the address to load the game on a phone anyway. To take it down, remove HOLD from vite.config.js.
 const CSS = `.load.cv.hold { pointer-events: auto; -webkit-text-size-adjust: 100% } .hold .in { overflow: auto; padding: 24px max(24px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)) }
 .hold h2 { font-size: 24px; line-height: 1.25; font-weight: 700; margin: auto 0 0 } .hold h2 + p { margin: 6px 0 0; font-size: 17px; line-height: 1.4; max-width: 30em }
-.hold button { flex: none; box-sizing: border-box; font: 700 18px/1 Cabin, sans-serif; width: 100%; max-width: 420px; min-height: 54px; margin: 20px 0 0; border: 0; border-radius: 6px; background: #fff; color: #141b2e } .hold button:active { background: #dfe3ee }
+.hold button { flex: none; box-sizing: border-box; font: 700 18px/1 var(--font-sans); width: 100%; max-width: 420px; min-height: 54px; margin: 20px 0 0; border: 0; border-radius: 6px; background: #fff; color: #141b2e } .hold button:active { background: #dfe3ee }
 .hold output { font-size: 17px; font-weight: 600; margin-top: 12px; word-break: break-all; -webkit-user-select: text; user-select: text } .hold output:empty { display: none }
 @media (orientation: portrait) { .load.cv.hold { --u: 2vw } .hold .art.on { inset: 0 0 auto; height: 60%; --at: 63%; animation: none } .load.cv.hold:after { background: linear-gradient(#141b2e00 34%, #141b2e 59%) } .hold .in { justify-content: flex-end } .hold h2 { margin: 30px 0 0 } }`;
 const HTML = `<h2>Best on a laptop for now</h2><p>Copy the link and open it on a computer to play.</p><button type="button">Copy the link</button><output></output>`;

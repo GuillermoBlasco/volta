@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { hash } from '../data.js';
+import { fitText } from '../type.js';
 
 /** Metres: the slip of a kitchen printer. */
 export const TICKET = { wide: .080, high: .136 };
-const NARROW = "'Archivo Narrow', 'Arial Narrow', sans-serif";
 
 /** What the printer wrote: far too many. */
 function written(c, w, h) {
   c.fillStyle = '#f8f6f0'; c.fillRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#23211f'; c.textBaseline = 'alphabetic';
-  const line = (text, y, size, align = 'center', weight = 700) => { c.font = `${weight} ${size * w}px ${NARROW}`; c.textAlign = align; c.fillText(text, align === 'left' ? w * .08 : align === 'right' ? w * .92 : w / 2, y * w); }, rule = y => { c.lineWidth = w * .006; c.setLineDash([w * .022, w * .016]); c.beginPath(); c.moveTo(w * .08, y * w); c.lineTo(w * .92, y * w); c.stroke(); };
+  const line = (text, y, size, align = 'center', weight = 700) => { fitText(c, text, size * w, w * (align === 'center' ? .84 : .4), weight, -.025); c.textAlign = align; c.fillText(text, align === 'left' ? w * .08 : align === 'right' ? w * .92 : w / 2, y * w); }, rule = y => { c.lineWidth = w * .006; c.setLineDash([w * .022, w * .016]); c.beginPath(); c.moveTo(w * .08, y * w); c.lineTo(w * .92, y * w); c.stroke(); };
   line('TEST KITCHEN', .155, .092); line('No. 0701', .245, .058, 'left', 600); line('FRI 07:01', .245, .058, 'right', 600); rule(.290);
   line('144', .745, .52); line('CROISSANTS', .900, .125); rule(.965);
   line('“One dozen, please.”', 1.060, .066, 'center', 600); rule(1.110);
@@ -18,7 +18,6 @@ function written(c, w, h) {
 
 /** Lies on y 0 with its middle at the origin, to be read by somebody at +z who looks to -z; the end that was torn off lifts a little, as paper from a roll does. */
 export async function ticket() {
-  await document.fonts.load(`700 40px ${NARROW}`).catch(() => {});
   const { wide, high } = TICKET, canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = Math.round(1200 * high / wide); written(canvas.getContext('2d'), canvas.width, canvas.height);
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16;
   const g = new THREE.PlaneGeometry(wide, high, 24, 40), P = g.attributes.position, teeth = x => .0011 * Math.abs(((x / .0040) % 1 + 1) % 1 - .5);
