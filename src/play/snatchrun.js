@@ -13,7 +13,7 @@ export class SnatchRun {
   /** Starts at once, where she is. Not in the first lesson, and only on the bike. */
   start() {
     const P = this.play, U = P.ui, m = P.mode(); if (P.lesson.on) return U.toast('First the lesson', 'Enter ends it.', '', 2200); if (m !== 'ride') return U.toast('On a bike, please', m === 'docked' ? 'Take the bike out of the dock first.' : 'Get back on the bike first.', '', 2400);
-    P.runs.finish(true); P.shut(); this.s.bag = []; P.heat.clear();
+    P.runs.finish(true); P.shut(); this.s.bag = []; P.heat.clear(); this.s.toggle(true);
     this.on = { t: TIME, late: 0, cash: 0, phones: 0, streak: 0, chain: 0, best: 0, biggest: null, escapes: 0, dodged: 0, seized: 0, lost: 0, busted: false, left: false, gap: 0, feed: 0 };
     P.hud.pop(NAME, 0, { note: '3:30. Snatch phones, then lose the Guardia to sell them' }); P.sound.ping(784, .2, .07); P.sound.ping(1175, .4, .07, 'sine', .16);
   }

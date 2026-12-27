@@ -1,11 +1,12 @@
 import * as THREE from 'three'; import { clamp, damp, angleTo, hash } from '../data.js'; import { shape } from '../art/library.js'; import { on, emit } from './bus.js';
-import { SPARED, roleOf, phoneOf } from './phones.js'; import { num, esc } from './hud.js'; import { SnatchRun } from './snatchrun.js';
+import { SPARED, roleOf, phoneOf } from './phones.js'; import { num, esc } from './hud.js'; import { SnatchRun } from './snatchrun.js'; import { Mask } from './mask.js';
 const REACH = 2.5, EARLY = 2.8, SEE = 32, MIN = 2.4, HAND = 22 * 12, SPARK = 4, IN_HAND = new Set(['phone', 'call']), HER = { id: 'runner_woman' };
 const CSS = `.snatchmark { position: absolute; left: 0; top: 0; padding: 4px 10px 5px; background: #101010e0; color: #fff; border: 2px solid #ffd23a; border-radius: 9px; font: 700 17px/1.1 var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px #0006; will-change: transform }
 .snatchmark small { display: block; font: 600 12px/1.25 var(--font-sans); opacity: .8 } .snatchmark.near { background: #ffd23a; color: #101010; border-color: #101010 } .snatchmark.alert { background: var(--red); border-color: #fff; text-transform: uppercase }`;
 
 /**
- * Phone snatching from the bike. Beside somebody with a phone in hand, E takes it, and every snatch sends the Guardia Urbana after her (heat.js).
+ * Phone snatching from the bike, only in thief mode: off until the button with the mask is pressed (mask.js), so that nobody is robbed by accident.
+ * Beside somebody with a phone in hand, E takes it, and every snatch sends the Guardia Urbana after her (heat.js).
  * Lose them and the phones in the bag are sold; get caught and they go back to their owners. The run Pispa! is built on it (snatchrun.js).
  */
 export class Snatch {
@@ -16,8 +17,8 @@ export class Snatch {
     const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
     this.tag = document.createElement('div'); this.tag.className = 'snatchmark off'; play.ui.root.append(this.tag);
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45 }); m.name = 'snatched'; this.phone = new THREE.Mesh(shape('props', 'phone'), m); Object.assign(this.phone, { name: 'snatched-phone', visible: false, frustumCulled: false }); play.scene.add(this.phone);
-    this.run = new SnatchRun(this);
-    on('fined', () => this.seize()); on('escaped', () => this.run.escaped()); on('fall', () => this.run.fell());
+    this.run = new SnatchRun(this); this.on = false; this.mask = new Mask(play.ui.root.querySelector('.swap'), () => this.toggle()); play.heat.patrol.street = street;
+    on('fined', () => this.seize()); on('escaped', () => this.run.escaped()); on('abandoned', () => { if (!this.run.on) this.seize('Left behind', 'The phones were in the basket'); }); on('fall', () => this.run.fell());
   }
   get bike() { return this.play.bike; }
   get heat() { return this.play.heat; }
@@ -25,8 +26,13 @@ export class Snatch {
   get voices() { return this.street.voices; }
   get worth() { return this.bag.reduce((a, q) => a + q.worth, 0); }
   dice() { return hash(this.k++, 7717); }
-  /** On the bike, rolling, upright, and not in the first lesson. */
-  ready() { const P = this.play; return P.mode() === 'ride' && !P.lesson.on && P.tricks.mode !== 'down' && this.bike.v > MIN; }
+  /** Turns thief mode on or off. Off ends the run; it does not call off the police. */
+  toggle(on = !this.on) {
+    if (on === this.on) return; this.on = on; this.mask.set(on); if (on) this.heat.patrol.ready(); else this.run.end('quit', true);
+    this.play.hud.pop(on ? 'Thief mode' : 'Honest again', 0, { note: on ? 'Ride past a phone in a hand and press E' : this.bag.length ? 'Tell that to the Guardia behind you' : 'Everybody keeps their phone' }); this.play.sound.ping(on ? 392 : 523, .16, .06, 'triangle'); this.play.sound.ping(on ? 311 : 659, .3, .06, 'triangle', .1);
+  }
+  /** In thief mode, on the bike, rolling, upright, and not in the first lesson. */
+  ready() { const P = this.play; return this.on && P.mode() === 'ride' && !P.lesson.on && P.tricks.mode !== 'down' && this.bike.v > MIN; }
   holds(p) { return IN_HAND.has(p.R) || p.L === 'phone'; }
   /** A phone in hand, nobody's child or grandparent, and not already part of something else: a thief's job, a fall, a scene. */
   can(p) { if (p.gone || p.fallen || p.ctl || p.robbed || SPARED.has(p.id) || !this.holds(p)) return false; const J = this.street.thieves.job; return !J || (p !== J.who && p !== J.t && p !== J.cop); }
@@ -37,7 +43,7 @@ export class Snatch {
   hand(p, out) { const b = this.P.crowd.bonesOf(p.row), o = p.L === 'phone' ? HAND + 12 : HAND, k = p.scale || 1, c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = b[o + 3] * k, z = b[o + 11] * k; return out.set(p.x + c * x - s * z, (p.y || 0) + b[o + 7] * k, p.z + s * x + c * z); }
   /** Every frame. mode: what Play.mode() says. */
   step(dt, mode) {
-    this.t += dt; this.wait -= dt; this.fly(dt); this.reach(dt); this.run.step(dt, mode);
+    this.mask.show(mode === 'ride'); this.t += dt; this.wait -= dt; this.fly(dt); this.reach(dt); this.run.step(dt, mode);
     if (mode !== 'ride') { this.target = null; this.near = false; this.wish = 0; return this.hint(); }
     this.look(); if (this.wish > 0) { this.wish -= dt; if (this.near && this.wait <= 0) this.grab(this.target); } this.hint(); this.sell();
   }
@@ -57,7 +63,7 @@ export class Snatch {
     const at = this.hand(p, this.v).clone(), L = this.lootOf(p), B = this.bike, S = this.play.sound;
     for (const h of ['L', 'R']) { if (IN_HAND.has(p[h])) p[h] = null; if (IN_HAND.has(p.s0[h])) p.s0[h] = null; } p.has = p.has.filter(h => h !== 'phone' && h !== 'phoneL'); p.robbed = 1; p.given = 0;
     const { worth, note } = this.run.snatched(L, B.v); this.bag.push({ name: L.name, value: L.value, worth }); this.saved.phones++; this.play.ui.save();
-    this.react(p); this.flight = { a: at, t: 0 }; this.phone.visible = true; this.sparks(at); this.heat.add(3.4);
+    this.react(p); this.flight = { a: at, t: 0 }; this.phone.visible = true; this.sparks(at); this.heat.steal(this.bag.length);
     this.play.hud.pop(L.name, 0, { note }); S.ping(1480, .07, .06, 'triangle'); S.ping(1975, .16, .06, 'triangle', .05); this.play.keys.rumble(.6, .4, 120);
     emit('snatch', { x: p.x, z: p.z, what: L.name, value: worth });
   }
@@ -81,7 +87,7 @@ export class Snatch {
   /** No police on her any more: what is in the bag is sold, no questions asked. */
   sell() { const H = this.heat; if (!this.bag.length || H.cop || H.coming || H.stars > 0) return; const n = this.bag.length, sum = this.worth; this.bag = []; this.saved.cash += sum; this.play.ui.save(); this.play.hud.pop(`Sold: €${num(sum)}`, 0, { note: `${n} phone${n > 1 ? 's' : ''}, no questions asked` }); this.play.sound.found(); this.run.sold(sum, n); }
   /** Caught by the Guardia Urbana: the phones go back to their owners. */
-  seize() { if (!this.bag.length) return; const n = this.bag.length, sum = this.worth; this.bag = []; this.saved.caught++; this.play.ui.save(); this.play.hud.pop('Caught', 0, { note: n > 1 ? `${n} phones go back to their owners` : 'The phone goes back to its owner' }); this.run.busted(sum, n); }
+  seize(title = 'Caught', why) { if (!this.bag.length) return; const n = this.bag.length, sum = this.worth; this.bag = []; this.saved.caught++; this.play.ui.save(); this.play.hud.pop(title, 0, { note: why || (n > 1 ? `${n} phones go back to their owners` : 'The phone goes back to its owner') }); this.run.busted(sum, n); }
   hint() { const U = this.play.ui, want = this.near ? '<kbd class="tap">E</kbd> Snatch the phone' : ''; if (want) { if (U.h0 !== want) U.hint(want); } else if (/Snatch the phone/.test(U.h0 || '')) U.hint(''); }
   /** The mark over the next one: what it is worth, E when it is in reach, and a warning while they look. Runs after the camera has moved. */
   draw() {
