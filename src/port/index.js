@@ -6,7 +6,7 @@ import { Kind } from './kind.js';
 import { gangway, ropes } from './moor.js';
 import { Rigging } from './rigging.js';
 
-const ROPES = 85, STIR = 130, AGAIN = .3, MIRROR = 380, STREET = 110;
+const ROPES = 85, STIR = 130, AGAIN = .3, TOGETHER = 4, MIRROR = 380, STREET = 110;
 
 /** Rocks a moored boat: small ones quickly and a lot, large ones slowly and hardly at all. Boats side by side feel the same wave one after the other. */
 function rock(boat, t) {
@@ -113,6 +113,7 @@ export class Port {
       for (const boat of kind.stirring) rock(boat, t);
       kind.draw(t, sort);
     }
+    if (sort) for (const kind of [...this.kinds.values()].filter(kind => kind.wants < Infinity).sort((a, b) => a.wants - b.wants).slice(0, TOGETHER)) kind.fetchNear();
     if (sort) this.masts = middle(this.close.filter(boat => /^(sail|catamaran)/.test(boat.model) && boat.d < 60));
     if (sort && this.finish) this.finish.mirrored = this.close.length ? MIRROR : STREET;
     if (sort) this.close = this.close.filter(boat => boat.d < ROPES + boat.length / 2).sort((a, b) => a.d - b.d);

@@ -57,28 +57,39 @@ async function built(id, level) {
   };
 }
 
-const frame = () => new Promise(done => requestAnimationFrame(done));
-let quay = Promise.resolve();
+const frame = () => new Promise(done => requestAnimationFrame(done)), LOAD = 3e6;
+const waiting = [];
+let shipping = false;
 
-/** Hands the shapes of a crowd to the graphics card, one a frame, before anybody sees them: drawn with no corners, they are only uploaded. */
-function ship(crowd) {
-  return (quay = quay.then(async () => {
-    for (const mesh of crowd.meshes) {
-      const range = mesh.geometry.drawRange, whole = range.count, culled = mesh.frustumCulled;
+const weigh = ({ geometry: { attributes, index } }) => [...Object.values(attributes), index].reduce((sum, a) => sum + (a?.array?.byteLength ?? 0), 0);
+
+/** Sends what waits to the graphics card, some three megabytes a frame, before anybody sees it: drawn with no corners, a shape is only uploaded. */
+async function send() {
+  shipping = true;
+  while (waiting.length) {
+    const load = [];
+    for (let bytes = 0; waiting.length && (!load.length || bytes + weigh(waiting[0].mesh) < LOAD); bytes += weigh(load.at(-1).mesh)) load.push(waiting.shift());
+    const before = load.map(({ mesh }) => {
+      const { drawRange } = mesh.geometry, was = [drawRange.count, mesh.frustumCulled];
       shed(mesh.geometry);
-      range.count = 0;
-      mesh.count = 1;
-      mesh.visible = true;
-      mesh.frustumCulled = false;
-      await frame();
-      await frame();
-      mesh.visible = false;
-      mesh.count = 0;
-      mesh.frustumCulled = culled;
-      range.count = whole;
-    }
-  }));
+      drawRange.count = 0;
+      Object.assign(mesh, { count: 1, visible: true, frustumCulled: false });
+      return was;
+    });
+    await frame();
+    await frame();
+    load.forEach(({ mesh, done }, i) => {
+      mesh.geometry.drawRange.count = before[i][0];
+      Object.assign(mesh, { count: 0, visible: false, frustumCulled: before[i][1] });
+      done();
+    });
+  }
+  shipping = false;
 }
+const ship = crowd => Promise.all(crowd.meshes.map(mesh => new Promise(done => {
+  waiting.push({ mesh, done });
+  if (!shipping) send();
+})));
 
 /** A crowd of one version of a boat, ready to be drawn. */
 export async function launch(scene, id, level, most) {

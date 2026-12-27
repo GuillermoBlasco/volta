@@ -10,6 +10,7 @@ import { lookAt, project, ray, solve } from './lens.mjs';
  *       views: side port top bow stern bow34 stern34 air quay aft, or --cam "x,y,z>x,y,z@fov" (repeatable)
  *   node tools/port/draw.mjs <id> <out.png> --photo <file> --marks <marks.json> [--measure "x=0: px,py px,py"]
  *       marks.json: [{ "at": [x, y, z], "dot": [px, py], "name": "tip of the bow" }, ...], at least five, not all in one plane
+ *       --faces: paints faces that show their back in magenta, for the game leaves those out, and says how much of each view they fill
  *       --lens <lens.json>: take this camera, as lookAt() gives it, instead of looking for one
  *       writes the photograph, the model through the camera of the photograph, and the outline of the model in red over the photograph.
  *       --measure gives the metres of dots of the photograph that lie in a plane: x=0 (middle), x=5.2 (side of a house), y=0 (water), z=...
@@ -21,7 +22,7 @@ const option = (name, fallback) => { const i = args.indexOf('--' + name); return
 for (let cam; (cam = option('cam')); ) cams.push(cam);
 const measures = [];
 for (let one; (one = option('measure')); ) measures.push(one);
-const level = { close: -1, near: 0, far: 1 }[option('level', 'near')], width = +option('w', 1500), photo = option('photo'), marksFile = option('marks'), lensFile = option('lens');
+const level = { close: -1, near: 0, far: 1 }[option('level', 'near')], width = +option('w', 1500), photo = option('photo'), marksFile = option('marks'), lensFile = option('lens'), faces = args.includes('--faces') && !!args.splice(args.indexOf('--faces'), 1);
 const [id, out, ...views] = args, SS = 2, SUN = [.45, .78, .43];
 
 const paper = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 100 }) : () => ({ addColorStop() {} }), set: () => true });
@@ -58,9 +59,9 @@ function draw(lens, w, h) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const u = x + .5, v = y + .5, p = ((b[0] - u) * (c[1] - v) - (c[0] - u) * (b[1] - v)) / area, q = ((c[0] - u) * (a[1] - v) - (a[0] - u) * (c[1] - v)) / area, r = 1 - p - q;
         if (p < 0 || q < 0 || r < 0) continue;
-        const d = lens.flat ? p * a[2] + q * b[2] + r * c[2] : 1 / (p / a[2] + q / b[2] + r / c[2]), o = y * W + x;
-        if (d >= depth[o]) continue;
-        depth[o] = d;
+        const d = lens.flat ? p * a[2] + q * b[2] + r * c[2] : 1 / (p / a[2] + q / b[2] + r / c[2]), o = y * W + x, back = faces && area > 0 && !/^(clear|leaf)$/.test(slot) ? .03 : 0;
+        if (d + back >= depth[o]) continue;
+        depth[o] = d + back;
         let m = [0, 1, 2].map(k => N ? N[i * 3 + k] * p + N[i * 3 + 3 + k] * q + N[i * 3 + 6 + k] * r : k === 1 ? 1 : 0);
         const l = Math.hypot(...m) || 1;
         m = m.map(k => k / l);
@@ -69,7 +70,7 @@ function draw(lens, w, h) {
         const sun = Math.max(0, m[0] * SUN[0] + m[1] * SUN[1] + m[2] * SUN[2]), sky = .5 + .5 * m[1], light = lamp ? 1 : .34 + .3 * sky + .5 * sun, edge = glassy ? (1 - Math.abs(facing)) ** 3 * .5 : 0;
         for (let k = 0; k < 3; k++) {
           const own = C ? C[i * 3 + k] * p + C[i * 3 + 3 + k] * q + C[i * 3 + 6 + k] * r : .8;
-          colour[o * 3 + k] = own * light + edge * [.5, .6, .7][k] + (glassy ? .012 : 0);
+          colour[o * 3 + k] = back ? [1, 0, 1][k] : own * light + edge * [.5, .6, .7][k] + (glassy ? .012 : 0);
           normal[o * 3 + k] = m[k];
         }
       }
@@ -88,7 +89,9 @@ function draw(lens, w, h) {
       if (gap || bend) line[o] = gap ? 255 : 130;
     }
   }
-  return { image, line, W, H };
+  let shown = 0, wrong = 0;
+  if (faces) for (let o = 0; o < W * H; o++) if (depth[o] < Infinity) { shown++; if (colour[o * 3] === 1 && colour[o * 3 + 1] === 0 && colour[o * 3 + 2] === 1) wrong++; }
+  return { image, line, W, H, wrong: shown ? wrong / shown : 0 };
 }
 const png = ({ image, W, H }, w, h) => sharp(image, { raw: { width: W, height: H, channels: 3 } }).resize(w, h).png().toBuffer();
 const label = (text, w) => Buffer.from(`<svg width="${w}" height="26"><rect width="100%" height="100%" fill="#0009"/><text x="8" y="18" font-size="15" fill="#fff" font-family="Helvetica">${text}</text></svg>`);
@@ -143,7 +146,9 @@ if (photo) {
   for (const name of wanted) {
     if (!VIEWS[name]) throw new Error(`no view "${name}"; there are ${Object.keys(VIEWS).join(' ')}`);
     const { h, lens, axis } = VIEWS[name](width), eye = lens(h);
-    tiles.push({ input: await sharp(await png(draw(eye, width, h), width, h)).composite([...(axis ? [{ input: ruler(eye, width, h, axis) }] : []), { input: label(`${id}  ${name}`, width), left: 0, top: 0 }]).toBuffer(), left: 0, top });
+    const drawn = draw(eye, width, h);
+    if (faces) console.log(`${id} ${name}: ${(drawn.wrong * 100).toFixed(2)} % backs`);
+    tiles.push({ input: await sharp(await png(drawn, width, h)).composite([...(axis ? [{ input: ruler(eye, width, h, axis) }] : []), { input: label(`${id}  ${name}`, width), left: 0, top: 0 }]).toBuffer(), left: 0, top });
     top += h;
   }
   for (const cam of cams) {

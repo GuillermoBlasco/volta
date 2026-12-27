@@ -1,7 +1,7 @@
 import { CAT } from '../models/index.js';
 import { launch } from './yard.js';
 
-const SEEN = 1500, FETCH = 45, DROP = 260;
+const SEEN = 1500, AHEAD = 160, FETCH = 45, DROP = 260;
 /** How far away a boat still shows its near version: a dinghy a street's width, a superyacht the whole basin. */
 const nearOf = length => Math.min(230, Math.max(42, length * 3.6));
 /** Metres from the hull within which the close version is drawn. */
@@ -14,17 +14,33 @@ function gap(boat, x, z) {
   return Math.hypot(Math.max(0, Math.abs(dx * s - dz * c) - boat.length / 2), Math.max(0, Math.abs(dx * c + dz * s) - boat.beam / 2));
 }
 
-/** All boats of one model. Each is drawn far, near or close, by where the eye is; the close version is only built when somebody walks up to one, and let go again. */
+/**
+ * All boats of one model. Each is drawn far, near or close, by where the eye is. The far version is made at once, the near one before anybody comes
+ * near, the close one when somebody walks up to a boat; that one is let go again. Until a version is ready the next plainer one stands in for it.
+ */
 export class Kind {
   constructor(scene, id, ready) {
     const { length } = CAT[id].meta.hull;
     [, this.mostClose, this.mostNear] = MOST.find(([limit]) => length < limit);
-    Object.assign(this, { scene, id, length, boats: [], close: null, near: null, far: null, fetching: false });
-    Promise.all([launch(scene, id, 1, 240), launch(scene, id, 0, this.mostNear + this.mostClose)]).then(([far, near]) => {
-      for (const mesh of far.meshes) mesh.castShadow &&= length > 20;
-      Object.assign(this, { far, near });
-      ready();
-    }).catch(error => console.error(`port: ${id} could not be built, so its berths stay empty`, error));
+    Object.assign(this, { scene, id, length, ready, boats: [], close: null, near: null, far: null, nearest: Infinity, fetching: new Set() });
+    this.fetch('far', 1, 240);
+  }
+  /** Metres to the nearest boat for which the near version is still missing; Infinity when none is needed soon. */
+  get wants() {
+    return this.near || this.fetching.has('near') || !this.far || this.nearest > nearOf(this.length) + AHEAD ? Infinity : this.nearest;
+  }
+  fetch(version, level, most) {
+    if (this[version] || this.fetching.has(version)) return;
+    this.fetching.add(version);
+    launch(this.scene, this.id, level, most).then(crowd => {
+      if (version === 'far') for (const mesh of crowd.meshes) mesh.castShadow &&= this.length > 20;
+      this[version] = crowd;
+      this.fetching.delete(version);
+      this.ready();
+    }).catch(error => console.error(`port: the ${version} version of ${this.id} could not be built and is not tried again`, error));
+  }
+  fetchNear() {
+    this.fetch('near', 0, this.mostNear + this.mostClose);
   }
   /** The boats that move visibly. */
   get stirring() {
@@ -32,11 +48,13 @@ export class Kind {
   }
   /** Sorts the boats into the three versions. */
   place(x, z) {
-    if (!this.near) return;
+    if (!this.far) return;
     const reach = nearOf(this.length), close = [], near = [], far = [];
     let nearest = Infinity;
+    this.nearest = Infinity;
     for (const boat of this.boats) {
       boat.d = Math.hypot(boat.x - x, boat.z - z);
+      this.nearest = Math.min(this.nearest, boat.d);
       if (boat.d > SEEN) continue;
       boat.gap = boat.d < reach + this.length ? gap(boat, x, z) : boat.d;
       nearest = Math.min(nearest, boat.gap);
@@ -46,22 +64,14 @@ export class Kind {
     const by = (a, b) => a.gap - b.gap;
     if (this.close) near.push(...close.sort(by).splice(this.mostClose));
     else near.push(...close.splice(0));
-    far.push(...near.sort(by).splice(this.mostNear + (this.close ? 0 : this.mostClose)));
+    far.push(...near.sort(by).splice(this.near ? this.mostNear + (this.close ? 0 : this.mostClose) : 0));
     for (const boat of this.boats) boat.held = false;
     for (const boat of close) boat.held = true;
     if (this.close) this.close.items = close;
-    this.near.items = near;
+    if (this.near) this.near.items = near;
     this.far.items = far;
-    if (nearest < FETCH && !this.close && !this.fetching) this.fetch();
+    if (nearest < FETCH && this.near) this.fetch('close', -1, this.mostClose);
     if (nearest > DROP && this.close) this.drop();
-  }
-  fetch() {
-    this.fetching = true;
-    launch(this.scene, this.id, -1, this.mostClose).then(crowd => {
-      this.close = crowd;
-    }).catch(error => console.warn(`port: no close version of ${this.id}`, error)).finally(() => {
-      this.fetching = false;
-    });
   }
   drop() {
     for (const mesh of this.close.meshes) {
