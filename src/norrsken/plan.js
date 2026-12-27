@@ -7,9 +7,9 @@ export const DEEP = 27.4,
   SLANT = 0.729;
 export const endAt = z => TIP - z * SLANT;
 
-/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there; key: how bright the eye wants the whole there, if not as elsewhere (skin.js). */
+/** Every level by its number: y of the floor, clear height, what the lift calls it; light: how much of the daylight and of the lamps in its light map the eye gets there. */
 export const LEVELS = [
-  { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], key: 0.3, name: 'Inner Flow', text: 'Spa and changing rooms' },
+  { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], name: 'Inner Flow', text: 'Spa and changing rooms' },
   { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
   { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
   { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI, Cooltra' },
@@ -465,7 +465,8 @@ export const GROUND = {
   revolve,
   terrace: { x: 31.2, z: 0, w: 2.2 },
   sign: { x: 23.6, z0: 16.6, z1: 26.2 },
-  gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4 },
+  /** The gates of the hall: the line of their middles, how far apart they stand; of each machine the radius of its round post, the height of its rail, and along it from the middle the post, the reader, the hinge of its wings and its end. */
+  gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4, step: 1.18, r: 0.085, high: 0.985, post: -0.66, reader: -0.47, hinge: 0.06, end: 0.7 },
   desk: { x0: 24, z0: 8.6, x1: 26.9, z1: 9.5 },
   fika: { x0: 24.6, x1: 36.6, back: 8.35, front: 5.9 },
   studio: {
@@ -473,7 +474,7 @@ export const GROUND = {
     desk: { x: 42.6, z: 13.6 },
     shala: { x: 62, z: 9.2, r: 6.9 },
     cycle: { x0: 71.5, z0: 0.4, x1: 83, z1: 9 },
-    zendo: { x: 58.6, z: 21.6, r: 4.1 },
+    zendo: { x: 58.6, z: 20.9, r: 4.1 },
     gym: { x0: 38.6, z0: 0.4, x1: 54.6, z1: 12 },
     stairs: { x0: 46.9, z0: 17.8, x1: 49.5, z1: 24.6 },
   },

@@ -30,6 +30,11 @@ export class Seen {
     o.seenId = this.count++; this.dirty = true; this.worker?.postMessage(said, [said.p, said.q, said.ix, said.base, said.spots].filter(Boolean).map(v => v.buffer)); const off = () => { g.removeEventListener('dispose', off); this.forget(o); }; g.addEventListener('dispose', off);
   }
   forget(o) { const id = o.seenId; o.seenId = undefined; if (id >= 0) this.worker?.postMessage({ forget: id }); }
+  /** A solid that always stands and hides what is behind it, for landmarks, which no cell brings: a convex outline of [x, z] in game metres and the height of its top over the ground. Keep it inside the walls and leave out whatever one can see through. */
+  hide(outline, high) {
+    if (!this.worker) return; const area = outline.reduce((s, [x, z], i) => { const [u, v] = outline[(i + 1) % outline.length]; return s + x * v - u * z; }, 0), ring = area > 0 ? [...outline].reverse() : outline, id = this.count++, y = H(...ring[0]) + high;
+    this.worker.postMessage({ id, matrix: new THREE.Matrix4().elements, lift: 0, p: Float32Array.from(ring.flatMap(([x, z]) => [x, y, z])), ix: Uint32Array.from(ring.slice(2).flatMap((_, i) => [0, i + 1, i + 2])), base: new Float32Array(ring.length * 2) }); this.worker.postMessage({ stand: [id], key: 'landmarks' }); this.dirty = true;
+  }
   /** The houses of a cell are in the picture from now on, and hide what is behind them. */
   stand(c) { this.worker?.postMessage({ stand: numbers(c.meshes), key: c.key }); this.dirty = true; }
   /** They will be taken away soon: from now on nothing counts on them. */

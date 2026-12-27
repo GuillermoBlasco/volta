@@ -45,9 +45,11 @@ node tools/open-check.mjs dist                      # nothing private left in it
 
 `PUBLIC=1` puts invented people in the place of real founders. Publish nothing that was built without it.
 
-GitHub Actions builds the public site, checks for private content, starts the game in Chrome, runs a Wrangler dry run and tests the visitor counter. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if both jobs pass. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
+GitHub Actions builds the public site, checks for private content, starts the game in Chrome, and runs a Wrangler dry run. The visitor counter has a workflow of its own (`counter.yml`), which only runs when something in `counter/` changes. Pull requests do not deploy. After a push to `main`, including a merge, the latest commit deploys the tested site and the `volta` Worker to [Cloudflare](https://volta.jan-carbonell.workers.dev/) if the build passes. The Worker serves new files from Workers Static Assets and reads older files from the `barcelona-by-bike` R2 bucket.
 
-The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the one-day site artifact has expired.
+The publish step uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry a failed deployment, rerun the latest `main` workflow. Rerun all jobs if the site is no longer there: it is kept for a day, and removed as soon as it is published. Pull requests do not keep it.
+
+A pull request that passes leaves a mark for exactly the files it was tested with. If a merge brings `main` to those same files, `main` builds them again but does not start the game a second time (`.github/tested.sh`).
 
 ## Find your way around
 
@@ -90,6 +92,6 @@ The game's own code is [MIT](LICENSE). Everything made by others is listed with 
 | People | In the street: MakeHuman, CC0. In the interviews, and Santa's face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
 | Motion | Walking, running and jumping are recorded people: [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), The Ohio State University, CC BY 3.0; [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0; [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), made with funding from NSF EIA-0196217, free to use ([MOTION](docs/MOTION.md)) |
 | Skies and surfaces | Poly Haven and ambientCG, CC0 |
-| Fonts | Cabin, Archivo Narrow, Great Vibes, Anton, SIL OFL 1.1 |
+| Fonts | Game UI and Norrsken film: local Helvetica Neue, then Helvetica or Arial. Cabin, Archivo Narrow and Great Vibes: SIL OFL 1.1. |
 | Moon in the film | NASA, public domain |
 | Voices | ElevenLabs |

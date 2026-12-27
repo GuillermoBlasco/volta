@@ -4,7 +4,7 @@ const PI = Math.PI,
   SIDE = { n: 0, e: PI / 2, s: PI, w: -PI / 2 },
   OAK = '#c39a6b';
 
-/** How much ground a thing takes: [half width, half depth, height], or a radius and a height for what is round. Whatever is not listed can be walked through. */
+/** How much ground a thing takes: [half width, half depth, height, how far its middle lies behind its origin], or a radius and a height for what is round. Whatever is not listed can be walked through. */
 const TAKES = {
   taskchair: [0.2, 1],
   meetchair: [0.2, 0.9],
@@ -36,6 +36,19 @@ const TAKES = {
   sideboard: [0.9, 0.24, 0.78],
   pothos: [0.68, 0.18, 1.1],
   couch: [0.34, 0.96, 0.6],
+  halfrack: [0.92, 0.7, 2.4, 0.18],
+  adjbench: [0.28, 0.64, 0.5],
+  smith: [1.12, 0.68, 2.3, 0.06],
+  legpress: [0.84, 1.24, 1.5, -0.1],
+  platepress: [0.78, 0.68, 1.6, 0.06],
+  curvetread: [0.4, 0.88, 1.3],
+  airbike: [0.28, 0.68, 1.2, -0.08],
+  cablerow: [0.38, 1.06, 2.2, -0.04],
+  cabletower: [1.22, 0.42, 2.3],
+  handweights: [1.12, 0.33, 1.1],
+  platetree: [0.32, 0.31, 1.4],
+  medballs: [0.76, 0.21, 2],
+  cyclebike: [0.25, 0.54, 1.1],
   pod: [0.87, 0.46, 1.35],
   swivel: [0.3, 0.75],
   trough: [0.25, 0.25, 1.2],
@@ -51,20 +64,12 @@ const TAKES = {
   cactus: [0.32, 1.9],
   olive: [0.28, 1],
   gate: [0.09, 0.68, 1.02],
-  rack: [0.66, 0.62, 2.4],
-  bench: [0.16, 0.6, 0.43],
-  dumbbells: [1.1, 0.26, 1.05],
-  treadmill: [0.42, 0.86, 1.3],
-  spinbike: [0.27, 0.55, 1.1],
   kettlebell: [0.11, 0.25],
   gymball: [0.18, 0.36],
-  cable: [1.45, 0.27, 2.25],
-  lounger: [0.32, 0.85, 0.8],
   stones: [0.36, 0.26, 0.85],
   redchair: [0.26, 0.8],
   wicker: [0.28, 0.78],
   roofsofa: [1.1, 0.44, 0.7],
-  parasol: [0.1, 2.4],
   mosaictable: [0.36, 0.36, 0.75],
   deskone: [0.55, 0.35, 0.74],
   barstool: [0.2, 1],
@@ -107,8 +112,7 @@ const SEATS = {
   clubchair: 0.47,
   redchair: 0.45,
   wicker: 0.46,
-  spinbike: 0.98,
-  lounger: 0.42,
+  cyclebike: 0.95,
   barstool: 0.76,
   swivel: 0.45,
   canechair: 0.48,
@@ -187,7 +191,7 @@ export class Level {
     this.things.push({ name, x, y, z, yaw, scale: k, tint: o.tint || null });
     const T = TAKES[name];
     if (T && !o.free && (o.h || 0) < 1.6)
-      T.length === 2 ? this.pillar(x, z, T[0] * k[0], y, y + T[1] * k[1]) : this.block(x, z, T[0] * k[0], T[1] * k[2], y, y + T[2] * k[1], yaw);
+      T.length === 2 ? this.pillar(x, z, T[0] * k[0], y, y + T[1] * k[1]) : this.block(x - Math.sin(yaw) * (T[3] || 0) * k[2], z + Math.cos(yaw) * (T[3] || 0) * k[2], T[0] * k[0], T[1] * k[2], y, y + T[2] * k[1], yaw);
     const seat = SEATS[name],
       at = (dx, dz) => [x + dx * Math.cos(yaw) - dz * Math.sin(yaw), z + dx * Math.sin(yaw) + dz * Math.cos(yaw)];
     if (seat && !o.noseat) this.seats.push({ x, z, y: y + seat * k[1], yaw, name });

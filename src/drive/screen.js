@@ -1,3 +1,5 @@
+import { SANS } from '../type.js';
+
 const W = 1024, H = 580, LEFT = 302, BLACK = '#0c141b', WHITE = '#f6f7ee', DIM = '#acc1c7', MINT = '#4be4bd', GOLD = '#ffbd62';
 let made;
 
@@ -30,7 +32,7 @@ function keys(g) {
 }
 
 function text(g, s, x, y, size, color, width, align = 'center') {
-  g.font = `700 ${size}px ${size >= 60 ? "'Archivo Narrow'" : 'Cabin'}, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, width);
+  g.font = `700 ${size}px ${SANS}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, width);
 }
 function limit(g, x, y, n) {
   if (!n) return;
