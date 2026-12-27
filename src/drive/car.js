@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { H } from '../land.js';
 import * as kit from '../kit.js';
 import { plates } from '../models/_car.js';
 import { RADIUS } from './body.js';
-import { theScreen } from './screen.js';
+import { cabinMaterial } from './cabin.js';
 import { shared, finishes } from './paint.js';
 import { Surroundings } from './reflect.js';
 
@@ -35,7 +35,6 @@ async function open(name) {
     }
     if (q.U != null) {
       const uv = read(q.U, Uint16Array);
-      if (q.name === 'screen' && theScreen()?.material.emissiveMap?.flipY) for (let i = 1; i < uv.length; i += 2) uv[i] = 65535 - uv[i];
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
     }
     g.computeBoundingSphere(); if (performance.now() - start > 3) { await rest(); start = performance.now(); }
@@ -79,14 +78,14 @@ function contact(m, { data, nx, nz, x, z }) {
 }
 
 function assemble(body, mid, cabin, materials) {
-  const m = new THREE.Group(), J = joints(m, { ...body.parts, ...cabin.parts }), near = [], far = [], rims = [], mirrors = {}, screen = theScreen()?.material;
+  const m = new THREE.Group(), J = joints(m, { ...body.parts, ...cabin.parts }), near = [], far = [], rims = [], mirrors = {};
   materials.plate = plates(kit);
   const shade = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); shade.shadowSide = THREE.DoubleSide;
   for (const file of [body, cabin, mid]) for (const { part, name, geometry } of file.meshes) {
     const pane = materials.panes[name];
-    let mat = pane || materials[name] || materials.solid;
+    const cabinFinish = file !== mid && cabinMaterial(name);
+    let mat = cabinFinish || pane || materials[name] || materials.solid;
     if (name === 'shade') mat = shade;
-    if (name === 'screen' && screen) mat = screen;
     if (name === 'solid' && part.startsWith('spin_')) mat = materials.wheel;
     const o = new THREE.Mesh(geometry, mat); o.name = name; J[part].add(o); o.receiveShadow = true;
     if (name === 'shade') { o.castShadow = true; continue; }
