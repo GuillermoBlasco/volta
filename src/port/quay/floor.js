@@ -1,5 +1,5 @@
 import { Grid } from '../../grid.js';
-import { DECK, GANGWAYS, PONTOONS, QUAY, WALK } from './plan.js';
+import { CLIMB, DECK, GANGWAYS, ON_SQUARE, PONTOONS, QUAY, VELA } from './plan.js';
 
 /** A level or evenly sloping strip: from a to b, width, height at both ends. */
 export function strip(a, b, width, y0, y1 = y0) {
@@ -9,6 +9,33 @@ export function strip(a, b, width, y0, y1 = y0) {
     at = (u, v) => [a[0] + ux * u - uz * v, a[1] + uz * u + ux * v],
     w = width / 2;
   return { a, b, ux, uz, length, w, y0, y1, corners: [at(0, -w), at(length, -w), at(length, w), at(0, w)], at };
+}
+
+const encloses = (ring, x, z) => {
+  let odd = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [[x0, z0], [x1, z1]] = [ring[i], ring[j]];
+    if (z0 > z !== z1 > z && x < ((x1 - x0) * (z - z0)) / (z1 - z0) + x0) odd = !odd;
+  }
+  return odd;
+};
+
+/** How far a place lies between the first edge of an outline with four corners and the one opposite, 0 to 1, where the edges turn evenly from one to the other. */
+function between([w0, e0, e1, w1], x, z) {
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+    side = t => {
+      const [a, b] = [mix(w0, w1, t), mix(e0, e1, t)];
+      return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    },
+    ahead = Math.sign((e0[0] - w0[0]) * (w1[1] - w0[1]) - (e0[1] - w0[1]) * (w1[0] - w0[0]));
+  let low = 0,
+    high = 1;
+  for (let i = 0; i < 12; i++) {
+    const t = (low + high) / 2;
+    if (side(t) * ahead > 0) low = t;
+    else high = t;
+  }
+  return low;
 }
 
 /** The part of a segment, as [from, to] between 0 and 1, that lies inside a strip widened by slack metres; null where none does. */
@@ -46,25 +73,49 @@ export function outside(x0, z0, x1, z1, strips, slack = 0.02) {
 
 export const gangways = GANGWAYS.map(g => ({ ...strip(g.from, g.to, g.width, QUAY, g.y), gate: g.gate, marina: g.marina }));
 export const pontoons = PONTOONS.filter(p => p.kind !== 'quay').map(p => ({ ...strip(p.line[0], p.line[1], p.width, DECK[p.kind]), kind: p.kind, marina: p.marina, id: p.id }));
-const middle = along => {
-  const d = [WALK.to[0] - WALK.from[0], WALK.to[1] - WALK.from[1]],
-    l = Math.hypot(...d),
-    side = WALK.width / 2;
-  return [WALK.from[0] + (d[0] / l) * along + (-d[1] / l) * -side, WALK.from[1] + (d[1] / l) * along + (d[0] / l) * -side];
-};
-const LONG = Math.hypot(WALK.to[0] - WALK.from[0], WALK.to[1] - WALK.from[1]);
-/** The raised walk: first its ramp, then the level part. */
-export const walk = [strip(middle(0), middle(WALK.rise), WALK.width, QUAY, WALK.top), strip(middle(WALK.rise), middle(LONG), WALK.width, WALK.top)];
+/** A place on the mole of Marina Vela in the world. */
+const mole = (u, v) => [VELA.at[0] + VELA.u[0] * u + VELA.v[0] * v, VELA.at[1] + VELA.u[1] * u + VELA.v[1] * v];
+const stages = CLIMB.stages.map(([w, e, y]) => ({ w: [w[0] + CLIMB.at[0], w[1] + CLIMB.at[1]], e: [e[0] + CLIMB.at[0], e[1] + CLIMB.at[1]], y })),
+  middle = ({ w, e }) => [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2];
+/** The stairs and slopes of the Mirador Vela: outlines with four corners of their own, rising along their middle line. */
+const climb = stages.slice(1).map((next, i) => {
+  const from = stages[i];
+  return { ...strip(middle(from), middle(next), 1, from.y, next.y), corners: [from.w, from.e, next.e, next.w], ring: true };
+});
+const head = stages.at(-1);
+const gable = [mole(-84.6, 0.3), mole(-84.6, -12.8)];
+/** The slab between the head of the climb and the north end of the roof of the mole: its corners by the hotel and by the sea, there and back. */
+export const landing = { ...strip(middle(head), middle({ w: gable[0], e: gable[1] }), 1, VELA.top), corners: [head.w, head.e, gable[1], gable[0]], ring: true };
+const roof = strip(mole(-84.6, -6.25), mole(399.7, -6.25), 13.1, VELA.top),
+  square = strip(mole(-84.6, 32.7), mole(0, 32.7), 65.6, VELA.top);
+/** The decks high above the harbour. */
+export const high = [...climb, landing, roof, square];
+/** Openings in the outlines that the two landmarks draw round themselves: the foot and the head of the climb, and from the roof of the mole to the square. */
+const passages = [
+  strip([CLIMB.at[0] - 11, CLIMB.at[1] + 2.6], [CLIMB.at[0] - 7, CLIMB.at[1] + 2.6], 9.4, QUAY),
+  strip([middle(head)[0] + 0.06, middle(head)[1] - 0.13], [middle(head)[0] - 0.06, middle(head)[1] + 0.13], 16.4, VELA.top),
+  strip(mole(-0.6, -6.6), mole(0.6, -6.6), 12.2, VELA.top),
+  strip(mole(-84.2, 0.6), mole(-0.5, 0.6), 2.4, VELA.top),
+];
+/** Walls the landmarks do not have, as [x, z, x, z]: round the landing, along the steps and round what stands on the square. */
+export const highWalls = [
+  [...gable[1], ...mole(0, -12.8)],
+  [...mole(-84.6, 0.3), ...mole(-84.6, 65.4)],
+  [...head.w, ...gable[0]],
+  [...head.e, ...gable[1]],
+  ...ON_SQUARE.boxes.flatMap(([a, b, c, d]) => [[a, b, c, b], [c, b, c, d], [c, d, a, d], [a, d, a, b]].map(([p, q, r, t]) => [...mole(p, q), ...mole(r, t)])),
+];
+export const highPosts = ON_SQUARE.palms.map(([u, v]) => mole(u, v));
 
 /** Where the fishing piers meet their quay the water's edge has no wall. */
-const roots = pontoons.filter(q => q.kind === 'pier' && q.marina === 'pescadors').map(q => strip(q.at(q.length - 1.5, 0), q.at(q.length + 1.5, 0), q.w * 2, q.y0));
-export const doorways = [...gangways, ...roots];
+const roots = pontoons.filter(q => q.kind === 'pier' && q.marina === 'pescadors').map(q => strip(q.at(q.length - 3.4, 0), q.at(q.length + 0.6, 0), q.w * 2 - 0.1, q.y0));
+export const doorways = [...gangways, ...roots, ...passages];
 
 /** Everything one can stand on that the map does not know. A gangway counts before the pontoon under it. */
-const FLOORS = [...gangways, ...pontoons, ...walk].map((q, rank) => Object.assign(q, { rank })),
-  BOX = [600, 700, 1720, 2640];
+const FLOORS = [...gangways, ...pontoons, ...high].map((q, rank) => Object.assign(q, { rank })),
+  BOX = [600, 700, 1800, 2640];
 
-/** Teaches the streets that one may go down the gangways and along pontoons and the raised walk. */
+/** Teaches the streets that one may go down the gangways and along pontoons and high decks. */
 export class Floor {
   constructor(streets) {
     this.grid = new Grid(16);
@@ -84,6 +135,18 @@ export class Floor {
       for (const piece of outside(a, b, c, d, doors)) wall(...piece, loose);
     };
     this.wall = wall;
+    this.reopen(streets);
+  }
+  /** The outlines of landmarks were put up before: cuts the passages into them as well. */
+  reopen(streets) {
+    for (const q of passages)
+      for (const i of new Set(streets.solid.near((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.max(q.length, q.w * 2) / 2 + 2))) {
+        const side = streets.side(i);
+        if (!within(q, ...side, 0.02)) continue;
+        streets.solid.take(i, ...side);
+        streets.spare.push(i);
+        for (const piece of outside(...side, passages)) this.wall(...piece);
+      }
   }
   /** Height of the deck at a place, or null where there is none. */
   at(x, z) {
@@ -95,10 +158,10 @@ export class Floor {
     for (const q of c) {
       const u = (x - q.a[0]) * q.ux + (z - q.a[1]) * q.uz,
         v = -(x - q.a[0]) * q.uz + (z - q.a[1]) * q.ux;
-      if (u < 0 || u > q.length || Math.abs(v) > q.w) continue;
+      if (q.ring ? !encloses(q.corners, x, z) : u < 0 || u > q.length || Math.abs(v) > q.w) continue;
       if (q.rank < rank) {
         rank = q.rank;
-        best = q.y0 + ((q.y1 - q.y0) * u) / q.length;
+        best = q.y0 + (q.y1 - q.y0) * (q.ring ? between(q.corners, x, z) : u / q.length);
       }
     }
     return best;

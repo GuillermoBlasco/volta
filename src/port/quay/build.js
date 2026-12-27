@@ -1,6 +1,6 @@
 import { hash } from '../../data.js';
-import { walk } from './floor.js';
-import { ABUTMENTS, BENCHES, CABINS, PARAPETS, QUAY, SHIPSIDE, WALK } from './plan.js';
+import { landing } from './floor.js';
+import { ABUTMENTS, BENCHES, CABINS, PARAPETS, QUAY, SHIPSIDE } from './plan.js';
 
 const WATER = -1.7,
   PLANK = 0.145,
@@ -109,51 +109,6 @@ export function buildGangway(q, solid, flat) {
   for (let i = 0; i <= 9; i++) solid.post(leaf[0][0] + ((leaf[1][0] - leaf[0][0]) * i) / 9, q.y0 + 0.12, q.y0 + 2.18, leaf[0][1] + ((leaf[1][1] - leaf[0][1]) * i) / 9, i % 9 ? 0.018 : 0.05);
   solid.use(0xf0efe9, 'paint');
   across(solid, q, 0.2, -0.45, 0.45, q.y0 + 2.56, 0.03, 0.4);
-}
-
-const PIECE = 12;
-/** The raised walk in pieces of about 12 m, each with the cell its middle lies in. */
-export function buildWalk(mine, solid, flat, wall) {
-  for (const [part, q] of walk.entries()) {
-    const n = Math.round(q.length / PIECE),
-      y = u => q.y0 + ((q.y1 - q.y0) * u) / q.length;
-    for (let i = 0; i < n; i++) {
-      const [u0, u1] = [(i / n) * q.length, ((i + 1) / n) * q.length];
-      if (!mine(...q.at((u0 + u1) / 2, 0))) continue;
-      const lift = part ? 0 : 0.03;
-      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xa98162 : 0xa07a5c, [PIECE / 3, 0], lift);
-      top(flat, q, u0, u1, q.w - 0.7, q.w, 0xaaa79e, [PIECE / 6, 0], lift + 0.004);
-      top(flat, q, u0, u1, -q.w - WALK.margin, -q.w, 0xa5a198, [PIECE / 6, 0], lift + 0.002);
-      const face = (v, out) => {
-        const [a, b] = [q.at(u0, v), q.at(u1, v)],
-          foot = 0.02,
-          A = [a[0], foot, a[1]],
-          B = [b[0], foot, b[1]],
-          C = [b[0], y(u1), b[1]],
-          D = [a[0], y(u0), a[1]];
-        if (out) solid.quad(A, B, C, D);
-        else solid.quad(B, A, D, C);
-      };
-      solid.use(0xa8a498, 'plain');
-      face(q.w, true);
-      face(-q.w - WALK.margin, false);
-      const curb = (v, w, h) => {
-        const [a, b] = [q.at(u0, v), q.at(u1, v)];
-        solid.beam([a[0], y(u0) + h / 2 - 0.1 + lift, a[1]], [b[0], y(u1) + h / 2 - 0.1 + lift, b[1]], w, h + 0.2);
-      };
-      solid.use(0xb5b0a4, 'plain');
-      curb(-q.w - WALK.margin + 0.25, 0.5, 0.45);
-      wall(...q.at(u0, -q.w - WALK.margin + 0.5), ...q.at(u1, -q.w - WALK.margin + 0.5));
-      if (y(u1) > 0.35) wall(...q.at(u0, q.w - 0.3), ...q.at(u1, q.w - 0.3));
-      if (y(u1) > 0.35) wall(...q.at(u0, q.w + 0.3), ...q.at(u1, q.w + 0.3));
-    }
-    if (part && mine(...q.at(q.length, 0))) {
-      const [a, b] = [q.at(q.length, -q.w - WALK.margin), q.at(q.length, q.w)];
-      solid.use(0xa8a498, 'plain');
-      solid.beam([a[0], (q.y1 + 1) / 2, a[1]], [b[0], (q.y1 + 1) / 2, b[1]], 0.3, q.y1 + 1);
-      wall(...a, ...b);
-    }
-  }
 }
 
 /** The long white cabins on the quay of the marina, closed by shutters. */
@@ -281,4 +236,14 @@ export function buildShipside(mine, solid, wall) {
   solid.use(0xfff1d6, 'glow');
   box(-8, -6.5, -1.2, 2.42, 2.48, 0.2);
   for (const [u, v, w, z] of [[-8.4, -3.5, -6.1, -3.5], [-6.1, -3.5, -6.1, -1.3], [-6.1, -1.3, -8.4, -1.3], [-8.4, -1.3, -8.4, -3.5], [-4.2, -1.7, 0.9, -1.7], [-4.2, -0.5, 0.9, -0.5]]) wall(...at(stair, u, v), ...at(stair, w, z));
+}
+
+/** The slab over the gap between the head of the climb by Hotel W and the roof of the mole, with a parapet on both sides. */
+export function buildLanding(mine, solid, flat) {
+  if (!mine(...landing.a)) return;
+  const y = landing.y0,
+    [w0, e0, e1, w1] = landing.corners;
+  flat.face(landing.corners.map(([x, z]) => [x, y + 0.03, z, x * landing.ux + z * landing.uz, z * landing.ux - x * landing.uz]), 0xa7a298, [2.4, 0]);
+  solid.use(0xb3aea2, 'plain');
+  for (const [a, b] of [[w0, w1], [e0, e1]]) solid.beam([a[0], y + 0.3, a[1]], [b[0], y + 0.3, b[1]], 0.35, 1.6);
 }

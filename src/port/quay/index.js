@@ -5,24 +5,22 @@ import { PLANTS } from '../../green/place.js';
 import { Still } from '../../still.js';
 import { pack } from '../../world.js';
 import { Batch, ORIGIN } from './batch.js';
-import { buildBenches, buildCabins, buildDeck, buildGangway, buildParapets, buildShipside, buildWalk } from './build.js';
+import { buildBenches, buildCabins, buildDeck, buildGangway, buildLanding, buildParapets, buildShipside } from './build.js';
 import { along, edges } from './edges.js';
-import { doorways, Floor, gangways, outside, pontoons, walk } from './floor.js';
-import { buildFront, frontMat, Front, soffit } from './front.js';
+import { doorways, Floor, gangways, highPosts, highWalls, outside, pontoons } from './floor.js';
 import { Flat, flatMat, layGround } from './ground.js';
 import { Mounds } from './mounds.js';
 import { PARTS } from './parts.js';
-import { FENCES, FLOODLIGHTS, GROUND, LIGHTS, MASTS, MOUNDS, QUAY, WALK } from './plan.js';
+import { FENCES, FLOODLIGHTS, GROUND, LIGHTS, MOUNDS, QUAY } from './plan.js';
 
 /** Low lights that only brighten the boards round them: how far in metres, and how brightly beside a street lamp of 4 to 5. */
-const LOW = { pedestal: { reach: 11, power: 1.5 }, cabinet: { reach: 8, power: 1 } },
-  SOFFIT = { reach: 9, power: 1.6 };
+const LOW = { pedestal: { reach: 11, power: 1.5 }, cabinet: { reach: 8, power: 1 } };
 const BOX = [600, 620, 2000, 3400],
   RAD = Math.PI / 180,
   inBox = c => c.x > BOX[0] - 256 && c.x < BOX[2] + 256 && c.z > BOX[1] - 256 && c.z < BOX[3] + 256;
 
 /**
- * The physical ground of the recreational port: pontoons, gangways, breakwaters, the raised walk, coloured paving and everything that stands on the quays.
+ * The physical ground of the recreational port: pontoons, gangways, breakwaters, coloured paving and everything that stands on the quays.
  * A part of the moving window (docs/WINDOW.md): cells.use('port', await new Quay({ ... }).load()). It changes streets.surface, streets.height and streets.wall, so make it before the first cell is built.
  */
 export class Quay {
@@ -32,7 +30,6 @@ export class Quay {
     this.crowds = new Map();
     this.flat = flatMat(false);
     this.laid = flatMat(true);
-    this.front = frontMat();
     this.mounds = new Mounds(cellOf);
   }
   async load(base = './data/') {
@@ -55,9 +52,7 @@ export class Quay {
     const speck = new Flat();
     speck.face([[0, 0, 0, 0, 0], [0.01, 0, 0, 0, 0], [0, 0, 0.01, 0, 0]], 0xffffff, [0, 0]);
     const first = [...this.mounds.cells.values()].find(c => c.cube.length).cube.slice(0, 1);
-    const wall = new Front();
-    wall.quad([[0, 0, 0], [0.01, 0, 0], [0.01, 0.01, 0], [0, 0.01, 0]], 0);
-    for (const m of [new THREE.Mesh(wall.geometry(), this.front), new THREE.Mesh(speck.geometry(), this.flat), new THREE.Mesh(speck.geometry(), this.laid), this.mounds.mesh('cube', first)]) {
+    for (const m of [new THREE.Mesh(speck.geometry(), this.flat), new THREE.Mesh(speck.geometry(), this.laid), this.mounds.mesh('cube', first)]) {
       m.visible = false;
       m.name = 'seed';
       m.receiveShadow = true;
@@ -76,20 +71,6 @@ export class Quay {
     for (const [x, z, bearing, length] of fingers) put('finger', x, z, -1.17, bearing * RAD, [1, 1, length]);
     for (const [x, z, bearing] of FLOODLIGHTS) put('floodlight', x, z, QUAY, bearing * RAD);
     for (const l of LIGHTS) put('beacon_' + l.colour, l.at[0], l.at[1], l.y, 0, l.height / 5);
-    const [ramp, level] = walk,
-      yaw = q => Math.atan2(q.ux, -q.uz);
-    for (const q of walk)
-      for (let u = 1; u < q.length; u += 2) {
-        const [x, z] = q.at(u, q.w - 0.55),
-          y = q.y0 + ((q.y1 - q.y0) * u) / q.length;
-        if (y > 0.7) put('rail', x, z, y, yaw(q) + Math.PI / 2);
-      }
-    const l = Math.hypot(WALK.to[0] - WALK.from[0], WALK.to[1] - WALK.from[1]);
-    for (let u = MASTS.from; u < l; u += MASTS.step) {
-      const q = u < ramp.length ? ramp : level,
-        [x, z] = q.at(u < ramp.length ? u : u - ramp.length, q.w + 0.9);
-      put('mast', x, z, QUAY, MASTS.bearing * RAD, [1.25, 2.1, 1.25]);
-    }
     for (const f of FENCES)
       for (const [x, z, bearing] of along(f.line, 2)) {
         if (f.gaps.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 0.6)) continue;
@@ -140,7 +121,7 @@ export class Quay {
       mine = (x, z) => cellOf(x) === c.cx && cellOf(z) === c.cz,
       show = (g, material, name, casts = true) => {
         const m = new THREE.Mesh(g, material);
-        if (name === 'port' || name === 'port front') m.position.set(...ORIGIN);
+        if (name === 'port') m.position.set(...ORIGIN);
         m.castShadow = casts;
         m.receiveShadow = true;
         m.name = name;
@@ -162,7 +143,7 @@ export class Quay {
     for (const q of pontoons) {
       if (!mine((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2)) continue;
       buildDeck(q, solid, flat);
-      sides(q, [...pontoons, ...doorways]);
+      if (q.id !== 'lift') sides(q, [...pontoons, ...doorways]);
       yield;
     }
     for (const q of gangways) {
@@ -171,10 +152,9 @@ export class Quay {
       for (const v of [-q.w, q.w]) wall(...q.at(0, v), ...q.at(q.length, v));
     }
     yield;
-    buildWalk(mine, solid, flat, wall);
-    const front = new Front();
-    buildFront(mine, front, solid);
-    if (!front.empty) show(front.geometry(), this.front, 'port front');
+    buildLanding(mine, solid, flat);
+    for (const w of highWalls) if (mine((w[0] + w[2]) / 2, (w[1] + w[3]) / 2)) wall(...w);
+    for (const [x, z] of highPosts) if (mine(x, z)) this.streets.post(x, z, 0.2);
     yield;
     buildCabins(mine, solid, wall);
     buildParapets(mine, solid, wall);
@@ -204,8 +184,7 @@ export class Quay {
     const grid = this.props.lampGrid,
       columns = lists.get('column') || [];
     const low = Object.entries(LOW).flatMap(([kind, lamp]) => (lists.get(kind) || []).map(o => ({ x: o.x, z: o.z, lamp })));
-    low.push(...soffit().filter(([x, z]) => cellOf(x) === c.cx && cellOf(z) === c.cz).map(([x, z]) => ({ x, z, lamp: SOFFIT })));
-    c.portLamps = [...(lists.get('mast') || []), ...(lists.get('floodlight') || []), ...low];
+    c.portLamps = [...(lists.get('floodlight') || []), ...low];
     c.K.lamp.push(...columns);
     for (const o of [...columns, ...c.portLamps]) grid.add(o, o.x, o.z, o.x, o.z);
   }
