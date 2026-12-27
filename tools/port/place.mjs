@@ -8,7 +8,7 @@ import { heading, lie } from '../../src/port/moor.js';
 /** Puts a boat into every berth that has one: node tools/port/place.mjs. Named yachts first, where they were seen; then boats of the size and kind the orthophoto shows; then a believable rest. */
 const DATA = path.join(ROOT, 'public/data/port'), MODELS = path.join(ROOT, 'src/models');
 const SPARE = .25, STRETCH = .07, FILLED = .86;
-const HULLS = [0xffffff, 0xffffff, 0xffffff, 0xf4f1e6, 0xf4f1e6, 0xe4e8ea, 0x1d2f4d, 0x14243c, 0x2b2f33, 0x7d1f22, 0x9fb4be];
+globalThis.self ??= globalThis;
 
 const read = name => JSON.parse(fs.readFileSync(path.join(DATA, name), 'utf8'));
 const chance = (text, salt = 0) => {
@@ -49,13 +49,23 @@ function touch(a, b) {
   return true;
 }
 
-const kindOf = meta => meta.hull.type ?? (/sail|sloop|ketch|veler/i.test(meta.id) ? 'sail' : /cat(amaran)?/i.test(meta.id) ? 'catamaran' : /fish|llaut|barca|trawler/i.test(meta.id) ? 'fishing' : 'motor');
+const KINDS = [[/^sail|sloop|ketch|schooner/, 'sail'], [/^catamaran/, 'catamaran'], [/llagut|trawler|fishing/, 'fishing'], [/tender/, 'tender']];
+const kindOf = meta => KINDS.find(([name]) => name.test(meta.id))?.[1] ?? 'motor';
+/** How badly a kind of boat goes with what the orthophoto shows there. A traditional boat may lie among motorboats of a club now and then, and fishing boats keep to their own quay. */
+const strange = (meta, berth) => {
+  const kind = kindOf(meta), type = berth.seen?.type;
+  if (kind === 'fishing') return berth.marina === 'pescadors' ? 0 : type === 'motor' && /llagut|llaut/.test(meta.id) ? .85 : 4;
+  return !type || kind === type || type === 'tender' && kind === 'motor' ? 0 : 2.4;
+};
 
 const catalogue = await models();
 const { berths } = read('berths.json');
 const fleet = fs.existsSync(path.join(DATA, 'fleet.json')) ? read('fleet.json').vessels : [];
 const common = [...catalogue.values()].filter(meta => !meta.vessel);
 const portraits = new Map([...catalogue.values()].filter(meta => meta.vessel).map(meta => [meta.vessel, meta]));
+
+/** A colour out of those that suit the model, for hull or canvas. */
+const coat = (meta, id) => meta.tints ? { color: parseInt(meta.tints[Math.floor(chance(id, 4) * meta.tints.length)].slice(1), 16) } : {};
 
 const placed = [], notes = [], water = await waterOf(ROOT);
 
@@ -109,7 +119,7 @@ for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
   const { meta, scale } = portrait ? { meta: portrait, scale: 1 } : likeness(vessel) ?? {};
   if (!meta) { notes.push(`${vessel.name} (${vessel.length} m): no model is like it yet`); continue; }
   const length = meta.hull.length * scale, beam = meta.hull.beam * scale;
-  const facts = { verified: true, vessel: vessel.id, name: vessel.name, likeness: portrait ? 'portrait' : 'class', known: seen.position, observed: seen.date, confidence: seen.confidence, ...(vessel.hull && !portrait && { color: parseInt(vessel.hull.slice(1), 16) }) };
+  const facts = { verified: true, vessel: vessel.id, name: vessel.name, likeness: portrait ? 'portrait' : 'class', known: seen.position, observed: seen.date, confidence: seen.confidence, ...(portrait ? {} : vessel.hull && vessel.type !== 'sail' ? { color: parseInt(vessel.hull.slice(1), 16) } : coat(meta, vessel.id)) };
   const berth = placeFor(seen, length, beam);
   const quay = berth && NUDGES.some(step => {
     const { ahead, right } = heading(berth.bearing), way = berth.mooring === 'alongside' ? ahead : right;
@@ -126,17 +136,16 @@ for (const vessel of [...fleet].sort((a, b) => b.length - a.length)) {
 let empty = 0;
 for (const berth of [...berths].sort((a, b) => b.length - a.length)) {
   if (berth.seen === null || (berth.seen === undefined && chance(berth.id, 1) > FILLED)) { empty++; continue; }
-  const want = berth.seen?.length ?? berth.length * (.72 + .24 * chance(berth.id, 2)), type = berth.seen?.type;
+  const want = berth.seen?.length ?? berth.length * (.72 + .24 * chance(berth.id, 2));
   const beside = placed.filter(p => Math.hypot(p.entry.edge[0] - berth.x, p.entry.edge[1] - berth.z) < 26).map(p => p.model);
   const choice = common.map(meta => {
     const { length, beam } = meta.hull, most = Math.min((berth.length + .6) / length, (berth.beam - .2) / beam);
     const scale = Math.min(most, Math.max(1 - STRETCH, Math.min(1 + STRETCH, want / length)));
     if (scale < 1 - STRETCH) return null;
     const off = Math.abs(length * scale - want) / want, repeats = beside.filter(id => id === meta.id).length;
-    return { meta, scale, cost: off * 6 + (type && kindOf(meta) !== type ? 2.2 : 0) + repeats * .32 + chance(berth.id + meta.id, 3) * .9 };
+    return { meta, scale, cost: off * 6 + strange(meta, berth) + repeats * .32 + chance(berth.id + meta.id, 3) * .9 };
   }).filter(Boolean).sort((a, b) => a.cost - b.cost);
-  const extra = { verified: false, color: HULLS[Math.floor(chance(berth.id, 4) * HULLS.length)] };
-  if (!choice.slice(0, 6).some(({ meta, scale }) => put(berth, meta, scale, extra))) empty++;
+  if (!choice.slice(0, 6).some(({ meta, scale }) => put(berth, meta, scale, { verified: false, ...coat(meta, berth.id) }))) empty++;
 }
 
 const boats = placed.map(p => p.entry).sort((a, b) => a.id < b.id ? -1 : 1);

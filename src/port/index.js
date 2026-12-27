@@ -3,7 +3,7 @@ import { hash } from '../data.js';
 import { cellOf } from '../pack.js';
 import { WATER } from '../road/water.js';
 import { Fleet } from '../world.js';
-import { ropes } from './moor.js';
+import { gangway, ropes } from './moor.js';
 import { Rigging } from './rigging.js';
 
 const SEEN = 1500, ROPES = 85, STIR = 130, AGAIN = .3, MIRROR = 380, STREET = 110;
@@ -47,7 +47,7 @@ export class Port {
         ...entry, scale, length, y: WATER, yaw: entry.bearing * Math.PI / 180, roll: 0, pitch: 0, state: {},
         phase: (entry.x * .86 + entry.z * .51) * .16 + hash(entry.x | 0, entry.z | 0) * 1.4,
         period: 2 + beam * .32, heave: Math.max(.006, .034 - beam * .002), lean: Math.max(.0016, .021 - beam * .0017),
-        ropes: ropes({ ...entry, scale }, hull, WATER), rope: Math.floor(hash(entry.z | 0, entry.x | 0) * 97),
+        ropes: ropes({ ...entry, scale }, hull, WATER), gangway: gangway(entry, hull), rope: Math.floor(hash(entry.z | 0, entry.x | 0) * 97),
       };
       const key = `${cellOf(entry.x)}_${cellOf(entry.z)}`;
       if (!this.cells.has(key)) this.cells.set(key, []);

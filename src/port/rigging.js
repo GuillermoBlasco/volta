@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const STEPS = 7, SIDES = 4, THICK = .017, HANG = .25;
 const COLOURS = [0xe6e2d6, 0xe6e2d6, 0x23262b, 0x1d3157, 0xcfc8b4].map(hex => new THREE.Color(hex));
@@ -25,9 +26,24 @@ function hanging() {
   return shape;
 }
 
+/** A gangway one metre long along x, with teak treads, white edges and a rail to one side; an instance matrix stretches it from the stern to the quay. */
+function gangway() {
+  const parts = [], part = (hex, x, y, z, w, h, d) => {
+    const box = new THREE.BoxGeometry(w, h, d).toNonIndexed(), colour = new THREE.Color(hex);
+    box.translate(x, y, z);
+    box.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: box.attributes.position.count }, () => colour.toArray()).flat(), 3));
+    parts.push(box);
+  };
+  part(0xa9793f, .5, .012, 0, 1, .024, .46);
+  for (const z of [-.25, .25]) part(0xe9ebea, .5, 0, z, 1, .07, .04);
+  for (let i = 0; i <= 4; i++) part(0xb9c0c4, .04 + i * .23, .46, .25, .008, .92, .022);
+  for (const y of [.5, .92]) part(0xc9ced1, .5, y, .25, .93, .02, .02);
+  return mergeGeometries(parts);
+}
+
 const from = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3(), down = new THREE.Vector3(), pull = new THREE.Matrix4(), posed = new THREE.Matrix4(), turn = new THREE.Euler();
 
-/** Mooring ropes of the boats close by, one draw call; their upper ends follow the boats. */
+/** Mooring ropes and gangways of the boats close by, one draw call each; their upper ends follow the boats. */
 export class Rigging {
   constructor(scene, most = 480) {
     this.most = most;
@@ -37,15 +53,26 @@ export class Rigging {
     this.mesh.castShadow = false;
     this.mesh.count = 0;
     this.mesh.setColorAt(0, COLOURS[0]);
-    scene.add(this.mesh);
+    this.planks = new THREE.InstancedMesh(gangway(), new THREE.MeshStandardMaterial({ roughness: .6, vertexColors: true }), 90);
+    this.planks.name = 'gangways';
+    this.planks.frustumCulled = false;
+    this.planks.castShadow = this.planks.receiveShadow = true;
+    this.planks.count = 0;
+    scene.add(this.mesh, this.planks);
   }
   /** boats: placed boats with `ropes`, nearest first. */
   draw(boats) {
-    let n = 0;
+    let n = 0, planks = 0;
     for (const boat of boats) {
       if (n + boat.ropes.length > this.most) break;
       turn.set(boat.pitch, -boat.yaw, boat.roll);
       posed.makeRotationFromEuler(turn).setPosition(boat.x, boat.y, boat.z);
+      if (boat.gangway && planks < this.planks.instanceMatrix.count) {
+        from.set(...boat.gangway.from).multiplyScalar(boat.scale).applyMatrix4(posed);
+        along.set(...boat.gangway.to).sub(from);
+        side.set(-along.z, 0, along.x).normalize().multiplyScalar(boat.gangway.wide);
+        this.planks.setMatrixAt(planks++, pull.makeBasis(along, down.set(0, 1, 0), side).setPosition(from));
+      }
       const colour = COLOURS[boat.rope % COLOURS.length];
       for (const { cleat, to, slack } of boat.ropes) {
         from.set(...cleat).multiplyScalar(boat.scale).applyMatrix4(posed);
@@ -61,5 +88,8 @@ export class Rigging {
     this.mesh.visible = n > 0;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
+    this.planks.count = planks;
+    this.planks.visible = planks > 0;
+    this.planks.instanceMatrix.needsUpdate = true;
   }
 }
