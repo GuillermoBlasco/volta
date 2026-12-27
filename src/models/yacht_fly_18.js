@@ -6,7 +6,7 @@ export const meta = {
   id: 'yacht_fly_18', name: 'Flybridge yacht, 18 m',
   about: 'A flybridge is a second steering place on the roof: the skipper sees over the bow, the guests lie in the sun.',
   kind: 'boat', tints: ['#f4f4f1', '#6a625a', '#f4f4f1', '#c9cdd1', '#f4f4f1', '#152138'],
-  hull: { length: L, beam: B, draught: 1.46, height: 6.6, deck: .5, stern: [0, .5, 9.0], cleats: [[-2.2, 1.8, 7.0], [2.2, 1.8, 7.0], [-.95, 2.05, -7.6], [.95, 2.05, -7.6]], fenders: [[-2.4, 1.85, 5], [2.4, 1.85, 5], [-2.45, 1.8, 1.8], [2.45, 1.8, 1.8], [-2.45, 2.05, -1.5], [2.45, 2.05, -1.5]] },
+  hull: { length: L, beam: B, draught: 1.46, height: 7.67, deck: 0.5, stern: [0, 0.5, 9.07], cleats: [[-2.24, 1.68, 7.14], [2.24, 1.68, 7.14], [-1.02, 1.8, -7.58], [1.02, 1.8, -7.58]], fenders: [[-2.49, 2.04, 5], [2.49, 2.04, 5], [-2.51, 1.95, 1.8], [2.51, 1.95, 1.8], [-2.52, 2.05, -1.5], [2.52, 2.05, -1.5]] },
 };
 const FORM = { z0: -8.47, z1: 8.32, beam: B, bow: [[-1, 3], [0, 1.6], [.1, 1.39], [.55, .75], [1.08, .2], [1.35, .07], [1.8, 0]], aft: 0, fore: .4, full: 2.0, deck: { widest: .5, entry: 2.5, blunt: 2.0, stern: .95 }, water: { widest: .7, entry: 1.5, stern: .95 }, flare: [[0, 1.7], [.35, 1.1], [.7, .7]], narrow: .9 };
 export function build(k, detail) {
