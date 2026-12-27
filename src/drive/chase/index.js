@@ -11,8 +11,9 @@ import { TRAPS, HIDEOUTS } from './places.js';
 import { Marks } from '../race/marks.js';
 import { Room } from '../room.js';
 import { Damage } from '../damage.js';
+import { packDents } from '../convoy.js';
 
-const BLUE = 0x2f8dff, RED = 0xff2a1a;
+const BLUE = 0x2f8dff;
 /** For each heat level, 1 to 5: police cars at once, seconds until the next one comes, seconds out of sight until they lose the trail, seconds of the search after that, metres they see, seconds between two roadblocks. */
 const LEVELS = [null, { cars: 3, next: 7, evade: 7, search: 17, sees: 90, block: 0 }, { cars: 4, next: 6.5, evade: 7.5, search: 22, sees: 95, block: 44 }, { cars: 5, next: 6, evade: 8, search: 29, sees: 100, block: 34 }, { cars: 6, next: 5, evade: 9, search: 36, sees: 108, block: 27 }, { cars: 8, next: 4, evade: 10, search: 44, sees: 115, block: 22 }];
 /** Seconds of a chase at which each heat level begins. */
@@ -110,6 +111,8 @@ export class Chase {
     this.units.forEach((u, i) => { const known = !!t, slot = L.indexOf(u); if (t) this.goal = null; u.step(dt, t || this.goal[i % this.goal.length] || this.last, all, known, slot); });
     if (this.drive.on) for (const u of this.units) { if (u.touch > 0) u.touch -= dt; }
   }
+  /** The police cars, as the other players are told of them. */
+  convoy() { return this.units.map(u => ({ id: u.n, x: u.body.x, z: u.body.z, yaw: u.body.yaw, v: u.body.v, dents: packDents(u.body.damage?.dents), wrecked: u.dead })); }
   outlines() { const D = this.drive, all = D.races.all(); for (const u of this.units) all.push(u.outline); return all; }
   /** Slow, with a police car beside: that is an arrest. */
   arrest(dt, c) {
@@ -133,12 +136,12 @@ export class Chase {
     const D = this.drive, at = D.on && this.hideouts.find(h => Math.hypot(h.x - c.x, h.z - c.z) < INSIDE); if (!!at !== !!this.hidden) { this.hidden = at || null; if (at) this.board.flash(at.name, this.state === 'search' ? 'They do not look here' : this.on ? 'Shake them off first' : 'Stop for the mechanic'); }
     const d = D.body.damage; this.mending = at && !this.on && d && (d.wear > .02 || d.marked || d.flat) && c.speed < 1 ? (this.mending || 0) + dt : 0; if (this.mending > 1.6) { this.mending = 0; d.mend(D.body); this.ui.toast('As good as new', 'The mechanic has seen nothing.', '', 2600); for (const [i, r] of [.9, 1.1, 1.3].entries()) this.sound.one('gear', .3, { rate: r, at: i * .16 }); }
   }
-  marks(dt) { const D = this.drive; this.ringA ??= new Marks(D.scene, D.streets, BLUE); this.ringB ??= new Marks(D.scene, D.streets, RED); if (!this.placed) { this.placed = true; for (const h of this.hideouts) { const q = D.streets.nearest(h.x, h.z, 90, 5); if (q) { h.x = q.x; h.z = q.z; } } this.signs(); } this.ringA.update(dt, D.bike.pos, D.on ? this.hideouts : []); this.ringB.update(dt, D.bike.pos, this.on && this.state !== 'called' ? [...this.traps.live].filter(([, t]) => !t.sprung).map(([p]) => ({ x: p.x + p.nx * 1.5, z: p.z + p.nz * 1.5 })) : []); }
+  marks(dt) { const D = this.drive; this.ringA ??= new Marks(D.scene, D.streets, BLUE); if (!this.placed) { this.placed = true; for (const h of this.hideouts) { const q = D.streets.nearest(h.x, h.z, 90, 5); if (q) { h.x = q.x; h.z = q.z; } } this.signs(); } this.ringA.update(dt, D.bike.pos, D.on ? this.hideouts : []); this.traps.point(this.on && this.state !== 'called', this.age = (this.age || 0) + dt); }
   /** The nearest hideout stays on the rim of the small map during a chase. */
   point(dt) { if ((this.pointed = (this.pointed || 0) - dt) > 0) return; this.pointed = 1; const G = this.drive.gps(), p = this.drive.bike.pos; let best = null, bd = Infinity; for (const h of this.hideouts) { const b = G?.blips?.get('hideout ' + h.id), d = Math.hypot(h.x - p.x, h.z - p.z); if (!b) continue; b.edge = false; if (d < bd) { bd = d; best = b; } } if (best && this.on) best.edge = true; }
   /** On both maps: traps, hideouts and, during a chase, the police. */
   signs() {
-    const G = this.drive.gps(); if (!G?.blips) { this.placed = false; return; } for (const h of this.hideouts) G.blips.add({ id: 'hideout ' + h.id, x: h.x, z: h.z, icon: 'hideout', label: h.name, edge: false, data: { text: 'A side street where nobody asks questions. They stop looking sooner here, and your car is mended.' } }); for (const p of this.traps.places) G.blips.add({ id: 'trap ' + p.id, x: p.x, z: p.z, icon: 'trap', label: p.name, data: { text: 'Drive through its feet with the police behind you.' } });
+    const G = this.drive.gps(); if (!G?.blips) { this.placed = false; return; } for (const h of this.hideouts) G.blips.add({ id: 'hideout ' + h.id, x: h.x, z: h.z, icon: 'hideout', label: h.name, edge: false, data: { text: 'A side street where nobody asks questions. They stop looking sooner here, and your car is mended.' } }); for (const p of this.traps.places) { p.moved = () => { const b = G.blips.get('trap ' + p.id); if (b) { b.x = p.x; b.z = p.z; } }; G.blips.add({ id: 'trap ' + p.id, x: p.x, z: p.z, icon: 'trap', label: p.name, data: { text: 'Drive through its feet with the police behind you.' } }); }
     for (let i = 0; i < 8; i++) G.blips.add({ id: 'cop ' + i, x: 0, z: 0, icon: 'cop', label: 'Guàrdia Urbana', edge: true, live: () => { const u = this.units[i]; return u && !u.dead && this.on ? [u.x, u.z] : null; } });
   }
 

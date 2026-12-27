@@ -11,7 +11,7 @@ import { SMOKES, BURNS } from './damage.js';
 /** What a driven car leaves behind it: each has step(dt), called once for every step of the world, also while nobody drives, so that it can fade. drive: the Drive of index.js; o: what Drive was given. */
 export const extras = (drive, o) => [new Behind(drive, o)];
 
-const PUFFS = 1400, PIECES = 8000, PIECE = .3, BITS = 700, SEEN = 110, LEAVES = [[.42, .27, .08], [.33, .19, .06], [.36, .33, .10], [.47, .33, .11]];
+const NONE = new Float32Array(8), PUFFS = 1400, PIECES = 8000, PIECE = .3, BITS = 700, SEEN = 110, LEAVES = [[.42, .27, .08], [.33, .19, .06], [.36, .33, .10], [.47, .33, .11]];
 const spread = w => (Math.random() - .5) * w;
 
 /** Smoke, dust, spray, marks, sparks and leaves of the player's car, of the cars it races against and of whatever it knocked out of its lane. Nothing is made before somebody first calls for a car. */
@@ -27,7 +27,7 @@ class Behind {
     const c = D.body, eye = D.bike.pos; AIR.uNow.value += dt; AIR.uFrame.value = dt; this.air.low = L.lQ.value.z < .5; wetness(this.flying); AIR.uCar.value.set(c.x, c.z, c.fx, c.fz); AIR.uLamps.value.set(D.on ? .06 * U.uNight.value + (D.brake || 0) * (.015 + .26 * U.uNight.value) : 0, D.on ? Math.max(U.uNight.value, D.lit > 0 ? 1 : 0) : 0);
     if (D.on) { this.own.step(dt, c); if (!this.air.low) this.leaves(dt, c); } else this.own.lift();
     for (const r of D.races.rivals) this.follow(r.body, dt, eye, false); for (const v of D.traffic.police) this.follow(v.loose, dt, eye, false); for (const v of D.traffic.loose) this.follow(v.loose, dt, eye, true);
-    if (D.on) this.fume(c, dt, eye); if (D.out) this.fume(D.mine, dt, eye); for (const L of [D.traffic.loose, D.traffic.racers, D.traffic.police]) for (const v of L) this.fume(v.loose, dt, eye);
+    if (D.on) this.fume(c, dt, eye); if (D.out) this.fume(D.mine, dt, eye); for (const L of [D.traffic.loose, D.traffic.racers, D.traffic.police]) for (const v of L) this.fume(v.loose, dt, eye); for (const g of D.traffic.guests) if (g.wrecked) { g.vx = g.vz = 0; g.damage = Object.assign(g.damage || {}, { wear: 1, dead: true, dents: g.dents || NONE }); this.fume(g, dt, eye); } else g.damage = null;
     if (this.trails.size) for (const b of this.trails.keys()) if (this.trails.get(b).seen !== AIR.uNow.value) this.trails.delete(b);
     for (const q of this.all) q.step();
   }

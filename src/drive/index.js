@@ -11,6 +11,7 @@ import { CarLook, HotLook } from './look.js';
 import { Theft } from './steal.js';
 import { Boost } from './boost.js';
 import { Chase } from './chase/index.js';
+import { packCar } from './convoy.js';
 import { CarView } from './view.js';
 import { Shots } from './shots.js';
 import { DriveHud } from './hud.js';
@@ -59,9 +60,12 @@ export class Drive {
 
   /** Several people in one city (src/together): draws the cars of the others, from the moment the first one comes near. */
   meet(G) {
-    let cars = null, coming = null;
+    let cars = null, coming = null; G.together.register('police', (L, dt, street) => { if (cars) cars.police(L, dt, street); else if (L.length) coming ??= import('./others.js').then(m => cars = new m.OtherCars(G)).catch(() => setTimeout(() => coming = null, 15000)); });
     G.together.register('car', (L, dt, street) => { if (cars) cars.draw(L, dt, street); else if (L.length) coming ??= import('./others.js').then(m => cars = new m.OtherCars(G)).catch(() => setTimeout(() => coming = null, 15000)); });
   }
+
+  /** What this car looks like, for the other players. */
+  get appearance() { const v = this.car; return packCar(v ? this.traffic.types[v.t].id : 'own', v?.color, this.body.damage?.dents); }
 
   // ---------- in and out
   /** What E does beside a charging point or beside one's own car. */
@@ -99,7 +103,7 @@ export class Drive {
   seat() {
     this.wrecked = false; this.on = true; this.sink(); this.looks.takeLamp(this.bike.lampL);
     { const k = this.saved().carView; this.view.choose(this.car && !HOT_VIEWS.includes(k) ? 'behind' : k); } this.hud.inside(this.view.inside);
-    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Hold the left half to drive. Slide to steer. Drag on the right to look.' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
+    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(this.ui.root.classList.contains('touch') ? 'Hold the left half to drive. Slide to steer. Drag on the right to look.' : KEYS, 9000); setTimeout(() => this.on && !this.races.on && !this.chase.state && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
   }
   /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
   async seated() { if (!this.on) await this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }

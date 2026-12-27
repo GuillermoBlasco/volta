@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { hash, clamp } from '../../data.js';
 import { hurt } from '../damage.js';
 import { boxes } from './block.js';
+import { isReady } from '../../outline.js';
+import { lies } from '../../land.js';
 
-const SEEN = 300, FORGET = 420, FEET = 1.5, SPEED = 5, LIES = 75, CRUSH = 3.2, HEAVY = 30, G = 9.81;
+const SEEN = 300, FORGET = 420, SPEED = 5, LIES = 75, CRUSH = 3.2, HEAVY = 30, G = 9.81, LANE = 1.9, TRIP = .9, ROOM = 9, ALONG = 80;
 const rnd = (a, b) => hash(a * 31 + 7, b * 17 + 3), mid = (a, b) => (hash(a * 13 + 1, b * 29 + 5) - .5) * 2;
 
 /**
- * Things beside the road that come down when a car goes through their feet, on whoever drives behind it. Each kind says how it is built and how it falls, in its own frame: x to the right along the kerb seen from the road, y up, z towards the road; 0, 0, 0 is on the kerb in its middle.
+ * Things beside the road that come down when a car goes through their feet, on whoever drives behind it. Each kind says how it is built and how it falls, in its own frame: x to the right along the kerb seen from the road, y up, z towards the middle of the road; 0, 0, 0 is on the edge of the parking lane, in its middle.
  * parts: { shape: which geometry, at: [x, y, z], turn: [x, y, z], scale } ; feet: [half length along the kerb, half depth]; fall(part, i): { v: [x, y, z], spin: [x, y, z], wait }: metres a second, radians a second, seconds until it lets go.
  */
 const KINDS = {
@@ -22,8 +24,8 @@ const KINDS = {
     fall: (p, i) => p.shape === 'post' ? { v: [mid(i, 1) * 2, 3, 5], spin: [7, 0, mid(i, 2) * 4], wait: 0 } : { v: [mid(i, 1) * .6, .4, 3.4 + i * .62], spin: [6, mid(i, 3) * .55, 0], wait: .06 + (10 - i) * .05, rolls: .47 },
   },
   ensaimada: {
-    feet: [2.6, .6], parts: () => [{ shape: 'pastry', at: [0, 6.6, -.6], turn: [0, 0, 0], scale: [1, 1, 1] }, { shape: 'mast', at: [-1.6, 2.1, -.8], turn: [0, 0, 0], scale: [1, 1, 1] }, { shape: 'mast', at: [1.6, 2.1, -.8], turn: [0, 0, 0], scale: [1, 1, 1] }, { shape: 'board', at: [0, 3.4, -.72], turn: [0, 0, 0], scale: [1, 1, 1] }],
-    fall: (p, i) => p.shape === 'pastry' ? { v: [0, 1.4, 3.6], spin: [0, 0, 0], wait: .15, wheel: 2.5 } : { v: [mid(i, 1), .5, 3 + rnd(i, 2) * 2], spin: [2.4, mid(i, 3), mid(i, 4)], wait: .05 * i },
+    feet: [2.6, .6], parts: () => [{ shape: 'pastry', at: [0, 6.6, -.7], turn: [0, Math.PI / 2, 0], scale: [1, 1, 1] }, { shape: 'mast', at: [0, 2.1, -2.2], turn: [0, 0, 0], scale: [1, 1, 1] }, { shape: 'mast', at: [0, 2.1, .7], turn: [0, 0, 0], scale: [1, 1, 1] }, { shape: 'board', at: [0, 3.4, -.72], turn: [0, Math.PI / 2, 0], scale: [1, 1, 1] }],
+    fall: (p, i) => p.shape === 'pastry' ? { v: [0, -3.5, 5.5], spin: [0, 0, 0], wait: .02, wheel: 2.5 } : { v: [mid(i, 1), .5, 3 + rnd(i, 2) * 2], spin: [2.4, mid(i, 3), mid(i, 4)], wait: .05 * i },
   },
 };
 /** Half sizes of a piece that lies in the way of cars: [along x, up, along z]. */
@@ -33,15 +35,21 @@ const SOLID = { plank: [1.15, .05, .6], pipe: [2.7, .47, .47], pastry: [2.4, 2.4
 export class Traps {
   /** places: [{ id, kind, x, z, name, side }]. */
   constructor({ scene, streets, traffic, obstacles, street, sound, extras, prepare }, places) { Object.assign(this, { scene, streets, traffic, obstacles, street, sound, extras, prepare }); this.places = places; this.live = new Map(); this.used = new Map(); this.shapes = null; }
-  /** Puts a place on the kerb of its street, once the map is there. */
+  /** Puts a place into the parking lane of its street, once the map is there. */
   settle() {
-    if (this.set) return; this.set = true; const S = this.streets, o = {}; this.places = this.places.filter(p => {
-      const q = S.nearest(p.x, p.z, 60, 5); if (!q || S.len[q.e] < 26) return false; const s = clamp(q.s, 13, S.len[q.e] - 13), side = p.side; S.at(q.e, s, o); const w = S.w[q.e] / 2 + .35, x = o.x - o.dz * side * w, z = o.z + o.dx * side * w;
-      Object.assign(p, { x, z, nx: o.dz * side, nz: -o.dx * side, wide: S.w[q.e], mx: o.x, mz: o.z }); return true;
-    });
+    if (this.set) return; this.set = true; const S = this.streets; this.places = this.places.filter(p => { const q = S.nearest(p.x, p.z, 60, 5); if (!q || S.len[q.e] < 30) return false; p.e = q.e; this.stand(p, clamp(q.s, 14, S.len[q.e] - 14), p.side); return true; });
+  }
+  stand(p, s, side) { const S = this.streets, o = S.at(p.e, s, {}), w = S.w[p.e] / 2 - LANE; Object.assign(p, { s, side, x: o.x - o.dz * side * w, z: o.z + o.dx * side * w, nx: o.dz * side, nz: -o.dx * side, wide: S.w[p.e] - LANE }); }
+  /** Now that the street is built: along the same street to where no tree, post or motorcycle is in the way of a car, and the parked cars there make room. */
+  clear(p) {
+    const S = this.streets, s0 = p.s, sd = p.side, [l] = KINDS[p.kind].feet, posts = () => { let n = 0; const c = { x: p.x + p.nx * .6, z: p.z + p.nz * .6 }; for (const [x, z] of S.posts.near(c.x, c.z, l + ROOM)) { const dx = x - p.x, dz = z - p.z, deep = dx * p.nx + dz * p.nz, along = Math.abs(dx * p.nz - dz * p.nx); if (along < l + ROOM && deep > -.9 && deep < 4) n += deep > -.2 ? 3 : 1; } for (const b of S.parking?.boxes.near(c.x, c.z, l + 4) || []) if (!b[7] && Math.hypot(b[0] - p.x, b[1] - p.z) < l + 7) n += 4; return n; };
+    let best = [Infinity, s0, sd]; for (const side of [sd, -sd]) for (let d = 0; d <= ALONG; d += 8) for (const s of d ? [s0 + d, s0 - d] : [s0]) { if (s < 14 || s > S.len[p.e] - 14) continue; this.stand(p, s, side); const n = posts() * 10 + d * .05 + (side === sd ? 0 : 1); if (n < best[0]) best = [n, s, side]; } this.stand(p, best[1], best[2]);
+    for (const q of S.parking?.stood?.near(p.x, p.z, l + ROOM + 3) || []) { const dx = q.x - p.x, dz = q.z - p.z; if (Math.abs(dx * p.nz - dz * p.nx) < l + ROOM && Math.abs(dx * p.nx + dz * p.nz) < 3) S.parking.take(q); } p.moved?.();
   }
   /** The one a car at body goes through now. */
-  hit(body) { if (body.speed < SPEED) return null; for (const [p, t] of this.live) { if (t.sprung || !t.home.visible) continue; const x = body.x - p.x, z = body.z - p.z, deep = x * p.nx + z * p.nz, along = z * p.nx - x * p.nz, [l, d] = KINDS[p.kind].feet, reach = Math.abs(body.fx * p.nx + body.fz * p.nz) * body.hl + Math.abs(body.fz * p.nx - body.fx * p.nz) * body.hw; if (Math.abs(along) < l + 1 && deep - reach < d && deep > -FEET) return p; } return null; }
+  hit(body) { if (body.speed < SPEED) return null; for (const [p, t] of this.live) { if (t.sprung || !t.home.visible) continue; const x = body.x - p.x, z = body.z - p.z, deep = x * p.nx + z * p.nz, along = z * p.nx - x * p.nz, [l, d] = KINDS[p.kind].feet, reach = Math.abs(body.fx * p.nx + body.fz * p.nz) * body.hl + Math.abs(body.fz * p.nx - body.fx * p.nz) * body.hw; if (Math.abs(along) < l + 1 && deep - reach < d + TRIP && deep + reach > -d - LANE) return p; } return null; }
+  /** A red triangle over each trap that is still up, while somebody can use it. */
+  point(on, t) { const L = on ? [...this.live].filter(([, q]) => !q.sprung) : []; if (!this.arrows) { if (!L.length) return; const s = new THREE.Shape([[0, -.62], [.62, .46], [-.62, .46]].map(q => new THREE.Vector2(...q))), g = new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: false }).translate(0, 0, -.06), m = lies(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .012, .006), fog: false })); m.name = 'trap arrow'; this.arrows = new THREE.InstancedMesh(g, m, 11); this.arrows.frustumCulled = false; this.arrows.castShadow = false; this.scene.add(this.arrows); } const M = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion().setFromAxisAngle(Y, t * 2.2), one = new THREE.Vector3(1.25, 1.25, 1.25); L.forEach(([p], i) => this.arrows.setMatrixAt(i, M.compose(new THREE.Vector3(p.x + p.nx * 1.1, 4.7 + Math.sin(t * 3.4) * .25, p.z + p.nz * 1.1), Q, one))); this.arrows.count = L.length; this.arrows.visible = L.length > 0; this.arrows.instanceMatrix.needsUpdate = true; }
 
   make() {
     const M = (name, o) => { const m = new THREE.MeshStandardMaterial(o); m.name = name; return m; }, steel = M('trap steel', { color: 0xb9bcbf, roughness: .42, metalness: .75 }), wood = M('trap wood', { color: 0xa07a4c, roughness: .85 }), net = M('trap net', { color: 0x2f7d4a, roughness: .95, transparent: true, opacity: .62, side: THREE.DoubleSide }), sack = M('trap sack', { color: 0xcfc6b2, roughness: .95 }), concrete = M('trap pipe', { color: 0xa9a59c, roughness: .9 }), dough = M('trap pastry', { vertexColors: true, roughness: .74 }), sign = this.sign(), pipe = new THREE.CylinderGeometry(.47, .47, 5.4, 22, 1, true).rotateZ(Math.PI / 2), inner = new THREE.CylinderGeometry(.38, .38, 5.4, 22, 1, true).rotateZ(Math.PI / 2).scale(1, -1, 1);
@@ -64,7 +72,7 @@ export class Traps {
   }
   /** units: police cars. tell(what, p, body): 'crushed' for each car the thing falls on. */
   step(dt, eye, tell, body) {
-    this.settle(); for (const p of this.places) { const d = Math.hypot(p.x - eye.x, p.z - eye.z), t = this.live.get(p); if (!t && d < SEEN && !(this.used.get(p.id) !== undefined && this.used.get(p.id) < 240)) this.live.set(p, this.build(p)); else if (t && d > FORGET) this.drop(p, t); } for (const [id, s] of this.used) this.used.set(id, s + dt);
+    this.settle(); for (const p of this.places) { const d = Math.hypot(p.x - eye.x, p.z - eye.z), t = this.live.get(p); if (!t && d < SEEN && isReady(p.x, p.z) && !(this.used.get(p.id) !== undefined && this.used.get(p.id) < 240)) { this.clear(p); this.live.set(p, this.build(p)); } else if (t && d > FORGET) this.drop(p, t); } for (const [id, s] of this.used) this.used.set(id, s + dt);
     for (const [p, t] of this.live) { if (!t.sprung) continue; t.t += dt; if (t.t < 5) this.move(p, t, dt, tell, body); if (t.t > LIES && Math.hypot(p.x - eye.x, p.z - eye.z) > 60) this.drop(p, t); }
   }
   drop(p, t) { this.live.delete(p); this.scene.remove(t.home); for (const { o } of t.meshes) o.dispose(); this.obstacles.heap = this.obstacles.heap.filter(q => !t.heaps.includes(q)); }
@@ -73,9 +81,9 @@ export class Traps {
     for (const q of t.parts) {
       if (q.done) { if (SOLID[q.shape]) W.push(q); continue; } if (t.t < q.wait) continue; q.v.y -= G * dt; q.p.addScaledVector(q.v, dt); const low = floor(q), deep = q.p.z > p.wide - 1.2; if (deep && q.v.z > 0) q.v.z *= -.2;
       if (q.p.y < low) { q.p.y = low; if (q.v.y < -3) { q.v.y *= -.22; this.puff(p, q); } else q.v.y = 0;
-        if (q.wheel) { if (!q.on && q.p.z > p.wide * .3) { q.on = true; q.v.set(t.run * 11, 0, 0); } q.v.z *= Math.exp(-dt * (q.on ? 6 : .4)); q.v.x *= Math.exp(-dt * .34); if (t.t > 3.9) q.tip = Math.min(1.35, (q.tip || 0) + dt * 2.2); } else if (q.rolls) { q.v.z *= Math.exp(-dt * .5); q.v.x *= Math.exp(-dt * 1.5); q.w.x = q.v.z / q.rolls; q.w.y *= Math.exp(-dt * 2); } else { q.v.multiplyScalar(Math.exp(-dt * 7)); q.w.multiplyScalar(Math.exp(-dt * 7)); }
+        if (q.wheel) { if (!q.on && q.p.z > p.wide * .22) { q.on = true; q.v.set(t.run * 11, 0, 0); } q.v.z *= Math.exp(-dt * (q.on ? 6 : .4)); q.v.x *= Math.exp(-dt * .34); if (t.t > 3.9) q.tip = Math.min(1.35, (q.tip || 0) + dt * 2.2); } else if (q.rolls) { q.v.z *= Math.exp(-dt * .5); q.v.x *= Math.exp(-dt * 1.5); q.w.x = q.v.z / q.rolls; q.w.y *= Math.exp(-dt * 2); } else { q.v.multiplyScalar(Math.exp(-dt * 7)); q.w.multiplyScalar(Math.exp(-dt * 7)); }
       }
-      if (q.wheel) { q.roll = (q.roll || 0) - (q.on ? q.v.x * dt / q.wheel : 0); q.q.setFromEuler(new THREE.Euler(q.tip || 0, 0, q.roll, 'XYZ')); if (q.tip) q.p.y = Math.max(.55, q.wheel * Math.cos(q.tip)); } else { const l = q.w.length(); if (l > .01) q.q.premultiply(Q.setFromAxisAngle(A.copy(q.w).divideScalar(l), l * dt)); if (!q.rolls && q.p.y <= low + .01) { A.set(0, 1, 0).applyQuaternion(q.q); const long = q.shape === 'pole' || q.shape === 'brace' || q.shape === 'mast' || q.shape === 'post'; if (long && Math.abs(A.y) > .05 || !long && Math.abs(A.y) < .95) { const to = long ? new THREE.Vector3(A.x, 0, A.z).normalize() : new THREE.Vector3(0, Math.sign(A.y) || 1, 0); if (to.lengthSq() > .5) q.q.premultiply(Q.setFromUnitVectors(A, to).slerp(new THREE.Quaternion(), 1 - Math.min(1, dt * 9))); } } }
+      if (q.wheel) { q.roll = (q.roll || 0) - (q.on ? q.v.x * dt / q.wheel : 0); const turn = Math.max(0, 1 - t.t / .55); q.q.setFromEuler(new THREE.Euler(q.tip || 0, turn * turn * Math.PI / 2, q.roll, 'YXZ')); if (q.tip) q.p.y = Math.max(.55, q.wheel * Math.cos(q.tip)); } else { const l = q.w.length(); if (l > .01) q.q.premultiply(Q.setFromAxisAngle(A.copy(q.w).divideScalar(l), l * dt)); if (!q.rolls && q.p.y <= low + .01) { A.set(0, 1, 0).applyQuaternion(q.q); const long = q.shape === 'pole' || q.shape === 'brace' || q.shape === 'mast' || q.shape === 'post'; if (long && Math.abs(A.y) > .05 || !long && Math.abs(A.y) < .95) { const to = long ? new THREE.Vector3(A.x, 0, A.z).normalize() : new THREE.Vector3(0, Math.sign(A.y) || 1, 0); if (to.lengthSq() > .5) q.q.premultiply(Q.setFromUnitVectors(A, to).slerp(new THREE.Quaternion(), 1 - Math.min(1, dt * 9))); } } }
       if (q.p.y <= low + .02 && q.v.lengthSq() < .02 && t.t > 2.2 && !(q.wheel && (q.tip || 0) < 1.3)) q.done = true; if (SOLID[q.shape] || q.v.y < -2) W.push(q);
     }
     this.place(t); if (t.t < 3.6) this.crush(p, t, W, tell, own); if (!t.lies && t.t > 3) { t.lies = true; this.lay(p, t); }
@@ -86,7 +94,7 @@ export class Traps {
   /** Whatever has wheels and is under a piece on its way down is finished, but for the car that brought it down. */
   crush(p, t, W, tell, own) {
     const T = this.traffic, all = [...T.police.map(v => v.loose), ...T.loose.map(v => v.loose), ...T.v.filter(v => T.types[v.t].L < 7)];
-    for (const c of all) { if (c === own || t.hits.has(c) || Math.abs(c.x - p.x) > 45 || Math.abs(c.z - p.z) > 45) continue; for (const q of W) { if (q.done || q.p.y > CRUSH) continue; const [x, z] = this.world(p, q.p.x, q.p.z), r = q.wheel ? 3.4 : 2.6; if (Math.hypot(c.x - x, c.z - z) > r) continue; t.hits.add(c); let b = c; if (!c.mass) b = this.obstacles.loosen(c); hurt(b, 9, x, z); if (b.police) { b.damage.wear = 1; b.damage.dents.fill(.7); b.damage.feel(b); } b.vx *= .3; b.vz *= .3; if (q.wheel) { b.vx += p.nz * t.run * 5; b.vz -= p.nx * t.run * 5; b.spin += (Math.random() - .5) * 3; } tell('crushed', p, b); break; } }
+    for (const c of all) { if (c === own || t.hits.has(c) || Math.abs(c.x - p.x) > 45 || Math.abs(c.z - p.z) > 45) continue; for (const q of W) { if (q.done || q.p.y > CRUSH) continue; const [x, z] = this.world(p, q.p.x, q.p.z), r = q.wheel ? 4.2 : 2.6; if (Math.hypot(c.x - x, c.z - z) > r) continue; t.hits.add(c); let b = c; if (!c.mass) b = this.obstacles.loosen(c); hurt(b, 9, x, z); if (b.police) { b.damage.wear = 1; b.damage.dents.fill(.7); b.damage.feel(b); } b.vx *= .3; b.vz *= .3; if (q.wheel) { b.vx += p.nz * t.run * 5; b.vz -= p.nx * t.run * 5; b.spin += (Math.random() - .5) * 3; } tell('crushed', p, b); break; } }
   }
   /** What lies there now is in the way, for everybody. */
   lay(p, t) { for (const q of t.parts) { const s = SOLID[q.shape]; if (!s || q.shape === 'plank' && q.i % 4 || q.shape === 'bag') continue; const A = new THREE.Vector3(1, 0, 0).applyQuaternion(q.q), l = Math.hypot(A.x, A.z) || 1, ax = A.x / l, az = A.z / l, [x, z] = this.world(p, q.p.x, q.p.z); if (q.p.z < .8 && !q.wheel) continue; t.heaps.push({ x, z, fx: p.nx * az + p.nz * ax, fz: p.nz * az - p.nx * ax, hl: q.wheel ? 2.3 : s[0], hw: q.wheel ? 2.1 : s[2] * .8, mass: HEAVY }); } this.obstacles.heap.push(...t.heaps); }
