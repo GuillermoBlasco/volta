@@ -7,7 +7,7 @@ import { Blips, ICONS } from './blips.js';
 import { at, onWay, wrap } from './ways.js';
 import { plain } from './map-search.js';
 import { landmarks } from '../world.js';
-import { project } from '../city.js';
+import { project } from '../city.js'; import { hire } from '../hire/brands.js';
 const KEY = 'barcelona-by-bike-gps', GO = '#1a7bff', WALK = '#12a5a0', THERE = { bike: 16, foot: 7, car: 24 };
 const el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; };
 /** The looks: a plain link, so that it works with and without a bundler. */
@@ -71,7 +71,7 @@ export class Gps {
   /** Stations stay the same, but their bikes come and go with the streets around the rider: looked up anew each time. */
   docks() { for (const d of this.props?.docks || []) { const id = 'dock ' + d.name, b = this.blips.get(id); if (b) { b.dock = d; continue; } this.blips.add({ id, x: d.x, z: d.z, icon: 'dock', label: d.name, dock: d }).count = undefined; } }
   tally(b) { const s = b.dock?.slots; if (!s?.length || !s[0].b) { const now = this.props?.full?.get(b.dock?.id); return now && (this.foot ? now.bikes : now.free); } const free = s.filter(q => q.b.gone).length; return this.foot ? s.length - free : free; }
-  shown(b) { return b.id === 'goal' || !this.saved.hide.includes(b.kind); }
+  shown(b) { return b.id === 'goal' || !this.saved.hide.includes(b.kind) && (b.kind !== 'dock' || hire.brand === 'bicing'); }
   top(b) { return ICONS[b.icon].top; }
   get color() { return this.foot ? WALK : GO; }
 

@@ -34,7 +34,7 @@ export function build(k, detail) {       // k = everything exported by src/kit.j
 - Pick slots by what the thing is made of. `glow` for lamps, `window` for windows that light up at night, `tint` only for paint that varies per copy.
 - Vary colour a little between neighbouring parts; use `shade()` for dirt near the ground and under ledges. Bevel things people see close up (`rbox`, `plate` with bevel). Real depth beats painted lines: windows sit back in the wall, sills and cornices stick out.
 - Budgets (detail 0): small street thing 6k triangles, big street thing 12k, vehicle 14k, boat 25k, animal or person 5k, tree 9k, landmark 90k (120k for a vast one). At most about 12 slots and joints together, since each is a draw call. `build` under 150 ms.
-- No logos or brand names (no TfL roundel, Santander, Royal Mail or car badges); generic lettering such as TELEPHONE, POST, TAXI, UNDERGROUND STATION, BUS STOP is fine. Real people only as existing public statues.
+- No logos or brand names, except on the hire bikes: Bicing, and Cooltra, Lime and Bolt, which have allowed it (no TfL roundel, Santander, Royal Mail or car badges); generic lettering such as TELEPHONE, POST, TAXI, UNDERGROUND STATION, BUS STOP is fine. Real people only as existing public statues.
 - No random numbers except `k.hash(i, j)` (steady, 0..1). No imports: everything comes from `k`.
 
 ## Check your work, and look at it
