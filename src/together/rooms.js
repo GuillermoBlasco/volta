@@ -20,7 +20,7 @@ export class Rooms {
   tell(s, waiting = false) {
     const now = this.now(), want = wanted(s.x, s.z, new Set(this.lines.keys()), s.way); for (const k of want) if (!this.lines.has(k) && now >= this.again) this.open(k); for (const [k, l] of this.lines) if (!want.includes(k)) this.close(k, l);
     if (waiting) return;
-    const same = this.sent && ['x', 'y', 'z', 'yaw', 'lean', 'steer', 'pitch', 'way', 'flags', 'count'].every(k => Math.abs(s[k] - this.sent[k]) < .015 || s[k] === this.sent[k]); if (now - this.sentAt < (same ? QUIET : BIT)) return; this.sent = { ...s }; this.sentAt = now;
+    const same = this.sent && ['x', 'y', 'z', 'yaw', 'v', 'lean', 'steer', 'pitch', 'way', 'flags', 'count'].every(k => Math.abs(s[k] - this.sent[k]) < .015 || s[k] === this.sent[k]); if (now - this.sentAt < (same ? QUIET : BIT)) return; this.sent = { ...s }; this.sentAt = now;
     for (const l of this.lines.values()) if (l.ready && l.ws.bufferedAmount < 2000) {
       put(this.buffer, 0, { ...s, t: now }, l.cx, l.cz);
       const bytes = this.buffer.buffer;
