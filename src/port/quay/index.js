@@ -14,6 +14,8 @@ import { Mounds } from './mounds.js';
 import { PARTS } from './parts.js';
 import { FENCES, FLOODLIGHTS, GROUND, LIGHTS, MASTS, MOUNDS, QUAY, WALK } from './plan.js';
 
+/** What lights up its surroundings at night: how far in metres, and how brightly beside a street lamp of 4 to 5. */
+const LAMPS = { pedestal: { reach: 11, power: 1.5 }, column: { reach: 16, power: 2.4 }, mast: { reach: 24, power: 3.8 }, floodlight: { reach: 30, power: 4.4 }, cabinet: { reach: 8, power: 1 } };
 const BOX = [600, 620, 2000, 3400],
   RAD = Math.PI / 180,
   inBox = c => c.x > BOX[0] - 256 && c.x < BOX[2] + 256 && c.z > BOX[1] - 256 && c.z < BOX[3] + 256;
@@ -192,6 +194,8 @@ export class Quay {
     yield* this.mounds.add(c);
     c.port = lists;
     for (const [kind, L] of lists) this.crowds.get(kind).join(L);
+    c.quayLamps = [...lists].flatMap(([kind, L]) => (LAMPS[kind] ? L.map(o => ({ x: o.x, z: o.z, lamp: LAMPS[kind] })) : []));
+    for (const o of c.quayLamps) this.props.lampGrid.add(o, o.x, o.z, o.x, o.z);
   }
   /** Hedges go to the greenery that this cell has already; it takes them away with its own plants. */
   plant(c, hedges) {
@@ -210,5 +214,7 @@ export class Quay {
       yield;
     }
     c.port = null;
+    for (const o of c.quayLamps || []) this.props.lampGrid.take(o, o.x, o.z, o.x, o.z);
+    c.quayLamps = null;
   }
 }

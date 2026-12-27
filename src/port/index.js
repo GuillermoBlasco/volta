@@ -27,9 +27,10 @@ function middle(boats) {
 
 /** The boats of the port. They come and go with the cells of the window; a model is only built when the first cell that has one is. */
 export class Port {
-  /** finish: the finishing pass, whose mirrors reach further while the harbour lies before the eye. */
-  constructor(scene, finish) {
+  /** finish: the finishing pass, whose mirrors reach further while the harbour lies before the eye. lamps: the grid of all lamps, where the lit sterns of the large yachts join in. */
+  constructor(scene, finish, lamps) {
     this.scene = scene;
+    this.lamps = lamps;
     this.finish = finish;
     this.fleets = new Map();
     this.cells = new Map();
@@ -83,6 +84,8 @@ export class Port {
       kinds.get(boat.model).push(boat);
     }
     cell.moored = [];
+    cell.boatLamps = boats.filter(boat => boat.length > 22 && boat.mooring !== 'free').map(boat => ({ x: boat.edge[0], z: boat.edge[1], lamp: { reach: 9 + boat.length * .12, power: 1.3 + boat.length * .018 } }));
+    for (const o of cell.boatLamps) this.lamps?.add(o, o.x, o.z, o.x, o.z);
     for (const [id, list] of kinds) {
       yield;
       const fleet = this.crowd(id);
@@ -97,6 +100,8 @@ export class Port {
       fleet.list = fleet.list.filter(boat => !gone.has(boat));
     }
     cell.moored = null;
+    for (const o of cell.boatLamps ?? []) this.lamps?.take(o, o.x, o.z, o.x, o.z);
+    cell.boatLamps = null;
     this.wait = 0;
   }
   /** Sorts boats into near and far now and then, and rocks those close enough for it to be seen. */
