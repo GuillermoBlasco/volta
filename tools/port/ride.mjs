@@ -5,13 +5,13 @@ import { waterOf } from './water.mjs';
 
 /** Rides and drives along the waterfront in the real game: node tools/port/ride.mjs. Every way is followed with the game's own keys, by bicycle and by car; then both steer at the water, where they must be stopped. Ends with 1 when a way is barred or somebody gets wet. */
 const WAYS = {
-  'promenade Joan de Borbó': [[1430, 868], [1452, 940], [1462, 985], [1462, 1050], [1446, 1190]],
-  'harbour road of Marina Vela': [[1503, 2187], [1585, 2227.5], [1609, 2252], [1598, 2300], [1530, 2443]],
-  'west mole of Marina Vela': [[1487, 2206], [1425, 2342], [1365, 2476]],
-  'Moll d’Espanya along the big yachts': [[1160, 790], [1192, 905], [1226, 1024]],
-  'Moll de la Fusta along the water': [[1010, 848], [955, 935], [900, 1024], [840, 1118]],
+  'promenade Joan de Borbó': [[1423.3, 870], [1453, 939.7], [1455.5, 985.6], [1458.5, 1049.7], [1440.5, 1189.4]],
+  'harbour road of Marina Vela': [[1504.8, 2183.4], [1587.5, 2223.2], [1614, 2252], [1615.5, 2268.1], [1600, 2300], [1530.4, 2443.2]],
+  'west mole of Marina Vela': [[1488.8, 2206.8], [1365.9, 2476.4]],
+  'Moll d’Espanya along the big yachts': [[1157.1, 790.9], [1177.1, 857.9], [1189.7, 906.2], [1224.1, 1024.5]],
+  'Moll de la Fusta along the water': [[1010.4, 848.3], [956.7, 936.1], [903.8, 1026.4], [845.9, 1121.8]],
 };
-const EDGES = { 'Moll de la Fusta': [[905, 992], [925, 1004]], 'Moll d’Espanya': [[1212, 1010], [1238, 1003]], 'Marina Vela': [[1590, 2310], [1570, 2301]] };
+const EDGES = { 'Moll de la Fusta': [[905, 992], [936, 1010.6]], 'Moll d’Espanya': [[1217.5, 1010], [1238, 1004]], 'Marina Vela': [[1599, 2312.5], [1570, 2298.5]] };
 const LOST = 9, WIDE = { bicycle: 5, car: 7 };
 
 const water = await waterOf(ROOT), game = await play({ w: 640, h: 400 }), { p } = game, wrong = [];
@@ -24,17 +24,18 @@ async function go(vehicle, points, seconds, blind = false) {
     LDN.fly = null;
     await LDN.there();
     const B = LDN.bike, K = LDN.K, body = LDN.drive.body, [x, z] = points[0];
-    if (vehicle === 'car') body.place(x, z, yaw); else B.place(x, z, yaw);
+    if (vehicle === 'car') LDN.drive.stand(x, z, yaw); else B.place(x, z, yaw);
     let k = 1, time = 0, off = 0, still = 0, far = 0;
     const last = [x, z];
     while (time < seconds && k < points.length) {
       const [a, b] = points[k], dx = a - B.pos.x, dz = b - B.pos.z, away = Math.hypot(dx, dz);
       if (away < wide) { k++; continue; }
-      const turn = ((Math.atan2(dx, -dz) - B.yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI, speed = Math.abs(B.v);
-      Object.assign(K, { go: speed < (Math.abs(turn) > .5 ? 3 : 7), brake: speed > 8.5, left: !blind && turn < -.05, right: !blind && turn > .05 });
+      const [c, d] = points[k - 1], long = Math.hypot(a - c, b - d);
+      const back = Math.max(0, away - 10) / long, aim = Math.atan2(dx - back * (a - c), back * (b - d) - dz);
+      const error = aim - B.yaw - (vehicle === 'car' ? body.spin * .18 : 0), turn = Math.atan2(Math.sin(error), Math.cos(error)), speed = Math.abs(B.v);
+      Object.assign(K, { go: speed < (Math.abs(turn) > .3 ? 3 : 6), brake: speed > 7.5, left: !blind && turn < -.025, right: !blind && turn > .025 });
       LDN.step(.1);
       time += .1;
-      const [c, d] = points[k - 1], long = Math.hypot(a - c, b - d);
       off = Math.max(off, Math.abs((B.pos.x - c) * (b - d) - (B.pos.z - d) * (a - c)) / long);
       still = Math.hypot(B.pos.x - last[0], B.pos.z - last[1]) < .02 ? still + .1 : 0;
       far += Math.hypot(B.pos.x - last[0], B.pos.z - last[1]);
@@ -57,9 +58,11 @@ for (const vehicle of ['bicycle', 'car']) {
     if (!ok) wrong.push(`${vehicle}: ${name}`);
   }
   for (const [name, points] of Object.entries(EDGES)) {
-    const r = await go(vehicle, points, 12, true), wet = water(...r.at) && water(r.at[0] + .6, r.at[1]) && water(r.at[0] - .6, r.at[1]);
-    console.log(wet ? 'BAD' : 'ok ', vehicle.padEnd(8), `stopped at the water, ${name}`, JSON.stringify(r.at));
-    if (wet) wrong.push(`${vehicle}: into the water at ${name}`);
+    const r = await go(vehicle, points, 12, true), [x, z] = r.at, [[a, b], [c, d]] = points;
+    const near = 4 / Math.hypot(c - a, d - b);
+    const ok = r.driving === (vehicle === 'car') && !r.reached && r.far >= 4 && !water(x, z) && water(x + (c - a) * near, z + (d - b) * near);
+    console.log(ok ? 'ok ' : 'BAD', vehicle.padEnd(8), `stopped at the water, ${name}`, JSON.stringify(r));
+    if (!ok) wrong.push(`${vehicle}: did not stop at the edge of ${name}`);
   }
 }
 if (game.errors.length) wrong.push(...new Set(game.errors.slice(0, 3)));
