@@ -1,6 +1,6 @@
 import { mirror, rod, box, cyl, put, plate } from '../../kit.js';
 import { curve, mix, ease, sheet, pipe } from './lines.js';
-import { plan, grid, vAt } from './house.js';
+import { plan, grid, vAt, lid } from './house.js';
 import { hoop } from './boat.js';
 import { inlay } from './hull.js';
 
@@ -131,4 +131,19 @@ export function floorTo(b, h, { z0, y, inset = .1, bulge = 0, slot = 'teak', hex
   const P = h.stations.filter(t => h.zAt(t, level) > z0).map(t => { const [x, , z] = h.at(t, level); return [Math.max(.01, x - inset), z]; }), last = P.at(-1), n = b.far ? 3 : 8;
   const ring = [[Math.max(.01, h.halfAt(h.tAt(z0, level), level) - inset), z0], ...P.slice(0, -1), ...Array.from({ length: n + 1 }, (_, i) => { const u = 1 - i / n; return [last[0] * u, last[1] + bulge * (1 - u * u) - inset]; })];
   b.add(slot, sheet(ring.map(([x, z]) => [[-x, y, z], [0, y, z], [x, y, z]]), hex, true));
+}
+
+/** The same outline, `d` smaller on every side. */
+export const inner = (p, d) => ({ ...p, front: p.front + d, back: p.back - d, half: p.half - d, aft: (p.aft ?? p.half) - d });
+
+/**
+ * An open after deck in one piece with the roof before it: soffit, sloping edge, coaming, floor.
+ * `low`, `top` outlines (fields of plan()) of the lower and the upper edge, `lowY`, `topY` their heights along z; `floor` height of the deck inside; `steps` z where `topY` steps;
+ * `start` leaves out what lies before that z; `dome` steps of the domed front; `teakFrom` z where the floor begins; `lights` [[z, [x, ...]], ...] in the ceiling.
+ */
+export function tier(b, { low, lowY, top, topY, floor, steps = [], start, dome = 0, teakFrom, lights = [], hex = 0xf2f1ec, under = 0xe9e7e0, wood = 0x997d5e }) {
+  const extra = steps.map(z => vAt(plan(top), z)), from = start === undefined ? 0 : vAt(plan(low), start), inside = inner(top, .2), raise = (pts, d) => typeof pts === 'number' ? pts + d : pts.map(([z, y]) => [z, y + d]);
+  loft(b, [{ p: inner(low, .3), y: raise(lowY, .03) }, { p: low, y: lowY }, { p: low, y: lowY }, { p: inner(low, -.02), y: raise(lowY, .1) }, { p: inner(top, -.03), y: raise(topY, -.09) }, { p: inner(top, .06), y: topY }, { p: inner(top, .06), y: topY }, { p: inside, y: topY }, { p: inside, y: topY }, { p: inside, y: floor }], { hex, from, extra, domes: dome ? { 3: dome } : {}, corner: 3 });
+  const y = curve(raise(lowY, .03)); lid(b, plan(inner(low, .29)), y, { hex: under, down: true, after: start }); lid(b, plan(inside), floor, { slot: 'teak', hex: wood, after: teakFrom });
+  if (!b.far) for (const [z, xs] of lights) for (const x of xs) for (const s of [-1, 1]) b.lamp([s * x, y(z) - .006, z], .05);
 }

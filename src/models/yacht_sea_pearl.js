@@ -1,8 +1,8 @@
 import { Boat, pad } from '../port/boats/boat.js';
 import { sheet, pipe, mix, curve } from '../port/boats/lines.js';
 import { deck, bulwark, strake, inlay } from '../port/boats/hull.js';
-import { house, lid, plan, vAt } from '../port/boats/house.js';
-import { surveyed, skin, loft, panes, along, eye, radome, flight, flank, floorTo } from '../port/boats/survey.js';
+import { house, plan, vAt } from '../port/boats/house.js';
+import { surveyed, skin, panes, along, eye, radome, flight, flank, floorTo, tier } from '../port/boats/survey.js';
 import { bollard, loungers } from '../port/boats/ship.js';
 import { rail, stairs, sofa, chair, table, ensign, name, anchorlight, searchlight, strip, STEEL } from '../port/boats/outfit.js';
 
@@ -30,7 +30,6 @@ const LINES = {
     [6.7, [[0, .1], [2, 1.2], [4, 2.15], [7, 3.3], [10, 4.25], [14, 5.1], [19, 5.68], [25, 6.02], [33, 6.2], [80, 6.05]]],
   ],
 };
-const inner = (p, d) => ({ ...p, front: p.front + d, back: p.back - d, half: p.half - d, aft: (p.aft ?? p.half) - d });
 const DECK2 = { front: -8, back: 33.6, half: 5.98, aft: 5.75, nose: .1, square: 30, corner: 3.4, tail: 2.1 }, DECK3 = { front: -10.2, back: 27.4, half: 5.52, aft: 5.3, nose: 4.6, square: 2.6, corner: 3.3, tail: 2.1 }, DECK4 = { front: -2.0, back: 16.8, half: 4.8, aft: 4.75, nose: 3.4, square: 2.7, corner: 2.6, tail: 1.6 };
 const flankAt = curve([[5.3, 6.12], [7.2, 5.93], [8.18, 5.76], [9.7, 5.52], [10.95, 5.26], [12.1, 4.86]]), side = (z, y) => flankAt(y);
 
@@ -70,20 +69,13 @@ function stern(b, h) {
   strip(b, [[-5, .3, h.zAt(1, .3) + .1], [-2.5, .3, h.zAt(1, .3) + BULGE * .82 + .02], [0, .3, h.zAt(1, .3) + BULGE + .02], [2.5, .3, h.zAt(1, .3) + BULGE * .82 + .02], [5, .3, h.zAt(1, .3) + .1]], .012, 0x8fd8e6, false);
 }
 
-function tier(b, { low, lowY, top, topY, floor, steps = [], start, dome = 0, teakFrom, lights = [] }) {
-  const extra = steps.map(z => vAt(plan(top), z)), from = start === undefined ? 0 : vAt(plan(low), start), inside = inner(top, .2), raise = (pts, d) => typeof pts === 'number' ? pts + d : pts.map(([z, y]) => [z, y + d]);
-  loft(b, [{ p: inner(low, .3), y: raise(lowY, .03) }, { p: low, y: lowY }, { p: low, y: lowY }, { p: inner(low, -.02), y: raise(lowY, .1) }, { p: inner(top, -.03), y: raise(topY, -.09) }, { p: inner(top, .06), y: topY }, { p: inner(top, .06), y: topY }, { p: inside, y: topY }, { p: inside, y: topY }, { p: inside, y: floor }], { hex: W, from, extra, domes: dome ? { 3: dome } : {}, corner: 3 });
-  const y = curve(raise(lowY, .03)); lid(b, plan(inner(low, .29)), y, { hex: SHADE, down: true, after: start }); lid(b, plan(inside), floor, { slot: 'teak', hex: TEAK, after: teakFrom });
-  if (!b.far) for (const [z, xs] of lights) for (const x of xs) for (const s of [-1, 1]) b.lamp([s * x, y(z) - .006, z], .05);
-}
-
 function decks(b, h) {
   const t = z => h.tAtZ(z); deck(b, h, { t1: t(-23), y: UPPER, inset: .2, edge: .15, hex: TEAK }); bulwark(b, h, { t1: t(4), y: z => Math.max(UPPER, h.sheer(z) - 1), thick: .22, hex: W, cap: 'gel', capHex: W, capHigh: .04 });
   floorTo(b, h, { z0: 9, y: MAIN, inset: .22, bulge: .25, hex: TEAK, level: 3.3 }); bulwark(b, h, { t0: t(14), t1: 1, y: MAIN, thick: .25, hex: W, cap: 'gel', capHex: W, capHigh: .04 });
   { const y = 4.15, z = h.zAt(1, y), x = h.halfAt(1, y) - .05, n = b.far ? 3 : 12, arc = (d, yy) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1; return [x * u, yy, z + BULGE * (1 - u * u) - d]; }); b.add('gel', sheet([arc(.0, y), arc(.0, y + .04), arc(.35, y + .04), arc(.35, y + .04), arc(.35, MAIN)], W, false)); }
-  tier(b, { low: { ...DECK2, back: 35.2, half: 6.12, aft: 5.95, tail: 2.4 }, lowY: 5.3, top: DECK2, topY: [[-8, 6.9], [.5, 7.25], [8.5, 7.04], [16.3, 6.74], [20.7, 6.6], [25.3, 6.36], [28, 6.24], [33.6, 6.06]], floor: UPPER, start: -7.9, teakFrom: 9, lights: [[33, [1.2, 3.6]], [30.6, [1.2, 3.6]], [28, [1.2, 3.6]], [25.6, [1.2, 3.6]]] });
-  tier(b, { low: { front: -20.6, back: 29, half: 5.76, aft: 5.6, nose: 4.2, square: 2.9, corner: 3.4, tail: 2.4 }, lowY: 8.18, top: DECK3, topY: [[-10.2, 9.74], [-8, 9.72], [8.6, 9.72], [15.9, 9.62], [18.9, 9.47], [24, 9.1], [27.4, 8.89]], floor: BRIDGE, dome: 8, teakFrom: -9.8, lights: [[27, [1.2, 3.4]], [24.6, [1.2, 3.8]], [22, [4.6]], [-3, [5.1]], [-7, [5.1]], [-11, [5.1]], [-15, [5.0]]] });
-  tier(b, { low: { front: -9.75, back: 18, half: 5.26, aft: 5.05, nose: 3.6, square: 2.7, corner: 2.7, tail: 1.9 }, lowY: [[-9.7, 10.9], [12, 10.98], [18, 11.02]], top: DECK4, topY: [[-2, 12.08], [7.8, 12.1], [12, 11.9], [16.8, 11.64]], floor: SUN, dome: 7, teakFrom: -1.8, lights: [[16.6, [1.2, 3]], [-2, [4.8]], [-5, [4.8]]] });
+  tier(b, { hex: W, under: SHADE, wood: TEAK, low: { ...DECK2, back: 35.2, half: 6.12, aft: 5.95, tail: 2.4 }, lowY: 5.3, top: DECK2, topY: [[-8, 6.9], [.5, 7.25], [8.5, 7.04], [16.3, 6.74], [20.7, 6.6], [25.3, 6.36], [28, 6.24], [33.6, 6.06]], floor: UPPER, start: -7.9, teakFrom: 9, lights: [[33, [1.2, 3.6]], [30.6, [1.2, 3.6]], [28, [1.2, 3.6]], [25.6, [1.2, 3.6]]] });
+  tier(b, { hex: W, under: SHADE, wood: TEAK, low: { front: -20.6, back: 29, half: 5.76, aft: 5.6, nose: 4.2, square: 2.9, corner: 3.4, tail: 2.4 }, lowY: 8.18, top: DECK3, topY: [[-10.2, 9.74], [-8, 9.72], [8.6, 9.72], [15.9, 9.62], [18.9, 9.47], [24, 9.1], [27.4, 8.89]], floor: BRIDGE, dome: 8, teakFrom: -9.8, lights: [[27, [1.2, 3.4]], [24.6, [1.2, 3.8]], [22, [4.6]], [-3, [5.1]], [-7, [5.1]], [-11, [5.1]], [-15, [5.0]]] });
+  tier(b, { hex: W, under: SHADE, wood: TEAK, low: { front: -9.75, back: 18, half: 5.26, aft: 5.05, nose: 3.6, square: 2.7, corner: 2.7, tail: 1.9 }, lowY: [[-9.7, 10.9], [12, 10.98], [18, 11.02]], top: DECK4, topY: [[-2, 12.08], [7.8, 12.1], [12, 11.9], [16.8, 11.64]], floor: SUN, dome: 7, teakFrom: -1.8, lights: [[16.6, [1.2, 3]], [-2, [4.8]], [-5, [4.8]]] });
 }
 
 function flanks(b) {
