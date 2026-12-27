@@ -25,22 +25,6 @@ const CUBE = [
     [49.3, 49.6],
   ],
   ROUND = { x: 56.2, z: 54.2, r: 5.7 },
-  /** The red parasols beside the cube: place and radius. */
-  SHADES = [
-    [28.6, 41.2, 1.45],
-    [31.1, 39.6, 1.45],
-    [33.4, 42, 1.45],
-    [30.6, 43.8, 1.8],
-    [34.2, 45, 1.45],
-    [52.7, 52, 1.5],
-    [54.8, 50.6, 1.5],
-    [57.5, 51, 1.5],
-    [59.3, 53.3, 1.5],
-    [58.6, 55.9, 1.5],
-    [56.2, 57.3, 1.5],
-    [53.2, 55.2, 1.5],
-    [56.1, 54, 1.6],
-  ],
   /** The light well of the garage at the narrow end of the square. */
   WELL = [
     [49, 37.5],
@@ -149,7 +133,7 @@ export function build(k, detail) {
       onRoof('matte', 30.2, v, LOFT + 0.28, 1.5, 0.42, 0.72, 0xe9e6de);
       onRoof('matte', 28.4, v + 1.2, LOFT + 0.28, 0.6, 0.55, 0.6, 0x5a5046);
       const [x, z] = at(33.4, v + 0.5);
-      add('matte', clump(k, [x, LOFT + 0.4, z], 0.7, 1.2 + hash(j, 4) * 0.6, 44, 0.32, [0x4e6a34, 0x6a8048, 0x3f5a30]));
+      add('matte', clump(k, [x, LOFT + 0.4, z], 0.7, 1.2 + hash(j, 4) * 0.6, 90, 0.18, [0x4e6a34, 0x6a8048, 0x3f5a30]));
     }
     for (let i = 0; i < 9; i++) onRoof('plain', 8 + hash(i, 1) * 6, 7 + i * 2.5, LOFT + 3, 1.6 + hash(i, 2), 0.6 + hash(i, 3) * 0.7, 1.4, [0xc6c7c2, 0xaeb0ab, 0x8d9192][i % 3]);
   }
@@ -178,7 +162,7 @@ export function build(k, detail) {
       z += l;
     }
   }
-  const leaves = (x, z, y, r, h) => add('matte', clump(k, [x, y, z], r, h, far ? 14 : 64, far ? 0.6 : 0.2, [0x4e6a34, 0x5b7a3c, 0x446030]));
+  const leaves = (x, z, y, r, h) => add('matte', clump(k, [x, y, z], r, h, far ? 14 : 210, far ? 0.6 : 0.1, [0x4e6a34, 0x5b7a3c, 0x446030]));
   lay([HEDGE[0], HEDGE[1], HEDGE[2], [52, 62.4], CUBE[0]], 0.016, 0x74685a);
   lay(Array.from({ length: 24 }, (_, i) => [ROUND.x + Math.cos((i / 24) * Math.PI * 2) * ROUND.r, ROUND.z + Math.sin((i / 24) * Math.PI * 2) * ROUND.r]), 0.018, 0x776a5b);
   for (let i = 0; i < 2; i++) {
@@ -190,24 +174,6 @@ export function build(k, detail) {
     const a = -2.75 + i * 0.13;
     leaves(ROUND.x + Math.cos(a) * ROUND.r, ROUND.z + Math.sin(a) * ROUND.r, 0, 0.55, 1.35);
   }
-  /** A round table with four chairs. */
-  const table = (x, z, seed) => {
-    if (far) return;
-    add('paint', cyl(0.42, 0.42, 0.03, 0x2c2b29, 18, x, 0.74, z), cyl(0.03, 0.03, 0.72, 0x2c2b29, 6, x, 0.37, z), cyl(0.24, 0.24, 0.025, 0x2c2b29, 12, x, 0.013, z));
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + hash(seed, 1) * 1.5,
-        to = { at: [x + Math.cos(a) * 0.8, 0, z + Math.sin(a) * 0.8], rot: [0, -a, 0] };
-      add('matte', put([box(0.42, 0.04, 0.42, 0xe8e4da, 0, 0.45, 0), box(0.03, 0.36, 0.42, 0xe8e4da, 0.21, 0.67, 0), ...[-0.18, 0.18].flatMap(u => [-0.18, 0.18].map(w => box(0.025, 0.44, 0.025, 0xd8d4ca, u, 0.22, w)))], to));
-    }
-  };
-  SHADES.forEach(([x, z, r], i) => {
-    add('cloth', cyl(0.05, r, 0.62, 0xb8241f, 8, x, 2.72, z), cyl(r * 0.99, r, 0.2, 0xa81f1b, 8, x, 2.32, z));
-    add('metal', cyl(0.03, 0.03, 2.9, 0xb9b7b0, far ? 4 : 8, x, 1.45, z));
-    add('glow', box(0.16, 0.05, 0.16, 0xffc98a, x, 2.3, z));
-    if (i % 5 !== 4) table(x + 0.75, z + 0.2, i);
-  });
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) table(27 + i * 3.6 + j * 1.2, 33.6 + j * 2.1 - (i > 3 ? 0.4 : 0), 40 + i * 3 + j);
-
   const pergola = [
     [35.2, 47.2],
     [50.4, 58.2],
@@ -221,7 +187,6 @@ export function build(k, detail) {
   for (let u = 0.1; u < l + 0.1; u += far ? 1.2 : 0.42) bar('timber', spot(u, -0.1), spot(u, 4.4), 3.1, 0.12, far ? 0.4 : 0.09, 0x8a7059);
   for (let u = 0.1; u < l + 0.2; u += l / 4) for (const v of [0.2, 4]) add('timber', cyl(0.07, 0.07, 2.9, 0x6b5442, 6, spot(u, v)[0], 1.45, spot(u, v)[1]));
   for (let i = 0; i < 4; i++) add('glow', cyl(0.12, 0.16, 0.16, 0xffc98a, 10, spot((i + 0.5) * (l / 4), 2.1)[0], 2.6, spot((i + 0.5) * (l / 4), 2.1)[1]));
-  for (let i = 0; i < 5; i++) table(...spot(1.8 + i * 3.6, 2.2), 70 + i);
 
   lay(WELL, 0.02, 0x23262a);
   WELL.forEach((a, i) => {

@@ -12,9 +12,9 @@ const hash = (a, b) => {
 
 /**
  * The furniture of one terrace in metres of the world: { kind, x, y, z, yaw, color, lit }.
- * A strip stands with its open side towards its front (yaw) and is `long` across and `deep`. A terrace with `parasols` has them exactly there instead, [x, z] each.
+ * A strip stands with its open side towards its front (yaw) and is `long` across and `deep`. A terrace with `parasols` has them exactly there instead, [x, z] each; `tables` stand in the open.
  */
-export function setOut({ at, yaw, long, deep, parasols, canopy = 'parasol', scale, table = 'taula', canvas, linen, screens = true, y = KERB }) {
+export function setOut({ at, yaw, long, deep, parasols, tables = [], canopy = 'parasol', scale, table = 'taula', canvas, linen, screens = true, y = KERB }) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
     items = [],
@@ -24,13 +24,14 @@ export function setOut({ at, yaw, long, deep, parasols, canopy = 'parasol', scal
       for (const side of [-1, 1]) if (chance(u + side, v, 1) > 0.05) put(table, u + side * spread, v + (chance(u, v + side, 2) - 0.5) * 0.16, { color: linen }, (chance(u + side, v, 3) - 0.5) * 0.07);
     };
   if (parasols) {
-    parasols.forEach(([x, z], i) => {
-      const u = (x - at[0]) * c + (z - at[1]) * s,
-        v = -(x - at[0]) * s + (z - at[1]) * c,
-        wide = canopy === 'parasol_gran';
+    const local = ([x, z]) => [(x - at[0]) * c + (z - at[1]) * s, -(x - at[0]) * s + (z - at[1]) * c];
+    tables.forEach((p, i) => put(table, ...local(p), { color: linen }, (chance(...local(p), 3) - 0.5) * 0.3 + (i % 2 ? Math.PI / 2 : 0)));
+    parasols.forEach((p, i) => {
+      const [u, v] = local(p),
+        wide = canopy === 'parasol_gran' && !scale;
       put(canopy, u, v, { color: canvas, scale, lit: wide || i % 2 === 0 }, (chance(u, v, 4) - 0.5) * 0.1);
       if (wide) for (const [du, dv] of [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]]) put(table, u + du, v + dv, { color: linen }, (chance(u + du, v + dv, 3) - 0.5) * 0.3);
-      else if (scale) put(table, u, v + 1.25, { color: linen }, (chance(u, v, 3) - 0.5) * 0.3);
+      else if (scale) put(table, u, v + 0.95, { color: linen }, (chance(u, v, 3) - 0.5) * 0.3);
       else beneath(u, v);
     });
     return items;

@@ -24,8 +24,8 @@ function canopy(k, { sides, reach, low, high, drop, far }) {
         r = reach / Math.cos(Math.PI / sides);
       return [Math.sin(a) * r, Math.cos(a) * r];
     }),
-    steps = far ? 1 : 5,
-    along = far ? 1 : 6,
+    steps = far ? 1 : 4,
+    along = far ? 1 : 12,
     top = [],
     under = [],
     skirt = [];
@@ -43,7 +43,7 @@ function canopy(k, { sides, reach, low, high, drop, far }) {
     const n = far ? 1 : 12,
       hem = down => Array.from({ length: n + 1 }, (_, s) => {
         const p = at(1, s / n, 0.004),
-          wave = far || !down ? 0 : 0.012 * Math.sin(s * 2.1 + i);
+          wave = far || !down ? 0 : 0.02 * Math.sin(s * 2.1 + i) * Math.sin((Math.PI * s) / n);
         return [p[0] * (1 + wave), p[1] - down * (far ? 1 : 1 - 0.16 * (s % 2)), p[2] * (1 + wave)];
       });
     skirt.push(k.skin([hem(drop), hem(0)], 0xf6f4ee), k.skin([hem(0), hem(drop)], 0xcfc9bc));

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loosen } from '../../src/pack.js';
 import { setOut, STEP } from '../../src/port/terraces/layout.js';
+import { toMap } from '../../src/models/_norrsken_draft.js';
 import { ROOT } from '../serve.mjs';
 import { DIR, read } from './marina-store.mjs';
 
@@ -44,10 +45,22 @@ const RESTAURANTS = [
   ['FOC', 1193, 3, SLATE, OCHRE, 'taula_negra'],
   ['Perlazul', 1224, 4, WHITE, SLATE, 'taula'],
 ];
+/** From metres of Norrsken House to the world. */
+const byHouse = L => L.map(p => toMap(p)).map(([x, z]) => [+(1571.5 + x).toFixed(2), +(1957.6 + z).toFixed(2)]);
 const SQUARE = [
   { name: 'La Cala', canopy: 'parasol_gran', parasols: [[1495, 1214], [1499.5, 1215.8], [1504, 1217.7], [1511.8, 1220.7], [1516.6, 1222.4]], canvas: WHITE, linen: NAVY },
   { name: 'Dante', canopy: 'parasol', parasols: [[1549.4, 1227.3], [1553, 1228.4], [1549, 1231], [1552.6, 1232], [1558.2, 1229], [1561.9, 1230.4], [1557.3, 1233], [1561, 1234.3]], canvas: WHITE, linen: SAND },
   { name: 'Makamaka', canopy: 'parasol', scale: [0.62, 0.93, 0.62], parasols: Array.from({ length: 8 }, (_, i) => [1545.5 + i * 2.52, 1238.7 + i * 0.52]), canvas: 0xb9854a, linen: OCHRE, table: 'taula_negra' },
+  {
+    name: 'Desigual',
+    canopy: 'parasol_gran',
+    scale: [0.62, 0.86, 0.62],
+    parasols: byHouse([[28.4, 41.4], [31.1, 39.4], [33.9, 41.6], [31.2, 43], [35.4, 44.6], [52.7, 52.4], [54.9, 50.2], [58, 51], [59.4, 54], [57.8, 57], [54.6, 57.6], [56, 53.9]]),
+    tables: byHouse([...[0, 1, 2, 3, 4].map(i => [38.4 + i * 3, 46.9 + i * 2.18]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [26 + (i % 5) * 4.4 + Math.floor(i / 5) * 2, 33.9 + Math.floor(i / 5) * 2.7])]),
+    canvas: 0xb3261f,
+    linen: CREAM,
+    table: 'taula_negra',
+  },
 ];
 
 const edges = [],
