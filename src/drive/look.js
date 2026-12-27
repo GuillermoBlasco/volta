@@ -15,7 +15,9 @@ export class CarLook {
   async load(prepare) {
     const c = await model('car_own', 0, false); if (!c || c === 'later') throw new Error('the model car_own did not load');
     const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J).find(k => m.J[k] === o) || '')) this.shell.add(o);
-    m.add(this.shell); await prepare?.(m); this.root.add(m); return this;
+    m.add(this.shell); await prepare?.(m); this.root.add(m);
+    import('./car.js').then(q => q.equip(this, window.LDN, prepare)).catch(e => console.warn('Keeping the stand-in car', e));
+    return this;
   }
   /** Stands somewhere without moving. */
   park(car) { this.pose(1, car, { brake: 0 }); }
@@ -27,8 +29,9 @@ export class CarLook {
     R.position.set(x, (fl + fr + bl + br) / 4, z); R.rotation.set(Math.atan(climb) + Math.atan2((fl + fr - bl - br) / 2, 2.85), -yaw, Math.atan(lean) + Math.atan2((fr + br - fl - bl) / 2, 1.6));
     const [p, vp, r, vr] = this.sag, h = Math.min(dt, 1 / 30), spring = (a, v, to) => { const w = v + ((to - a) * 95 - v * 11) * h; return [a + w * h, w]; };
     this.sag = [...spring(p, vp, clamp(car.push2 * .0052, -.06, .045)), ...spring(r, vr, clamp(car.side2 * .0042, -.06, .06))]; this.shell.rotation.set(this.sag[0], 0, this.sag[2]);
-    this.way += car.v * dt; this.model?.tick(performance.now() / 1000, { roll: this.way / .32, speed: car.v, brake, steer: car.steer });
+    this.way += car.v * dt; this.model?.tick?.(performance.now() / 1000, { roll: this.way / .32, speed: car.v, brake, steer: car.steer });
     if (this.lamp) this.lamp.intensity = night * LAMP.power;
+    this.own?.step(dt, car, brake, night);
   }
 
   /** Through one's own eyes there is no driver in the seat. */
