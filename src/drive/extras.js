@@ -19,8 +19,7 @@ class Behind {
   ready() { return this.making ??= this.make().catch(e => console.error(e)); }
   async make() {
     const { scene, streets, prepare } = this.o; this.smoke = new Smoke(PUFFS); this.tracks = new Tracks(PIECES, PIECE); this.bits = new Bits(BITS); this.all = [this.smoke, this.tracks, this.bits]; this.flying = [this.smoke.material, this.bits.material]; const home = this.home = new Group(); home.name = 'behind-cars'; home.matrixAutoUpdate = false; home.add(...this.all.map(q => q.mesh));
-    const baking = this.smoke.bake().catch(e => console.warn('the puffs of smoke:', e.message || e));
-    await Promise.all([baking, prepare?.(home)]); scene.add(home); this.air = { smoke: this.smoke, tracks: this.tracks, bits: this.bits, streets, low: false }; this.own = new Trail(this.air);
+    await prepare?.(home); scene.add(home); this.air = { smoke: this.smoke, tracks: this.tracks, bits: this.bits, streets, low: false }; this.own = new Trail(this.air);
   }
   step(dt) {
     const D = this.drive; if (!this.air) { if (D.coming) this.ready(); return; } if (dt <= 0) return;

@@ -1,7 +1,7 @@
 // Bag and phone thieves, the Rambla's own sport. One theft at a time: somebody walks up to a tourist, snatches, runs for the lanes, and is knocked down by you or gets away.
 // The thief is anybody of the cast by even chance: body, age, sex and skin say nothing, and neither do the clothes. Only the guard is left out, who has to make the arrest.
 import * as THREE from 'three'; import { project, clamp, damp, angleTo, hash } from '../data.js'; import { KERB } from '../ground.js'; import { IDS } from '../people/cast.js'; import { SHORE } from '../life.js';
-import { rbox, tube, box, merge } from '../shapes.js'; import { emit } from './bus.js';
+import { shape } from '../art/library.js'; import { emit } from './bus.js';
 const FAST = 5.1, AWAY = 40, ANYBODY = IDS.filter(id => id !== 'guardia');
 // where it happens: [latitude, longitude, metres, seconds between two thefts on average]
 const SPOTS = [[41.38007, 2.17511, 60, 260], [41.40360, 2.17440, 230, 260]].map(([a, b, ...r]) => [...project(a, b), ...r]), RARE = 1500;
@@ -9,15 +9,9 @@ const off = (x, z, L) => { let b = 1e9; for (let i = 1; i < L.length; i++) { con
 /** Is this the Rambla? The street map knows, whatever cells are loaded. */
 export const onRambla = (S, x, z) => { const n = S.names.indexOf('La Rambla') + 1; for (const i of S.grid.near(x, z, 14)) if (n && S.name[S.segs[i][0]] === n) return true; return false; };
 
-/** A shoulder bag and a phone, as they fly through the air and lie on the paving. */
-function loot() {
-  const L = 0x9a4a2c, D = 0x5a2a18, G = 0xc9a24a, bag = merge([rbox(.27, .19, .09, .03, L), rbox(.275, .1, .1, .025, D, 0, .05, .004), box(.035, .03, .008, G, 0, .005, .056), tube([[-.125, .085, 0], [-.11, .25, .01], [0, .33, .02], [.11, .25, .01], [.125, .085, 0]], .008, D, 20, 6)]);
-  const phone = merge([rbox(.074, .152, .009, .004, 0x17181b), box(.066, .142, .002, 0x9fd0ff, 0, 0, .005), box(.024, .03, .003, 0x2c2e33, -.02, .052, -.006)]), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }); m.name = 'loot'; return { bag, phone, m };
-}
-
 export class Thieves {
   constructor({ scene, people, streets, props, bodies, voices, ui }) {
-    Object.assign(this, { P: people, s: streets, props, bodies, voices, ui }); this.job = null; this.t = 0; this.rest = 25; this.k = 7; this.log = []; const { bag, phone, m } = loot(); this.goods = {}; for (const [k, g] of [['bag', bag], ['phone', phone]]) { const o = this.goods[k] = new THREE.Mesh(g, m); o.name = 'loot-' + k; o.visible = false; o.castShadow = true; o.frustumCulled = false; scene.add(o); }
+    Object.assign(this, { P: people, s: streets, props, bodies, voices, ui }); this.job = null; this.t = 0; this.rest = 25; this.k = 7; this.log = []; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }); m.name = 'loot'; this.goods = {}; for (const k of ['bag', 'phone']) { const o = this.goods[k] = new THREE.Mesh(shape('props', k), m); o.name = 'loot-' + k; o.visible = false; o.castShadow = true; o.frustumCulled = false; scene.add(o); }
     this.tag = document.createElement('div'); this.tag.className = 'hunted off'; ui.root.append(this.tag);
   }
   dice() { return hash(this.k++, 6151); }

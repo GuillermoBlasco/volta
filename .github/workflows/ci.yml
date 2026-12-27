@@ -25,6 +25,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: node tools/art/check.mjs
       - name: Fingerprint of the city's data
         id: data
         run: echo "key=zip-$(git rev-parse HEAD:public/data)-$(git rev-parse HEAD:tools/zip.mjs)" >> "$GITHUB_OUTPUT"

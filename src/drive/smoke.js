@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { COLS, ROWS } from './puffs.js';
+import { sheet } from '../art/library.js';
+import { SHEETS } from '../art/manifest.js';
 import { Ring } from './ring.js';
 import { AIR, airy } from './lit.js';
 
 /** What a puff is made of: burnt rubber hangs and rises a little, dust is heavy and settles, mist falls out of the air soonest. */
 export const SMOKE = 0, DUST = 1, MIST = 2;
-const DRAG = 2.3, SIDES = 8, RIM = 1 / Math.cos(Math.PI / SIDES);
+/** The sheet holds every puff three times, one block of rows above the other: light from the right, left and above; from below, the eye's side and behind; the root of how much smoke stands in the way. */
+const COLS = SHEETS.smoke.cols, ROWS = SHEETS.smoke.rows / 3, DRAG = 2.3, SIDES = 8, RIM = 1 / Math.cos(Math.PI / SIDES);
 
 const vertex = `
 attribute vec4 originTime, launch, spread, tint, wake; varying vec2 vQ; varying vec4 vSun, vAll, vEnds, vHaze, vState; varying vec3 vSunC, vAllC, vTint; varying vec2 vGo; flat varying vec2 vTile;
@@ -29,13 +31,13 @@ void main() {
   float lowSun = smoothstep(.03, .15, lSun.y) * (1. - smoothstep(.15, .55, lSun.y)) * (1. - lAir.z); vHaze = haze(at); vTint = tint.rgb * mix(vec3(1.), vec3(1.13, .97, .8), lowSun); vState = vec4(thick, z, r, there.y - land); vGo = went(there, gone * uFrame); float n = floor(fract(seed * 7.31) * ${COLS * ROWS}.); vTile = vec2(mod(n, ${COLS}.), floor(n / ${COLS}.)) + vec2(0., floor(seed * 64.) * 16.);
 }`;
 const fragment = `
-uniform sampler2D tSides, tRest, tN; varying vec2 vQ; varying vec4 vSun, vAll, vEnds, vHaze, vState; varying vec3 vSunC, vAllC, vTint; varying vec2 vGo; flat varying vec2 vTile;
+uniform sampler2D tPuffs, tN; varying vec2 vQ; varying vec4 vSun, vAll, vEnds, vHaze, vState; varying vec3 vSunC, vAllC, vTint; varying vec2 vGo; flat varying vec2 vTile;
 void main() {
   float rim = 1. - dot(vQ, vQ); if (rim <= 0.) discard; vec2 tile = vec2(vTile.x, mod(vTile.y, 16.)), own = vec2(floor(vTile.y / 16.) * .37, vTile.x * .29); vec4 n = texture2D(tN, vQ * (.05 + .045 * vState.z) + own);
-  vec2 q = clamp(vQ + (n.rg - .5) * .62 * rim, -.97, .97), uv = (tile + q * .5 + .5) / vec2(${COLS}., ${ROWS}.); vec4 rest = texture2D(tRest, uv); float body = rest.b * rest.b; if (body < .002) discard;
+  vec2 q = clamp(vQ + (n.rg - .5) * .62 * rim, -.97, .97), uv = (tile + q * .5 + .5) / vec2(${COLS}., ${ROWS * 3}.); float root = texture2D(tPuffs, uv).r, body = root * root; if (body < .002) discard;
   float fine = texture2D(tN, vQ * (.17 + .16 * vState.z) + own.yx).g, worn = mix(1., smoothstep(.32, .68, fine) * 1.65 + .06, clamp(1.2 - vState.x * .18, .64, 1.));
   float deep = vState.x * body * worn * soft(vState.y, vState.z * .55 + .04) * smoothstep(0., .1 + vState.z * .16, vState.w); float a = 1. - exp(-deep); if (a < .004) discard;
-  vec4 sides = texture2D(tSides, uv); float solid = clamp(deep * 1.1 + .12, 0., 1.), sun = mix(.82, dot(sides, vSun) + dot(rest.rg, vEnds.xy), solid), all = mix(.9, .42 + .62 * (dot(sides, vAll) + dot(rest.rg, vEnds.zw)), solid);
+  vec3 first = texture2D(tPuffs, uv + vec2(0., 2. / 3.)).rgb, second = texture2D(tPuffs, uv + vec2(0., 1. / 3.)).rgb; vec4 sides = vec4(first, second.r); float solid = clamp(deep * 1.1 + .12, 0., 1.), sun = mix(.82, dot(sides, vSun) + dot(second.gb, vEnds.xy), solid), all = mix(.9, .42 + .62 * (dot(sides, vAll) + dot(second.gb, vEnds.zw)), solid);
   vec3 c = vTint * (vSunC * sun * 1.05 + vAllC * all); c = mix(vHaze.rgb, c, vHaze.a); put(c * a, a, vGo, 0.);
 }`;
 
@@ -43,13 +45,8 @@ void main() {
 export class Smoke {
   constructor(max) {
     const P = [0, 0, 0], I = []; for (let i = 0; i < SIDES; i++) { const a = (i + .5) / SIDES * Math.PI * 2; P.push(Math.cos(a) * RIM, Math.sin(a) * RIM, 0); I.push(0, i + 1, (i + 1) % SIDES + 1); }
-    this.ring = new Ring(max, ['originTime', 'launch', 'spread', 'tint', 'wake'], P, I); const blank = () => { const t = new THREE.DataTexture(new Uint8Array([200, 200, 60, 60]), 1, 1); t.needsUpdate = true; return { value: t }; };
-    this.pictures = { tSides: blank(), tRest: blank() }; this.material = airy('car-smoke', this.pictures, vertex, fragment); const m = this.mesh = new THREE.Mesh(this.ring.geometry, this.material); m.name = 'car-smoke'; m.frustumCulled = false; m.renderOrder = 7; m.matrixAutoUpdate = false;
-  }
-  /** Works the puffs out beside the game. Resolves when they are there. */
-  async bake() {
-    const p = await new Promise((ok, no) => { const w = new Worker(new URL('./puffs-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = e => { w.terminate(); no(e); }; w.postMessage(80); });
-    for (const [k, d] of [['tSides', p.sides], ['tRest', p.rest]]) { const t = new THREE.DataTexture(d, p.W, p.H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.pictures[k].value.dispose(); this.pictures[k].value = t; }
+    this.ring = new Ring(max, ['originTime', 'launch', 'spread', 'tint', 'wake'], P, I);
+    this.material = airy('car-smoke', { tPuffs: { value: sheet('smoke') } }, vertex, fragment); const m = this.mesh = new THREE.Mesh(this.ring.geometry, this.material); m.name = 'car-smoke'; m.frustumCulled = false; m.renderOrder = 7; m.matrixAutoUpdate = false;
   }
   /** x, y, z: where it comes from, y above the street. vx, vy, vz: how it is thrown. size: metres at first. mass: how much smoke there is in it. grow: how fast it spreads. rise: metres a second once the throw is spent. r, g, b: its own colour. ago: seconds since it left. wx, wz: speed of the wheel along the road, which stretches the fresh smoke. rank: 0 to 1, how soon to thin this puff out close to the eye. */
   add(what, x, y, z, vx, vy, vz, size, mass, life, grow, rise, r, g, b, ago = 0, wx = 0, wz = 0, rank = Math.random()) {
