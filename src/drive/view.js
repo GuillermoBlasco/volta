@@ -14,7 +14,7 @@ const ABOARD = {
   seat: { at: [-.332, 1.147, .235], tip: .075, lens: [64, 75], into: 1, steady: .5, felt: [.55, .8] },
   wheel: { at: [-1.56, .6, .62], tip: .02, lens: [50, 60], into: .12, turn: .17, steady: .1, felt: [.8, .5] },
 };
-const BEHIND = { far: [6.25, 5.55], high: [1.78, 1.5], lens: [51, 68], horizon: .2, aside: .42, felt: [1, 1] }, FAST = [4, 44], LAUNCH = 1.3, SLIDES = .62, NARROW = 1.15, NECK = .24;
+const BEHIND = { far: [6.25, 5.55], high: [1.78, 1.5], lens: [51, 68], horizon: .2, aside: .42, felt: [1, 1] }, FAST = [4, 44], LAUNCH = 1.3, SLIDES = .62, NARROW = 1.15, NECK = .24, RAISED = .95;
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tall = (lens, aspect) => aspect >= NARROW ? lens : Math.min(92, Math.atan(Math.tan(lens * Math.PI / 360) * NARROW / aspect) * 360 / Math.PI);
@@ -23,7 +23,7 @@ const ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t *
 export class CarView {
   /** feel: of the bike; it knows the ground, the streets and the traffic. */
   constructor(feel, settings = {}) {
-    this.feel = feel; this.settings = settings; this.kind = 'behind'; this.jolts = new Jolts(); this.fov = BEHIND.lens[0];
+    this.feel = feel; this.settings = settings; this.kind = 'behind'; this.raised = false; this.raise = 0; this.jolts = new Jolts(); this.fov = BEHIND.lens[0];
     for (const k of ['way', 'bend', 'far', 'side', 'lift', 'step', 'high', 'lean', 'push', 'headX', 'headZ']) this[k] = new Spring(); this.reset(0);
   }
   get still() { return calm.matches || this.settings.calm || this.settings.blur === 0; }
@@ -35,6 +35,8 @@ export class CarView {
   reset(yaw) { for (const k of ['bend', 'side', 'lift', 'step', 'high', 'lean', 'push', 'headX', 'headZ']) this[k].set(0); this.way.set(yaw); this.far.set(BEHIND.far[0]); this.free = Infinity; this.look = this.tip = this.sway = this.off = 0; this.jolts.reset(); this.fresh = this.cut = true; }
   /** A blow of so many metres a second. */
   shake(blow) { this.jolts.knock(blow); }
+  /** From behind, the eye sits higher, so that the car does not hide the road before it. */
+  overlook(on) { this.raised = on; }
   /** The light is green: for a moment the camera is down behind the back wheels. */
   launch() { this.off = this.still ? 0 : 1; }
 
@@ -57,7 +59,7 @@ export class CarView {
     const slides = back > 0 && v > 1.5 ? clamp(angleTo(car.yaw, Math.atan2(car.vx, -car.vz)), -.85, .85) * SLIDES * ease(2, 8, v) : 0;
     this.way.to(this.way.at + angleTo(this.way.at, car.yaw + slides), back > 0 ? lerp(4.6, 6.6, ease(3, 25, v)) : 3.2, dt, 1, back > 0 ? lerp(1.2, 1.9, ease(4, 11, v)) : 1.2);
     const goal = lerp(G.far[0], G.far[1], fast) - 1.35 * start + clamp(push, -10, 9) * (still ? .02 : .085); this.far.to(goal, 6, dt, .85);
-    const high = lerp(G.high[0], G.high[1], fast) - .72 * start + Math.min(0, push) * .009, climb = root.userData.climb * Math.cos(angleTo(car.yaw, this.way.at + drag.look));
+    this.raise = damp(this.raise, this.raised ? RAISED : 0, 2.5, dt); const high = lerp(G.high[0], G.high[1], fast) + this.raise - .72 * start + Math.min(0, push) * .009, climb = root.userData.climb * Math.cos(angleTo(car.yaw, this.way.at + drag.look));
     const about = this.way.at + drag.look + (behind ? Math.PI : 0), far = this.far.at, mine = { mine: car }, open = a => this.room.open(car.x, car.z, -Math.sin(a), Math.cos(a), far, mine); let to = 0, best = open(about + this.sway);
     if (best < far - .25 || Math.abs(this.sway) > .02) { let most = Math.min(best, far) - Math.abs(this.sway) * .5; for (const q of [0, .3, -.3, .6, -.6]) { const f = open(about + q) - Math.abs(q) * 1.5 - Math.abs(q - this.sway) * .5; if (f > most + .2) { most = f; to = q; } } if (!to && open(about) < far - .25) to = this.sway; }
     const rate = lerp(.34, .68, ease(4, 12, car.v)); this.sway += clamp(damp(this.sway, to, 3, dt) - this.sway, -rate * dt, rate * dt); const a = about + this.sway, fx = Math.sin(a), fz = -Math.cos(a), free = this.room.open(car.x, car.z, -fx, -fz, far, mine);
