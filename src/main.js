@@ -44,7 +44,7 @@ import { Schemes } from './hire/index.js'; import { houseFront } from './norrske
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui'), wait = () => new Promise(r => setTimeout(r));
 const FILM = /[?&]film/.test(location.search), Q = { low: { dpr: 1, out: 1, share: .66, ms: 0, ao: false, sh: 2048, cars: .6, far: 900 }, medium: { dpr: 1, out: 1.5, share: .85, ms: 4, ao: true, sh: 3072, cars: .85, far: 1300 }, high: { dpr: 1.5, out: Infinity, share: .8, ms: 4, ao: true, sh: 4096, cars: 1, far: 2000 } }; /* The world is drawn with share x dpr dots to a CSS pixel. The memory of the pictures before (src/light/steady.js) brings it up to the finished picture: out dots to a CSS pixel, or as many as the screen has. */
-const MOST = 3840 * 2160; // dots of a finished picture; only Ultra goes beyond them
+const DOTS_BELOW_ULTRA = 3840 * 2160;
 let waterMirror, port, firsts, cells, horizon, farGround, workingPort, press, mode = 'load', q = Q.high, renderer, scene, camera, finish, sky, ground, city, streets, props, bike, traffic, ui, world, life, game, street, play, foot, after, below = null; const sound = new Sound();
 const I = { steer: 0, go: false, brake: false, brakeHeld: 0, sprint: false, skid: false, hop: false, back: false, looking: false }, K = {}, touch = { on: false, x: 0, steer: 0 };
 
@@ -83,7 +83,7 @@ function quality(k, self) {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), level = k === 'ultra' ? 'high' : k, native = k === 'ultra' && !FILM, small = (phone || FILM) && !native, preset = native ? { ...Q.high, dpr: devicePixelRatio, share: 1 } : Q[level];
   q = self ? { ...preset, ms: q.ms } : preset; quality.dpr = devicePixelRatio;
   const d = Math.min(devicePixelRatio, q.dpr), sharp = Math.max(d, Math.min(devicePixelRatio, (phone ? Q.medium : Q.high).dpr));
-  const [cw, ch] = drawInto(small ? [w, h].map(n => Math.floor(n * sharp)) : fitted(dots.size, native ? Infinity : Math.max(MOST, w * h * sharp ** 2)));
+  const [cw, ch] = drawInto(small ? [w, h].map(n => Math.floor(n * sharp)) : fitted(dots.size, native ? Infinity : Math.max(DOTS_BELOW_ULTRA, w * h * sharp ** 2)));
   const out = Math.min(1, (small ? d : q.out) * w / cw), [W, H] = [cw, ch].map(n => Math.max(2, Math.round(n * out))), share = !finish.remembers ? 1 : native ? 1 : q.share * d * w / W;
   camera.aspect = w / h; camera.updateProjectionMatrix(); shopDetail.value = level === 'high' && !FILM; finish.ao = q.ao; finish.level = { low: 0, medium: 1, high: 2 }[level];
   finish.resize(Math.max(2, Math.round(W * share)), Math.max(2, Math.round(H * share)), q.ms, W, H);

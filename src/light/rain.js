@@ -1,12 +1,11 @@
-// Falling rain: each drop is the thin line that it draws during one exposure. Rings on the ground and wet surfaces are not made here.
 import * as THREE from 'three';
 import { U, damp } from '../data.js';
 import { L } from './chunks.js';
 
-/** Metres: the box round the eye in which drops fall; how wide a drop looks. Seconds: how long the shutter is open. */
-const DROPS = 5200, BOX = [34, 20, 34], WIDE = .006, SHUTTER = 1 / 45, JUMP = 60;
+const DROPS = 5200, BOX_METRES = [34, 20, 34], DROP_METRES = .006, SHUTTER_SECONDS = 1 / 45, FASTEST_EYE = 60;
 
 /**
+ * Falling rain. Each drop is the line that it draws during one exposure, in a box round the eye.
  * A streak is as wide as the drop looks from here, never narrower than 1.8 dots; what it gains in width it loses in strength, so rain looks the same at every resolution.
  * It leans towards where the eye is going, as rain does on a ride. At night it shines where a lamp is near.
  */
@@ -22,14 +21,14 @@ export class Rain extends THREE.Mesh {
     super(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: U.uTime, night: U.uNight, wet: U.uWet, tall: U.uTall, go: { value: new THREE.Vector3() }, lTown: L.lTown, lMap: L.lMap, lAir: L.lAir },
       vertexShader: `attribute vec2 end; uniform float t, tall, night, wet; uniform vec3 go; uniform highp sampler2DArray lTown; uniform vec4 lMap, lAir; varying vec2 v; varying vec4 c;
-        const vec3 B = vec3(${BOX.map(n => n.toFixed(1)).join()});
+        const vec3 B = vec3(${BOX_METRES.map(n => n.toFixed(1)).join()});
         void main() {
           vec3 fall = vec3(1.6, -17. - position.x * 5., 0.), w = mod(position * B + fall * t - cameraPosition, B) - B * .5 + cameraPosition;
-          vec4 a = viewMatrix * vec4(w, 1.), b = viewMatrix * vec4(w + (go - fall) * ${SHUTTER.toFixed(5)}, 1.); float near = min(-a.z, -b.z), z = end.y > .5 ? -b.z : -a.z;
+          vec4 a = viewMatrix * vec4(w, 1.), b = viewMatrix * vec4(w + (go - fall) * ${SHUTTER_SECONDS.toFixed(5)}, 1.); float near = min(-a.z, -b.z), z = end.y > .5 ? -b.z : -a.z;
           v = end; c = vec4(0.); if (near < .3) { gl_Position = vec4(0., 0., 2., 1.); return; }
           vec4 p = projectionMatrix * a, q = projectionMatrix * b, r = end.y > .5 ? q : p; float lens = projectionMatrix[1][1], shape = projectionMatrix[0][0] / lens;
           vec2 way = (q.xy / q.w - p.xy / p.w) / vec2(shape, 1.); float l = length(way); way = l > 1e-5 ? way / l : vec2(0., 1.);
-          float dots = ${WIDE} * lens * tall * .5 / z, wide = max(dots, 1.8); r.xy += vec2(-way.y * shape, way.x) * end.x * wide / tall * r.w; gl_Position = r;
+          float dots = ${DROP_METRES} * lens * tall * .5 / z, wide = max(dots, 1.8); r.xy += vec2(-way.y * shape, way.x) * end.x * wide / tall * r.w; gl_Position = r;
           vec3 lamp = texture(lTown, vec3((w.xz - lMap.xy) * lMap.zw, 3.)).rgb; float high = max(w.y - 4., 0.) / 4.5;
           c.rgb = mix(vec3(.8, .84, .88), vec3(.24, .27, .32) + lamp * lamp * lAir.y * 8. / (1. + high * high), night);
           c.a = .6 * min(1., dots / wide) * smoothstep(17., 5., z) * smoothstep(.3, 2., near) * smoothstep(.1, .8, wet);
@@ -49,6 +48,6 @@ export class Rain extends THREE.Mesh {
   follow(eye, dt) {
     const go = this.material.uniforms.go.value, to = this.step ??= new THREE.Vector3(); if (!(dt > 0)) return;
     if (this.eye) to.copy(eye).sub(this.eye).divideScalar(dt); else { to.set(0, 0, 0); this.eye = new THREE.Vector3(); }
-    if (to.length() > JUMP) to.copy(go); this.eye.copy(eye); for (const k of ['x', 'y', 'z']) go[k] = damp(go[k], to[k], 14, dt);
+    if (to.length() > FASTEST_EYE) to.copy(go); this.eye.copy(eye); for (const k of ['x', 'y', 'z']) go[k] = damp(go[k], to[k], 14, dt);
   }
 }
