@@ -14,5 +14,11 @@ test('full throttle is much louder than rolling, and race louder than sport loud
 test('tyres sing when they slip, not while they hold, and less in the wet', () => { const at = (slip, wet) => loud(hold(1.5, r => { roll(r, 14, slip); r[AT.wet] = wet; }), .5, 1.4), quiet = at(0, 0); assert.ok(at(3.5, 0) > quiet + 9, `${at(3.5, 0)} ${quiet}`); assert.ok(at(3.5, 1) < at(3.5, 0) - 4); });
 test('setts are louder than asphalt', () => { const at = g => loud(hold(1.5, r => { roll(r, 11); for (let i = 0; i < 4; i++) r[AT.wheel + 4 * i + W.ground] = g; }), .5, 1.4); assert.ok(at(SETTS) > at(0) + 3, `${at(SETTS)} ${at(0)}`); });
 test('a harder blow is louder', () => { const at = f => loud(hold(1, (r, t, s) => { if (t > .4 && !s.done) { s.done = true; s.strike(2, f); } }), .4, .7); assert.ok(at(.9) > at(.2) + 6); });
-test('the gauge: a kerb is felt once an axle, a jump to another street not at all', () => { const c = new CarBody(), g = new Gauge(); c.vz = -10; const go = kind => { c.z -= 10 / 60; c.settle(1 / 60, { kind }); g.read(1 / 60, c); return g.blows.splice(0); }; for (let i = 0; i < 20; i++) go(0); assert.equal(go(1).length, 2); assert.equal(go(1).length, 0); for (let i = 0; i < 20; i++) go(1); c.x += 500; assert.equal(go(0).length, 0); });
+test('the gauge: a kerb is felt once an axle, a jump to another street not at all', () => {
+  const c = new CarBody(), g = new Gauge(), road = SCENES.kerb.world(), hits = [];
+  const go = () => { c.drive(1 / 60, { go: 1 }, road); g.read(1 / 60, c); for (const [kind] of g.blows.splice(0)) hits.push([kind, ...c.wheels.map(w => w.ground)]); };
+  for (let i = 0; i < 180; i++) go();
+  assert.deepEqual(hits, [[1, 1, 1, 0, 0], [1, 1, 1, 1, 1]]);
+  c.z -= 500; go(); assert.equal(hits.length, 2);
+});
 test('the gauge: pulling and braking are told apart', () => { const c = new CarBody(), g = new Gauge(); c.vz = -14; c.push2 = 7; assert.ok(g.read(1 / 60, c, { throttle: 1 })[AT.pull] > .8); c.push2 = -4; const q = g.read(1 / 60, c); assert.ok(q[AT.regen] > .8 && q[AT.pull] === 0); });

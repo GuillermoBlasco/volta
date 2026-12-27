@@ -1,31 +1,33 @@
 // Hears the car without the game: drives src/drive/body.js by a script, listens with gauge.js and synth.js, writes WAV files, spectrograms and a page to compare the characters.
 //   node tools/drive/listen.mjs [folder work/car-sound] [scene,scene|all] [calm,sport,race]
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { CarBody, GROUND } from '../../src/drive/body.js'; import { Gauge, SETTS } from '../../src/drive/gauge.js'; import { CarSynth, CHARACTERS } from '../../src/drive/synth.js'; import { wallTouch } from '../../src/drive/touch.js';
+import { CarBody, RADIUS } from '../../src/drive/body.js'; import { Gauge, SETTS } from '../../src/drive/gauge.js'; import { CarSynth, CHARACTERS } from '../../src/drive/synth.js'; import { wallTouch } from '../../src/drive/touch.js';
 export const RATE = 48000; const DT = 1 / 60, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pavement = { kind: (x, z) => z < -18 && z > -56 ? 1 : 0, height: (x, z, kind) => .12 * kind, rough: () => 0 };
+const surfaces = [0, 1, SETTS, 3, 2, 4].map(kind => ({ under: { kind: () => kind === SETTS ? 0 : kind, height: () => 0, rough: () => 0 }, stone: kind === SETTS ? 'setts' : null }));
 /** v: speed at the start; sec; hands(t, car); about(t, car): what the gauge is told besides; world(t, car): the ground; also(t, car, gauge): walls, blows, other cars. */
 export const SCENES = {
   start: { say: 'Hard start: held at the light with the pedal down, then off', sec: 7, about: t => ({ revs: t > .6 && t < 2.4 ? 1 : 0 }), hands: t => t < 2.4 ? { hold: true } : { go: 1 } },
   steady: { say: 'Steady 50 km/h', sec: 8, v: 13.9, hands: (t, c) => ({ go: clamp((13.95 - c.v) * .5, 0, .22) }) },
   run: { say: '0 to 160 km/h, then off the pedal, then the brakes', sec: 21, hands: (t, c) => t < .5 ? {} : t < 12.5 ? { go: 1 } : t < 15.5 ? {} : { brake: .8 } },
-  corner: { say: 'Corners taken too fast', sec: 8, v: 21, hands: t => ({ go: t > 2.6 ? .8 : .2, steer: t > .8 && t < 2.4 ? 1 : t > 4 && t < 5.6 ? -1 : 0 }), also: (t, c) => c.wheels.forEach((w, i) => { w.slip = Math.max(w.slip, clamp((Math.abs(c.side2) - 7 - (i > 1 ? 1.2 : 0)) * .8, 0, 5) * (w.load > 1 ? 1 : .6)); }) },
+  corner: { say: 'Corners taken too fast', sec: 8, v: 21, hands: t => ({ go: t > 2.6 ? .8 : .2, steer: t > .8 && t < 2.4 ? 1 : t > 4 && t < 5.6 ? -1 : 0 }) },
   handbrake: { say: 'Handbrake turn, then away', sec: 7, v: 18, hands: t => ({ go: t > 2.5 ? 1 : 0, steer: t > .7 && t < 2.3 ? 1 : 0, hold: t > .8 && t < 2.1 }) },
-  kerb: { say: 'Up a kerb, along the pavement, down again', sec: 6, v: 11, hands: () => ({ go: .25 }), world: t => ({ kind: t > 1.5 && t < 4 ? 1 : 0 }) },
+  kerb: { say: 'Up a kerb, along the pavement, down again', sec: 6, v: 11, hands: () => ({ go: .25 }), world: () => ({ under: pavement }) },
   wall: { say: 'Along a wall, then into one, a lamp post, a parked car', sec: 10, v: 22, hands: t => ({ go: t < 4.4 ? .6 : .3, steer: t < 4 ? .12 : 0 }), also: (t, c, g, m) => {
     if (t < DT) { c.yaw = .06; c.turn(); c.vx = 22 * c.fx; c.vz = 22 * c.fz; } if (t < 4.4) { const w = wallTouch(c, 3.5, 90, 3.5, -900); if (w) { const blow = c.hit(w); g.touch(c, w); if (blow > .4) g.blow(c, w, blow, 'wall'); } }
     [[5, 'wall', 11], [6.6, 'post', 7], [8.2, 'car', 9]].forEach(([at, kind, blow]) => { if (t >= at && t - DT < at) { const o = { x: c.x + c.fx * c.hl, z: c.z + c.fz * c.hl, nx: -c.fx, nz: -c.fz }; g.blow(c, o, blow, kind); c.vx *= .4; c.vz *= .4; } }); } },
   wet: { say: 'Wet road: 50, pull away, brake hard', sec: 9, v: 13.9, about: () => ({ wet: 1 }), hands: t => t < 2.5 ? { go: .15 } : t < 5.5 ? { go: 1 } : { brake: 1, steer: .4 }, world: () => ({ wet: 1 }) },
   inside: { say: 'From the driver’s seat: pull away, 50, a corner', sec: 12, about: () => ({ inside: true }), hands: (t, c) => t < .5 ? {} : t < 4 ? { go: 1 } : t < 7 ? { go: .1 } : { go: .5, steer: t < 8.6 ? 1 : 0 } },
-  ground: { say: 'Asphalt, pavement, setts, gravel, grass and sand at 40 km/h, two seconds each', sec: 12, v: 11, hands: () => ({ go: .3 }), hold: 11, world: t => ({ kind: [0, 1, SETTS, 3, 2, 4][Math.min(5, t / 2 | 0)] }) },
+  ground: { say: 'Asphalt, pavement, setts, gravel, grass and sand at 40 km/h, two seconds each', sec: 12, v: 11, hands: () => ({ go: .3 }), hold: 11, world: t => surfaces[Math.min(5, t / 2 | 0)] },
   street: { say: 'Past houses, trees and parked cars at 80 km/h', sec: 6, v: 22, hold: 22, hands: () => ({ go: .3 }), about: (t, c) => { const s = -c.z; return { right: s % 95 < 60 ? .3 + .6 * Math.abs(Math.sin(Math.PI * s / 5)) : .05, left: s % 11 < 1.4 ? .75 : .12 }; } },
-  rivals: { say: 'Standing still while three rivals pass at 110, 90 and 130', sec: 8, hands: () => ({ hold: true }), also: (t, c, g) => [[30, 60, 3, 1], [25, 85, -4, .3], [36, 190, 3.5, 1]].forEach(([v, from, x, pull], i) => { const z = from - v * t, d = Math.hypot(x, z), b = new CarBody(); for (const w of b.wheels) w.rate = v / .345; b.push2 = pull * 7; const f = clamp((140 - d) / 49, 0, 1); g.rival(i, { gain: 5 / (5 + Math.max(0, d - 2.5)) * f * f * (3 - 2 * f), low: 15000 * Math.exp(-d / 55), pan: x / d * .86, pitch: 1 / (1 - v * z / d * 1.25 / 343) }, b); }) },
+  rivals: { say: 'Standing still while three rivals pass at 110, 90 and 130', sec: 8, hands: () => ({ hold: true }), also: (t, c, g) => [[30, 60, 3, 1], [25, 85, -4, .3], [36, 190, 3.5, 1]].forEach(([v, from, x, pull], i) => { const z = from - v * t, d = Math.hypot(x, z), b = new CarBody(); for (const w of b.wheels) w.rate = v / RADIUS; b.push2 = pull * 7; const f = clamp((140 - d) / 49, 0, 1); g.rival(i, { gain: 5 / (5 + Math.max(0, d - 2.5)) * f * f * (3 - 2 * f), low: 15000 * Math.exp(-d / 55), pan: x / d * .86, pitch: 1 / (1 - v * z / d * 1.25 / 343) }, b); }) },
 };
 export function tape(name, character = 'sport', { rate = RATE } = {}) {
-  const s = SCENES[name], c = new CarBody(), g = new Gauge(), synth = new CarSynth(rate, character), n = Math.round(s.sec * rate), L = new Float32Array(n), Rt = new Float32Array(n), a = new Float32Array(128), b = new Float32Array(128); c.vz = -(s.v || 0); let next = 0, cost = 0;
+  const s = SCENES[name], c = new CarBody(), g = new Gauge(), synth = new CarSynth(rate, character), n = Math.round(s.sec * rate), L = new Float32Array(n), Rt = new Float32Array(n), a = new Float32Array(128), b = new Float32Array(128); c.vz = -(s.v || 0); c.rest(); for (const w of c.wheels) w.rate = c.v / RADIUS; let next = 0, cost = 0;
   for (let i = 0; i < n; i += 128) {
     const t = i / rate; if (t >= next) {
-      next += DT; const h = s.hands(t, c), w = s.world?.(t, c) || {}, kind = w.kind || 0; if (s.hold) { c.vx = c.fx * s.hold; c.vz = c.fz * s.hold; } c.drive(DT, h, { ground: GROUND[kind === SETTS ? 0 : kind], ...w, kind: kind === SETTS ? 0 : kind }); s.also?.(t, c, g);
-      synth.tell(g.read(DT, c, { throttle: h.go || 0, on: t < s.sec - .3, stone: kind === SETTS ? 'setts' : kind ? 'paving' : null, ...s.about?.(t, c) })); for (const q of g.blows.splice(0)) synth.strike(...q);
+      next += DT; const h = s.hands(t, c), world = s.world?.(t, c) || {}; if (s.hold) { c.vx = c.fx * s.hold; c.vz = c.fz * s.hold; } c.drive(DT, h, world); s.also?.(t, c, g);
+      synth.tell(g.read(DT, c, { throttle: h.go || 0, on: t < s.sec - .3, stone: world.stone, ...s.about?.(t, c) })); for (const q of g.blows.splice(0)) synth.strike(...q);
     }
     const t0 = performance.now(); synth.render(a, b); cost += performance.now() - t0; L.set(a.subarray(0, Math.min(128, n - i)), i); Rt.set(b.subarray(0, Math.min(128, n - i)), i);
   }
