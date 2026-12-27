@@ -88,14 +88,6 @@ export const PARTS = {
     crowd: { near: 26, far: 26, maxNear: 30, maxFar: 0, shadow: false },
     build: k => ({ parts: { metal: [k.torus(0.13, 0.018, 0x5a4334, 0, -0.62, -0.06, 0.12), k.box(0.09, 0.09, 0.05, 0x4c3a2e, 0, -0.48, -0.03)] } }),
   },
-  rail: {
-    crowd: { near: 26, far: 240, maxNear: 60, maxFar: 700, farShadow: false },
-    build: (k, far) => {
-      const post = x => k.box(0.045, 1.05, 0.045, STEEL, x, 0.525, 0);
-      if (far) return { parts: { metal: [post(-1), k.box(2, 0.05, 0.05, STEEL, 0, 1.05, 0), k.box(2, 0.022, 0.022, STEEL, 0, 0.6, 0), k.box(2, 0.022, 0.022, STEEL, 0, 0.25, 0)] } };
-      return { parts: { metal: [post(-1), k.box(0.12, 0.012, 0.12, STEEL, -1, 0.006, 0), k.rod([-1, 1.07, 0], [1, 1.07, 0], 0.024, STEEL), ...[0.2, 0.41, 0.62, 0.83].map(y => k.rod([-1, y, 0], [1, y, 0], 0.007, STEEL, 0.007, 5))] } };
-    },
-  },
   fence: {
     crowd: { near: 26, far: 260, maxNear: 60, maxFar: 400, farShadow: false },
     build: (k, far) => {
@@ -138,15 +130,6 @@ export const PARTS = {
     solid: 0.12,
     crowd: { near: 30, far: 260, maxNear: 14, maxFar: 90, farShadow: false },
     build: (k, far) => ({ parts: { paint: [k.box(0.14, 3.6, 0.14, 0x33383b, 0, 1.8, 0), k.box(0.26, 0.36, 0.26, 0x33383b, 0, 3.85, 0)], glow: [k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, -0.132), k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, 0.132)], ...(!far && { plain: [k.box(0.34, 0.06, 0.34, 0x9d988c, 0, 0.03, 0)] }) } }),
-  },
-  mast: {
-    solid: 0.14,
-    crowd: { near: 40, far: 460, maxNear: 14, maxFar: 160, farShadow: false },
-    build: (k, far) => {
-      const n = far ? 6 : 14,
-        grey = 0x8d9396;
-      return { parts: { paint: [k.cyl(0.055, 0.1, 8.4, grey, n, 0, 4.2, 0), k.box(0.07, 0.07, 1.5, grey, 0, 8.35, -0.7), k.box(0.26, 0.09, 0.62, 0x63696c, 0, 8.36, -1.5)], ...(!far && { plain: [k.cyl(0.24, 0.26, 0.1, 0x99958b, 14, 0, 0.05, 0)] }), glow: [k.box(0.2, 0.02, 0.5, 0xfff1d6, 0, 8.3, -1.5)] } };
-    },
   },
   floodlight: {
     solid: 0.2,
