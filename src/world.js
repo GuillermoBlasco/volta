@@ -49,7 +49,7 @@ export function covered(pack, marks = landmarks()) {
   return out;
 }
 /** Map buildings that a model stands in for: their walls still stop the bike, but they are not drawn. Without the buildings' pack only the listed ids count, not the outlines. */
-export const replaced = pack => Object.assign(new Set([...HIDDEN, ...landmarks().flatMap(m => m.meta.replaces || []), ...(pack ? covered(pack) : [])]), { open: new Set(landmarks().flatMap(m => m.meta.open || [])) });
+export const replaced = pack => Object.assign(new Set([...HIDDEN, ...landmarks().flatMap(m => m.meta.replaces || []), ...(pack ? covered(pack) : [])]), { open: new Set([...HIDDEN, ...landmarks().flatMap(m => m.meta.open || [])]) });
 
 /** Copies of one model, standing at fixed places (list) or moved every frame (live). Items: {x, y, z, yaw (compass, radians), scale, color, state, phase, gone}. */
 export class Fleet {

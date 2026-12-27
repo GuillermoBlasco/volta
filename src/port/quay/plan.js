@@ -60,7 +60,7 @@ export const PONTOONS = [
 
 /** Bridges from the quay down to the pontoons: from a point on land to a point on the deck. gate: a frame with a door at the top, which stands open. */
 export const GANGWAYS = [
-  { marina: 'reial-club-maritim', width: 1.4, from: [1083.8, 1091.6], to: [1077, 1087.8], y: DECK.float, gate: true },
+  { marina: 'reial-club-maritim', width: 1.4, from: [1083.1, 1091.2], to: [1076.4, 1087.4], y: DECK.float, gate: true },
   { marina: 'reial-club-maritim', width: 1.5, from: [1044.2, 1159.1], to: [1036.8, 1154.5], y: DECK.float, gate: true },
   { marina: 'reial-club-nautic', width: 1.5, from: [988, 1252.6], to: [980.4, 1248], y: DECK.float, gate: true },
   { marina: 'reial-club-maritim', width: 1.5, from: [1052, 853.4], to: [1045.4, 854.5], y: DECK.float },
@@ -81,8 +81,8 @@ export const WALK = { from: [1671.6, 2166], to: [1461.2, 2597.4], width: 11, mar
 
 /** Rubble mounds: blocks lie between crest and outer, both lists of points with the same direction; y: heights at the crest and at the water's edge. */
 export const MOUNDS = [
-  { kind: 'cube', size: 2.55, crest: [[1683.6, 2172], [1472.8, 2603.4]], outer: [[1704, 2166], [1560, 2456], [1500, 2590]], y: [7.2, 0.5], ramp: 84 },
-  { kind: 'cube', size: 2.55, crest: [[1472.8, 2603.4], [1447, 2690], [1414, 2801]], outer: [[1500, 2590], [1486, 2626], [1465, 2697], [1436, 2806]], y: [7.2, 0.5] },
+  { kind: 'cube', size: 2.55, crest: [[1683.6, 2172], [1472.8, 2603.4]], outer: [[1704, 2166], [1560, 2456], [1500, 2590]], y: [5.9, 0.4], ramp: 84 },
+  { kind: 'cube', size: 2.55, crest: [[1472.8, 2603.4], [1447, 2690], [1414, 2801]], outer: [[1500, 2590], [1486, 2626], [1465, 2697], [1436, 2806]], y: [5.9, 0.4] },
   { kind: 'cube', size: 2.55, crest: [[1768, 1968], [1768, 2003], [1738, 2063], [1728, 2085], [1703, 2125], [1683.6, 2172]], outer: [[1806, 1956], [1786, 1999], [1752, 2068], [1742, 2092], [1722, 2132], [1704, 2166]], y: [1.6, 0.5] },
   { kind: 'cube', size: 2.55, crest: [[1770, 1966], [1785, 1932], [1814, 1899]], outer: [[1806, 1956], [1819, 1930], [1831, 1905]], y: [2.6, 0.5] },
   { kind: 'cube', size: 2.55, crest: [[1770, 1966], [1785, 1932], [1814, 1899]], outer: [[1766, 1962], [1780, 1930], [1799, 1889]], y: [2.6, 0.4] },
@@ -113,7 +113,7 @@ export const CABINS = [
 
 /** Surfaces that the map does not know, laid over the paving in this order: colour (sRGB), joints in metres (0: none), direction of the joints in degrees. */
 export const GROUND = [
-  { name: 'promenade', hex: 0x8f716a, joint: 0.6, turn: 15, ring: [[1376, 770], [1373.6, 748], [1386, 738], [1420, 738], [1436, 782], [1452, 832], [1464, 872], [1480, 926], [1497, 986], [1511, 1031], [1530, 1091], [1548, 1151], [1566, 1212], [1560, 1236], [1500, 1222], [1427, 1211], [1433.2, 1171], [1441.4, 1126], [1449, 1086], [1453, 1062], [1456.6, 1046.4], [1450.4, 1029], [1437, 981], [1424.6, 946], [1419.6, 930], [1411.4, 900], [1401, 860], [1392.4, 830], [1386, 806]] },
+  { name: 'promenade', hex: 0x7c6860, joint: 0.4, turn: 15, ring: [[1376, 770], [1373.6, 748], [1386, 738], [1420, 738], [1436, 782], [1452, 832], [1464, 872], [1480, 926], [1497, 986], [1511, 1031], [1530, 1091], [1548, 1151], [1566, 1212], [1560, 1236], [1500, 1222], [1427, 1211], [1433.2, 1171], [1441.4, 1126], [1449, 1086], [1453, 1062], [1456.6, 1046.4], [1450.4, 1029], [1437, 981], [1424.6, 946], [1419.6, 930], [1411.4, 900], [1401, 860], [1392.4, 830], [1386, 806]] },
   { name: 'stripe', hex: 0xc4beb2, joint: 1.2, turn: 30, ring: [[1376, 749], [1379.6, 747], [1400, 779], [1420.6, 817], [1440.6, 856], [1452, 882], [1448.6, 884], [1436.8, 858], [1416.8, 819], [1396.6, 781]] },
   { name: 'square', hex: 0xa09a8c, joint: 0.25, turn: 8, ring: [[1468.6, 1067], [1503, 1108], [1528, 1160], [1552, 1206], [1558, 1231], [1500, 1221], [1441, 1211.6], [1448, 1170], [1459, 1119], [1466, 1085]] },
   { name: 'steps', hex: 0xcfc8ba, joint: 2.4, turn: 8, ring: [[1467.4, 1070], [1468.6, 1100], [1465, 1150], [1459.4, 1199], [1441, 1211.6], [1448, 1170], [1459, 1119], [1466, 1085]] },
@@ -156,3 +156,6 @@ export const STYLES = {
 export const FLOODLIGHTS = [[1391, 778, 255], [1404, 823, 255], [1421, 879, 255], [1437, 932.6, 255], [1453, 985.6, 255], [1468.6, 1042, 260], [1461.6, 1093, 280], [1450.6, 1152, 280], [1440.4, 1205, 280],
   [1616, 2137, 200], [1603, 2167, 200], [1588, 2200, 200], [1657.6, 2162, 200], [1644, 2191, 200], [1630, 2220, 200]];
 export const MASTS = { along: 'walk', from: 96, step: 29, bearing: 296 };
+
+/** The parapets on the outer arm of the breakwater, beyond the raised walk: line, height, thickness. */
+export const PARAPETS = [{ line: [[1462, 2606], [1438, 2690], [1405, 2806], [1283.6, 3236]], y1: 3.4, width: 1.4 }];

@@ -56,6 +56,10 @@ const LONG = Math.hypot(WALK.to[0] - WALK.from[0], WALK.to[1] - WALK.from[1]);
 /** The raised walk: first its ramp, then the level part. */
 export const walk = [strip(middle(0), middle(WALK.rise), WALK.width, QUAY, WALK.top), strip(middle(WALK.rise), middle(LONG), WALK.width, WALK.top)];
 
+/** Where the fishing piers meet their quay the water's edge has no wall. */
+const roots = pontoons.filter(q => q.kind === 'pier' && q.marina === 'pescadors').map(q => strip(q.at(q.length - 1.5, 0), q.at(q.length + 1.5, 0), q.w * 2, q.y0));
+export const doorways = [...gangways, ...roots];
+
 /** Everything one can stand on that the map does not know. A gangway counts before the pontoon under it. */
 const FLOORS = [...gangways, ...pontoons, ...walk],
   BOX = [600, 700, 1720, 2640];
@@ -106,7 +110,7 @@ export class Floor {
       z0 = Math.min(b, d) - 1,
       z1 = Math.max(b, d) + 1;
     if (x1 < BOX[0] || z1 < BOX[1] || x0 > BOX[2] || z0 > BOX[3]) return null;
-    const near = gangways.filter(q => q.corners.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1) || within(q, a, b, c, d, 0));
+    const near = doorways.filter(q => q.corners.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1) || within(q, a, b, c, d, 0));
     return near.length ? near : null;
   }
 }

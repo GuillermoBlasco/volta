@@ -7,20 +7,19 @@ import { unproject } from '../../src/city.js';
 
 const WAYS = {
   'quay of the Moll de la Barceloneta to the head of pontoon P': [[1424, 900], [1404, 872], [1391.8, 867], [1385, 869.1], [1264, 905.4]],
-  'pontoon A of the Club Marítim': [[1090, 1096], [1083.8, 1091.6], [1077, 1087.8], [1062, 1079.6]],
   'pontoon C of the Club Marítim': [[1052, 1164], [1044.2, 1159.1], [1036.8, 1154.5], [930, 1087.4]],
   'pontoons F and H of the Club Nàutic': [[990, 1253.8], [980.4, 1248], [965, 1238.8], [997, 1177.6]],
   'pontoon A of Marina Vela': [[1470, 2240], [1477.2, 2243.3], [1483.6, 2246.3], [1550, 2277.6]],
   'pontoon B of Marina Vela': [[1440, 2309.6], [1452.4, 2315.2], [1507, 2340.6]],
-  'pontoon C of Marina Vela': [[1397, 2404.7], [1409.2, 2410.1], [1446, 2424]],
+  'pontoon C of Marina Vela': [[1397, 2404.7], [1409.2, 2410.1], [1440, 2424], [1446, 2425]],
   'raised walk from the square by Hotel W': [[1679.6, 2163], [1664, 2195], [1640, 2244], [1470, 2592]],
   'promenade Joan de Borbó': [[1392, 765], [1440, 900], [1462, 985], [1462, 1050], [1444, 1200]],
-  'Rambla de Mar': [[800, 1236], [812, 1250], [850, 1278], [908, 1318], [930, 1330], [990, 1366], [1016, 1376]],
-  'Moll d’Espanya along the big yachts': [[1144, 728], [1250, 1125]],
+  'Rambla de Mar': [[798, 1246], [828, 1265], [856, 1292], [880, 1304], [912.1, 1322.3], [928.7, 1331.3], [945, 1341], [1000, 1373], [1030, 1390]],
+  'Moll d’Espanya along the big yachts': [[1140, 730], [1226, 1024], [1249, 1106]],
   'quay in the north': [[1146, 716], [1224, 695], [1320, 754]],
   'fishing pier 2': [[1280, 1389.6], [1268, 1387.2], [1219, 1377.2]],
-  'harbour road of Marina Vela': [[1500, 2190], [1600, 2246], [1606, 2262], [1454, 2592]],
-  'west mole of Marina Vela': [[1490, 2206], [1366, 2480], [1356, 2520], [1392, 2534]],
+  'harbour road of Marina Vela': [[1503, 2187], [1585, 2227.5], [1612, 2250], [1598, 2300], [1459.5, 2592]],
+  'west mole of Marina Vela': [[1487, 2206], [1362, 2482], [1350, 2518], [1389, 2534]],
   'square to the beach by Hotel W': [[1660, 2150], [1740, 2040], [1752, 1974]],
   'Moll de la Fusta along the water': [[1016, 838], [900, 1024], [806, 1174]],
 };
@@ -46,7 +45,7 @@ const push = points =>
       const [x, z] = points[i],
         from = [p.x, p.z],
         L = Math.hypot(x - from[0], z - from[1]);
-      for (let s = 0.1; s <= L; s += 0.1) {
+      for (let s = 0; s <= L * 1.5 + 6 && Math.hypot(x - p.x, z - p.z) > 0.3; s += 0.1) {
         const d = Math.hypot(x - p.x, z - p.z) || 1;
         p.x += ((x - p.x) / d) * 0.1;
         p.z += ((z - p.z) / d) * 0.1;
