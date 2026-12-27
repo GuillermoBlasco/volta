@@ -19,7 +19,7 @@ export class Rival {
   /** others: outlines of all that is on the road. go: the light is green. */
   step(dt, others, go) {
     const c = this.body, h = go ? this.pilot.hands(dt, c, others) : { go: 0, brake: 0, steer: 0, hold: true }, near = isReady(c.x, c.z), kind = near ? this.streets.surface(c.x, c.z) : 0;
-    const world = { ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4) }, n = Math.max(1, Math.ceil(c.speed * dt / .45));
+    const world = { kind, ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4) }, n = Math.max(1, Math.ceil(c.speed * dt / .45));
     for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); if (near) this.obstacles.settle(c, () => {}); }
     if (this.pilot.lost > NEVER) this.tow(); this.brake = h.brake > .3 || h.hold; this.tell(dt);
   }

@@ -6,11 +6,24 @@ export const OWN = { mass: 1850, hl: 2.35, hw: .925, front: 1.4, back: 1.475, pu
 /** How much a tyre holds on each surface of streets.surface(), and how much the ground slows it: road, pavement, grass, gravel, sand; the last is for where nothing is known. */
 export const GROUND = [[1, 0], [.97, .1], [.5, 1.3], [.68, .9], [.52, 2.6]];
 const tyre = slip => Math.sin(1.45 * Math.atan(10 * slip));
+/** Metres from the hub to the road. */
+export const RADIUS = .345;
 
 export class CarBody {
   constructor(spec = OWN) {
     Object.assign(this, spec); this.spec = spec; this.length = this.front + this.back; this.inertia = this.mass * (this.hl * this.hl + this.hw * this.hw) / 3 * 1.25;
     this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.held = this.push2 = this.side2 = 0; this.turn();
+    this.pitch = this.lean = this.heave = 0; this.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => ({ a: a > 0 ? this.front : -this.back, b: b * this.hw * .86, steer: 0, turn: 0, rate: 0, load: 1, slip: 0, ground: 0, up: 0 }));
+  }
+  /**
+   * What the wheels and the springs do, for everything that draws, sounds or smokes. `wheels` are front left, front right, rear left, rear right, each with
+   * a, b: metres ahead of the middle and to the right of it; steer: radians, right is positive; turn, rate: radians rolled so far and a second, 0 for a locked wheel;
+   * load: weight on it, 1 at rest; slip: metres a second the rubber scrapes over the ground, 0 while it holds; ground: the kind of streets.surface() under it; up: metres its spring is pushed in from rest.
+   * The body on its springs: `pitch` (nose up) and `lean` (right side down) in radians, `heave` in metres (up).
+   */
+  settle(dt, { kind = 0 } = {}) {
+    const u = this.v; this.pitch = clamp(this.push2 * .0052, -.06, .045); this.lean = clamp(-this.side2 * .0042, -.06, .06); this.heave = 0;
+    this.wheels.forEach((w, i) => { const front = i < 2; w.steer = front ? this.steer : 0; w.rate = !front && this.held > .5 ? 0 : u / RADIUS; w.turn += w.rate * dt; w.ground = kind; w.load = clamp(1 + (front ? -1 : 1) * this.push2 * .035 + (w.b > 0 ? -1 : 1) * this.side2 * .045, 0, 2.2); w.slip = Math.hypot(u - w.rate * RADIUS, front ? this.scrub * this.speed || 0 : this.slip * this.speed || 0); w.up = (w.load - 1) * .03; });
   }
   turn() { this.fx = Math.sin(this.yaw); this.fz = -Math.cos(this.yaw); }
   place(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.clear = null; this.stuckFor = 0; this.vx = this.vz = this.spin = this.steer = this.held = this.push2 = this.side2 = 0; this.turn(); }
@@ -26,6 +39,7 @@ export class CarBody {
   drive(dt, hands, world) {
     const n = Math.max(1, Math.ceil(dt / STEP)), h = dt / n;
     for (let i = 0; i < n; i++) this.tick(h, hands, world);
+    this.settle(dt, world);
   }
   tick(h, { go = 0, brake = 0, steer = 0, hold = false }, { ground = GROUND[0], wet = 0, climb = 0, limit = this.top }) {
     const u = this.v, s = this.slide, fast = Math.abs(u), grip = this.grip * ground[0] * lerp(1, .78, wet), most = grip * GRAVITY;

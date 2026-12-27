@@ -12,6 +12,7 @@ import { CarView } from './view.js';
 import { DriveHud } from './hud.js';
 import { Motor } from './motor.js';
 import { drawScreen } from './screen.js';
+import { extras } from './extras.js';
 import { Races } from './race/index.js';
 
 const NEAR = 3.4, PLUG = 3.2, SHUT = .35;
@@ -23,7 +24,7 @@ export class Drive {
   constructor(o) {
     Object.assign(this, o); this.on = false; this.out = false; this.body = new CarBody(OWN); this.looks = null; this.view = new CarView(this.bike.feel);
     this.obstacles = new Obstacles(o); this.leap = new Leap({ people: this.traffic.people, bodies: this.street.bodies, streets: this.streets }); this.hud = new DriveHud(this.ui, this); this.motor = new Motor(this.sound);
-    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.hook();
+    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
   }
   hook() {
     const wrap = (o, n, f) => { const was = o[n].bind(o); o[n] = (...a) => f(was, ...a); }, B = this.bike;
@@ -128,7 +129,7 @@ export class Drive {
     if (this.held) { this.revs = h.go; h.go = h.brake = 0; h.hold = true; } else this.revs = 0;
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
-    const kind = this.streets.surface(c.x, c.z), world = { ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
+    const kind = this.streets.surface(c.x, c.z), world = { kind, ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
     for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, (blow, t, what) => { if (blow > worst) worst = blow; if (blow > .4) this.struck(blow, t, what); }); }
     if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
   }
@@ -149,7 +150,7 @@ export class Drive {
   tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; if (this.on) this.traffic.riders[0] = o; }
   /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */
   beside(dt, at) {
-    const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
+    for (const q of this.extras) q.step(dt); const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
     for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone]) T.riders.push(r.outline);
     if (this.out) T.riders.push({ ...this.outline, x: this.body.x, z: this.body.z, fx: this.body.fx, fz: this.body.fz, v: 0, drive: true });
