@@ -11,7 +11,7 @@ export function measured(spec, far) {
   const { z0, z1, depth = .5, bilge = 2, stem = .02, chine } = spec, sheerZ = curve(spec.sheer), deckX = curve(spec.deck), waterX = curve(spec.water), bow = curve(spec.bow || 0), aft = curve(spec.aft || 0);
   const flare = curve(spec.flare ?? 1), round = curve(spec.round ?? 0), chineY = chine && curve(chine.y), chineX = chine && curve(chine.x), top0 = spec.sheer[0][1], top1 = spec.sheer.at(-1)[1];
   const deckZ = t => mix(z0 + bow(top0), z1 + aft(top1), t), sheer = t => sheerZ(deckZ(t)), zAt = (t, y) => mix(z0 + bow(y), z1 + aft(y), t);
-  const count = far ? spec.farStations || 9 : spec.stations || 26, stations = [...new Set([...Array.from({ length: count + 1 }, (_, i) => (i / count) ** 1.25), ...(spec.breaks || []).map(z => (z - z0 - bow(top0)) / (z1 + aft(top1) - z0 - bow(top0)))])].filter(t => t >= 0 && t <= 1).sort((p, q) => p - q);
+  const count = far ? spec.farStations || 9 : spec.stations || 26, stations = [...new Set([...Array.from({ length: count + 1 }, (_, i) => (i / count) ** 1.25), ...(spec.breaks || []).filter((_, i) => !far || i % 2 === 1).map(z => (z - z0 - bow(top0)) / (z1 + aft(top1) - z0 - bow(top0)))])].filter(t => t >= 0 && t <= 1).sort((p, q) => p - q);
   const half = Math.max(...spec.deck.map(p => p[1]));
   const halfTrue = (t, y) => {
     const z = deckZ(t), s = sheer(t), top = Math.max(stem, deckX(z)), wl = Math.max(stem * .7, waterX(mix(z0 + bow(0), z1 + aft(0), t)));

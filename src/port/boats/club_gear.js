@@ -11,7 +11,7 @@ const ring = (at, r, y, n) => Array.from({ length: n + 1 }, (_, i) => { const a 
 /** A self-tailing winch with black drum; `rope` winds a coloured sheet round it. The close version adds the handle and the jaws. */
 export function winch(b, [x, y, z], s = 1, { rope, handle = false, bright = false } = {}) {
   if (b.far) return;
-  const n = b.close ? 18 : b.lite ? 6 : 8, drum = [[.078, 0], [.078, .022], [.05, .045], [.047, .1], [.06, .118]], jaws = [[.06, .118], [.072, .128], [.055, .136], [.072, .144], [.066, .156], [0, .16]];
+  const n = b.close ? b.few ? 12 : 18 : b.lite ? 6 : 8, drum = [[.078, 0], [.078, .022], [.05, .045], [.047, .1], [.06, .118]], jaws = [[.06, .118], [.072, .128], [.055, .136], [.072, .144], [.066, .156], [0, .16]];
   b.add(bright ? 'chrome' : 'gel', set(lathe(drum, bright ? STEEL : BLACK, n), { at: [x, y, z], scale: s }));
   b.add('chrome', set(lathe(b.close ? jaws : [[.06, .118], [.072, .14], [.06, .158], [0, .16]], STEEL, n), { at: [x, y, z], scale: s }));
   if (rope !== undefined) b.fine('cloth', () => Array.from({ length: 4 }, (_, i) => pipe(ring([x, y, z], .056 * s, (.052 + i * .013) * s, 14), .0065 * s, rope, 5)));
@@ -33,7 +33,7 @@ export function clutches(b, [x, y, z], n = 4, { lead, turn = 0 } = {}) {
 /** A rope made up in a hank and hung up: over a winch, a rail, a halyard. `turn` about the upright. */
 export function hank(b, [x, y, z], hex = 0xe8e4d6, { long = .4, turn = 0, wide = .11 } = {}) {
   if (b.far) return;
-  const loops = b.close ? 5 : 2, r = b.close ? .008 : .016;
+  const loops = b.close ? b.few ? 4 : 5 : 2, r = b.close ? .008 : .016;
   b.add('cloth', set(Array.from({ length: loops }, (_, i) => { const w = wide * (.8 + .1 * i), l = long * (.86 + .05 * i); return pipe(Array.from({ length: b.close ? 15 : 9 }, (_, j, { length } = { length: b.close ? 14 : 8 }) => { const a = j / length * Math.PI * 2; return [Math.sin(a) * w * (.55 + .45 * (1 - Math.cos(a)) / 2), -(1 - Math.cos(a)) / 2 * l, (i - loops / 2) * r * 1.5 + Math.sin(a * 2 + i) * .008]; }), r, hex, b.close ? 5 : 4); }), { at: [x, y, z], rot: [0, turn, 0] }));
   b.fine('cloth', () => Array.from({ length: 4 }, (_, i) => pipe(ring([x, y - long * .28 - i * .015, z], .03, 0, 8), .008, hex, 4)));
 }
@@ -47,7 +47,7 @@ export function spiral(b, [x, y, z], hex = 0xe8e4d6, r = .2) {
 
 /** Steering wheel of a yacht, facing the bow: thin rim in black leather, five spokes. */
 export function wheel(b, [x, y, z], r = .45, { spokes = 5, rim = BLACK, cover } = {}) {
-  if (b.far) return b.add('gel', set(hoop(r, .022, rim, 9, 3), { at: [x, y, z] }));
+  if (b.far) return b.add('gel', set(hoop(r, .022, rim, 7, 3), { at: [x, y, z] }));
   const at = { at: [x, y, z], rot: [-.09, 0, 0] };
   if (cover !== undefined) return b.add('canvas', set([-1, 1].map(s => lathe([[0, s * .05], [r * .6, s * .05], [r * 1.03, s * .022], [r * 1.05, 0]], cover, 20)), { at: [x, y, z], rot: [Math.PI / 2 - .09, 0, 0] }));
   b.add('leather', set(hoop(r, .0165, rim, b.close ? 40 : b.lite ? 16 : 22, b.close ? 8 : b.lite ? 4 : 5), at));
@@ -68,14 +68,14 @@ export function pedestal(b, [x, y, z], hub, { w = .3, plotter = true, compass = 
 /** An oval aluminium stanchion socket with its post; wires run through at `at` heights. */
 export function stanchion(b, [x, y, z], h = .62, lean = .02) {
   const s = Math.sign(x) || 1;
-  b.add('chrome', rod([x, y, z], [x + s * lean, y + h, z], .0125, STEEL, .011, b.close ? 8 : 4));
-  b.fine('chrome', () => [cyl(.02, .024, .07, STEEL, 10, x, y + .035, z), box(.07, .008, .09, STEEL, x, y + .004, z), ball(.0135, STEEL, x + s * lean, y + h, z)]);
+  b.add('chrome', rod([x, y, z], [x + s * lean, y + h, z], .0125, STEEL, .011, b.close ? b.few ? 6 : 8 : 4));
+  b.fine('chrome', () => [cyl(.02, .024, .07, STEEL, b.few ? 7 : 10, x, y + .035, z), box(.07, .008, .09, STEEL, x, y + .004, z), b.few ? null : ball(.0135, STEEL, x + s * lean, y + h, z)]);
 }
 
 /** Fender with moulded eye and line; `sock` dresses it in a knitted cover, as boats of a club wear them. */
 export function fender(b, [ax, ay, az], x, low, { r = .11, long = .58, hex = 0xf0efe9, sock, line = 0x23262b } = {}) {
   if (b.far) return;
-  const n = b.close ? 14 : b.lite ? 6 : 8, body = [[.02, -.5], [.55, -.47], [.92, -.4], [1, -.32], [1, .32], [.92, .4], [.55, .47], [.22, .5]].map(([a, c]) => [a * r, c * long]);
+  const n = b.close ? b.few ? 11 : 14 : b.lite ? 6 : 8, body = [[.02, -.5], [.55, -.47], [.92, -.4], [1, -.32], [1, .32], [.92, .4], [.55, .47], [.22, .5]].map(([a, c]) => [a * r, c * long]);
   if (sock === undefined) b.add('rubber', lathe(b.close ? body : body.filter((_, i) => i !== 1 && i !== 6), hex, n, x, low, az));
   else { b.add('cloth', lathe([[.3, -.485], [.94, -.41], [1.04, -.3], [1.04, .32], [.6, .45], [.25, .49]].map(([a, c]) => [a * r, c * long]), sock, n, x, low, az)); b.fine('rubber', () => [lathe([[0, -.52], [.32, -.485]].map(([a, c]) => [a * r, c * long]), hex, 8, x, low, az)]); }
   b.add('rubber', lathe([[.24, .47], [.2, .6]].map(([a, c]) => [a * r, c * long]), sock === undefined ? 0x2f5fa8 : hex, b.close ? 8 : 5, x, low, az));
@@ -118,7 +118,7 @@ export function anchor(b, [x, y, z], s = 1) {
 
 /** An outboard with cowling, band, leg, plate and propeller, its bracket at [x, y, z]; the boat lies ahead (-z). `s` 1 is a motor of some 150 horsepower, `tilt` lifts the leg. */
 export function outboard(b, [x, y, z], s = 1, { hex = 0x15171a, band = 0xc9ccce, tilt = 0, accent } = {}) {
-  const round = (rows, colour, n = b.close ? 20 : b.far ? 6 : 12, e = .62) => sheet(rows.map(([yy, w, front, back]) => Array.from({ length: n + 1 }, (_, j) => { const a = j / n * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = v => Math.sign(v) * Math.abs(v) ** e; return [f(c) * w, yy, (front + back) / 2 + f(q) * (back - front) / 2]; })), colour, true, true);
+  const round = (rows, colour, n = b.close ? 20 : b.far ? 6 : 12, e = .62) => sheet((b.far ? rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1) : rows).map(([yy, w, front, back]) => Array.from({ length: n + 1 }, (_, j) => { const a = j / n * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = v => Math.sign(v) * Math.abs(v) ** e; return [f(c) * w, yy, (front + back) / 2 + f(q) * (back - front) / 2]; })), colour, true, true);
   const place = { at: [x, y, z], rot: [-tilt, 0, 0], scale: s };
   const cowl = round([[.1, 0, .2, .3], [.1, .19, -.02, .5], [.2, .215, -.05, .55], [.4, .22, -.05, .57], [.56, .2, -.03, .55], [.68, .15, .03, .47], [.73, .08, .12, .36], [.74, 0, .2, .28]], hex), leg = round([[-.86, .04, .13, .34], [-.5, .05, .1, .36], [-.12, .075, .06, .4], [.1, .1, .02, .44]], hex);
   b.add('gel', set([cowl, leg], place)); if (b.far) return;

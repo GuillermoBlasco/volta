@@ -32,6 +32,7 @@ export function capCamarat65(detail, { length: L }) {
   for (const s of [-1, 1]) bench(b, [s * .58, .66, -1.88], .9, .36, { turn: s * 1.2, hex: 0xb9b6ae, back: .2, base: .1 }); bench(b, [0, .5, -2.42], .72, .42, { turn: 0, hex: 0xb9b6ae, back: 0, base: .26 });
   bowRail(b, h, { nose: -3.38, z0: -3.1, z1: -.7, high: [[-3.4, .3], [-1.4, .24], [-.7, .12]], posts: [-3.05, -2.4, -1.5], wires: 0 }); cleats(b, h, [-2.95, .7, 2.2]); fenders(b, h, [1.75, -.7], .42, { r: .085, long: .44, sock: 0x27406b });
   anchor(b, [0, .98, -3.42], .5); b.near('gel', () => box(.3, .02, .34, 0xd9d7ce, 0, 1.09, -3.02)); letter(b, [...numbers(h, -2.25, .74, .46), { at: [-.45, .72, 2.1], w: .001, turn: 0 }].slice(0, 2));
+  if (b.far) outboard(b, [0, .5, 2.72], .95, { hex: 0x23282d, tilt: .1 });
   oddments(b, [motors(b, [0, .5, 2.72], .95), [winterCover(b, h, -2.9, 2.2, RIDGE, 0x27406b, { full: 3.4 }), [], taken(b, q => bimini(q, { z0: -.55, z1: 1.3, y: 2.12, foot: 1.05, half: 1.0, stand: .45, slot: 'cloth', hex: 0x30353a, camber: .12 })), winterCover(b, h, -2.9, 2.2, RIDGE, 0x8d9296, { full: 3.4 }), []], [flag(b, [.85, .56, 2.6], 'spain', { long: .4, staff: .75 }), [], []], [cable(b, [1.2, 1.02, 1.95], 0xe0a82a), []]]);
   return { ...b.done(), hull: h };
 }
@@ -60,6 +61,7 @@ export function medline75(detail, { length: L, beam: B }) {
   for (const s of [-1, 1]) if (!b.far) b.add('chrome', set([rod([0, .05, -.09], [0, .05, .09], .01, STEEL, .01, 4), rod([0, 0, 0], [0, .05, 0], .014, STEEL, .014, 4)], { at: [s * .2, 1.08, -3.1] }), set([rod([0, .05, -.09], [0, .05, .09], .01, STEEL, .01, 4), rod([0, 0, 0], [0, .05, 0], .014, STEEL, .014, 4)], { at: [s * .95, .84, 2.82] }));
   const flank = s => ({ at: [s * (1.17 + r * .985), .56, 2.6], turn: s * Math.PI / 2, tilt: 0, w: .62, number: true }); letter(b, [flank(1), flank(-1)], 0x8b9095);
   const shroud = hex => { const Z = [[-.95, .55, 1.0], [-.8, .62, 1.36], [-.5, .56, 1.78], [-.05, .54, 1.66], [.35, .56, 1.46], [.85, .58, 1.7], [1.12, .6, 1.7], [1.24, .6, .62]], m = b.close ? 12 : 6; return [sheet(Z.map(([z, w, y]) => Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, q = v => Math.sign(v) * Math.abs(v) ** .45; return [-.12 - q(Math.cos(a)) * w, floor + .12 + q(Math.sin(a)) * (y - floor - .12), z]; })), hex, true)]; };
+  if (b.far) outboard(b, [0, .66, 2.98], 1.02, { hex: 0x23282d, tilt: .1 });
   oddments(b, [motors(b, [0, .66, 2.98], 1.02), [shroud(0x3a3f44), [], shroud(0x27406b), [], cleaning([.6, floor + .02, .6], 0xb3242c, 1.4)], [flag(b, [.62, .86, 2.95], 'spain', { long: .4, staff: .7 }), []], [cable(b, [-1.02, 1.02, 2.4], 0xe0a82a), [], set(hoop(.2, .055, 0xe35b1e, 12, 5), { at: [.78, 1.2, 2.86], rot: [0, Math.PI / 2, 0] })]]);
   return { ...b.done(), hull: h };
 }
