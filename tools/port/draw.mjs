@@ -10,6 +10,7 @@ import { lookAt, project, ray, solve } from './lens.mjs';
  *       views: side port top bow stern bow34 stern34 air quay aft, or --cam "x,y,z>x,y,z@fov" (repeatable)
  *   node tools/port/draw.mjs <id> <out.png> --photo <file> --marks <marks.json> [--measure "x=0: px,py px,py"]
  *       marks.json: [{ "at": [x, y, z], "dot": [px, py], "name": "tip of the bow" }, ...], at least five, not all in one plane
+ *       --lens <lens.json>: take this camera, as lookAt() gives it, instead of looking for one
  *       writes the photograph, the model through the camera of the photograph, and the outline of the model in red over the photograph.
  *       --measure gives the metres of dots of the photograph that lie in a plane: x=0 (middle), x=5.2 (side of a house), y=0 (water), z=...
  *
@@ -20,7 +21,7 @@ const option = (name, fallback) => { const i = args.indexOf('--' + name); return
 for (let cam; (cam = option('cam')); ) cams.push(cam);
 const measures = [];
 for (let one; (one = option('measure')); ) measures.push(one);
-const level = { close: -1, near: 0, far: 1 }[option('level', 'near')], width = +option('w', 1500), photo = option('photo'), marksFile = option('marks');
+const level = { close: -1, near: 0, far: 1 }[option('level', 'near')], width = +option('w', 1500), photo = option('photo'), marksFile = option('marks'), lensFile = option('lens');
 const [id, out, ...views] = args, SS = 2, SUN = [.45, .78, .43];
 
 const paper = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 100 }) : () => ({ addColorStop() {} }), set: () => true });
@@ -118,9 +119,11 @@ const VIEWS = {
   aft: w => ({ h: Math.round(w * .6), lens: () => lookAt([-B * .7, deck + B * .75, L / 2 + B * .35], [0, deck * .8, L * .28], { fov: 58 }) }),
 };
 
+/** A camera found elsewhere (see lookAt() in lens.mjs), and how far the marks fall from their dots through it. */
+function given(lens, marks, w, h) { const each = marks.map(m => { const p = project(lens, m.at, w, h); return Math.hypot(p[0] - m.dot[0], p[1] - m.dot[1]); }); return { lens, each, error: each.reduce((s, v) => s + v, 0) / each.length }; }
 if (photo) {
   const marks = JSON.parse(fs.readFileSync(marksFile, 'utf8')), base = sharp(photo).rotate(), real = await base.clone().metadata(), rw = real.autoOrient?.width ?? real.width, rh = real.autoOrient?.height ?? real.height;
-  const { lens, error, each } = solve(marks, rw, rh), w = width, h = Math.round(width * rh / rw), dotMetres = Math.hypot(...marks[0].at.map((v, i) => v - lens.eye[i])) / (lens.focal * rh);
+  const { lens, error, each } = lensFile ? given(JSON.parse(fs.readFileSync(lensFile, 'utf8')), marks, rw, rh) : solve(marks, rw, rh), w = width, h = Math.round(width * rh / rw), dotMetres = Math.hypot(...marks[0].at.map((v, i) => v - lens.eye[i])) / (lens.focal * rh);
   console.log(`camera at ${lens.eye.map(v => v.toFixed(1)).join(', ')} m; mean miss ${error.toFixed(1)} dots = ${(error * dotMetres).toFixed(2)} m`);
   marks.forEach((m, i) => console.log(`  ${each[i].toFixed(1).padStart(6)} dots ${(each[i] * dotMetres).toFixed(2).padStart(6)} m  ${m.name ?? m.at.join(',')}`));
   for (const text of measures) {
