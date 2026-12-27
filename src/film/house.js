@@ -325,13 +325,19 @@ function faults({ film, cam, floors, players, len, gates, turning }) {
     [rx, rz] = toWorld(revolve.x, revolve.z),
     drum = w => turning && Math.hypot(w.ax - rx, w.az - rz) < 1.7 && Math.hypot(w.bx - rx, w.bz - rz) < 1.7,
     open = (w, t) => w.gate && gates.some(g => g.g === w && t > g.open + 0.1 && t < g.shut);
-  let lens = null,
-    was = [];
+  let lens = null, take = null;
+  const was = [];
   for (let i = 0; i <= len * 30; i++) {
     const t = i / 30,
+      piece = film.eye.piece(t),
       p = eyesAt(film, cam, t).position,
       at = toWorld(p.x, p.z);
-    if (lens) for (const w of floors.walls) if (w.y0 < p.y && w.y1 > p.y && !drum(w) && !open(w, t) && Math.hypot(at[0] - lens[0], at[1] - lens[1]) < 2 && cuts(lens, at, w)) say('lens', t, `the lens goes through a wall at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    if (piece !== take) {
+      take = piece;
+      lens = null;
+      was.length = 0;
+    }
+    if (lens) for (const w of floors.walls) if (w.y0 < p.y && w.y1 > p.y && !drum(w) && !open(w, t) && cuts(lens, at, w)) say('lens', t, `the lens goes through a wall at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     lens = at;
     const now = players.map(q => q.where(t));
     now.forEach((a, k) => {
