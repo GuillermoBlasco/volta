@@ -1,4 +1,4 @@
-import { mirror, rod, cyl, box, put, torus } from '../../kit.js';
+import { mirror, rod, cyl, ball, box, put, torus } from '../../kit.js';
 import { curve, mix, sheet, pipe } from './lines.js';
 import { inlay, lines } from './hull.js';
 import { plan, grid, fin } from './house.js';
@@ -85,9 +85,12 @@ export function radarbar(b, [x, y, z], w = 2.4, turn = .4, { hex = WHITE, drum =
 
 /** Ship's domes with a cylindrical skirt, `r` radius: rounder and taller than dome(). */
 export function radome(b, [x, y, z], r, { hex = 0xf4f4f1, skirt = .9, foot = .15 } = {}) {
-  const m = b.far ? 8 : 20, prof = [[.55, 0], [.55, foot], [.96, foot], [1, foot + .08 * r], [1, foot + skirt * r], ...(b.far ? [45, 80] : [18, 36, 54, 72, 84]).map(d => [Math.cos(d * Math.PI / 180), foot + skirt * r + Math.sin(d * Math.PI / 180) * r]), [.001, foot + (skirt + 1) * r]];
+  const m = b.far ? 6 : 20, prof = [...(b.far ? [[.6, 0], [1, foot]] : [[.55, 0], [.55, foot], [.96, foot], [1, foot + .08 * r]]), [1, foot + skirt * r], ...(b.far ? [50] : [18, 36, 54, 72, 84]).map(d => [Math.cos(d * Math.PI / 180), foot + skirt * r + Math.sin(d * Math.PI / 180) * r]), [.001, foot + (skirt + 1) * r]];
   b.add('gel', sheet(prof.map(([k, h]) => Array.from({ length: m + 1 }, (_, i) => { const a = i / m * Math.PI * 2; return [x + Math.cos(a) * k * r, y + h, z + Math.sin(a) * k * r]; })), hex, true, true)); b.fine('gel', () => cyl(r * 1.008, r * 1.008, .03, 0xd9dad7, m, x, y + foot + skirt * r, z));
 }
+
+/** The light on top of a mast. */
+export function toplight(b, [x, y, z]) { b.add('glow', b.far ? box(.12, .12, .12, 0xfff4dc, x, y, z) : ball(.045, 0xfff4dc, x, y, z)); }
 
 /** A gate in a sloping stern: a slightly bowed panel from [half, y0, z0] at its foot to y1, z1 at its top, with seam and, where given, `lights` [[x, u, wide, high]] (u from the top) of dark glass. Returns the point on it at (x, u). */
 export function gate(b, { half, y0, z0, y1, z1, bow = .12, hex = WHITE, slot = 'gel', lights = [], frame = 0xd9dbdc, side = 2, seams = true }) {

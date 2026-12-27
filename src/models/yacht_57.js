@@ -4,7 +4,7 @@ import { house, parapet, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers, sternrail, tender } from '../port/boats/ship.js';
 import { aerial, anchorlight, cleat, edge, ensign, horn, name, rail, searchlight, sofa, stairs, strip, table, STEEL, TEAK } from '../port/boats/outfit.js';
 import { pipe } from '../port/boats/lines.js';
-import { bars, bench, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, buoy } from '../port/boats/maker_kit.js';
+import { bars, bench, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, buoy, toplight } from '../port/boats/maker_kit.js';
 
 const L = 57.7, B = 10.6, W = 0xf3f2ee, GLASS = 0x14191d, SHADE = 0x3a3f45;
 const PLATFORM = .78, MAIN = 2.42, UPPER = 5.26, SUN = 7.98, FORE = 3.95;
@@ -99,7 +99,7 @@ function mast(b, k) {
   const wing = (front, back, half, y, o = {}) => tier(b, { front, back, half, nose: (back - front) * .3, square: 2.6, corner: .3 }, [[.25, y - .16], [0, y - .04], [.04, y + .04]], { hex: W, ...o });
   wing(4.54, 10.1, 1.32, 12.55); wing(5.93, 7.42, .5, 13.69); wing(6.78, 9.7, 1.3, 15.15);
   radarbar(b, [0, 12.5, 4.94], 3.2, 1.2, { drum: .3 }); radarbar(b, [0, 13.69, 6.43], 1.9, 1.35, { drum: .2 }); radome(b, [0, 15.18, 7.17], .42, { skirt: .9 });
-  b.add('gel', k.mirror(pipe([[1.0, 15.18, 9.01], [.95, 15.92, 8.91], [.7, 16.17, 8.81], [0, 16.2, 8.81]], .09, W, b.far ? 3 : 8)), k.rod([0, 16.17, 8.81], [0, 17.16, 8.81], .05, W, .03, 6), k.box(1.1, .06, .06, W, 0, 17.01, 8.81)); anchorlight(b, [0, 17.21, 8.81]);
+  b.add('gel', k.mirror(pipe([[1.0, 15.18, 9.01], [.95, 15.92, 8.91], [.7, 16.17, 8.81], [0, 16.2, 8.81]], .09, W, b.far ? 3 : 8)), k.rod([0, 16.17, 8.81], [0, 17.16, 8.81], .05, W, .03, 6), k.box(1.1, .06, .06, W, 0, 17.01, 8.81)); toplight(b, [0, 17.21, 8.81]);
   for (const s of [-1, 1]) { radome(b, [s * 2.4, Y + .05, 12.38], .66, { skirt: 1.05, foot: .15 }); radome(b, [s * 2.4, Y + .05, 9.7], s > 0 ? .66 : .5, { skirt: 1.05, foot: .15 }); aerial(b, [s * .9, 15.18, 9.31], 2.2); aerial(b, [s * 2.9, 10.96, 4.05], 1.1); } horn(b, [.3, 12.65, 4.64]); searchlight(b, [0, 10.45, 2.06]);
 }
 function foredeck(b, k, h) {

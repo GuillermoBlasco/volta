@@ -4,7 +4,7 @@ import { house, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers, tender } from '../port/boats/ship.js';
 import { aerial, anchorlight, cleat, edge, ensign, horn, name, raft, rail, searchlight, sofa, stairs, strip, sunpad, table, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe, sheet } from '../port/boats/lines.js';
-import { bars, block, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier } from '../port/boats/maker_kit.js';
+import { bars, block, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 73.55, B = 12.5, W = 0xf3f2ee, GLASS = 0x14191d, LINE = 0x24282c, SILVER = 0xc4c7c6, CUSHION = 0xe4decf;
 const PLATFORM = .8, MAIN = 3.05, UPPER = 6.72, SUN = 9.35;
@@ -83,7 +83,7 @@ function mast(b, k) {
   block(b, [[7.0, 12.8], [8.6, 14.2], [9.5, 14.95], [10.45, 15.0], [10.0, 12.8]], 1.35, 1.8, { hex: W }); block(b, [[6.2, 12.8], [7.6, 14.9], [8.2, 14.9], [7.4, 12.8]], 1.05, 1.3, { hex: 0x2f3539 });
   const shelf = (front, back, half, y) => tier(b, { front, back, half, nose: .3, square: 3, corner: .15 }, [[.1, y - .1], [0, y], [.03, y + .05]], { hex: W }); shelf(6.0, 8.9, 1.15, 14.95); shelf(7.0, 9.4, .5, 16.45); shelf(9.4, 11.6, .55, 17.3); shelf(6.4, 7.0, 1.3, 15.0);
   radarbar(b, [0, 15.0, 6.5], 3.0, 1.2, { drum: .26 }); radarbar(b, [0, 16.5, 7.4], 2.0, 1.35, { drum: .22 }); radome(b, [0, 17.35, 10.97], .7, { skirt: .9, foot: .1 }); radome(b, [0, 16.95, 8.9], .3, { foot: .05 }); for (const s of [-1, 1]) { radome(b, [s * 1.9, 12.65, 5.7], .78, { skirt: .95, foot: .16 }); radome(b, [s * 3.5, 12.78, 10.84], .8, { skirt: .95, foot: .12 }); }
-  b.add('gel', k.rod([0, 17.2, 10.05], [0, 19.6, 10.1], .16, 0xd3d5d3, .1, b.far ? 4 : 8), k.rod([0, 19.6, 10.1], [0, 20.5, 10.1], .025, W, .012, 4)); anchorlight(b, [0, 19.7, 10.1]); horn(b, [.4, 15.1, 7.6]); searchlight(b, [0, 12.75, -1.6]);
+  b.add('gel', k.rod([0, 17.2, 10.05], [0, 19.6, 10.1], .16, 0xd3d5d3, .1, b.far ? 4 : 8), k.rod([0, 19.6, 10.1], [0, 20.5, 10.1], .025, W, .012, 4)); toplight(b, [0, 19.7, 10.1]); horn(b, [.4, 15.1, 7.6]); searchlight(b, [0, 12.75, -1.6]);
 }
 function foredeck(b, k, h, fore) {
   const y = UPPER - .05; const f = 6.1; seat(b, [0, y, -16.6], 4.6, 1, { turn: Math.PI, hex: CUSHION }); sunpad(b, [0, y, -19.6], 4.4, 2.4, { hex: CUSHION, high: .45, head: false }); b.near('gel', () => k.box(h.halfAt(h.tAt(-22.6, 6.6), 6.6) * 2 - .8, 1.0, .16, W, 0, y - .1, -22.6));

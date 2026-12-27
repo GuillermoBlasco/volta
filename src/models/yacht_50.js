@@ -4,7 +4,7 @@ import { house, parapet, plan } from '../port/boats/house.js';
 import { bollard, dining, loungers, sternrail, tender } from '../port/boats/ship.js';
 import { aerial, anchorlight, cleat, edge, ensign, horn, name, rail, raft, searchlight, sofa, stairs, strip, sunpad, STEEL, TEAK } from '../port/boats/outfit.js';
 import { mix, pipe } from '../port/boats/lines.js';
-import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, sheerOf, skin, spa, tier } from '../port/boats/maker_kit.js';
+import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, sheerOf, skin, spa, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 49.71, B = 9.17, W = 0xf4f3ef, GLASS = 0x14191d, SHADE = 0x3a3f45, CUSHION = 0x596069;
 const PLATFORM = .72, MAIN = 2.35, UPPER = 4.85, SUN = 7.6, FORE = 3.45;
@@ -80,7 +80,7 @@ function mast(b, k) {
   for (const s of [-1, 1]) column(b, [[9.6, 6.9, .28, 1.0], [10.2, 7.5, .24, .62], [11.0, 7.75, .2, .5]], { x: s * .75, square: 4, sides: 10 }); b.near('gel', () => Array.from({ length: 4 }, (_, i) => k.box(1.3, .05, .1, W, 0, 9.95 + i * .27, 8.0 + i * .06)));
   const plate = (front, back, half, y) => tier(b, { front, back, half, nose: .5, square: 3, corner: .3 }, [[.2, y - .13], [0, y], [.03, y + .06]], { hex: W }); plate(7.3, 8.9, 2.65, 11.25); plate(5.4, 7.6, .55, 10.72); b.add('gel', k.box(.4, .1, 2.0, W, 0, 11.3, 8.6));
   for (const s of [-1, 1]) { radome(b, [s * 1.72, 11.45, 8.1], .98, { skirt: .72, foot: .3 }); aerial(b, [s * .55, 11.2, 8.6], 4.2, 0); } radarbar(b, [0, 10.75, 5.75], 2.3, .9, { drum: .2 }); radarbar(b, [.2, 9.72, 4.3], 1.7, 1.2, { drum: .22 });
-  b.add('gel', k.rod([0, 11.2, 7.9], [0, 15.4, 8.05], .09, W, .05, b.far ? 4 : 8), k.box(1.5, .07, .12, W, 0, 13.3, 7.8), k.box(1.0, .06, .1, W, 0, 14.6, 8.2)); radome(b, [0, 13.0, 7.05], .36, { skirt: .8, foot: .1 }); b.add('gel', k.box(.3, .08, 1.1, W, 0, 12.98, 7.4)); anchorlight(b, [0, 15.5, 8.05]); horn(b, [.3, 11.42, 7.3]); searchlight(b, [0, 9.75, 1.9]);
+  b.add('gel', k.rod([0, 11.2, 7.9], [0, 15.4, 8.05], .09, W, .05, b.far ? 4 : 8), k.box(1.5, .07, .12, W, 0, 13.3, 7.8), k.box(1.0, .06, .1, W, 0, 14.6, 8.2)); radome(b, [0, 13.0, 7.05], .36, { skirt: .8, foot: .1 }); b.add('gel', k.box(.3, .08, 1.1, W, 0, 12.98, 7.4)); toplight(b, [0, 15.5, 8.05]); horn(b, [.3, 11.42, 7.3]); searchlight(b, [0, 9.75, 1.9]);
 }
 function foredeck(b, k, h) {
   tender(b, [0, FORE + .65, -17.2], Math.PI / 2, 4.6, { hex: 0xf0f0ec, collar: 0xdcdad2 }); b.near('cloth', () => pad(1.9, .75, 3.6, 0xf0efe9, 0, FORE + 1.05, -17.2, { soft: .2, turn: Math.PI / 2 })); b.near('gel', () => [k.box(.3, .5, 1.4, W, -1.1, FORE + .25, -17.2), k.box(.3, .5, 1.4, W, 1.1, FORE + .25, -17.2), k.rod([0, FORE + .9, -18.9], [0, FORE + 1.35, -23.0], .13, W, .08, 8), k.cyl(.2, .24, 1.0, W, 12, 0, FORE + .5, -18.9)]);

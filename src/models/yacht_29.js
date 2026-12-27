@@ -4,7 +4,7 @@ import { house, plan } from '../port/boats/house.js';
 import { bollard } from '../port/boats/ship.js';
 import { aerial, anchorlight, chair, cleat, edge, ensign, horn, name, rail, sofa, stairs, strip, sunpad, table, helmseat, wheel, STEEL } from '../port/boats/outfit.js';
 import { mix, pipe, sheet } from '../port/boats/lines.js';
-import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, tier } from '../port/boats/maker_kit.js';
+import { bars, block, column, gate, handrail, openings, planks, radarbar, radome, ribbon, seam, sheerOf, skin, tier, toplight } from '../port/boats/maker_kit.js';
 
 const L = 29.0, B = 6.76, W = 0xf3f3f1, GREY = 0x5d6166, BLACK = 0x1b1d20, GLASS = 0x14191d, CUSHION = 0xd9d4ca;
 const PLATFORM = .6, COCKPIT = 1.72;
@@ -67,7 +67,7 @@ function fly(b, k) {
 }
 function mast(b, k) {
   column(b, [[6.7, 4.25, .24, .3], [7.8, 4.35, .13, .2], [8.9, 4.45, .09, .14], [9.2, 4.45, .06, .08]], { hex: BLACK, square: 4, sides: 8 }); const arm = (z0, y, half = .18) => tier(b, { front: z0, back: 4.4, half, nose: .1, square: 4, corner: .05 }, [[.03, y - .06], [0, y]], { hex: BLACK }); arm(3.1, 7.78, .14); arm(3.4, 8.36, .16); arm(3.75, 8.76, .1); b.add('gel', k.box(1.3, .06, .16, BLACK, 0, 8.5, 4.42), k.box(1.7, .06, .14, BLACK, 0, 7.9, 4.36));
-  radarbar(b, [0, 7.78, 3.25], 1.5, 1.35, { hex: BLACK, drum: .17 }); b.add('gel', k.cyl(.3, .3, .2, BLACK, b.far ? 7 : 16, 0, 8.46, 3.65)); for (const s of [-1, 1]) { radome(b, [s * 1.92, 6.76, 3.53], .47, { hex: BLACK, skirt: .95, foot: .1 }); block(b, [[4.4, 6.75], [5.5, 7.34], [5.2, 6.9], [4.95, 6.74]], 1.35, 1.45, { hex: BLACK, soft: .01 }); } aerial(b, [.5, 6.8, 4.7], 1.9); aerial(b, [-.5, 6.8, 4.7], 1.6); anchorlight(b, [0, 9.25, 4.45]); horn(b, [0, 8.85, 3.8]);
+  radarbar(b, [0, 7.78, 3.25], 1.5, 1.35, { hex: BLACK, drum: .17 }); b.add('gel', k.cyl(.3, .3, .2, BLACK, b.far ? 7 : 16, 0, 8.46, 3.65)); for (const s of [-1, 1]) { radome(b, [s * 1.92, 6.76, 3.53], .47, { hex: BLACK, skirt: .95, foot: .1 }); block(b, [[4.4, 6.75], [5.5, 7.34], [5.2, 6.9], [4.95, 6.74]], 1.35, 1.45, { hex: BLACK, soft: .01 }); } aerial(b, [.5, 6.8, 4.7], 1.9); aerial(b, [-.5, 6.8, 4.7], 1.6); toplight(b, [0, 9.25, 4.45]); horn(b, [0, 8.85, 3.8]);
 }
 function foredeck(b, k, h) {
   const y = 2.86; sunpad(b, [0, y, -10.75], 2.6, .8, { hex: 0xb9a596, high: .42, head: false }); table(b, [0, y, -11.4], 1.1, .5, { high: .5 }); sofa(b, [0, y, -12.05], 1.9, .6, { turn: Math.PI, hex: 0xb9a596 }); b.near('chrome', () => k.mirror([k.cyl(.1, .13, .28, STEEL, 12, .42, y + .14, -12.75), k.box(.06, .03, .7, 0x8b9093, .3, y + .03, -13.2)])); for (const s of [-1, 1]) bollard(b, [s * (h.halfAt(h.tAt(-12.6, y), y) - .42), y, -12.6], .6);
