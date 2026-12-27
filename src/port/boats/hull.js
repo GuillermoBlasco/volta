@@ -1,7 +1,7 @@
 import { mirror } from '../../kit.js';
 import { curve, ease, mix, sheet, pipe } from './lines.js';
 
-const breadth = ({ widest = .6, entry = 2.2, blunt = 1, stern = .9 }) => t => t < widest
+const breadth = (points, { widest = .6, entry = 2.2, blunt = 1, stern = .9 } = points) => Array.isArray(points) ? curve(points) : t => t < widest
   ? (1 - (1 - t / widest) ** entry) ** (1 / blunt)
   : 1 - (1 - stern) * ((t - widest) / (1 - widest)) ** 2;
 
@@ -9,6 +9,8 @@ const breadth = ({ widest = .6, entry = 2.2, blunt = 1, stern = .9 }) => t => t 
  * The lines of a hull. t runs from 0 at the stem to 1 at the transom, y is the height above the waterline.
  * spec: `z0`, `z1` ends at the waterline; `beam`; `sheer` [[t, y]]; `bow`, `aft` [[y, dz]] shift stem and transom at height y;
  * `deck`, `water` say how the breadth at the sheer and at the waterline grows from the stem ({ widest, entry, blunt, stern });
+ * or give either as measured points [[t, share of the half beam]];
+ * `swell` [{ y: [[t, y]], out: [[t, metres]], soft, fade }]: a wave along the topsides that stands out below y(t), rounded over `soft` above it and lost `fade` below it;
  * `narrow` breadth of the waterline as a share of the beam; `flare` [[t, power]]: above 1 hollow, below 1 round;
  * `depth` of the body under water; `bilge` 1 for a V, 2 for a round bottom; `knuckle` { y: [[t, y]], out } a step in the topsides;
  * `stem` half width of the stem; `full` is the height at which the hull has its whole breadth, a number or [[t, y]], where that is not the sheer; `fore` lets the rake of the stem fade out over that share of the length, so that lines aft of it stand upright.
@@ -16,7 +18,7 @@ const breadth = ({ widest = .6, entry = 2.2, blunt = 1, stern = .9 }) => t => t 
 export function lines(spec, far) {
   const { z0, z1, beam, narrow = .9, depth = .5, bilge = 1.6, stem = .02, knuckle } = spec, half = beam / 2;
   const sheer = curve(spec.sheer), bow = curve(spec.bow || 0), aft = curve(spec.aft || 0), flare = curve(spec.flare || 1);
-  const above = breadth(spec.deck || {}), below = breadth({ widest: .66, entry: 1.7, stern: .9, ...spec.water }), step = knuckle && curve(knuckle.y);
+  const above = breadth(spec.deck || {}), below = breadth(Array.isArray(spec.water) ? spec.water : { widest: .66, entry: 1.7, stern: .9, ...spec.water }), waves = (spec.swell || []).map(w => ({ soft: .4, fade: 3, ...w, y: curve(w.y), out: curve(w.out) })), step = knuckle && curve(knuckle.y);
   const reference = spec.full === undefined ? sheer : curve(spec.full), count = far ? spec.farStations || (beam < 7 ? 10 : 14) : spec.stations || 44, stations = [];
   for (let i = 0; i <= count; i++) { const u = i / count; stations.push(u ** 1.35); }
   if (spec.breaks) for (const t of spec.breaks) if (!stations.some(s => Math.abs(s - t) < .002)) stations.push(t);
@@ -26,6 +28,7 @@ export function lines(spec, far) {
     if (y < 0) { const d = depth * ease(-.02, .22, t); return d < .01 ? stem * .4 : wl * Math.max(0, 1 - Math.min(1, -y / d) ** bilge); }
     let b = mix(wl, top, Math.min(1, y / (spec.full === undefined ? s : reference(t))) ** flare(t));
     if (step) b += knuckle.out * ease(step(t) - .02, step(t) + .02, y) * ease(.02, .2, t) - knuckle.out * ease(.02, .2, t);
+    for (const w of waves) { const crest = w.y(t); b += w.out(t) * (y > crest ? 1 - ease(crest, crest + w.soft, y) : 1 - ease(crest, crest - w.fade, y)); }
     return b;
   };
   const fore = spec.fore, zTrue = fore ? (t, y) => mix(z0, z1 + aft(y), t) + (t < fore ? bow(y) * (1 - t / fore) ** 1.5 : 0) : (t, y) => mix(z0 + bow(y), z1 + aft(y), t);
@@ -111,7 +114,7 @@ export function strake(b, h, { t0 = 0, t1 = 1, y, r = .03, slot = 'chrome', hex 
 export function inlay(b, h, { z0, z1, low, high, round = .5, lean = 0, off = .018, slot = 'pane', hex = 0x14191d, frame = 0, frameSlot = 'chrome', frameHex = 0xc9cdd0, sides = 2, n, corner }) {
   const lo = curve(low), hi = curve(high), long = z1 - z0, tall = hi((z0 + z1) / 2) - lo((z0 + z1) / 2);
   const patch = (grow, lift, name, colour) => {
-    const a = z0 - grow, c = z1 + grow, R = Math.min((c - a) / 2, Math.max(.001, corner === undefined ? round * (tall + grow * 2) : corner + grow)), deep = corner === undefined ? 1 : R / (tall / 2 + grow), zs = [], ends = b.far ? 2 : Math.max(3, Math.min(6, Math.round(R * 14) + 2)), middle = n ?? Math.max(1, Math.round((long - 2 * R) / (b.far ? 6 : 1.1)));
+    const a = z0 - grow, c = z1 + grow, R = Math.min((c - a) / 2, Math.max(.001, corner === undefined ? round * (tall + grow * 2) : corner + grow)), deep = corner === undefined ? 1 : Math.min(1, R / (tall / 2 + grow)), zs = [], ends = b.far ? 2 : Math.max(3, Math.min(6, Math.round(R * 14) + 2)), middle = n ?? Math.max(1, Math.round((long - 2 * R) / (b.far ? 6 : 1.1)));
     for (let i = 0; i <= ends; i++) zs.push(a + R * (1 - Math.cos(i / ends * Math.PI / 2)));
     if (c - a > 2 * R + .02) for (let i = 1; i <= middle; i++) zs.push(mix(a + R, c - R, i / middle));
     for (let i = 1; i <= ends; i++) zs.push(c - R + R * Math.sin(i / ends * Math.PI / 2));
