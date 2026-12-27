@@ -15,6 +15,7 @@ Every model hands back `parts: { slot: [shapes] }`. The slot decides how a shape
 | `matte`, `cloth` | plastic and anything dull; cloth, fur, moss | fine grain; weave |
 | `glass`, `window`, `curtain`, `clear` | dark glass; windows lit at night; office towers; see-through glass | street reflection, stronger at a glancing angle |
 | `glow`, `signal` | lamps lit at night; lamps lit always | pale lamps become ribbed glass by day |
+| `gel`, `hull`, `canvas`, `teak`, `pane` | boats: clean gloss paint, the same in the colour of the copy, cloth in the colour of the copy, laid deck with caulking, dark cabin glass | shine shows sea, sky and far shore instead of the street; no road dust; `pane` lit in some cabins at night, never when darker than 0x0c0c0c |
 | `chrome`, `rubber`, `leather`, `flesh`, `timber` | new, optional | mirror finish; dull black with dust; creases and sheen; soft warm shading; grain and chipped edges |
 
 `matte` still works for tyres, skin and wood in the older models. Use the new slots in new ones. In crowds and traffic all of them except `clear`, `tint` and pictures are merged into one material (`uber()`), so a new slot costs no draw call. `FINISH` holds roughness, metalness, glow and the surface class for each slot; the class travels in the fourth number of the vertex attribute `aM`.
