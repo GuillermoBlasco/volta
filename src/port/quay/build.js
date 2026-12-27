@@ -1,6 +1,6 @@
 import { hash } from '../../data.js';
 import { walk } from './floor.js';
-import { CABINS, QUAY, WALK } from './plan.js';
+import { CABINS, PARAPETS, QUAY, WALK } from './plan.js';
 
 const WATER = -1.7,
   PLANK = 0.145,
@@ -108,7 +108,7 @@ export function buildGangway(q, solid, flat) {
   for (const h of [0.12, 1.1, 2.18]) solid.beam([leaf[0][0], q.y0 + h, leaf[0][1]], [leaf[1][0], q.y0 + h, leaf[1][1]], 0.05, 0.06);
   for (let i = 0; i <= 9; i++) solid.post(leaf[0][0] + ((leaf[1][0] - leaf[0][0]) * i) / 9, q.y0 + 0.12, q.y0 + 2.18, leaf[0][1] + ((leaf[1][1] - leaf[0][1]) * i) / 9, i % 9 ? 0.018 : 0.05);
   solid.use(0xf0efe9, 'paint');
-  across(solid, q, 0.2, -0.45, 0.45, q.y0 + 2.62, 0.03, 0.42);
+  across(solid, q, 0.2, -0.45, 0.45, q.y0 + 2.56, 0.03, 0.4);
 }
 
 const PIECE = 12;
@@ -121,7 +121,7 @@ export function buildWalk(mine, solid, flat, wall) {
       const [u0, u1] = [(i / n) * q.length, ((i + 1) / n) * q.length];
       if (!mine(...q.at((u0 + u1) / 2, 0))) continue;
       const lift = part ? 0 : 0.03;
-      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xbb906a : 0xb48962, [PIECE / 3, 0], lift);
+      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xa98162 : 0xa07a5c, [PIECE / 3, 0], lift);
       top(flat, q, u0, u1, q.w - 0.7, q.w, 0xaaa79e, [PIECE / 6, 0], lift + 0.004);
       top(flat, q, u0, u1, -q.w - WALK.margin, -q.w, 0xa5a198, [PIECE / 6, 0], lift + 0.002);
       const face = (v, out) => {
@@ -184,4 +184,21 @@ export function buildCabins(mine, solid, wall) {
     const c = [at(0, -width / 2), at(length, -width / 2), at(length, width / 2), at(0, width / 2)];
     for (let i = 0; i < 4; i++) wall(...c[i], ...c[(i + 1) % 4]);
   }
+}
+
+/** Concrete parapets in lengths of about 9 m. */
+export function buildParapets(mine, solid, wall) {
+  for (const { line, y1, width } of PARAPETS)
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]],
+        n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)),
+        at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      for (let k = 0; k < n; k++) {
+        const [p, q] = [at(k / n), at((k + 1) / n - 0.004)];
+        if (!mine((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) continue;
+        solid.use(hash(k, i) < 0.5 ? 0xb0ab9f : 0xa8a397, 'plain');
+        solid.beam([p[0], y1 / 2, p[1]], [q[0], y1 / 2, q[1]], width, y1);
+        for (const s of [-1, 1]) wall(p[0] + (s * width) / 2, p[1], q[0] + (s * width) / 2, q[1]);
+      }
+    }
 }

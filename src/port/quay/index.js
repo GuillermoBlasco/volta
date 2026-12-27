@@ -5,9 +5,9 @@ import { PLANTS } from '../../green/place.js';
 import { Still } from '../../still.js';
 import { pack } from '../../world.js';
 import { Batch, ORIGIN } from './batch.js';
-import { buildCabins, buildDeck, buildGangway, buildWalk } from './build.js';
+import { buildCabins, buildDeck, buildGangway, buildParapets, buildWalk } from './build.js';
 import { along, edges } from './edges.js';
-import { Floor, gangways, outside, pontoons, walk } from './floor.js';
+import { doorways, Floor, gangways, outside, pontoons, walk } from './floor.js';
 import { buildFront, frontMat, Front } from './front.js';
 import { Flat, flatMat, layGround } from './ground.js';
 import { Mounds } from './mounds.js';
@@ -159,7 +159,7 @@ export class Quay {
     for (const q of pontoons) {
       if (!mine((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2)) continue;
       buildDeck(q, solid, flat);
-      sides(q, [...pontoons, ...gangways]);
+      sides(q, [...pontoons, ...doorways]);
       yield;
     }
     for (const q of gangways) {
@@ -174,6 +174,7 @@ export class Quay {
     if (!front.empty) show(front.geometry(), this.front, 'port front');
     yield;
     buildCabins(mine, solid, wall);
+    buildParapets(mine, solid, wall);
     for (const f of FENCES)
       for (let i = 1; i < f.line.length; i++) {
         const [a, b] = [f.line[i - 1], f.line[i]];

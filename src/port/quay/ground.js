@@ -5,9 +5,9 @@ const FLAT = `
   vec2 w = vP.xz; vec4 n1 = texture2D(tN, w / 17.), n2 = texture2D(tN, w / 3.1), n3 = texture2D(tN, w / .47);
   vec2 joint = vS.zw, metre = fwidth(vS.xy) + 1e-4; float seams = 0., tone = 0.;
   for (int k = 0; k < 2; k++) if (joint[k] > 0.) {
-    float q = vS[k] / joint[k], half_ = joint[k] < .3 ? .0045 : .008, d = (.5 - abs(fract(q) - .5)) * joint[k], soft = max(metre[k], .004);
+    float q = vS[k] / joint[k], half_ = joint[k] < .3 ? .0045 : .0055, d = (.5 - abs(fract(q) - .5)) * joint[k], soft = max(metre[k], .004);
     seams = max(seams, (1. - smoothstep(half_, half_ + soft, d)) * min(1., half_ * 2.2 / soft));
-    tone += (fract(sin(floor(q) * 91.7 + float(k) * 37.) * 4375.85) - .5) * (joint[k] < .3 ? .22 : .1) * (1. - smoothstep(.25, .9, metre[k] / joint[k]));
+    tone += (fract(sin(floor(q) * 91.7 + float(k) * 37.) * 4375.85) - .5) * (joint[k] < .3 ? .22 : joint[k] < 1. ? .2 : .1) * (1. - smoothstep(.25, .9, metre[k] / joint[k]));
   }
   vec3 c = vC * (.80 + .30 * n1.r + .16 * n2.g) * (1. + tone) * (.93 + .14 * n3.r);
   vec4 n0 = texture2D(tN, w / 71.); c *= .86 + .3 * n0.g; c = mix(c, c * vec3(.66, .64, .60), smoothstep(.50, .74, n1.g * .5 + n2.r * .5) * .6);
