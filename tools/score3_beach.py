@@ -186,20 +186,19 @@ class Beach(House):
             self.desk.put('keysound', rhodes(m, (name - thin) * self.B - .1, .5), thin, 1, -.35 + .22 * k)
         self.hit('bass', rubber(33, .9, .6), thin)
 
-    def calm(self, name, under, address, last):
+    def calm(self, name, middle, close, last):
         self.desk.put('cymbals', plate(3.0, .5), name, .6)
         self.desk.put('drums', timpani(50, .6), name, .5)
         self.desk.put('kick', deep(.6), name, .7)
         self.pluck(name, 74, .8)
-        close = address
-        for beat, notes, bass_, until, v in ((name, (62, 66, 69, 73, 76), 38, under, .7), (under, (59, 62, 66, 69, 74), 43, close, .55), (close, (57, 62, 66, 69, 76), 38, last - .6, .5)):
+        for beat, notes, bass_, until, v in ((name, (62, 66, 69, 73, 76), 38, middle, .7), (middle, (59, 62, 66, 69, 74), 43, close, .55), (close, (57, 62, 66, 69, 76), 38, last - .6, .5)):
             for k, m in enumerate(notes):
                 self.desk.put('keysound', rhodes(m, (until - beat) * self.B, v), beat, 1, -.4 + .2 * k, k * .006)
             self.warm(beat, notes[:4], until - beat, v, rise=.06, fall=.5, dark=1500)
             self.hit('bass', rubber(bass_, .5, v), beat)
         for k, v, pan in ((50, .5, .3), (57, .45, .2), (69, .5, -.3), (74, .55, -.2), (86, .45, -.4)):
-            self.bow(name, k, under - name, v, pan, attack=.03, release=.45, swell=lambda u: 1 - .4 * u)
-        self.pluck(under + .5, 74, .5)
+            self.bow(name, k, middle - name, v, pan, attack=.03, release=.45, swell=lambda u: 1 - .4 * u)
+        self.pluck(middle + .5, 74, .5)
         self.pluck(close, 69, .5)
         self.gate(last, .8, 1.6, .15)
 

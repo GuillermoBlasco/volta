@@ -1,4 +1,3 @@
-// Inside the Sagrada Familia on a morning in June, when the windows of the Nativity side flood the nave with blue and green: low between the columns, and up into the light of the crossing.
 import { row } from './card.js';
 import { over } from './morning.js';
 export default {

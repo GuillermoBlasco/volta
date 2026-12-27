@@ -1,5 +1,3 @@
-// The Sagrada Familia: up between the bell towers of the Nativity front to the cross of Jesus, round behind it, and a breath: city and sea lie before us. Its last picture is the first of the zoom.
-// Heights are above the sea: the floor of the temple lies at 35 m, the middle of the cross at 203 m.
 import { row, cue } from './card.js';
 import { morning, aloft, over, LOOK } from './morning.js';
 import { WAY } from './way.js';

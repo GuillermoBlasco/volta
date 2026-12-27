@@ -1,4 +1,3 @@
-// The roof at sunset: everybody lifts a mug of Remotely, and the lens flies backwards over the rail and up while the day ends: the zoom turned round. It arrives where `end` begins.
 import { row } from './card.js';
 import { toOwn, toWorld } from '../../norrsken/entrance.js';
 import { through } from './revolving.js';

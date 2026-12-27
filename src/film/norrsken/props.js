@@ -1,4 +1,3 @@
-// What the shots of the Norrsken film build for themselves, one list a lane; src/film/props.js takes them in.
 import * as THREE from 'three';
 import { houseFront } from '../../norrsken/front.js';
 const BLEND = 'smoothstep(2200., 4000.';

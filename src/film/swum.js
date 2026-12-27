@@ -1,4 +1,3 @@
-// Rosie straight from the pool: a towel round her neck and wet hair. For a shot's `build` in the stage `house`.
 import * as THREE from 'three';
 import { INDEX } from '../hero/rig.js';
 import { drawn } from './house_things.js';

@@ -136,7 +136,7 @@ class Film:
         for at, m in ((1, 81), (2.5, 81), (4, 83), (4.5, 81)):
             self.desk.put('pool', drop(m, .9), cue('splash') + at, 1.5, .35 * (-1) ** int(at))
             self.desk.put('air', drop(m, .9), cue('splash') + at, .8, .35 * (-1) ** int(at))
-        for at in (0, .75):
+        for at in (0, .72 / self.B):
             self.desk.put('air', hum(GATE - 12, .34, .9), cue('hum') + at, 1.7, -.3)
             self.desk.put('pool', hum(GATE - 12, .34, .9), cue('hum') + at, .30, -.3)
         self.desk.put('air', drop(GATE - 12, .9), cue('eye'), 1.9)

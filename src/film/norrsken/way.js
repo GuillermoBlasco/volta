@@ -1,4 +1,3 @@
-// The way of the zoom from the cross of the Sagrada Familia to the revolving door of Norrsken House, as camera keys. Shot sagrada ends where it begins.
 import { row, cue } from './card.js';
 import { dive } from './dive.js';
 const at = name => cue('zoom', name);

@@ -1,4 +1,3 @@
-// Who and what is in the spa: Rosie on her couch, the mug of Remotely and her phone on the ledge behind her, and one swimmer far off. Used only by 13_spa.js.
 import * as THREE from 'three';
 import { hash } from '../../data.js';
 import { Hero } from '../../hero.js';

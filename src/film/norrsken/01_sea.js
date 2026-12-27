@@ -1,4 +1,3 @@
-// First light: low over the water towards the beach, a gull slips past the lens, then up until all the city lies there to its hills.
 import { row } from './card.js';
 import { morning, aloft, over, LOOK } from './morning.js';
 /** Gulls: place at second 0, bearing, metres a second. They fly as fast as the lens, and the first crosses it at the cue. */

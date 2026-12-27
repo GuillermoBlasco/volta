@@ -1,4 +1,3 @@
-// What the shots of the city share: one morning, one film stock, and one sentence that is written over them word by word, always in the same place.
 import { row } from './card.js';
 /** A low sun over the sea in clear air; `az` and `el` may differ by a little, as the front of a house asks for it. */
 export const morning = (az = 110, el = 13) => ({ az, el, amb: 1.2, si: 7.6, pg: [1.22, 1.25, 1.58] });

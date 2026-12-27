@@ -1,4 +1,3 @@
-// The party on the roof of Norrsken House, for the last two shots: who stands where, whose mug goes which way, and how the terrace is lit while the day ends. Metres of the house, seconds from the start of `roof`. Pure numbers.
 import { row, cue } from './card.js';
 import { through } from './revolving.js';
 const RAD = Math.PI / 180;

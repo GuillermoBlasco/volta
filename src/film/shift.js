@@ -1,4 +1,3 @@
-// Moves a thing of the baked house for one shot, as one does on a set: a plant that stands before somebody's face. For a shot's `build` in the stage `house`.
 import * as THREE from 'three';
 
 /** name: the thing as tools/norrsken/things.mjs calls it; from: about where it stands, [x, z]; to: where it goes. floor: its storey. */

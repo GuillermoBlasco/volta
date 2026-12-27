@@ -1,4 +1,3 @@
-// Rosie on an open stair of Norrsken House: for a shot's `build` in the stage `house`. The falls of her feet are written down, and body, knees and arms follow from them, so each sole stands still on its tread until it is lifted.
 import * as THREE from 'three';
 import { solve } from '../hero/acts.js';
 import { plant, strideOf } from '../play/gait.js';

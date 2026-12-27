@@ -1,4 +1,3 @@
-// People of the library who stand about in Norrsken House with something in their hands: for a shot's `build` in the stage `house` (docs/FILM.md). What they hold goes its own way, a function of the second, and the hand goes to it, so nothing floats between two hands.
 import * as THREE from 'three';
 import { Contact } from './house_light.js';
 import { ARMS } from '../people/head/motion.js';

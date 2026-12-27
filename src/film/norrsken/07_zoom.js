@@ -1,4 +1,3 @@
-// The zoom, one move without a cut: from the cross of the Sagrada Familia over the city and Barceloneta down to the revolving door of Norrsken House.
 import { row, cue } from './card.js';
 import { onto } from './dive.js';
 import { WAY } from './way.js';

@@ -1,4 +1,3 @@
-// The roof of Norrsken House as the game has it (src/norrsken, floor 5), set on the house that stands in the town, so that one flight can lead from a table on it out over the beach: for a shot's `build` in the town, ['terrace', {...}]. Places are metres of the house, as in the stage `house` (docs/FILM.md).
 import * as THREE from 'three';
 import { H } from '../land.js';
 import { load } from '../norrsken/load.js';

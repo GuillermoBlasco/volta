@@ -1,5 +1,3 @@
-// Park Guell: along the winding bench, a hand's breadth off the broken tiles, up over its back, and there lie the two houses of the gate, the city and the sea with the sun on it.
-// The bench is written in metres from the park's own origin; TOP is the height of the terrace above the sea.
 import { row } from './card.js';
 import { morning, grade, over, LOOK } from './morning.js';
 const TOP = 130.9 + 17.55, at = (x, z, y) => [-1415 + x, TOP + y, -2942 + z], who = (id, x, z, yaw, o) => ({ who: id, at: [-1415 + x, -2942 + z], sea: TOP, yaw, ...o });

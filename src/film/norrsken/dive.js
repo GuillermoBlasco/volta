@@ -1,4 +1,3 @@
-// A camera that dives towards one place: how far it still is, from which side it comes, how high it flies and where it looks are curves of their own, so one move can lead from a tower four kilometres off to a door. Pure numbers, nothing of the game.
 const RAD = Math.PI / 180;
 
 /** A curve through the numbers V, one step of u apart, that never swings past them. */

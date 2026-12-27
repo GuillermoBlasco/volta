@@ -1,4 +1,3 @@
-// Casa Batllo: so close past the balconies that one could touch them, up the skin of broken glass and over the scales of the dragon to the cross.
 import { row } from './card.js';
 import { morning, grade, over, LOOK } from './morning.js';
 /** Metres out of the front, to the right along it, up. */

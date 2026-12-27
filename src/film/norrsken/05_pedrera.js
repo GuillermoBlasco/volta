@@ -1,5 +1,3 @@
-// The roof of Casa Mila: up past the shards of a stair tower and its chimneys in helmets, and between them, far off, stands where we go next.
-// Places are metres from the origin of the house (src/models/casa_mila.js), whose floor lies 38.7 m above the sea.
 import { row } from './card.js';
 import { morning, grade, over, LOOK } from './morning.js';
 const at = (x, z, y) => [-677.5 + x, 38.7 + y, -921.8 + z];

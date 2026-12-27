@@ -74,7 +74,8 @@ class House:
         self.ask(start('interview'), round(self.talk['n2'][1] / self.B * 4) / 4)
         self.hired(cue('interview', 'hired'), cue('interview', 'mug'), round(self.talk['joke'] / self.B * 4) / 4, start('spa'))
         self.whole(start('roof'), start('end'), cue('end', 'name'), cue('roof', 'lift'))
-        self.calm(cue('end', 'name'), cue('end', 'under'), cue('end', 'address'), cue('end', 'beep'))
+        middle, close = sorted((cue('end', 'address'), cue('end', 'under')))
+        self.calm(cue('end', 'name'), middle, close, cue('end', 'beep'))
         self.finish()
 
 
@@ -279,20 +280,19 @@ class Rumba(House):
             self.bow(thin, m, name - thin - .05, .5, .2, attack=.05, release=.12, swell=lambda u: 1 - .3 * u)
         self.hit('bass', round_bass(33, .9, .7), thin)
 
-    def calm(self, name, under, address, last):
+    def calm(self, name, middle, close, last):
         """The name stands on the chord of the morning. Then the sun is gone, and the gate says good night."""
         self.desk.put('cymbals', plate(3.0, .5), name, .7)
         self.desk.put('drums', timpani(50, .6), name, .6)
         self.guitars['left'].strum((38,) + CHORDS['D'][1:], name * self.B, .8, spread=.035)
         self.hit('bass', round_bass(38, 1.0, .8), name)
-        first = under - name
+        first = middle - name
         for k, v, pan in ((50, .6, .3), (57, .5, .2), (62, .5, 0), (66, .5, -.2), (69, .5, -.3), (74, .6, -.2), (86, .45, -.4)):
             self.bow(name, k, first - .05, v, pan, attack=.03, release=.25, swell=lambda u: 1 - .35 * u)
-        close = address
         for k, v, pan in ((43, .5, .3), (59, .4, 0), (62, .4, -.2), (69, .45, -.3), (74, .4, -.3), (81, .35, -.4)):
-            self.bow(under, k, close - under - .05, v, pan, attack=.08, release=.30)
-        self.guitars['left'].strum(CHORDS['Gadd9'], under * self.B, .55, spread=.09)
-        self.hit('bass', round_bass(43, .55, .6), under)
+            self.bow(middle, k, close - middle - .05, v, pan, attack=.08, release=.30)
+        self.guitars['left'].strum(CHORDS['Gadd9'], middle * self.B, .55, spread=.09)
+        self.hit('bass', round_bass(43, .55, .6), middle)
         self.guitars['left'].strum(CHORDS['Dadd9'], close * self.B, .5, spread=.14)
         self.hit('bass', round_bass(38, 1.1, .6), close)
         for k, v, pan in ((50, .45, .3), (57, .4, .1), (66, .35, -.2), (74, .4, -.3)):

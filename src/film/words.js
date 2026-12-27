@@ -3,8 +3,7 @@
 //   combo  { text, times, at }  the name of a trick and its multiplier      points { text, at }     "+250", jumps up and floats off
 //   passed { text, under }  MISSION PASSED across the picture           stamp  { text, at }     HIRED, comes down hard and a little askew
 //   say    { text, who, under }  a spoken line at the foot of the picture, below it what it means    meter  { text }         the fare, top right
-//   title  { text, under }  the film's name and address                   hint   { key, text }  what a key would do now, as the game says it (.hint in src/style.css)
-//   dusk, place  see src/film/dusk.js
+//   title  { text, under }  the film's name and address
 // t and len in seconds of the shot; at: [across, down] from 0 to 1.
 import * as THREE from 'three';
 import { clamp } from '../data.js';

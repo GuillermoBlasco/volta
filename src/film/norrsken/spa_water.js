@@ -1,4 +1,3 @@
-// The pool of the spa for a lens that dives into it: one picture of the room without its water, a mirrored one, and over both the water itself, above and below. Used only by 13_spa.js.
 import * as THREE from 'three';
 import { hash } from '../../data.js';
 import { HOUSE } from '../../norrsken/skin.js';

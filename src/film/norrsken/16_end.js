@@ -1,9 +1,7 @@
-// The end: blue hour over the beach. The camera goes on up and back from the roof until the house lies among the lights, the harbour and the hill behind it, and there it nearly stands.
 import { row, cue } from './card.js';
 import { dive } from './dive.js';
 import { LENGTH, party } from './party.js';
-/** Where people find the game. */
-export const ADDRESS = 'tourbarcelona.live';
+export const ADDRESS = 'volta.jan-carbonell.workers.dev';
 const beats = row('end').beats, end = beats * .6, at = name => cue('end', name), beat = .6, NAME = 'Norrsken House';
 const line = (kind, t, text, size, y, more) => ({ kind, t, len: end - t, hold: 1, live: 9, text, size, at: [.5, y], ...more });
 export default {

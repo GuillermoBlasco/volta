@@ -1,4 +1,3 @@
-// Where the 144 mugs of Remotely stand in the hall of Norrsken House: metres of the house, the foot of each. Pure numbers, nothing of the game.
 const HIGH = 0.0952,
   WIDE = 0.0885,
   WEST = -Math.PI / 2;
