@@ -3,6 +3,8 @@ import { mix, sheet, pipe } from './lines.js';
 import { pad, hoop } from './boat.js';
 
 export const TARRED = 0x2a2521, HEMP = 0xb3a589, OCHRE = 0xb98237;
+/** Any number of shapes, each with its mirror image to port. */
+export const twin = (...shapes) => mirror(shapes.flat(3).filter(Boolean));
 const along = (a, b, u) => a.map((v, k) => mix(v, b[k], u));
 
 /**
@@ -27,16 +29,16 @@ export const climb = (foot, head, y) => along(foot, head, (y - foot[1]) / (head[
  */
 export function shrouds(b, { feet, head, shift = .05, rungs, lash = 1.05, r = .018, hex = TARRED }) {
   const heads = feet.map((_, i) => [head[0], head[1], head[2] + (i - (feet.length - 1) / 2) * shift]);
-  if (b.far) { b.add('gel', mirror([0, feet.length - 1].map(i => pipe([feet[i], heads[i]], .03, 0x3b342d, 3)))); return heads; }
+  if (b.far) { b.add('gel', twin([0, feet.length - 1].map(i => pipe([feet[i], heads[i]], .03, 0x3b342d, 3)))); return heads; }
   const own = b.close ? r : r * 1.4;
   feet.forEach((foot, i) => {
     const up = u => along(foot, heads[i], u), at = lash / (heads[i][1] - foot[1]), low = up(.012), high = up(at);
-    b.add('timber', mirror(pipe([high, heads[i]], own, hex, b.close ? 5 : 3)));
-    if (b.close) for (const d of [-.055, 0, .055]) b.add('cloth', mirror(pipe([[low[0], low[1] + .1, low[2] + d], [high[0], high[1] - .06, high[2] + d]], .011, HEMP, 3))); else b.add('cloth', mirror(sheet([[[low[0], low[1], low[2] - .06], [low[0], low[1], low[2] + .06]], [[high[0], high[1], high[2] - .06], [high[0], high[1], high[2] + .06]]], 0x8f836c), sheet([[[low[0], low[1], low[2] - .06], [low[0], low[1], low[2] + .06]], [[high[0], high[1], high[2] - .06], [high[0], high[1], high[2] + .06]]], 0x8f836c, true)));
-    for (const p of [[low[0], low[1] + .1, low[2]], high]) b.add('timber', mirror(put(cyl(.1, .1, .1, 0x241c17, b.close ? 12 : 7), { at: p, rot: [0, 0, Math.PI / 2 - .12] })));
+    b.add('timber', twin(pipe([high, heads[i]], own, hex, b.close ? 5 : 3)));
+    if (b.close) for (const d of [-.055, 0, .055]) b.add('cloth', twin(pipe([[low[0], low[1] + .1, low[2] + d], [high[0], high[1] - .06, high[2] + d]], .011, HEMP, 3))); else b.add('cloth', twin(sheet([[[low[0], low[1], low[2] - .06], [low[0], low[1], low[2] + .06]], [[high[0], high[1], high[2] - .06], [high[0], high[1], high[2] + .06]]], 0x8f836c), sheet([[[low[0], low[1], low[2] - .06], [low[0], low[1], low[2] + .06]], [[high[0], high[1], high[2] - .06], [high[0], high[1], high[2] + .06]]], 0x8f836c, true)));
+    for (const p of [[low[0], low[1] + .1, low[2]], high]) b.add('timber', twin(put(cyl(.1, .1, .1, 0x241c17, b.close ? 12 : 7), { at: p, rot: [0, 0, Math.PI / 2 - .12] })));
   });
-  const bar = feet.map((foot, i) => climb(foot, heads[i], foot[1] + lash + .16)); b.add('timber', mirror(pipe([[bar[0][0], bar[0][1], bar[0][2] - .35], ...bar, [bar.at(-1)[0], bar.at(-1)[1], bar.at(-1)[2] + .3]], .032, 0x2c211a, 5)));
-  if (rungs) { const [p, q] = rungs.pair, step = rungs.every ?? .4; let n = 0; for (let y = rungs.from; y < rungs.to; y += step, n++) { const wide = n % 5 === 2 && rungs.wide !== undefined ? rungs.wide : q, a = climb(feet[p], heads[p], y), c = climb(feet[wide], heads[wide], y + (n % 3 - 1) * .015); b.add('cloth', mirror(pipe([a, c], b.close ? .012 : .017, 0xc3b79c, 3))); if (b.close) b.add('cloth', mirror([a, c].map(e => box(.05, .065, .05, 0xcfc4ab, ...e)))); } }
+  const bar = feet.map((foot, i) => climb(foot, heads[i], foot[1] + lash + .16)); b.add('timber', twin(pipe([[bar[0][0], bar[0][1], bar[0][2] - .35], ...bar, [bar.at(-1)[0], bar.at(-1)[1], bar.at(-1)[2] + .3]], .032, 0x2c211a, 5)));
+  if (rungs) { const [p, q] = rungs.pair, step = rungs.every ?? .4; let n = 0; for (let y = rungs.from; y < rungs.to; y += step, n++) { const wide = n % 5 === 2 && rungs.wide !== undefined ? rungs.wide : q, a = climb(feet[p], heads[p], y), c = climb(feet[wide], heads[wide], y + (n % 3 - 1) * .015); b.add('cloth', twin(pipe([a, c], b.close ? .012 : .017, 0xc3b79c, 3))); if (b.close) b.add('cloth', twin([a, c].map(e => box(.05, .065, .05, 0xcfc4ab, ...e)))); } }
   return heads;
 }
 
@@ -75,7 +77,7 @@ export function chain(b, a, c, { sag = 0, r = .045, hex = 0x24211f, far = 0, ste
 
 /** A flag hanging from a halyard: `colours` (u, v) => hex with v = 1 at its head. */
 export function flag(b, [x, y, z], w, h, colours, { turn = .6, droop = .35 } = {}) {
-  const n = b.far ? 3 : b.close ? 18 : 10, m = b.far ? 3 : b.close ? 12 : 9, c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => { const f = Math.sin(u * 6 + v * 2) * .07 * w * u, d = u * w * .9; return [x + d * s + f * c, y - h * (1 - v) - u * u * droop * w, z + d * c - f * s]; };
+  const n = b.far ? 3 : b.close ? 18 : 7, m = b.far ? 3 : b.close ? 12 : 9, c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => { const f = Math.sin(u * 6 + v * 2) * .07 * w * u, d = u * w * .9; return [x + d * s + f * c, y - h * (1 - v) - u * u * droop * w, z + d * c - f * s]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const hex = colours((i + .5) / n, (j + .5) / m), q = [[at(i / n, j / m), at((i + 1) / n, j / m)], [at(i / n, (j + 1) / m), at((i + 1) / n, (j + 1) / m)]]; b.add('cloth', sheet(q, hex), sheet(q, hex, true)); }
 }
 export const SPAIN = (u, v) => v > .25 && v < .75 ? 0xf2b705 : 0xb3121c, SENYERA = (u, v) => Math.floor(v * 9) % 2 ? 0xc4161c : 0xf4c20d;
