@@ -10,8 +10,8 @@ export class Play {
     this.keys = new Keys({ riding: () => this.mode() === 'ride', afoot: () => this.mode() === 'foot', driving: () => this.mode() === 'drive', act: k => this.press(k), pause: () => this.pause(), K: this.K, touch: this.touch, down: k => this.tricks.taps.add(k), look: (x, y) => { this.I.looking = !!(x || y); if (x || y) { this.bike.look += x * -.05; this.bike.camPitch = Math.max(-1, Math.min(1.1, this.bike.camPitch - y * .03)); } } });
     this.tricks = new Tricks({ B: this.bike, streets: this.streets, course: this.course, traffic: this.traffic, score: this.score, held: this.keys.held, fx: this.fx, calm: motion.matches });
     motion.onchange = () => { this.tricks.calm = motion.matches; };
-    this.tricks.shake = v => { this.tricks.jar = Math.min(1, v / 7); this.keys.rumble(.5, .3, 90); };
-    this.tricks.bang = (why, v) => { this.sound.event('bump', 6 + v); this.keys.rumble(1, 1, 260); this.tricks.jar = 1; };
+    this.tricks.shake = v => { this.tricks.blow.take(v); this.keys.rumble(.5, .3, 90); };
+    this.tricks.bang = (why, v) => { this.sound.event('bump', 6 + v); this.keys.rumble(1, 1, 260); this.tricks.blow.take(7, v, this.tricks.side); };
     if (this.bike.hero) this.bike.hero.trick = poser(this.tricks, this.bike); this.own = new Own(this.tricks, this.bike); this.salute = new Salute(this); if (this.bike.hero) this.bike.hero.rude = P => this.tricks.p.finger ? rude(P, this.tricks.p) : P;
     this.score.on((what, d) => { if (what === 'bank') { this.saved.points = this.score.total; this.saved.best = Math.max(this.saved.best, d.points); this.hud.end(d, true); if (d.points > 400) this.sound.ping(660 + Math.min(600, d.points / 12), .3, .05, 'triangle'); } else if (what === 'lost') this.hud.end(d, false); else if (what === 'city') { this.hud.pop(d.name, d.pts, { note: d.note }); this.saved.points = this.score.total; if (d.pts > 0) this.sound.ping(880, .12, .035, 'triangle'); } else if (what === 'special') { this.hud.pop('Special!', 0, { note: 'Press ' + (this.keys.pad ? 'LB + RB' : 'U') + ' for a special trick' }); this.sound.found(); } });
     const U = this, has = { bike: this.bike, streets: this.streets, props: this.props, traffic: this.traffic, life: this.life, game: this.game, sound: this.sound, scene: this.scene, hud: this.hud, score: this.score, tricks: this.tricks, fx: this.fx, keys: this.keys, I: this.I, saved: this.saved, tally: (k, n, m) => this.count(k, n, m), save: () => this.ui.save(), trip: () => this.game.trip, busy: () => !!(U.runs?.now || U.lesson?.on || U.snatch?.run.on || U.left > 0) };
@@ -25,6 +25,8 @@ export class Play {
     const fin = this.game.finish.bind(this.game); this.game.finish = () => { const id = this.game.job?.j.id, r = fin(); if (id === 'paella') { this.dares.delivered = true; } return r; }; if (this.bike.hero) { const show = this.bike.hero.show.bind(this.bike.hero); this.bike.hero.show = o => { show(o); if (this.bike.hero.cap) this.bike.hero.cap.visible = o && this.bike.hero.capOn; }; wear(this.bike.hero, this.saved.hat || ''); }
     this.hud.onfare = () => { this.sound.ping(520, .1, .05, 'square'); this.sound.ping(390, .16, .05, 'square', .1); };
   }
+  /** She has run into something at v metres a second and stays on the bike. */
+  struck(v) { this.tricks.blow.take(v * .25, v, Math.sign(this.bike.steer) || 1); this.keys.rumble(.6, .4, 120); }
   /** Minutes on the meter since the hire began. */
   get minutes() { return metered(this.game.trip, DAY.speed); }
   /** Seconds until a docked bike may leave again. */

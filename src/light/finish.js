@@ -5,19 +5,21 @@ import { L } from './chunks.js'; import { lift, lower } from '../land.js';
 import { Painter, pass, v, v2, v4 } from './pass.js';
 import { Motion, manyOutputs } from './motion.js';
 import { openness, calm } from './shade.js'; import { follow, spread } from './gloss.js'; import { shafts, soften } from './shafts.js'; import { misty } from './mist.js';
-import { steady, shake } from './steady.js'; import { ways, longest, reach, smear, TILE } from './smear.js'; import { focus, lens } from './lens.js'; import { write } from './writing.js';
+import { steady, shake, NOTE } from './steady.js'; import { ways, longest, reach, smear, TILE } from './smear.js'; import { focus, lens } from './lens.js'; import { write } from './writing.js';
 
 /** Metres across the opening of the photo camera's lens. */
 const APERTURE = .045;
 /** How much of the light a metre of the thickest mist takes away. */
 const MIST = .012;
+const GLOW_HEIGHTS = [675, 337, 168, 84, 42, 21];
 const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
 /** The look of the hour; the sky sets it. open: how far deep shade is opened, 0 not at all. level: 0 low, 1 medium, 2 high. near: her own hands and bars lie closer than the eye is looking, so they are a little soft; asked for anew each frame (src/feel.js). air: how thickly sunshine hangs in the air. mist: how much mist lies under the trees of the woods (mist.js). shutter: ms it stays open, 0 for the standard exposure, negative to disable motion blur; asked for anew each frame (src/drive/view.js). */
 export const LOOK = { con: 1.2, sat: 1.15, cool: 0, warm: 0, bloom: .05, key: .3, near: 0, open: 1, level: 2, air: 1, mist: 0, shutter: 0 };
 
-/** Lays corner shade, contact shadows, mirrors and lit air over the scene. A material's alpha says how much of its light comes from all round (the only light that corner shade takes away); below nought it brings a shade of its own. Smoke pulls the mirror below nought: no contact shadow lies on it. */
-const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null), tS: v(null), tD: v(null), res: v2(), nf: v2(), ao: v(1), gloss: v(0), air: v(0), wet: v(0), night: U.uNight }, `uniform sampler2D tC, tF, tA, tM, tS; uniform highp sampler2D tD; uniform vec2 res, nf; uniform float ao, gloss, air, wet, night;
+/** Lays corner shade, contact shadows, mirrors and lit air over the scene. A material's alpha says how much of its light comes from all round (the only light that corner shade takes away); below nought it brings a shade of its own. Smoke pulls the mirror below nought: no contact shadow lies on it. Writes light, and in a what the next step asks for: a note() for the memory (kept), else whether it is sky. */
+const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null), tS: v(null), tD: v(null), res: v2(), nf: v2(), ao: v(1), gloss: v(0), air: v(0), wet: v(0), night: U.uNight, kept: v(0) }, `uniform float kept; ${NOTE}
+  uniform sampler2D tC, tF, tA, tM, tS; uniform highp sampler2D tD; uniform vec2 res, nf; uniform float ao, gloss, air, wet, night;
   void main() {
     vec4 px = texture2D(tC, u); vec3 c = px.rgb; float a = clamp(abs(px.a), 0., 1.), own = clamp(-px.a, 0., 1.), deep = texture2D(tD, u).r; vec4 hung = vec4(0., 0., 0., 1.);
     if (ao > .5) {
@@ -27,15 +29,15 @@ const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null),
     } else c *= mix(1., .82, clamp(a * 1.05 + .1, 0., 1.) * (1. - .8 * own));
     if (gloss > .5) { vec4 f = texture2D(tF, u), m = texture2D(tM, u); if (m.a > .01 && f.b > 0.) { float soaked = wet > .3 && px.a < .999 ? (1. - a) * 1.25 : 0.; c = mix(c, m.rgb / m.a * (1. + night * .8 * step(.3, wet)), clamp(max(f.a, soaked), 0., .92) * min(m.a * 1.15, 1.)); } }
     if (air > .5) c = c * hung.a + hung.rgb;
-    gl_FragColor = vec4(c, step(.99999, deep));
+    gl_FragColor = vec4(c, kept > .5 ? note(tF, tD, ivec2(gl_FragCoord.xy)) : step(.99999, deep));
   }`);
 
 /** From light to a print: glow, the eye's opening, the camera's answer to light, the colours of the hour. `film`: colours are first drawn a little together, as in AgX (Troy Sobotka), so that bright ones fade to white and not to a primary; then the S of a real sensor and its print: grey .25 lands in the middle, sunlit stone near the top, and only the last two stops bend over. The sky is held back as a whole and deep shade is opened, the way a camera joins two exposures. */
-const develop = () => pass({ tC: v(null), tB: v(null), tE: v(null), tL: v(null), ex: v(1), eye: v(1), look: v4(), night: U.uNight, bl: v(.05), fade: v(0), open: v(1) }, `uniform sampler2D tC, tB, tE, tL; uniform vec4 look; uniform float ex, eye, night, bl, fade, open;
+const develop = () => pass({ tC: v(null), tB: v(null), tE: v(null), tL: v(null), ex: v(1), look: v4(), night: U.uNight, bl: v(.05), fade: v(0), open: v(1) }, `uniform sampler2D tC, tB, tE, tL; uniform vec4 look; uniform float ex, night, bl, fade, open;
   vec3 film(vec3 c) { c = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104) * c; float p = look.x * .84; c = pow(max(c, 1e-7), vec3(p)); c = pow(min(1.05 * c / (c + pow(.25, p) * 5.774), 1.), vec3(1. / 2.2)); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, look.y); return clamp(mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116) * c, 0., 1.); }
   void main() {
     vec4 px = texture2D(tC, u); vec3 c = px.rgb, g = texture2D(tB, u).rgb; float opened = texture2D(tE, vec2(.5)).r; c = mix(c, g, bl) + g * bl * night * .9; c *= ex * opened; vec2 q = (u - .5) * vec2(1., .8); c *= 1. - dot(q, q) * .5;
-    float around = dot(texture2D(tL, u).rgb, vec3(.3, .59, .11)) * ex * (eye > .5 ? opened : 1.), held = pow(clamp(around, .5, 1.7) * 2., -.4), lifted = mix(clamp(pow(.22 / max(around, .01), .62), 1., 3.2), 1., 1. - (1. - night * .8) * open); c *= mix(lifted, held, clamp(px.a, 0., 1.));
+    float around = dot(texture2D(tL, u).rgb, vec3(.3, .59, .11)) * ex * opened, held = pow(clamp(around, .5, 1.7) * 2., -.4), lifted = mix(clamp(pow(.22 / max(around, .01), .62), 1., 3.2), 1., 1. - (1. - night * .8) * open); c *= mix(lifted, held, clamp(px.a, 0., 1.));
     c = film(c); float l = dot(c, vec3(.3, .59, .11)); c += look.z * vec3(-.012, .003, .015) * (1. - l) * smoothstep(0., .25, l) + look.w * vec3(.018, .005, -.02) * l * (1. - l * l * l * .9); gl_FragColor = vec4(clamp(c, 0., 1.) * (1. - fade), 1.);
   }`);
 
@@ -70,13 +72,14 @@ export class Finish {
   }
   /** A target of the same make as this one's own. */
   alike(w, h, samples = this.rt?.samples ?? 0) { return alike(w, h, samples); }
-  /** w, h: the size the world is drawn in. W, H: the size of the finished picture; larger only while it remembers. */
+  /** w, h: the size the world is drawn in. W, H: the size of the finished picture; larger only while it remembers. Then the glow has the same heights whatever H is, so that it is as wide on every screen, and U.uTall is h; the film goes by its finished picture. */
   resize(w, h, samples, W = w, H = h) {
+    U.uTall.value = this.remembers ? h : this.r.domElement.height;
     for (const t of this.all || []) t.dispose(); const a = this.all = [], T = (w, h, o) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { depthBuffer: false, type: HF, ...o }); a.push(t); return t; }, x = w >> 1, y = h >> 1;
     a.push(this.rt = this.alike(w, h, this.remembers ? 0 : samples)); this.z = T(x, y, { ...NEAREST, type: THREE.FloatType, format: THREE.RedFormat }); this.a = T(x, y, NEAREST); this.a2 = T(x, y, NEAREST); this.mir = T(x, y); this.str = T(x, y); this.air = T(x, y); this.air2 = T(x, y); this.join = T(w, h);
     this.old = this.remembers ? [T(W, H), T(W, H)] : null; this.far = T(Math.ceil(x / TILE), Math.ceil(y / TILE), NEAREST); this.far2 = T(this.far.width, this.far.height, NEAREST); this.glass = this.remembers ? T(W, H) : null; this.out = T(W, H, { type: THREE.UnsignedByteType });
     if (!this.eye) { this.eye = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: HF, ...NEAREST })); this.fresh = true; this.dial = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.FloatType, format: THREE.RedFormat, ...NEAREST })); } /* what the eye is used to outlives a change of size */
-    this.dn = []; this.up = []; for (let i = 0, p = W >> 1, q = H >> 1; i < 6; i++, p >>= 1, q >>= 1) { this.dn.push(T(p, q)); if (i < 5) this.up.push(T(p, q)); }
+    const glow = this.remembers ? GLOW_HEIGHTS.filter((n, i) => i > 1 || n <= H * .75).map(n => [Math.round(W * n / H), n]) : [1, 2, 3, 4, 5, 6].map(i => [W >> i, H >> i]); this.dn = glow.map(s => T(...s)); this.up = glow.slice(1).map((s, i) => T(...glow[i]));
     this.size.set(W, H); this.inner.set(w, h, 1 / w, 1 / h); this.outer.set(W, H, 1 / W, 1 / H); this.half = new THREE.Vector2(x, y); this.blank = true;
   }
   /** The last picture and its depth, for ground that mirrors it while the next one is drawn; null when there is none that may be read then. metres: the depth is in metres. */
@@ -99,7 +102,7 @@ export class Finish {
       if (gloss || all) { this.draw(this.mMir, this.mir, { tC: color, tZ: this.z.texture, tF: face, P, up, res: half, tick, wet: U.uWet.value, far: this.mirrored }); this.draw(this.mStreak, this.str, { t: this.mir.texture, tZ: this.z.texture, tF: face, up, res: half, wet: U.uWet.value, tick, far: this.mirrored }); }
       if (air) { this.mAir.uniforms.back.value.setFromMatrix4(camera.matrixWorld); this.mAir.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld); this.draw(this.mAir, this.air, { tZ: this.z.texture, P, sun: (this.ray ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z), light: L.lSunC.value, thick: sun.w > .1 ? (scene.fog?.density ?? 0) * this.look.air : 0, mist: clouded ? mist * MIST : 0, tick }); this.draw(this.mSoft, this.air2, { t: this.air.texture, tZ: this.z.texture, res: half, P, to: d }); }
     }
-    this.draw(this.mJoin, this.join, { tC: color, tF: face, tA: this.a2.texture, tM: this.str.texture, tS: this.air2.texture, tD: depth, res: half, nf, ao: nice ? 1 : 0, gloss: gloss ? 1 : 0, air: air ? 1 : 0, wet: U.uWet.value }); let light = this.join;
+    this.draw(this.mJoin, this.join, { tC: color, tF: face, tA: this.a2.texture, tM: this.str.texture, tS: this.air2.texture, tD: depth, res: half, nf, ao: nice ? 1 : 0, gloss: gloss ? 1 : 0, air: air ? 1 : 0, wet: U.uWet.value, kept: this.old ? 1 : 0 }); let light = this.join;
     if (this.old) {
       this.draw(this.mSteady, this.old[1], { tC: light.texture, tF: face, tH: this.old[0].texture, tGo: go, tD: depth, was: motion.was, inner, outer, jit: this.jit, fresh: this.blank || motion.jump ? 1 : 0 }); this.old.reverse(); this.blank = false; light = this.old[0];
       if (nice && this.camera || all) { this.draw(this.mFocus, this.dial[1], { tZ: this.z.texture, old: this.dial[0].texture, k: this.focused ? .09 : 1 }); this.dial.reverse(); const wide = outer.y / 4 / Math.tan(camera.fov * Math.PI / 360) * APERTURE; this.draw(this.mLens, this.glass, { tC: light.texture, tZ: this.z.texture, tK: this.dial[0].texture, outer, wide, most: outer.y * .02, tick }); light = this.glass; } this.focused = this.camera;
@@ -109,15 +112,15 @@ export class Finish {
         this.draw(this.mSmear, run, { tC: light.texture, tW: way.texture, tR: this.far2.texture, outer, tick }); light = run;
       }
     }
-    this.glow(light); const now = performance.now(), dt = Math.min(.1, (now - (this.then || 0)) / 1000); this.then = now; this.draw(this.mEye, this.eye[1], { t: this.dn[4].texture, old: this.eye[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6), key: this.look.key / ex }); this.eye.reverse(); this.fresh = false;
-    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up[3].texture, ex, eye: nice ? 1 : 0, bl: this.look.bloom, open: this.look.open });
+    this.glow(light); const now = performance.now(), dt = Math.min(.1, (now - (this.then || 0)) / 1000); this.then = now; this.draw(this.mEye, this.eye[1], { t: this.dn.at(-2).texture, old: this.eye[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6), key: this.look.key / ex }); this.eye.reverse(); this.fresh = false;
+    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up.at(-2).texture, ex, bl: this.look.bloom, open: this.look.open });
     write(this.r, scene, camera, this.out, { tD: depth, inner, outer, jit: this.jit, nf: this.nf });
     this.mEnd.uniforms.e.value.set(outer.z, outer.w); this.draw(this.mEnd, null, { t: this.out.texture, tZ: this.z.texture, soft: nice && full ? this.look.near * outer.y / 1350 : 0, steps: this.old ? .13 : .045, sharp: this.old ? .22 : .1 }); this.look.near = this.look.shutter = 0; this.warm = false;
   }
   /** The share of a frame during which the shutter is open: that of a film camera at 50 frames a second, whatever the speed at which this computer draws. */
   shutter() { const now = performance.now(), gap = now - (this.shot || now - 16); this.shot = now; this.gap = this.gap ? this.gap + (Math.min(100, gap) - this.gap) * .1 : 16; return Math.min(this.look.shutter > 8 ? .85 : .6, (Math.max(0, this.look.shutter) || 8) / Math.max(4, this.gap)); }
   glow(from) {
-    const { dn, up } = this, n = dn.length; let src = from; for (let i = 0; i < n; i++) { this.mDown.uniforms.e.value.set(1 / src.width, 1 / src.height); this.draw(this.mDown, dn[i], { t: src.texture, first: i ? 0 : 1 }); src = dn[i]; }
+    const { dn, up } = this, n = dn.length; let src = from; for (let i = 0; i < n; i++) { this.mDown.uniforms.e.value.set(...i ? [1 / src.width, 1 / src.height] : [.5 / dn[0].width, .5 / dn[0].height]); this.draw(this.mDown, dn[i], { t: src.texture, first: i ? 0 : 1 }); src = dn[i]; }
     for (let i = n - 2; i >= 0; i--) { this.mUp.uniforms.e.value.set(1 / src.width, 1 / src.height); this.draw(this.mUp, up[i], { t: src.texture, b: dn[i].texture, k: .62 }); src = up[i]; }
   }
 }

@@ -77,10 +77,10 @@ body > .err { z-index: 100; position: fixed }
 .schemes button { display: inline-flex; align-items: center; gap: 8px; height: max(34px, calc(var(--u) * 2.5)); padding: 0 15px 0 11px; border-radius: 30px; background: #14161ab0; color: #fff; font-weight: 600; font-size: max(15px, calc(var(--u) * 1.3)) } .schemes button:hover { background: #14161a }
 .schemes button:before { content: ""; width: .8em; height: .8em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #fff } .schemes button[aria-checked=true] { background: #fff; color: #14161a }
 .foot{display:flex;justify-content:space-between;align-items:baseline;font-size:max(13px,calc(var(--u)*1.7));font-weight:600;margin-bottom:calc(var(--u)*-1.4)}
-.bar2{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.5));background:rgba(255,255,255,.22);z-index:2}.load.cv .bar2 i{display:block;height:100%;width:0;margin:0;background:#e32826;position:absolute;left:0;top:0}
+.load.cv .bar2{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.5));background:rgba(255,255,255,.22);z-index:2}.load.cv .bar2 i{display:block;height:100%;width:0;margin:0;background:#e32826;position:absolute;left:0;top:0}
 .cv .art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at) var(--y,50%);opacity:0}
 @media (prefers-reduced-motion:reduce){.cv .art{animation:none;transition:none}}
-.load .foot p[role=status] { margin: 0 } .load.cv .bar2 { bottom: 0 } .load.cv { z-index: 50 }
+.load .foot p[role=status] { margin: 0 } .load.cv { z-index: 50 }
 /* until the game begins nothing of it shows through the cover, nor can the keyboard reach it */
 #ui:has(> .load.cv:not(.off)) > :not(.load) { visibility: hidden }
 .foot .go { display: none; pointer-events: auto; margin-block: -14px } .ready .foot { justify-content: flex-start; align-items: center; gap: 1.1em } .ready .foot .pc { display: none } .ready .foot .go { display: inline-flex; height: max(42px, calc(var(--u) * 2.9)); border-radius: 40px; padding: 0 1.4em; font-size: max(17px, calc(var(--u) * 1.4)) } .ready.choosing .foot .go { visibility: hidden } 

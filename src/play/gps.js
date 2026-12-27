@@ -90,7 +90,7 @@ export class Gps {
     if (G && G.kind !== 'errand' && !this.fixed) if (Math.hypot(G.x - p.x, G.z - p.z) < (G.r ?? (foot ? THERE.foot : this.car ? THERE.car : THERE.bike)) || this.way && this.way.len - this.done < 6 && Math.hypot(G.x - p.x, G.z - p.z) < 130) return this.arrive(G); // big sights have their middle far from any street
     if (this.way) { const q = onWay(this.way, p.x, p.z, this.done); this.done = q.m; this.far = Math.max(this.far, q.m); this.off = q.d > (foot ? 22 : 26) || q.m < this.far - 45 ? this.off + dt : 0; if (this.off > 1.2 && !this.fixed && performance.now() - this.when > 2500) { this.off = 0; this.when = performance.now(); this.route(); } }
     if (!this.mini || !on) { if (this.line) this.line.mesh.visible = false; return; } this.tick = (this.tick || 0) + dt; if (this.tick > .2) { this.tick = 0; this.errand(); this.tell(); this.count = (this.count || 0) + 1; if (this.count % 12 === 0) this.docks(); for (const b of this.blips.all.values()) if (b.dock) b.count = Math.hypot(b.x - p.x, b.z - p.z) < 420 ? this.tally(b) : undefined; }
-    this.mini.update(dt, p, yaw, speed, foot); if (this.line) this.line.update(dt, this.saved.line && !this.fixed ? this.way : null, this.done, night, this.color, p); this.cost += (performance.now() - t0 - this.cost) * .02;
+    this.mini.fit(); this.mini.update(dt, p, yaw, speed, foot); if (this.line) this.line.update(dt, this.saved.line && !this.fixed ? this.way : null, this.done, night, this.color, p); this.cost += (performance.now() - t0 - this.cost) * .02;
   }
   /** The next turn, and what is left. */
   tell() {
