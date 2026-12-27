@@ -71,10 +71,10 @@ export function fenders(b, h, places, low, { r = .1, long = .5, hex = 0xf0efe9, 
 /** Cards of letters for both sides of the bow. */
 export const numbers = (h, z, y, w = .5) => [1, -1].map(s => ({ ...onSide(h, z, y, s), w, number: true }));
 
-/** Winter cover of a small open boat: laced at the gunwales, held up by `ridge` [[z, y]] in the middle, from z0 to z1. Shapes for oddments(). */
-export function winterCover(b, h, z0, z1, ridge, hex = 0x27406b, { over = .03, hang = .1, width } = {}) {
+/** Winter cover of a small open boat: laced at the gunwales, held up by `ridge` [[z, y]] in the middle, from z0 to z1; `full` above 2 squares its shoulders. Shapes for oddments(). */
+export function winterCover(b, h, z0, z1, ridge, hex = 0x27406b, { over = .03, hang = .1, width, full = 1.7 } = {}) {
   const Y = curve(ridge), n = b.close ? 18 : 9, m = b.close ? 14 : 8, W = width ? curve(width) : z => h.edge(z) + over;
-  const rows = Array.from({ length: n + 1 }, (_, i) => { const z = mix(z0, z1, i / n), w = W(z), g = h.sheerZ(z) + .02, rise = Y(z) - g, sag = Math.sin(i * 2.4) * .015; return [[-w, g - hang, z], ...Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [u * w, g + rise * Math.max(0, 1 - Math.abs(u) ** 1.7) + sag * (1 - u * u), z]; }), [w, g - hang, z]]; });
+  const rows = Array.from({ length: n + 1 }, (_, i) => { const z = mix(z0, z1, i / n), w = W(z), g = h.sheerZ(z) + .02, rise = Y(z) - g, sag = Math.sin(i * 2.4) * .015; return [[-w, g - hang, z], ...Array.from({ length: m + 1 }, (_, j) => { const u = j / m * 2 - 1; return [u * w, g + rise * Math.max(0, 1 - Math.abs(u) ** full) + sag * (1 - u * u), z]; }), [w, g - hang, z]]; });
   const flat = [z0, z1].map((z, k) => { const r = rows[k ? n : 0]; return r.map(([x, , q]) => [x, h.sheerZ(z) - hang, q + (k ? .03 : -.03)]); }), all = [flat[0], ...rows, flat[1]];
   return [sheet(all, hex, true), ...(b.close ? [1, -1].map(s => pipe(rows.map(r => { const p = s > 0 ? r.at(-1) : r[0]; return [p[0], p[1] + .015, p[2]]; }), .006, 0xe8e4d6, 4)) : [])];
 }

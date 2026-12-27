@@ -7,6 +7,7 @@ import { letter, oddments } from './club_variety.js';
 import { taken, flag, cable, cleaning } from './club_clutter.js';
 import { bench, bowRail, bucket, cleats, deckBand, fenders, helm, numbers, openWell, screen, stand, stripe, winterCover } from './club_motor.js';
 
+const RIDGE = [[-2.9, 1.14], [-1.4, 1.34], [-.6, 1.86], [-.1, 1.8], [.4, 1.74], [.85, 1.7], [1.4, 1.34], [2.2, 1.2]];
 /** The same motor in the colours of three makers; a copy hangs one of them on its stern. */
 const motors = (b, at, s, tilt = .1) => [[0x23282d, 0xc9ccce], [0x111315, 0x8d9092], [0xeceef0, 0x3a4046]].map(([hex, band]) => taken(b, q => outboard(q, at, s, { hex, band, tilt, accent: 0x7d8387 })));
 
@@ -31,7 +32,7 @@ export function capCamarat65(detail, { length: L }) {
   for (const s of [-1, 1]) bench(b, [s * .58, .66, -1.88], .9, .36, { turn: s * 1.2, hex: 0xb9b6ae, back: .2, base: .1 }); bench(b, [0, .5, -2.42], .72, .42, { turn: 0, hex: 0xb9b6ae, back: 0, base: .26 });
   bowRail(b, h, { nose: -3.38, z0: -3.1, z1: -.7, high: [[-3.4, .3], [-1.4, .24], [-.7, .12]], posts: [-3.05, -2.4, -1.5], wires: 0 }); cleats(b, h, [-2.95, .7, 2.2]); fenders(b, h, [1.75, -.7], .42, { r: .085, long: .44, sock: 0x27406b });
   anchor(b, [0, .98, -3.42], .5); b.near('gel', () => box(.3, .02, .34, 0xd9d7ce, 0, 1.09, -3.02)); letter(b, [...numbers(h, -2.25, .74, .46), { at: [-.45, .72, 2.1], w: .001, turn: 0 }].slice(0, 2));
-  oddments(b, [motors(b, [0, .5, 2.72], .95), [winterCover(b, h, -2.9, 2.2, [[-2.9, 1.14], [-1.1, 1.3], [-.4, 1.84], [.1, 1.72], [.6, 1.52], [2.2, 1.12]], 0x27406b), [], taken(b, q => bimini(q, { z0: -.55, z1: 1.3, y: 2.12, foot: 1.05, half: 1.0, stand: .45, slot: 'cloth', hex: 0x30353a, camber: .12 })), winterCover(b, h, -2.9, 2.2, [[-2.9, 1.14], [-1.1, 1.3], [-.4, 1.84], [.1, 1.72], [.6, 1.52], [2.2, 1.12]], 0x8d9296), []], [flag(b, [.85, .56, 2.6], 'spain', { long: .4, staff: .75 }), [], []], [cable(b, [1.2, 1.02, 1.95], 0xe0a82a), []]]);
+  oddments(b, [motors(b, [0, .5, 2.72], .95), [winterCover(b, h, -2.9, 2.2, RIDGE, 0x27406b, { full: 3.4 }), [], taken(b, q => bimini(q, { z0: -.55, z1: 1.3, y: 2.12, foot: 1.05, half: 1.0, stand: .45, slot: 'cloth', hex: 0x30353a, camber: .12 })), winterCover(b, h, -2.9, 2.2, RIDGE, 0x8d9296, { full: 3.4 }), []], [flag(b, [.85, .56, 2.6], 'spain', { long: .4, staff: .75 }), [], []], [cable(b, [1.2, 1.02, 1.95], 0xe0a82a), []]]);
   return { ...b.done(), hull: h };
 }
 
@@ -58,7 +59,7 @@ export function medline75(detail, { length: L, beam: B }) {
   b.add(b.far ? 'gel' : 'chrome', mirror(pipe([[.8, .84, 2.72], [.76, 1.5, 3.0], [.62, 1.62, 3.03], [0, 1.64, 3.03]], b.far ? .03 : .019, STEEL, b.far ? 3 : b.close ? 9 : 5))); b.near('chrome', () => mirror(rod([.8, .84, 3.1], [.77, 1.34, 2.93], .014, STEEL, .014, 5))); b.add('glow', cyl(.028, .028, .07, 0xfff4dc, 6, 0, 1.68, 3.03));
   for (const s of [-1, 1]) if (!b.far) b.add('chrome', set([rod([0, .05, -.09], [0, .05, .09], .01, STEEL, .01, 4), rod([0, 0, 0], [0, .05, 0], .014, STEEL, .014, 4)], { at: [s * .2, 1.08, -3.1] }), set([rod([0, .05, -.09], [0, .05, .09], .01, STEEL, .01, 4), rod([0, 0, 0], [0, .05, 0], .014, STEEL, .014, 4)], { at: [s * .95, .84, 2.82] }));
   const flank = s => ({ at: [s * (1.17 + r * .985), .56, 2.6], turn: s * Math.PI / 2, tilt: 0, w: .62, number: true }); letter(b, [flank(1), flank(-1)], 0x8b9095);
-  const shroud = hex => { const Z = [[-.95, .55, 1.0], [-.8, .62, 1.36], [-.5, .56, 1.78], [-.05, .54, 1.66], [.35, .56, 1.4], [.9, .58, 1.58], [1.1, .6, 1.5], [1.22, .6, .62]], m = b.close ? 12 : 6; return [sheet(Z.map(([z, w, y]) => Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, q = v => Math.sign(v) * Math.abs(v) ** .45; return [-.12 - q(Math.cos(a)) * w, floor + .12 + q(Math.sin(a)) * (y - floor - .12), z]; })), hex, true)]; };
+  const shroud = hex => { const Z = [[-.95, .55, 1.0], [-.8, .62, 1.36], [-.5, .56, 1.78], [-.05, .54, 1.66], [.35, .56, 1.46], [.85, .58, 1.7], [1.12, .6, 1.7], [1.24, .6, .62]], m = b.close ? 12 : 6; return [sheet(Z.map(([z, w, y]) => Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, q = v => Math.sign(v) * Math.abs(v) ** .45; return [-.12 - q(Math.cos(a)) * w, floor + .12 + q(Math.sin(a)) * (y - floor - .12), z]; })), hex, true)]; };
   oddments(b, [motors(b, [0, .66, 2.98], 1.02), [shroud(0x3a3f44), [], shroud(0x27406b), [], cleaning([.6, floor + .02, .6], 0xb3242c, 1.4)], [flag(b, [.62, .86, 2.95], 'spain', { long: .4, staff: .7 }), []], [cable(b, [-1.02, 1.02, 2.4], 0xe0a82a), [], set(hoop(.2, .055, 0xe35b1e, 12, 5), { at: [.78, 1.2, 2.86], rot: [0, Math.PI / 2, 0] })]]);
   return { ...b.done(), hull: h };
 }
