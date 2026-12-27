@@ -198,12 +198,21 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .swap > :nth-child(4) { left: 100px }
   #ui.touch .swap > :nth-child(5) { left: 144px }
   #ui.touch .swap .call { top: 10px; left: 192px; right: auto; bottom: auto; width: auto; padding: 0 14px }
-  #ui.touch .tools > :nth-child(1) { top: auto; left: 165px; bottom: 6px }
+  #ui.touch .tools > :nth-child(1) { top: 56px; left: 165px }
   #ui.touch .tools > :nth-child(3) { left: auto; right: 12px }
-  #ui.touch .where { bottom: 12px }
-  #ui.touch :is(.points, .beak, .race) { top: 60px }
-  #ui.touch .spec { top: 86px }
-  #ui.touch .wind, #ui.touch:is(.strolling, .driving) .wind { left: 14px; right: auto; bottom: 52px; width: 145px }
-  #ui.touch .stick { left: calc(env(safe-area-inset-left, 0px) + 110px); top: calc(100% - env(safe-area-inset-bottom, 0px) - 128px) }
+  #ui.touch .where { top: 62px; bottom: auto; left: 12px }
+  #ui.touch .gps-box { flex-direction: column-reverse }
+  #ui.touch .race { top: 106px }
+  #ui.touch .speed { top: 58px; bottom: auto; right: 16px }
+  #ui.touch .points { top: 100px; left: auto; right: 16px }
+  #ui.touch .spec { top: 126px; left: auto; right: 16px }
+  #ui.touch .beak { top: 58px; left: auto; right: 16px; text-align: right }
+  #ui.touch.flying .speed { display: none }
+  #ui.touch .wind, #ui.touch:is(.strolling, .driving) .wind { left: auto; right: 16px; top: 148px; bottom: auto; width: 128px }
+  #ui.touch.strolling .wind { top: 58px }
+  #ui.touch .roadsign { top: 100px; bottom: auto; right: 17px }
+  #ui.touch :is(.pads, .wingpads, .carpads) { bottom: 20px }
+  #ui.touch:not(.driving, .flying) .hint { left: auto; right: 186px; top: auto; bottom: 20px; transform: none; max-width: min(300px, 40vw) }
+  #ui.touch .stick { left: calc(env(safe-area-inset-left, 0px) + 110px); top: calc(100% - env(safe-area-inset-bottom, 0px) - 108px) }
   #ui.touch:has(> .panel:not(.off)) > :is(.swap, .pads, .wingpads, .carpads, .stick, .where, .speed, .points, .spec, .roadsign) { visibility: hidden }
 }
