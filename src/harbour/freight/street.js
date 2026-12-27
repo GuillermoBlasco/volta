@@ -78,6 +78,7 @@ function forklift(k) {
 }
 
 function pallet(k) {
+  k.rest = 'matte';
   k.slab(iron, 0, .43, -1.42, 1.15, .81, .11);
   k.slab(0xb79261, 0, .16, -2.13, 1.22, .16, 1.18);
   k.slab(0xcbb893, 0, .73, -2.13, 1.18, .98, 1.15);
@@ -105,6 +106,7 @@ function coach(k, paint) {
 }
 
 function passenger(k, n) {
+  k.rest = 'cloth';
   const skin = [0xce9570, 0x86583e, 0xdca17b][n % 3];
   const shirt = [0xa34b39, 0x447080, 0xe6e1d4, 0x293f5d][n % 4];
   k.shell(shirt, .82, .18, .133, 1.41, .216, .12);

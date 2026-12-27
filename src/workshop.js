@@ -29,4 +29,4 @@ window.WS = {
     R.setRenderTarget(null); old.forEach(([m, k]) => m.material = k); hid.forEach(m => m.visible = true); [ground.visible, man.visible, sky.dome.visible] = was; if (ctx) ctx.visible = was[3]; rt.dispose(); return { percent: Math.round(b / (g + b || 1) * 1000) / 10, worst: Math.round(worst * 1000) / 10, at };
   },
 };
-document.title = 'ready';
+await K.grains.tGr.value.userData.ready; document.title = 'ready';
