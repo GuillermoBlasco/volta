@@ -86,7 +86,7 @@ function sundeck(b, k) {
 function mast(b, k) {
   column(b, [[9.1, 2.72, .38, .5], [10.01, 2.72, .3, .42], [10.54, 2.68, .22, .34], [11.93, 2.66, .17, .26]], { hex: DARK, square: 3.5 });
   const plate = (front, back, half, y) => tier(b, { front, back, half, nose: .3, square: 3, corner: .12 }, [[.08, y - .1], [0, y], [.03, y + .05]], { hex: DARK });
-  if (!b.far) plate(2.07, 4.16, .42, 12); plate(0.41, 2.41, .3, 10.45); radarbar(b, [0, 12.05, 2.4], 2.4, 1.3, { hex: 0xe9e9e6, drum: .2 }); b.near('gel', () => pad(.5, .35, .5, 0xe9e9e6, 0, 9.14, 1.19, { soft: .08 }));
+  if (!b.far) plate(2.07, 4.16, .42, 12); if (!b.far) plate(0.41, 2.41, .3, 10.45); radarbar(b, [0, 12.05, 2.4], 2.4, 1.3, { hex: 0xe9e9e6, drum: .2 }); b.near('gel', () => pad(.5, .35, .5, 0xe9e9e6, 0, 9.14, 1.19, { soft: .08 }));
   b.add('gel', k.box(3.6, .14, .34, DARK, 0, 10.05, 3.2), k.mirror(k.rod([1.75, 9.15, 3.2], [1.7, 10.0, 3.2], .14, DARK, .18, b.far ? 4 : 8))); for (const s of [-1, 1]) radome(b, [s * 1.65, 10.1, 3.2], .56, { hex: 0x3b4047, skirt: 1, foot: .1 });
   b.add('gel', k.rod([0, 12.02, 3.59], [0, 14.29, 3.55], .06, DARK, .045, b.far ? 3 : 8), k.rod([-.03, 14.29, 3.88], [-.03, 15.34, 3.88], .02, DARK, .012, 4), k.box(.5, .05, .1, DARK, 0, 14.2, 3.72)); toplight(b, [0, 15.35, 3.88]); aerial(b, [.18, 10.49, 0.98], 1.35); aerial(b, [-.18, 10.49, 1.74], 1.0); horn(b, [0, 11.41, 2.33]); searchlight(b, [0, 9.15, -1.25]);
 }
