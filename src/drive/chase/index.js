@@ -13,6 +13,8 @@ import { Room } from '../room.js';
 import { Damage } from '../damage.js';
 import { packDents } from '../convoy.js';
 
+/** What the radio calls a car. */
+const called = (id, name, color) => id === 'taxi_bcn' ? 'black and yellow taxi' : `${colour(color ?? 0xffffff)} ${name}`;
 const BLUE = 0x2f8dff, FILM = /[?&]film/.test(globalThis.location?.search || '');
 /** For each heat level, 1 to 5: police cars at once, seconds until the next one comes, seconds out of sight until they lose the trail, seconds of the search after that, metres they see, seconds between two roadblocks. */
 const LEVELS = [null, { cars: 2, next: 10, evade: 5, search: 14, sees: 72, block: 0 }, { cars: 3, next: 8, evade: 6, search: 20, sees: 84, block: 46 }, { cars: 4, next: 7, evade: 7.5, search: 28, sees: 95, block: 35 }, { cars: 6, next: 5.5, evade: 9, search: 36, sees: 106, block: 27 }, { cars: 8, next: 4, evade: 10, search: 44, sees: 115, block: 22 }];
@@ -40,17 +42,19 @@ export class Chase {
   get target() {
     const D = this.drive; if (D.on) return D.body; const f = this.foot, p = D.bike.pos, w = D.walk.way, yaw = D.foot.yaw, v = w === 'walk' ? D.foot.v : D.bike.v; f.x = p.x; f.z = p.z; f.fx = Math.sin(yaw); f.fz = -Math.cos(yaw); f.vx = f.fx * v; f.vz = f.fz * v; f.speed = Math.abs(v); return f;
   }
+  /** The car one drives, in the words of the radio. */
+  get name() { const D = this.drive, v = D.car; return v ? called(D.traffic.types[v.t].id, D.theft.kind(v).name, v.color) : 'red electric car'; }
   /** The player has left the street: in the air, or down in the metro. */
   get away() { const D = this.drive; return bird.on || !D.on && D.foot.away; }
 
   // ---------- how it begins
   /** Somebody's car is gone and they are on the phone. */
   call({ x, z, id, name, color }) {
-    this.radio.car = `${colour(color)} ${name}`; this.wanted = this.drive.car; if (this.on) { this.heat = Math.min(5, this.heat + .5); return; } this.reset(); this.state = 'called'; this.left = id === 'guardia_urbana' ? 1.5 : 5 + hash(++this.k, 3) * 3; if (id === 'guardia_urbana') this.heat = 2; this.last = { x, z, yaw: this.drive.body.yaw }; this.blocks.ready(); this.signs();
+    this.radio.car = called(id, name, color); this.wanted = this.drive.car; if (this.on) { this.heat = Math.min(5, this.heat + .5); return; } this.reset(); this.state = 'called'; this.left = id === 'guardia_urbana' ? 1.5 : 5 + hash(++this.k, 3) * 3; if (id === 'guardia_urbana') this.heat = 2; this.last = { x, z, yaw: this.drive.body.yaw }; this.blocks.ready(); this.signs();
     this.ui.toast('The owner is calling the police', 'Get away from here.', '', 3000); emit('chasecall', { x, z });
   }
   /** A police car was hit: they do not need a phone. */
-  rammed(v) { if (this.on) return; this.reset(); this.wanted = this.drive.car; this.radio.car = this.drive.car ? `${colour(this.drive.car.color ?? 0xffffff)} ${this.drive.theft.kind(this.drive.car).name}` : 'red electric car'; const c = this.target; this.last = { x: c.x, z: c.z, yaw: this.drive.body.yaw }; this.blocks.ready(); this.signs(); this.radio.say('ram', this.last, { now: true }); this.begin(); }
+  rammed(v) { if (this.on) return; this.reset(); this.wanted = this.drive.car; this.radio.car = this.name; const c = this.target; this.last = { x: c.x, z: c.z, yaw: this.drive.body.yaw }; this.blocks.ready(); this.signs(); this.radio.say('ram', this.last, { now: true }); this.begin(); }
   reset() { this.board.result(null); this.t = 0; this.heat = 1; this.evade = this.caught = this.cool = this.wait = 0; this.nextBlock = 20; this.spike = 0; this.bounty = 0; this.cost = 0; this.tally = { cars: 0, down: 0, traps: 0, blocks: 0, spikes: 0, hits: 0 }; this.seen = false; this.strange = false; /** Has any of them seen the car yet? Until then passers-by tell them where it is. */ this.met = false; this.shown = 1; for (const u of this.units) this.release(u); this.units = []; }
   begin() {
     this.state = 'hunt'; this.board.open(true); this.drive.motor.choose('race'); this.drive.mood('chase'); this.recruit(); this.wait = 20; emit('pursuit', {}); this.sound.ping(196, .7, .08, 'sawtooth'); this.sound.ping(147, .9, .08, 'sawtooth', .16);
@@ -91,7 +95,7 @@ export class Chase {
       for (const u of this.units) { const d = u.far(c); u.sees = !u.dead && d < range && (d < 9 || this.streets.clear(u.x, u.z, c.x, c.z)); any ||= u.sees; } if (!any && range) for (const b of this.blocks.list) if (b.state === 'up' && Math.hypot(b.x - c.x, b.z - c.z) < 60) any = true; this.seen = any;
     }
     if (this.seen && !this.met) { this.met = true; this.radio.say('seen', { x: c.x, z: c.z, yaw: this.last.yaw }, { now: true }); } if (!this.met) { this.last.x = c.x; this.last.z = c.z; if (this.t < TOLD) return; this.met = true; }
-    if (this.seen) { this.last.x = c.x; this.last.z = c.z; this.last.yaw = c.speed > 2 ? Math.atan2(c.vx, -c.vz) : this.last.yaw; if (this.state === 'search') { this.state = 'hunt'; this.evade = 0; this.wanted = this.drive.car; if (this.drive.car) this.radio.car = `${colour(this.drive.car.color ?? 0xffffff)} ${this.drive.theft.kind(this.drive.car).name}`; this.radio.say('again', this.last, { now: true }); this.board.flash('Spotted'); } this.evade = Math.max(0, this.evade - dt * 2.2); return; }
+    if (this.seen) { this.last.x = c.x; this.last.z = c.z; this.last.yaw = c.speed > 2 ? Math.atan2(c.vx, -c.vz) : this.last.yaw; if (this.state === 'search') { this.state = 'hunt'; this.evade = 0; this.wanted = this.drive.car; if (this.drive.on) this.radio.car = this.name; this.radio.say('again', this.last, { now: true }); this.board.flash('Spotted'); } this.evade = Math.max(0, this.evade - dt * 2.2); return; }
     if (this.state === 'hunt') { this.evade += dt * (this.away ? 3 : 1); if (this.evade >= this.level.evade) { this.state = 'search'; this.cool = 0; this.radio.say(bird.on ? 'bird' : 'lost', this.last, { now: true }); this.board.flash('Cooldown', 'Stay out of sight'); this.sound.ping(392, .4, .05, 'triangle'); } return; }
     if (this.strange && !this.swap) { this.swap = true; this.radio.say('swapped', this.last); } this.cool += dt * (this.hidden ? 3 : 1) * (this.strange ? 1.4 : 1); if (this.cool >= this.level.search) this.escape();
   }

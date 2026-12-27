@@ -14,6 +14,8 @@ export const CARS = {
   white_van: { name: 'van', mass: 2150, push: 3.6, power: 56, top: 45, grip: .94, cd: .38, petrol: true }, van_white_bcn: { name: 'van', mass: 1520, push: 4, power: 60, top: 46, grip: .97, cd: .36, petrol: true },
   guardia_urbana: { name: 'police car', mass: 1820, push: 6.4, power: 132, top: 63, grip: 1.14, cd: .32, petrol: true },
 };
+/** What a pickpocket takes. Whoever has lost a car does not shout about it. */
+const POCKETS = /phone|mòbil|cartera|bolso|\bbag\b|passport/i;
 const REACH = 1.35, SLOW = 3.4, RUN = 4.6, OUTSIDE = .42, SEAT = .12, ALARM = 11, WIRES = 2.8;
 const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -71,7 +73,7 @@ export class Theft {
     const D = this.drive, b = v.loose, P = D.traffic.people, police = D.traffic.types[v.t].id === 'guardia_urbana'; v.state.empty = 1; v.state.siren = 0; D.sound.thud(.35);
     for (const side of police ? [door.side, -door.side] : [door.side]) {
       const dx = -b.fz * side, dz = b.fx * side, far = b.hw + (side === door.side ? 1.05 : .6), x = b.x + b.fx * -.35 + dx * far, z = b.z + b.fz * -.35 + dz * far, p = P.make({ id: police ? 'guardia' : P.who(x, z), x, z, yaw: Math.atan2(-dx, dz), mode: 'walk', sp: 1.4, lead: { gone: 1 } }); if (!p) continue;
-      p.has = []; p.L = p.R = p.s0.L = p.s0.R = null; D.street.bodies.knock(p, dx * .9 - b.fx * .4, dz * .9 - b.fz * .4, 5, { lie: .8, sit: 1.1, then: q => { D.street.bodies.face(q, 4); D.street.bodies.gest(q, 'fist', 3.6); } }); if (side === door.side) D.street.voices.soon?.('robbed', [p], 4);
+      p.has = []; p.L = p.R = p.s0.L = p.s0.R = null; D.street.bodies.knock(p, dx * .9 - b.fx * .4, dz * .9 - b.fz * .4, 5, { lie: .8, sit: 1.1, then: q => { D.street.bodies.face(q, 4); D.street.bodies.gest(q, 'fist', 3.6); } }); if (side !== door.side) continue; const V = D.street.voices; p.fits = l => !POCKETS.test(l.text); V.say('robbed', [p]) || V.say('near', [p]);
     }
   }
   /** An elbow through the window of a parked car. */
