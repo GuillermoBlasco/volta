@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { glasses } from './mirrors.js';
 import { HOUSE, skins } from './skin.js';
 import { office, stations } from './stations.js';
 import { screens } from './screens.js';
@@ -102,7 +103,8 @@ export async function load(breath = async () => {}) {
     levels = new Map(),
     lib = {};
   group.name = 'norrsken';
-  HOUSE.tSigns.value = await picture('signs.webp', { mips: true });
+  const [signs, mirrored] = await Promise.all([picture('signs.webp', { mips: true }), picture('mirrors.webp')]);
+  HOUSE.tSigns.value = signs;
   await breath();
   HOUSE.tWork.value ??= screens();
   for (const [name, model] of Object.entries(stations(head))) lib[name] = bound(model, head);
@@ -153,6 +155,7 @@ export async function load(breath = async () => {}) {
       m.name = 'glass';
       G.add(m);
     }
+    for (const m of glasses(L, mirrored)) G.add(m);
     group.add(G);
     levels.set(L.id, { group: G, info: L, skin });
     await breath();

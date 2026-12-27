@@ -16,6 +16,7 @@ export default [
  "land.json",
  "streets.json",
  "parked.json",
+ "racks.json",
  "wall-brick.webp",
  "wall-stone.webp",
  "wall-wear.webp",

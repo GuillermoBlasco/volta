@@ -1,21 +1,24 @@
 # Roads, pavements and water
 
-`src/ground.js` cuts the map into road, paving, grass and river walls. `src/road/` makes them look like London. `main.js` calls `dressRoads()` once at load; it leaves everything on `ground.road`.
+`src/ground.js` cuts the map into road, paving, grass and river walls. `src/road/` dresses the streets of Barcelona. `main.js` makes one `Roads` at load and leaves it on `ground.road`.
 
 | File | What it does |
 | --- | --- |
-| `road/index.js` | `dressRoads(ground, ...)`: puts the parts together, returns `ground.road` |
+| `road/index.js` | `Roads`: puts the parts together and tells the tyres what the nearest street is made of (`streets.wear`) |
 | `road/map.js` | `styles()` picks paving, road and age for every street. `RoadMap` draws two pictures from above that follow the rider: which street this is (`tStreet`) and what wears it (`tWear`: kerbs, trees, crossings, drains) |
 | `road/stone.js` | bare rock (york, slab, plank), blocks, setts, granite, two kinds of blacktop and dirt, drawn once by the graphics card at load |
 | `road/shade.js` | the shaders: asphalt, paving, kerbs, paint, decals, rain and its reflections |
 | `road/kerb.js` | granite kerbs, and the dropped kerbs at crossings |
+| `road/ride.js` | wheel heights along those kerbs and ramps, and where the front tyre crosses a kerb |
 | `road/paint.js` | all line markings, worked out from the street graph |
 | `road/decals.js` | small flat things: ironwork, words, stains, leaves |
 | `road/water.js` | the Thames, lakes, river walls, foam |
 
 `tools/kerb-ease.mjs` has been run over the map's `ground.json` before it was cut into cells: where a street changes its width the map made the kerb jump sideways by half a metre to two metres in one step; about 4,800 such steps are now tapers of roughly 1 in 4, in road, paving, kerb and yellow lines alike. Some 1,000 steps are left where the triangles would have folded or something stands beside the kerb. Run it again after `tools/build_map.py`, before the bakes.
 
-Heights are never changed for riding: road is y = 0, paving is y = .12. Camber is shading only.
+Road is y = 0, paving is y = .12. Camber is shading only. At crossings the tyres follow the slope of a dropped kerb. Elsewhere the front tyre has to cross the drawn line, not just change cells on the half-metre surface map. Two samples 65 cm either side tell which way is up.
+
+Try Carrer del Doctor Dou (41.3827, 2.1684) and Carrer dels Àngels nearby. The setts on Doctor Dou rattle the basket and carry through to the rider’s eyes. Standing on the pedals softens the ride. On asphalt the tyres run quietly.
 
 Slabs are not in the pictures of `stone.js`: `flag()` in `shade.js` lays them one by one, and each takes its own piece of bare rock and its own shade (`shade1()`), so nothing repeats. Change course heights and stone lengths there.
 

@@ -1,7 +1,8 @@
 import { gait } from '../play/gait.js';
-import { toWorld } from './entrance.js';
-import { changingRoom, colours, swimwear } from './swimwear.js';
+import { toWorld, turned } from './entrance.js';
+import { changingRoom, colours, styles, swimwear } from './swimwear.js';
 import { changingFixtures } from './shower.js';
+import { duration, rinse, showerPose } from './shower-pose.js';
 import { swimmers } from './swimmers.js';
 
 const doors = new WeakMap();
@@ -73,15 +74,11 @@ export function changing(house) {
   function privateAction(name, len, move, finish) {
     F.blend = null;
     F.start(name, len, { pose: t => {
+      if (name === 'shower') return showerPose(t, F.cut, who === 'women');
       const p = gait({ t, cut: F.cut });
-      const reach = name === 'locker' ? Math.min(1, t * 5, (len - t) * 4) : Math.max(0, Math.min(1, t * 3 - 2, (len - t) * 3 - 2));
-      const wave = Math.sin(6 * t);
-      p.handR.p.lerp(p.handR.p.clone().set(.13, name === 'locker' ? 1.38 : 1.47 + .065 * wave, name === 'locker' ? -.53 : -.235), reach);
+      const reach = Math.min(1, t * 5, (len - t) * 4);
+      p.handR.p.lerp(p.handR.p.clone().set(.13, 1.38, -.53), reach);
       p.handR.pole.lerp(p.handR.pole.clone().set(.54, -.36, -.31), reach);
-      if (name === 'shower') {
-        p.handL.p.lerp(p.handL.p.clone().set(-.12, 1.4 - .07 * wave, -.23), reach);
-        p.handL.pole.lerp(p.handL.pole.clone().set(-.52, -.4, -.31), reach);
-      }
       return p;
     }, move, end: () => {
       action = null;
@@ -124,33 +121,30 @@ export function changing(house) {
     await load();
     if (!suit || ended || !house.on || house.id !== -1 || F.act || !near(...house.own(), room.locker.stand, 1.65)) return;
     if (phase !== 'street') return change();
-    F.ask.show({ chat: true, who: 'Inner Flow', title: who === 'women' ? 'Choose a bikini' : 'Choose swimming shorts',
+    F.ask.show({ chat: true, who: 'Inner Flow', title: who === 'women' ? 'Choose a bikini' : 'Choose briefs or trunks',
       text: 'Your clothes and backpack will stay in this locker.',
-      options: [...Object.entries(colours).map(([name, colour]) => ({ text: `${name} · ${colour.design}`, go: () => change(colour) })), { text: 'Not now', quit: true }],
+      options: [...Object.entries(colours).map(([name, colour]) => ({ text: `${name} · ${styles[colour[who]]}`, go: () => change(colour) })), { text: 'Not now', quit: true }],
     });
   }
 
   function shower() {
     if (ended || action || phase !== 'wet') return;
-    const { stand, front, yaw } = room.shower;
-    house.stand(-1, ...front, yaw);
-    const from = point([front[0], front[1] - .65], 1.44);
-    F.shot = { from, at: point(stand, 1.02), fov: 52 };
-    privateAction('shower', 3.95, t => {
-      const cross = Math.max(0, Math.min(1, (t - .21) / .39, (3.74 - t) / .39));
-      const [x, z] = toWorld(stand[0], front[1] + (stand[1] - front[1]) * cross);
+    const { stand, front, yaw, leaf } = room.shower;
+    house.stand(-1, ...front, yaw + Math.PI);
+    privateAction('shower', duration, t => {
+      const state = rinse(t, who === 'women');
+      const [x, z] = toWorld(stand[0], front[1] + (stand[1] - front[1]) * state.travel);
       F.pos.set(x, 0, z);
-      fixtures.open(who, 'glass', Math.min(t, 3.95 - t, Math.abs(t - 1.975) - 1.14) * 5);
-      const wash = t > .8 && t < 3.12;
-      suit.shower.value = +(t > .25 && t < 3.7);
-      fixtures.run(who, wash ? t : 0);
+      F.yaw = turned(yaw + Math.PI * (1 - state.turn));
+      const push = state.travel * (.54 + .46 * state.shadow);
+      const from = point([front[0] + .23 - .16 * push, leaf.z - 2.97 + 1.04 * push], 1.32);
+      F.shot = { from, at: point([stand[0], leaf.z], .9 + .32 * push), fov: 58 };
+      fixtures.run(who, t, state);
     }, () => {
-      suit.shower.value = 0;
       fixtures.run(who, 0);
-      fixtures.open(who, 'glass', 0);
       house.stand(-1, ...front, yaw);
       dress('rinsed');
-      tell('Here’s your towel. Change back at the lockers.');
+      tell('All rinsed. Change back at the lockers.');
     });
   }
 

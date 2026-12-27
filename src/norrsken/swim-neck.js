@@ -148,10 +148,9 @@ function blend(shader, tone, head) {
 }
 
 /** Join the two open contours using the face's own vertices and bone weights. Both distances keep the sewn edge until street clothes return. */
-export function neckline(hero, tone, body, lower) {
+export function neckline(hero, tone) {
   const h = hero.face.h, skin = h.parts.skin, { near, far } = h, original = skin.material;
   const street = h.rest, { geometry, rim, rest } = cut(h);
-  sew(body, lower, h, rim);
   const material = original.clone();
   material.uniforms = original.uniforms;
   material.customProgramCacheKey = () => 'swimHead';
@@ -165,6 +164,7 @@ export function neckline(hero, tone, body, lower) {
     skin.material = on ? material : original;
   }
   return {
+    sew: (body, lower) => sew(body, lower, h, rim),
     body: shader => blend(shader, tone, false), wear,
     dispose() { if (skin.material === material) wear(false); geometry.dispose(); material.dispose(); },
   };
