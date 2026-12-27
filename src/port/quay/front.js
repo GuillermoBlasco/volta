@@ -13,8 +13,8 @@ const FRONT = `
     vec2 p = q / vec2(.21, .155), cell = floor(p), f = fract(p); float d1 = 9., d2 = 9.; vec2 best = vec2(0.), to = vec2(0.);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = .5 + .42 * sin(vec2(dot(cell + g, vec2(127.1, 311.7)), dot(cell + g, vec2(269.5, 183.3))) * 1.7), r = g + o - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; best = cell + g; to = r; } else if (d < d2) d2 = d; }
     float gap = sqrt(d2) - sqrt(d1), near = 1. - smoothstep(.03, .16, px), h = fract(sin(dot(best, vec2(12.98, 78.23))) * 43758.5), k = fract(h * 17.3);
-    vec3 stone = mix(vec3(.50, .36, .225), vec3(.60, .49, .36), k); stone = mix(stone, vec3(.47, .27, .15), step(.86, h)); stone = mix(stone, vec3(.56, .53, .47), step(h, .16)); stone *= .72 + .5 * fract(h * 7.7);
-    float hollow = smoothstep(.02, .2, gap); c = mix(vec3(.44, .335, .225) * (.85 + .3 * n1.r), stone * mix(.12, 1., hollow), near);
+    vec3 stone = mix(vec3(.50, .39, .27), vec3(.61, .53, .42), k); stone = mix(stone, vec3(.47, .30, .19), step(.88, h)); stone = mix(stone, vec3(.56, .53, .47), step(h, .16)); stone *= .72 + .5 * fract(h * 7.7);
+    float hollow = smoothstep(.02, .2, gap); c = mix(vec3(.45, .37, .28) * (.85 + .3 * n1.r), stone * mix(.12, 1., hollow), near);
     vec2 wire = abs(fract(q / .1) - .5) * .1; float w = smoothstep(.0035 + px, .0015, .05 - max(wire.x, wire.y)) * (1. - smoothstep(.004, .012, px)); c = mix(c, vec3(.42, .42, .41), w * .6);
     vec3 side = normalize(vec3(-vNw.z, 0., vNw.x) + 1e-5); n = normalize(vNw + (side * -to.x + vec3(0., -to.y, 0.)) * 1.1 * near * hollow);
   } else {
