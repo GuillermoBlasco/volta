@@ -24,8 +24,8 @@ function finish(data, w, h, srgb, aniso = 8) {
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
-// heights 0 to 1 -> a normal map, with the height kept in alpha; tiles at the edges
-function relief(H, size, bump) {
+/** Heights 0 to 1 -> a normal map, with the height kept in alpha; tiles at the edges. H runs from the bottom row up; bump: half the depth from 0 to 1, in texels. */
+export function relief(H, size, bump) {
   const n = new Uint8Array(size * size * 4);
   const m = size - 1;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -132,10 +132,14 @@ export function detailTexture() {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (A, k) => [clamp((A[y * N + ((x + 1) & m)] - A[y * N + ((x - 1) & m)]) * k * .5 + .5, 0, 1) * 255, clamp((A[((y + 1) & m) * N + x] - A[((y - 1) & m) * N + x]) * k * .5 + .5, 0, 1) * 255], i = (y * N + x) * 4; [d[i], d[i + 1]] = g(G, 5); [d[i + 2], d[i + 3]] = g(B, .8); }
   return d;
 }
-/** The close-up maps of all materials in kit.js: the drawn grain (detailTexture) in layer 0, and behind it, as soon as they have come, the scans of surfaces.js: slopes in red and green, roughness in blue, height in alpha, all round .5. Until then every layer is the grain. */
+/**
+ * The close-up maps of all materials in kit.js: the drawn grain (detailTexture) in layer 0, and behind it the scans of surfaces.js: slopes in red and green, roughness in blue, height in alpha, all round .5.
+ * Until the scans have come, or for good when they cannot be fetched, there are two layers only: every scan then reads layer 1, the grain with an even roughness and height. `userData.ready` resolves in either case, and never rejects.
+ */
 export function surfaceTexture() {
-  const grain = detailTexture(), t = new THREE.DataArrayTexture(grain, SIZE, SIZE, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = 'surfaces';
-  if (typeof createImageBitmap === 'function') scans(grain).then(data => { t.dispose(); t.image = { data, width: SIZE, height: SIZE, depth: SURFACES.length + 1 }; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('Keeping the drawn grain:', e.message));
+  const grain = detailTexture(), first = new Uint8Array(grain.length * 2); first.set(grain); first.set(grain, grain.length); for (let i = grain.length + 2; i < first.length; i += 4) first[i] = first[i + 1] = 128;
+  const t = new THREE.DataArrayTexture(first, SIZE, SIZE, 2); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = 'surfaces';
+  t.userData.ready = typeof createImageBitmap !== 'function' ? Promise.resolve() : scans(grain).then(data => { t.dispose(); t.image = { data, width: SIZE, height: SIZE, depth: SURFACES.length + 1 }; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; }).catch(e => console.warn('Keeping the drawn grain:', e.message));
   return t;
 }
 /** Unpacks the two pictures of the scans a layer at a time, with a rest after each. */

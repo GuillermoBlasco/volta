@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { finished } from '../kit.js';
 
 const STEPS = 7, SIDES = 4, THICK = .017, HANG = .25;
 const COLOURS = [0xe6e2d6, 0xe6e2d6, 0x23262b, 0x1d3157, 0xcfc8b4].map(hex => new THREE.Color(hex));
@@ -66,7 +67,7 @@ export class Rigging {
     this.planks.frustumCulled = false;
     this.planks.castShadow = this.planks.receiveShadow = true;
     this.planks.count = 0;
-    this.cleats = new THREE.InstancedMesh(cleat(), new THREE.MeshStandardMaterial({ color: 0xa9adae, roughness: .38, metalness: .8 }), 160);
+    this.cleats = new THREE.InstancedMesh(cleat(), finished('kept', { color: 0xa9adae, roughness: .38, metalness: .9 }), 160);
     this.cleats.name = 'spare cleats';
     this.cleats.frustumCulled = false;
     this.cleats.count = 0;

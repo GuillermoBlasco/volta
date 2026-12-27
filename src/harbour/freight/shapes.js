@@ -1,13 +1,26 @@
 import * as THREE from 'three';
 import { containerBatch, containerColor, sizes } from '../containers.js';
+import { FINISH, uber } from '../../kit.js';
 import { Ink } from '../../transit/stock/ink.js';
 import { aloof } from '../../land.js';
 
 export const sides = [-1, 1];
 export const black = 0x232527, rubber = 0x191b1d, glass = 0x273b47, iron = 0x48494a, alloy = 0xadb3b1;
 
+/** What the named colours are made of, and how rough that is. */
+const MADE = new Map([[rubber, ['rubber', .8]], [glass, ['glass', .06]], [iron, ['metal', .6]], [alloy, ['metal', .4]], [black, ['paint', .55]]]);
+
+/** Shapes of the freight trains, in the layout that uber() of src/kit.js draws. */
 export class Body extends Ink {
+  /** rest: the slot of every colour that MADE does not name. */
+  rest = 'paint';
   constructor(far) { super(); this.far = far; }
+  set(o) {
+    const rest = this.rest ?? 'paint', [slot, ro] = MADE.get(o.c) ?? [rest, rest === 'paint' ? .42 : FINISH[rest][0]], [, me, , kind] = FINISH[slot];
+    super.set({ ...o, ro, me });
+    this.S[3] = Math.round(kind * 255);
+    return this;
+  }
   slab(c, x, y, z, w, h, l) {
     this.set({ c }).box(x - w / 2, y - h / 2, z - l / 2, x + w / 2, y + h / 2, z + l / 2);
   }
@@ -26,13 +39,16 @@ export class Body extends Ink {
     const colors = new Uint8Array(this.m * 3);
     for (let i = 0; i < this.m; i++) for (let j = 0; j < 3; j++) colors[i * 3 + j] = Math.round(this.c[4 * i + j] ** 2 / 255);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
+    g.setAttribute('aM', g.attributes.aS);
     for (const a of ['aK', 'aC', 'aS']) g.deleteAttribute(a);
     return g;
   }
 }
 
 export function fleet(group) {
-  const material = aloof(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const finish = uber(), material = aloof(finish.clone());
+  material.onBeforeCompile = finish.onBeforeCompile;
+  material.customProgramCacheKey = finish.customProgramCacheKey;
   const batches = new Map(), pose = new THREE.Matrix4();
   const local = new THREE.Matrix4();
   function lamp(x, y, z, red) {

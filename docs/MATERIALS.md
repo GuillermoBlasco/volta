@@ -27,11 +27,19 @@ Black (`0x000000`) in the `clear` slot does not mean black glass. It means soft 
 Close up, every slot wears a scan of the real thing: slopes, roughness and height, laid over what its recipe in `SURF` draws. All scans lie in one texture array (`tGr`), so a slot costs one look more and no texture unit.
 
 - `src/surfaces.js` lists them, with the metres that one tile covers. `node tools/surfaces.mjs <folder>` joins the maps of ambientCG and Poly Haven (CC0) into `public/data/surfaces.webp` and `surfaces-h.webp`, all brought to one mean and one spread. Add the credit in `src/credits/tx-surface-<id>.json` and run `node tools/catalogue.mjs`.
-- `SCAN('metal', bump, dull, crease, coat)` in a recipe lays one on: how steep, how uneven in its shine, how dark its hollows, how much shine it takes off a varnish.
+- `SCAN('metal', bump, dull, crease, coat, at, grime)` in a recipe lays one on: how steep, how uneven in its shine, how dark its hollows, how much shine it takes off a varnish, where, and how much bare metal the dirt in its hollows hides.
+- The scans come after the first pictures. Until then, or when they cannot be fetched, every slot wears the drawn grain with an even roughness. `workshop.html` calls itself ready only once they are there, so that a photograph of a model shows its real surface.
 - Streets, walls, trees, clothes and people bring scans or pictures of their own (`src/road/stone.js`, `src/facade/surface.js`, `src/green/mat.js`, `src/hero/`, `src/people/crowd.js`).
+
+## Metal
+
+A thing is metal or it is not; what makes a real one uneven is what lies on it. So a recipe has `me`, the share of its metal that still lies bare: 1 at first, and every layer of dust, grime, tarnish or rust takes some away (`me *= 1. - d`), just as it does with the varnish (`co`). What hides the metal scatters light like dirt, never as brightly as the metal below. Slots without metal need not care.
+
+![A freight train at the level crossing: flat colours above, real paint, glass and steel below](materials-look.webp)
 
 ## Tools in the kit
 
+- `k.finished(slot, { color, roughness, metalness, map … })` makes a material of your own that wears the recipe of a slot. Two recipes are no slots and exist only here: `steel`, painted steel that is left outdoors (the containers of the port), and `kept`, metal that is cleaned and handled every day (doors, cleats). The shape must be modelled in metres.
 - `k.reflective(material)` gives any standard or physical material of your own the street reflections (used by the scanned cars). Call it after setting `onBeforeCompile` and `customProgramCacheKey`.
 - `k.decal(geo, w, h, draw, { shiny: true })` puts the picture under glass, with street reflections.
 - `k.cabin(material, { half, decks, split, full, driver })` turns the clear parts (alpha 0) of a picture on a window into a view into a bus, with seats, passengers, poles and ceiling lights at the right depth. No shapes, one texture for all buses.

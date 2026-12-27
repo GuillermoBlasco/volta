@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { L } from '../light/chunks.js';
 import { U } from '../data.js';
 import { H } from '../land.js';
+import { finished } from '../kit.js';
 import { FRAME, WINDOW, revolve, toWorld } from './entrance.js';
 import { unpack } from './unpack.js';
 
-export const metal = new THREE.MeshStandardMaterial({ color: 0xb9b7ad, roughness: 0.34, metalness: 0.55 });
-export const dark = new THREE.MeshStandardMaterial({ color: 0x203032, roughness: 0.42, metalness: 0.25 });
+export const metal = finished('kept', { color: 0xb9b7ad, roughness: 0.34, metalness: 0.9 });
+export const dark = finished('kept', { color: 0x203032, roughness: 0.42, metalness: 0.25 });
 export const pane = new THREE.MeshStandardMaterial({
   color: 0xc3e7e6,
   roughness: 0.09,
