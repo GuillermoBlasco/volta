@@ -4,8 +4,8 @@ import { play } from '../game.mjs';
 import { toWorld } from '../../src/norrsken/entrance.js';
 import { revolve } from '../../src/norrsken/plan.js';
 
-/** The port as she sees it who stands in Norrsken House: floor, x and z in metres of the house, bearing in its frame (180 looks at the marina), pitch, in degrees. */
-const VIEWS = { marina: [5, 62, 25.6, 165, -7], port: [5, 62, 25.6, 215, -6], hotel: [5, 60, 24.6, 130, -4], sea: [5, 44, 3, 0, -4], club: [4, 44, 24, 180, -4], office: [2, 44, 24, 180, -4] };
+/** The port as she sees it who stands in Norrsken House: floor, x and z in metres of the house, bearing in its frame (130 looks at the marina), pitch, in degrees. */
+const VIEWS = { marina: [5, 62, 25.6, 130, -6], port: [5, 62, 25.6, 161, -5], hotel: [5, 87, 16, 43, 29], sea: [5, 44, 3, 0, -4], club: [4, 43, 25.6, 142, -4], office: [2, 44, 24, 143, -4] };
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -38,12 +38,13 @@ await p.waitForFunction(([x, z]) => {
 for (const hour of hours) {
   await p.evaluate(hour => LDN.sky.set(hour, 0), hour);
   for (const [name, [floor, x, z, bearing, pitch]] of Object.entries(VIEWS).filter(([name]) => !wanted.length || wanted.includes(name))) {
-    await p.evaluate(([floor, x, z, yaw, pitch]) => {
+    await p.evaluate(([floor, x, z, yaw, pitch, firstPerson]) => {
       const house = LDN.below.norrsken;
       house.stand(floor, x, z, yaw);
-      LDN.foot.view = 1;
-      LDN.bike.camPitch = pitch;
-    }, [floor, x, z, bearing * Math.PI / 180, -pitch * Math.PI / 180]);
+      LDN.foot.view = firstPerson ? 0 : 1;
+      LDN.I.looking = true;
+      LDN.bike.camPitch = (pitch + (firstPerson ? .04 : .14)) / .8;
+    }, [floor, x, z, bearing * Math.PI / 180, pitch * Math.PI / 180, floor !== 5 || name === 'hotel']);
     await p.waitForTimeout(3000);
     const file = path.join(folder, `${name}-${hour}.png`);
     await p.screenshot({ path: file });
