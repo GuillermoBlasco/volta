@@ -204,11 +204,14 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .gps-box { flex-direction: column-reverse }
   #ui.touch .race { top: 106px }
   #ui.touch .speed { top: 58px; bottom: auto; right: 16px }
-  #ui.touch .points { top: 100px; left: auto; right: 16px }
-  #ui.touch .spec { top: 126px; left: auto; right: 16px }
-  #ui.touch .beak { top: 58px; left: auto; right: 16px; text-align: right }
-  #ui.touch.flying .speed { display: none }
-  #ui.touch .wind, #ui.touch:is(.strolling, .driving) .wind { left: auto; right: 16px; top: 148px; bottom: auto; width: 128px }
+  #ui.touch .spec { display: none }
+  #ui.touch :is(.points, .beak) { top: 10px; left: auto; right: 60px; height: 40px; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 20px; background: #14161ab8; text-shadow: none; font-size: 16px; line-height: 1 }
+  #ui.touch :is(.points small, .flying .points) { display: none }
+  #ui.touch :is(.points, .beak) .heat { font-size: 13px; gap: 1px }
+  #ui.touch .beak b { font-size: 17px; line-height: 1 }
+  #ui.touch .beak .belly { width: 56px; margin: 0 }
+  #ui.touch .wind, #ui.touch:is(.strolling, .driving) .wind { left: auto; right: 16px; top: 100px; bottom: auto; width: 96px }
+  #ui.touch.driving .wind { top: 148px }
   #ui.touch.strolling .wind { top: 58px }
   #ui.touch .roadsign { top: 100px; bottom: auto; right: 17px }
   #ui.touch :is(.pads, .wingpads, .carpads) { bottom: 20px }
