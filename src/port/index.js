@@ -19,6 +19,12 @@ function rock(boat, t) {
   boat.pitch = boat.lean * .22 * Math.sin(b + .6);
 }
 
+function middle(boats) {
+  if (!boats.length) return null;
+  const share = boats.reduce((sum, boat) => sum + 1 / (3 + boat.d), 0), at = axis => boats.reduce((sum, boat) => sum + boat[axis] / (3 + boat.d), 0) / share;
+  return { x: at('x'), z: at('z'), count: boats.length };
+}
+
 /** The boats of the port. They come and go with the cells of the window; a model is only built when the first cell that has one is. */
 export class Port {
   /** finish: the finishing pass, whose mirrors reach further while the harbour lies before the eye. */
@@ -28,6 +34,8 @@ export class Port {
     this.fleets = new Map();
     this.cells = new Map();
     this.close = [];
+    /** The middle of the sailing boats close by, and how many there are; null away from them. The ears listen there for halyards. */
+    this.masts = null;
     this.wait = 0;
     this.rigging = null;
   }
@@ -112,6 +120,7 @@ export class Port {
         fleet.a.pose(t, true);
       }
     }
+    if (sort) this.masts = middle(this.close.filter(boat => /^(sail|catamaran)/.test(boat.model) && boat.d < 60));
     if (sort && this.finish) this.finish.mirrored = this.close.length ? MIRROR : STREET;
     if (sort) this.close = this.close.filter(boat => boat.d < ROPES + boat.length / 2).sort((a, b) => a.d - b.d);
     this.rigging?.draw(this.close);
