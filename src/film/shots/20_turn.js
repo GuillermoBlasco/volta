@@ -2,7 +2,7 @@
 import cut from '../../../tools/score2.cut.json' with { type: 'json' };
 const me = cut.shots.find(s => s.id === 'turn'), at = cue => me.cues[cue] * .6;
 /** Where the game is played: in the browser's bar on the laptop, and large in the last picture. */
-export const ADDRESS = 'volta.jan-carbonell.workers.dev';
+export const ADDRESS = 'tourbarcelona.live';
 export default {
   id: 'turn', file: '20_turn', beats: me.beats, set: 'cafe', time: [[0, 'wish']], ev: 0, look: { con: 1, sat: 1, cool: 0, warm: 0, bloom: 0, key: .26 }, halation: 0, grain: 0,
   play: { address: ADDRESS, say: 'Play it free in your browser', typed: me.taps.at(-1) * .6, play: at('play'), title: at('title') },
