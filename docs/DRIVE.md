@@ -15,7 +15,9 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `obstacles.js` | What is solid. A vehicle hit at more than 6 km/h leaves its lane and slides (`traffic.loose`) until it stands; it is towed away when nobody looks. Scooters and cargo bikes are moved aside, never hit |
 | `leap.js` | Nobody is run over: walkers in the way leap aside in time. If a wall stops them the car brakes |
 | `look.js` | The drawn car: kerbs, slopes, body roll, wheels, headlamps |
-| `view.js` | From behind (as fast as 180 km/h it hangs back and opens up), and from the driver's seat |
+| `view.js`, `room.js`, `spring.js`, `jolts.js` | `V` cycles through chase, seat, bonnet and wheel views. The game remembers the choice. With little room next to the wheel, the bonnet view takes over. |
+| `shots.js` | Skippable shots on the grid and after the finish. A key or tap returns control to the player. Reduced motion skips the shots. |
+| `extras.js`, `trail.js`, `smoke.js`, `tracks.js`, `bits.js` | Load and slip at each wheel drive smoke, spray, dust and tracks. A scrape throws sparks and paint flakes. |
 | `screen.js` | The live picture on the screen in the car: speed, limit, map, next turn |
 | `others.js` | The cars of the other players |
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
@@ -36,6 +38,8 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 ## Checks
 
     node --test tools/drive/body.test.mjs                   # how it drives and what it touches, without the game
+    node tools/drive/camera.mjs <url> <new folder> [slide,hit|all]   # drive with the camera at 8 pictures a second
+    node tools/drive/smoke.mjs <url> <folder>                       # effects with controlled wheel slip
     node tools/drive/listen.mjs work/car-sound              # how it sounds: drives as WAV files with a page to compare the three characters
     node tools/drive/tour.mjs <url> [minutes] [wild|calm]   # drives by itself from goal to goal; ends with 1 if anybody was under the car or anything was driven through
     node tools/drive/others.mjs <folder> [9]                # two browsers in one street, one drives; then robots in cars all round

@@ -75,7 +75,7 @@ export class Drive {
     if (this.on || this.coming) return; const from = this.walk.way;
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
     this.coming = true; const wait = !this.looks && setTimeout(() => this.ui.toast('Your car is on its way', '', '', 1600), 250);
-    try { this.looks ??= await new CarLook(this.scene, this.streets).load(this.prepare); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
+    try { this.looks ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of this.extras) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
     if (this.mode() !== 'ride' || this.on) return;
     const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : this.walk.way === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.body.x - p.x, this.body.z - p.z) < NEAR;
     const g = own ? this.body : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
@@ -134,7 +134,12 @@ export class Drive {
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
     const kind = this.streets.surface(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb: rise(c.x, c.z, c.fx, c.fz, 1.4), limit: this.limit }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
-    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, (blow, t, what) => { this.motor.rub(c, t, what); if (blow > worst) worst = blow; if (blow > .4) this.struck(blow, t, what); }); }
+    const contact = (blow, t, what) => {
+      this.motor.rub(c, t, what); if (blow > worst) worst = blow;
+      for (const q of this.extras) q.touch?.(blow, t, what);
+      if (blow > .4) this.struck(blow, t, what);
+    };
+    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, contact); }
     if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
   }
   /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
@@ -145,11 +150,9 @@ export class Drive {
   /** Somebody had to jump: those in the street have something to say about it. */
   hooted() { if (!((this.quiet ||= 0) > performance.now())) { this.quiet = performance.now() + 2600; this.street.speak?.('near', this.street.near?.(12) || [], .8); } this.leap.saved = 0; }
   struck(blow, t, what) {
-    const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(this, blow, t, what); } this.sparks(blow, t);
+    const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(this, blow, t, what); }
     if (what !== 'wall' && blow > 1.5) emit('crashed', { x: t.x, z: t.z, blow });
   }
-  /** Metal on stone, where it touches. */
-  sparks(blow, t) { if (blow < 1.2 || !this.fx) return; for (let i = 0, n = Math.min(26, 4 + blow * 2); i < n; i++) this.fx.add(t.x, .35 + Math.random() * .4, t.z, t.nx * 2.5 + (Math.random() - .5) * 6 + this.body.vx * .3, .5 + Math.random() * 3, t.nz * 2.5 + (Math.random() - .5) * 6 + this.body.vz * .3, 2.6, 1.5, .5, .02 + Math.random() * .03, .25 + Math.random() * .4); }
   /** Tells the rest of the game where the car is. */
   tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; if (this.on) this.traffic.riders[0] = o; }
   /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */

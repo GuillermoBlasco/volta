@@ -40,13 +40,15 @@ for (const name of names) {
       if (was) { now.turn = angle(was.yaw, yaw) * 60; now.nod = (pitch - was.pitch) * 60; } was = now; log.push(now);
       if (t + 1e-6 >= pictures.length / 8) { const o = new OffscreenCanvas(960, 540); o.getContext('2d').drawImage(L.renderer.domElement, 0, 0, 960, 540); pictures.push(o.convertToBlob({ type: 'image/jpeg', quality: .9 })); await new Promise(r => setTimeout(r, 0)); }
     }
-    D.hands = own; L.finish.shutter = shutter; L.hold(false); window.PICTURES = pictures; return { log, n: pictures.length };
+    const gl = L.renderer.getContext(), unlinked = L.renderer.info.programs.filter(q => q.isReady() && !gl.getProgramParameter(q.program, gl.LINK_STATUS)).map(q => q.name);
+    D.hands = own; L.finish.shutter = shutter; L.hold(false); window.PICTURES = pictures; return { log, n: pictures.length, unlinked };
   }, s);
   for (let i = 0; i < r.n; i += 20) (await p.evaluate(async i => Promise.all(PICTURES.slice(i, i + 20).map(async b => { const u = new Uint8Array(await (await b).arrayBuffer()); let t = ''; for (let q = 0; q < u.length; q += 8192) t += String.fromCharCode(...u.subarray(q, q + 8192)); return btoa(t); })), i)).forEach((b, k) => fs.writeFileSync(path.join(dir, String(i + k).padStart(3, '0') + '.jpg'), Buffer.from(b, 'base64')));
   fs.writeFileSync(path.join(dir, 'log.json'), JSON.stringify(r.log)); const Q = r.log.slice(1), D = 57.296, sort = f => Q.map(f).sort((a, b) => a - b), at = (L, k) => L[Math.min(L.length - 1, Math.floor(L.length * k))], span = k => { const L = sort(q => q[k]); return [L[0], at(L, .5), L.at(-1)].map(v => +v.toFixed(2)); };
   const turn = sort(q => Math.abs(q.turn) * D), nod = sort(q => Math.abs(q.nod) * D), jerk = Q.slice(1).map((q, i) => Math.abs(q.turn - Q[i].turn) * 60 * D).sort((a, b) => a - b);
   all[name] = { kmh: span('v'), 'car across': span('x'), 'car up': span('y'), metres: span('far'), height: span('up'), lens: span('fov'), 'turns deg/s 95%, most': [at(turn, .95), turn.at(-1)].map(v => +v.toFixed(0)), 'nods 95%, most': [at(nod, .95), nod.at(-1)].map(v => +v.toFixed(0)), 'turning changes deg/s2 95%': +at(jerk, .95).toFixed(0), 'tilt deg': +(Math.max(...Q.map(q => Math.abs(q.roll))) * D).toFixed(1), 'nearest wall': +Math.min(...Q.map(q => q.wall)).toFixed(2) };
-  console.log(name, JSON.stringify(all[name]));
+  all[name].unlinked = r.unlinked.length; console.log(name, JSON.stringify(all[name]));
+  if (r.unlinked.length) throw Error(`Unlinked shaders: ${r.unlinked.join(', ')}`);
 }
 fs.writeFileSync(path.join(folder, 'numbers.json'), JSON.stringify(all, null, 1));
 const bad = G.errors(); if (bad.length) throw Error(bad.join('\n'));
