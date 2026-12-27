@@ -1,6 +1,7 @@
 // Does the built game start, and does every shader of it build, wherever one goes? A shader that fails is not reported by the built game: what it should draw is simply not there.
 //   npm run build && node tools/smoke.mjs [seconds]
 // Needs Chrome, but no graphics card and no network: nothing is drawn. The shaders are made all the same, and those that fail do so before anything is drawn.
+// The game makes its shaders gently, so that no ride stutters: one a picture, with a rest after each and a wait for the graphics card. Nobody rides here, so the rests, that wait and the pictures in between are left out (hurry); which shaders are made, and that each must link, stays the same.
 // On GitHub's computer one picture takes seconds. So nothing here goes by the clock: every place is waited for, and left only when no more shaders come. The other riders are handed to the game directly: over a room their news would always be too old there, and they would fade before they are seen.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +22,7 @@ function withoutDrawing() {
     if (ext && name === 'WEBGL_multi_draw') for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) Object.defineProperty(ext, k, { value: nothing });
     return ext;
   };
+  gl.getSyncParameter = function () { return this.SIGNALED; }; // no card, nothing to wait for
   window.FRAMES = 0;
   const count = () => { window.FRAMES++; requestAnimationFrame(count); };
   requestAnimationFrame(count);
@@ -36,9 +38,11 @@ function withoutDrawing() {
   };
 }
 
+// Without a card Chrome's own one makes a finished pipeline of every shader as soon as it links, for a drawing that never comes: half of the time a shader takes.
+const SOFTWARE = process.platform === 'darwin' ? [] : ['--disable-angle-features=warmUpPipelineCacheAtLink'];
 const wrong = [], pause = ms => new Promise(ok => setTimeout(ok, ms)), left = () => most - (Date.now() - began);
 const say = text => console.log(((Date.now() - began) / 1000).toFixed(0).padStart(4) + ' s  ' + text);
-const site = await serve(dist), here = `http://127.0.0.1:${site.port}/`, page = await open('about:blank', { w: 480, h: 300 }), { p, errors } = page;
+const site = await serve(dist), here = `http://127.0.0.1:${site.port}/`, page = await open('about:blank', { w: 480, h: 300, args: SOFTWARE }), { p, errors } = page;
 let known = 0;
 
 /** Fails if something broke since it was last asked. */
@@ -65,6 +69,13 @@ async function start() {
   p.off('response', lost);
 }
 
+/** Lets the game make its shaders one after the other without a rest, and draws nothing new while some still wait their turn: the next whole picture comes when they are done, and asks for whatever is still missing. */
+const hurry = () => p.evaluate(() => {
+  const { firsts, finish } = LDN, draw = finish.render;
+  firsts.rest = 0;
+  finish.render = function (...a) { if (!firsts.jobs.length) return draw.apply(this, a); };
+});
+
 /** What the game is doing, for the log when a place is not reached. */
 const state = () => p.evaluate(() => {
   const { together: T, firsts, pigeon, foot, below, mode } = LDN;
@@ -80,14 +91,13 @@ async function reach(there, act = () => {}) {
   }
 }
 
-/** Waits until some pictures have come and no new shader has been made for a while; never longer than a minute. */
+/** Waits until twenty pictures in a row, and two seconds, have asked for no new shader; never longer than a minute. */
 async function settle() {
-  const look = () => p.evaluate(() => ({ linked: LINKED, frames: FRAMES, waiting: LDN.firsts.jobs.length })), from = await look(), until = Date.now() + 60000;
-  for (let last = from.linked, calm = 0; calm < 4 && Date.now() < until;) {
-    await pause(1000);
+  const look = () => p.evaluate(() => ({ linked: LINKED, frames: FRAMES, waiting: LDN.firsts.jobs.length })), until = Date.now() + 60000;
+  for (let from = await look(), since = Date.now(); Date.now() < until;) {
+    await pause(250);
     const now = await look();
-    calm = now.linked === last && !now.waiting && now.frames > from.frames + 5 ? calm + 1 : 0;
-    last = now.linked;
+    if (now.linked !== from.linked || now.waiting) { from = now; since = Date.now(); } else if (now.frames >= from.frames + 20 && Date.now() - since >= 2000) break;
   }
 }
 
@@ -122,6 +132,7 @@ const PLACES = [
 await p.addInitScript(withoutDrawing);
 await start();
 if (!wrong.length) {
+  await hurry();
   await p.waitForFunction(() => LDN.below?.temple && LDN.below.norrsken && LDN.together, null, { timeout: Math.max(1, left()) }).catch(() => wrong.push('the world under the street or the other riders did not load'));
   for (const [place, go] of PLACES) {
     if (left() < 0) { wrong.push(`${place}: not reached within ${most / 1000} s`); break; }

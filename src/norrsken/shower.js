@@ -1,14 +1,58 @@
-import { BoxGeometry, CanvasTexture, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, CanvasTexture, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { INDEX } from '../hero/rig.js';
+import { builds } from './swim-build.js';
+import { showerGlass } from './shower-glass.js';
 
 const smooth = t => (t = Math.max(0, Math.min(1, t)), t * t * (3 - 2 * t));
 
+function bathSheet(hero) {
+  const { hip, waist } = builds[hero.look.person];
+  const cloth = new PlaneGeometry(1, 1, 72, 32);
+  const { position, uv } = cloth.attributes, colours = new Float32Array(position.count * 3);
+  const ivory = new Color(0xf4ebda), stripe = new Color(0x4e7570);
+  const drape = v => Math.sign(v) * Math.abs(v) ** .76;
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i);
+    const a = u * 7.3 - .4 + .21 * v, crease = Math.sin(13 * a + v * 3) + .54 * Math.sin(21 * a - v);
+    const fold = .005 * crease + .016 * smooth((u - .82) * 7);
+    const flare = smooth(v * 3.7), tuck = v < .07 ? .006 : 0;
+    const w = .16 * waist * (1 - flare) + .224 * hip * flare + fold + tuck;
+    const d = .121 + .065 * flare + fold + tuck;
+    const y = .063 - .515 * v + .017 * Math.sin(a * 3) * v - .023 * u * u;
+    position.setXYZ(i, w * drape(Math.sin(a)), y, -d * drape(Math.cos(a)));
+    const band = v === .84375 || v === .90625 || u === 1;
+    const shade = .91 + .095 * crease - (v === .09375 ? .13 : 0);
+    (band ? stripe : ivory).clone().multiplyScalar(shade).toArray(colours, 3 * i);
+  }
+  cloth.setAttribute('color', new BufferAttribute(colours, 3));
+  cloth.computeVertexNormals();
+  const sheet = new Mesh(cloth, new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }));
+  sheet.name = 'Bath towel';
+  sheet.visible = false;
+  hero.body.bones[INDEX.hips].add(sheet);
+  const rest = position.array.slice(), { body } = hero;
+  function follow() {
+    const local = body.Q('hips').clone().invert();
+    const reach = shin => Math.max(.035, -body.P(shin).clone().sub(body.P('hips')).applyQuaternion(local).z);
+    const left = reach('shinL'), right = reach('shinR');
+    for (let i = 0; i < position.count; i++) {
+      const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2];
+      const swing = left + (right - left) * smooth(.5 + x * 5);
+      const bend = Math.max(0, -y * 2.25) * smooth(.74 - z * 5);
+      position.setZ(i, z - bend * (swing + .023));
+    }
+    position.needsUpdate = true;
+    cloth.computeVertexNormals();
+  }
+  return { sheet, follow };
+}
+
 /** Dimensions in house metres. The two moving doors fill openings left by the room bake. */
 export function changingFixtures(level, rooms, hero) {
-  const root = new Group(), cube = new BoxGeometry(), sphere = new SphereGeometry(1, 10, 7);
-  const materials = new Set(), instances = [];
-  const finish = (color, opacity = 1) => {
-    const m = new MeshStandardMaterial({ color, roughness: .69, opacity, transparent: opacity < 1, depthWrite: opacity === 1 });
+  const root = new Group(), cube = new BoxGeometry(), wrap = bathSheet(hero);
+  const materials = new Set();
+  const finish = color => {
+    const m = new MeshStandardMaterial({ color, roughness: .69 });
     materials.add(m);
     return m;
   };
@@ -31,13 +75,6 @@ export function changingFixtures(level, rooms, hero) {
     parent.add(mesh);
     return mesh;
   }
-  function many(parent, geometry, material, count) {
-    const mesh = new InstancedMesh(geometry, material, count);
-    mesh.frustumCulled = false;
-    parent.add(mesh);
-    instances.push(mesh);
-    return mesh;
-  }
   const hinges = {};
   for (const [name, room] of Object.entries(rooms)) {
     const locker = new Group(), glass = new Group();
@@ -55,34 +92,32 @@ export function changingFixtures(level, rooms, hero) {
     number.scale.setScalar(.112);
     number.rotation.y = -Math.PI / 2;
     locker.add(number);
-    box(glass, finish(0xb4cbc9, .25), -.4, .275, 0, .795, .35, .014);
-    box(glass, finish(0xd0dedb, .9), -.4, 1, 0, .795, 1.1, .014);
-    box(glass, finish(0xb4cbc9, .25), -.4, 1.825, 0, .795, .55, .014);
-    box(glass, metal, -.72, 1, -.032, .022, .32, .03);
+    const frost = showerGlass(hero);
+    const pane = new Mesh(plane, frost.material);
+    pane.rotation.y = Math.PI;
+    pane.scale.set(.798, 2, 1);
+    pane.position.set(-.4, 1.1, -.01);
+    glass.add(pane);
+    box(glass, metal, -.4, 1.1, 0, .796, 1.998, .016);
+    box(glass, metal, -.72, 1.07, -.069, .023, .294, .026);
+    for (const y of [.94, 1.20]) box(glass, metal, -.72, y, -.035, .022, .022, .064);
+    for (const y of [.34, 1.94]) box(glass, metal, -.027, y, -.018, .054, .081, .03);
     root.add(locker, glass);
-    hinges[name] = { locker, glass };
+    hinges[name] = { locker, glass, frost };
   }
-  const spray = new Group(), mat = new Matrix4();
-  const water = many(spray, cube, finish(0xb1e5f5, .52), 112);
-  const mist = many(spray, plane, picture(ctx => {
+  const mat = new Matrix4();
+  const mist = new InstancedMesh(plane, picture(ctx => {
     const cloud = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     cloud.addColorStop(0, '#f5ffff');
     cloud.addColorStop(.52, '#edf8ff66');
     cloud.addColorStop(1, '#e0edee00');
     ctx.fillStyle = cloud;
     ctx.fillRect(0, 0, 128, 128);
-  }, .17), 21);
-  const bubbles = many(spray, sphere, white, 280);
-  const scatter = i => Math.sin(i * 14.51) * Math.cos(i * 7.226);
-  for (let i = 0; i < bubbles.count; i++) {
-    const pile = i % 13, angle = 2.4 * pile + .49 * scatter(i + 8);
-    const r = .015 + .011 * scatter(i + 2), y = .86 + (pile % 2) * .41 + .074 * scatter(i + 3) + .064 * scatter(pile);
-    const depth = 1 + .13 * scatter(i + 5);
-    bubbles.setMatrixAt(i, mat.makeScale(r, r, r).setPosition(.17 * depth * Math.cos(angle), y, .13 * depth * Math.sin(angle)));
-    bubbles.setColorAt(i, new Color(i % 3 ? 0xf8ffff : 0xcadddf));
-  }
-  spray.visible = false;
-  root.add(spray);
+  }, .12), 36);
+  mist.name = 'Shower steam';
+  mist.frustumCulled = false;
+  mist.visible = false;
+  root.add(mist);
   level.group.add(root);
   const towel = new Group();
   const roll = box(towel, white, 0, 0, 0, .18, .083, .105);
@@ -91,30 +126,37 @@ export function changingFixtures(level, rooms, hero) {
   towel.visible = false;
   hero.body.bones[INDEX.handR].add(towel);
 
-  function run(room, t) {
-    const { stand, head } = rooms[room].shower;
-    spray.position.set(stand[0], level.info.y, stand[1]);
-    spray.visible = t > 0;
-    if (!spray.visible) return;
-    for (let i = 0; i < water.count; i++) {
-      const a = i * 2.4, radius = .144 * Math.sqrt((i % 37) / 37), h = 2.1 - ((i * .397 + t * 3.9) % 2.06);
-      water.setMatrixAt(i, mat.makeScale(.003, .095, .003).setPosition(radius * Math.cos(a), h, radius * Math.sin(a) + (head.z - stand[1]) * h / 2.14));
-    }
-    water.instanceMatrix.needsUpdate = true;
+  function run(room, t, state = { door: 0 }) {
+    const { stand, leaf } = rooms[room].shower;
+    const { glass, frost } = hinges[room];
+    wrap.sheet.visible = state.travel != null;
+    if (wrap.sheet.visible && !state.shadow) wrap.follow();
+    glass.rotation.y = 1.48 * state.door;
+    frost.draw(t, state);
+    mist.visible = state.steam > 0;
+    if (!mist.visible) return;
+    mist.position.set(stand[0], level.info.y, leaf.z - .09);
+    mist.material.opacity = .094 * state.steam;
     for (let i = 0; i < mist.count; i++) {
-      const a = 2.4 * i + t * .4;
-      const h = (i * .39 + t * .41) % 2.2, size = .78 * Math.sin(h / 2.2 * Math.PI);
-      mist.setMatrixAt(i, mat.makeScale(-size, size * 1.22, -1).setPosition(.22 * Math.sin(a), h, -.27 + .05 * Math.cos(a)));
+      const u = (i * .618 + t * (.32 + .035 * (i % 7))) % 1, a = 2.4 * i + t * 1.14;
+      const size = (.39 + .86 * u) * Math.sin(Math.PI * u);
+      const side = i % 4, drift = .19 * Math.sin(a) + .27 * Math.sin(i + t) * u;
+      const x = side < 2 ? .27 * Math.cos(i * 3.7) + .32 * u : (side === 2 ? -.38 : .38) + .09 * u;
+      const y = side < 2 ? 1.97 + .57 * u : .35 + .82 * Math.sin(i * 2.7) + 1.79 * u;
+      mat.makeScale(-size, size * (1 + .34 * Math.sin(a)), -1).setPosition(x + drift, y, -.38 * u);
+      mist.setMatrixAt(i, mat);
     }
     mist.instanceMatrix.needsUpdate = true;
   }
   function open(room, door, amount) {
-    hinges[room][door].rotation.y = smooth(amount) * (door === 'locker' ? 1.52 : -1.45);
+    hinges[room][door].rotation.y = smooth(amount) * 1.52;
   }
   function dispose() {
     root.removeFromParent();
     towel.removeFromParent();
-    for (const disposable of [cube, plane, sphere, ...materials, ...instances]) disposable.dispose();
+    wrap.sheet.removeFromParent();
+    for (const { frost } of Object.values(hinges)) frost.dispose();
+    for (const disposable of [cube, plane, ...materials, mist, wrap.sheet.geometry, wrap.sheet.material]) disposable.dispose();
   }
   return { root, towel, run, open, dispose };
 }

@@ -28,13 +28,12 @@ export function swimmers(house, detail) {
     try {
       hero.face = await new Face(hero, person).load();
       if (ended) return;
-      guest.suit = await swimwear(hero, detail);
+      guest.suit = await swimwear(hero, detail, colour);
       if (ended) return;
       const [a, b] = toWorld(x, z);
       hero.root.position.set(a, house.floors.height(a, b, house.y - 4.3), b);
       hero.root.rotation.y = -guest.yaw;
       hero.cam = F.camera;
-      guest.suit.dye(colour);
       guest.suit.wear(true);
       solve(hero.body, gait({ t: 1 }));
       await house.G.firsts.ready(hero.root, house.scene);

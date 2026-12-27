@@ -9,7 +9,7 @@ import { movingDoors } from './doors.js';
 import { houseFront } from './front.js';
 import { HouseFloors } from './walk.js';
 import { level } from './plan.js';
-import { DEVELOPED } from './skin.js';
+import { mood } from './mood.js';
 import { visit } from './visit.js';
 import { membersOf } from './members.js';
 import { floorMap } from './map.js';
@@ -86,7 +86,7 @@ export class Norrsken {
   }
 
   async build() {
-    const [{ load }, { Daylight }, { HOUSE }] = await Promise.all([import('./load.js'), import('./daylight.js'), import('./skin.js')]);
+    const [{ load }, { Daylight }, { HOUSE }, { Reflection }] = await Promise.all([import('./load.js'), import('./daylight.js'), import('./skin.js'), import('./reflection.js')]);
     const house = await load(breath);
     const stage = new Stage(this.b),
       scene = stage.scene;
@@ -97,13 +97,15 @@ export class Norrsken {
     house.group.add(daylight.sky);
     scene.add(house.group);
     house.group.updateMatrixWorld(true);
+    const reflection = new Reflection({ foot: this.foot, house, scene, y: this.y });
     await this.G.firsts.ready(house.group, scene);
+    await this.G.firsts.ready(reflection.glass, scene);
     daylight.sun(this.G.renderer, this.hour);
     daylight.set(new Vector3(), this.hour, U.uWet.value);
     house.group.position.set(FRAME.x, this.y, FRAME.z);
     house.group.rotation.y = -FRAME.yaw;
     house.group.updateMatrixWorld(true);
-    Object.assign(this, { house, stage, scene, daylight, lights: HOUSE, doors, floors });
+    Object.assign(this, { house, stage, scene, daylight, lights: HOUSE, doors, floors, reflection });
     return house;
   }
 
@@ -193,6 +195,7 @@ export class Norrsken {
     this.foot.view = this.outsideView;
     this.rain(false);
     if (this.G.gps) this.G.gps.norrsken = null;
+    this.reflection.rest();
     this.members?.leave();
     this.members = null;
     this.visit?.end();
@@ -252,12 +255,16 @@ export class Norrsken {
     this.lights.uTime.value += dt;
     this.lights.uBody.value[0].set(x, F.y - this.y, z, 1);
     this.doors.rotor.rotation.y += dt * (this.busy ? 1.8 : 0.45);
+    this.reflection.follow(id, camera, this.view);
     const saved = {};
-    for (const k in DEVELOPED) {
-      saved[k] = LOOK[k];
-      LOOK[k] = DEVELOPED[k];
+    const goal = mood(id, eye.x, eye.z),
+      k = 1 - Math.exp(-dt * 2.4);
+    this.look ??= goal;
+    for (const q in goal) {
+      this.look[q] += (goal[q] - this.look[q]) * k;
+      saved[q] = LOOK[q];
+      LOOK[q] = this.look[q];
     }
-    LOOK.key = level(id).key ?? DEVELOPED.key;
     finish.paint = (r, s, c) => {
       b.swap();
       try {

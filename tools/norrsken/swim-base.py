@@ -26,7 +26,7 @@ def ambient(mesh):
 
 
 def parts(sex):
-    """Remove the head and the surfaces replaced by the men's trunks before binding the mesh."""
+    """Pass headless samples to the in-memory garment cutter, never to the asset directory."""
     mesh = bpy.data.objects[f'GEO-body_{sex}_realistic'].data
     labels = mesh.attributes['.sculpt_face_set'].data
     vertices, triangles, indices, shade = [], [], {}, []
@@ -34,11 +34,9 @@ def parts(sex):
     mesh.calc_loop_triangles()
     for tri in mesh.loop_triangles:
         group = labels[tri.polygon_index].value
-        if group in (2, 3, 4, 5, 7, 8, 17, 22) or (sex == 'male' and group == 18):
+        if group in (2, 3, 4, 5, 7, 8, 17, 22):
             continue
         points = [mesh.vertices[i].co for i in tri.vertices]
-        if sex == 'male' and group in (23, 24) and min(p.z for p in points) > .622:
-            continue
         corners = []
         for i, p in zip(tri.vertices, points):
             if i not in indices:
