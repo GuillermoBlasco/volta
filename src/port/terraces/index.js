@@ -6,7 +6,7 @@ import { GUESTS, PARTS } from './parts.js';
 import { setOut } from './layout.js';
 
 /** How far a lamp under a parasol reaches, in metres, and how bright it is beside a street lamp of 4 to 5. */
-const LAMP = { reach: 7.5, power: 1.5 },
+const LAMP = { reach: 6.5, power: 3.2 },
   SEAT = 0.47,
   FULL = 0.5;
 

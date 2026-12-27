@@ -28,8 +28,8 @@ void nPane() {
   pane.line = 1. - (1. - nBand(dx, thin, pane.f.x)) * (1. - nBand(dy, thin * 1.25, pane.f.y));
   if (k == 6.) { vec2 q = vec2(abs(p.x - .5 * (vEdge.x + vEdge.y)), p.y - vEdge.z); pane.line = max(pane.line, 1. - (1. - nBand(q.x, .05, pane.f.x)) * (1. - nBand(q.y, .09, pane.f.y)) * (1. - nBand(dx, .09, pane.f.x)) * (1. - nBand(vEdge.w - p.y, .1, pane.f.y))); }
   float tone = .97 + .06 * nSeed(vec2(pane.seed, 3.));
-  pane.paint = k < 4.5 ? nRamp(k) * tone : k > 7.5 && k < 8.5 ? vec3(.030, .075, .095) * tone : k > 8.5 && k < 9.5 ? vec3(.045, .100, .125) * tone : k > 10.5 ? vec3(.014, .026, .070) : vec3(.010, .013, .014);
-  pane.f0 = k < 4.5 ? .06 : k == 7. ? .10 : k > 9.5 ? .04 : k > 7.5 ? .30 : .36;
+  pane.paint = k < 4.5 ? nRamp(k) * tone : k > 7.5 && k < 8.5 ? vec3(.014, .042, .060) * tone : k > 8.5 && k < 9.5 ? vec3(.024, .060, .080) * tone : k > 10.5 ? vec3(.014, .026, .070) : vec3(.010, .013, .014);
+  pane.f0 = k < 4.5 ? .06 : k == 7. ? .10 : k > 9.5 ? .04 : k > 7.5 ? .17 : .36;
   if (k > 10.5) { pane.f0 = .06; pane.line = max(pane.line, .35 * nBars(p.y, .26, .012, pane.f.y)); }
   vec3 steel = k == 6. || k > 10.5 ? vec3(.62, .64, .63) : k > 7.5 ? vec3(.20, .24, .26) : vec3(.33, .325, .30);
   pane.paint = mix(pane.paint, steel, pane.line);

@@ -98,7 +98,7 @@ export function build(k, detail) {
   CUBE.forEach((a, i) => {
     const b = CUBE[(i + 1) % 4],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = [(a[1] - b[1]) / l, (b[0] - a[0]) / l],
+      n = [(b[1] - a[1]) / l, (a[0] - b[0]) / l],
       along = [(a[0] - b[0]) / l, (a[1] - b[1]) / l],
       rows = [0];
     for (let f = 0; f < FLOORS; f++) rows.push(f * STOREY + 2.5, f * STOREY + STOREY);
@@ -179,8 +179,8 @@ export function build(k, detail) {
     }
   }
   const leaves = (x, z, y, r, h) => add('matte', clump(k, [x, y, z], r, h, far ? 14 : 64, far ? 0.6 : 0.2, [0x4e6a34, 0x5b7a3c, 0x446030]));
-  lay([HEDGE[0], HEDGE[1], HEDGE[2], [52, 62.4], CUBE[0]], 0.016, 0x7f6252);
-  lay(Array.from({ length: 24 }, (_, i) => [ROUND.x + Math.cos((i / 24) * Math.PI * 2) * ROUND.r, ROUND.z + Math.sin((i / 24) * Math.PI * 2) * ROUND.r]), 0.018, 0x84604f);
+  lay([HEDGE[0], HEDGE[1], HEDGE[2], [52, 62.4], CUBE[0]], 0.016, 0x74685a);
+  lay(Array.from({ length: 24 }, (_, i) => [ROUND.x + Math.cos((i / 24) * Math.PI * 2) * ROUND.r, ROUND.z + Math.sin((i / 24) * Math.PI * 2) * ROUND.r]), 0.018, 0x776a5b);
   for (let i = 0; i < 2; i++) {
     const [a, b] = [HEDGE[i], HEDGE[i + 1]],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]);

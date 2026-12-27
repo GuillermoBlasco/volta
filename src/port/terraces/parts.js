@@ -4,7 +4,7 @@ import { clump } from '../../models/_norrsken_leaves.js';
 const LINEN = 0xf3f0e8,
   STEEL = 0xa9aeb0,
   DARK = 0x2b2c2c,
-  CANE = 0xb58a55,
+  CANE = 0x9a7a52,
   GREEN = [0x4c6338, 0x5f7544, 0x74824f, 0x3f5531],
   OLIVE = [0x7d8a68, 0x8f9a78, 0x68765a, 0xa0a888],
   Q = Math.PI / 2,
@@ -60,27 +60,35 @@ function parasol(k, far, { sides, reach, low, high, drop, foot }) {
           k.rod([0, high - 0.06, 0], [x * 0.985, low - 0.03, z * 0.985], 0.013, 0xcfcbc0, 0.011, 5),
           k.rod([0, low - 0.32, 0], [x * 0.5, (high + low) / 2 - 0.09, z * 0.5], 0.011, 0xcfcbc0, 0.011, 5),
         ]),
+    bulbs = rim.flatMap(([x, z], i) => {
+      const [u, w] = rim[(i + 1) % sides],
+        n = far ? 2 : sides === 4 ? 7 : 5;
+      return Array.from({ length: n }, (_, j) => {
+        const t = (j + 0.5) / n;
+        return k.paint(far ? new k.THREE.TetrahedronGeometry(0.075) : new k.THREE.OctahedronGeometry(0.034), 0xffc685, (x + (u - x) * t) * 0.93, low - 0.05 - 0.07 * Math.sin(Math.PI * t), (z + (w - z) * t) * 0.93);
+      });
+    }),
     lamps = far ? [k.box(0.24, 0.05, 0.24, 0xffc98a, 0, low - 0.08, 0)] : [0, Q, 2 * Q, 3 * Q].map(a => k.cyl(0.05, 0.075, 0.07, 0xffc98a, 10, Math.sin(a) * 0.14, low - 0.12, Math.cos(a) * 0.14));
   return {
     parts: {
       canvas: cloth,
       metal: [...pole, ...ribs],
       matte: far ? [k.box(foot, 0.09, foot, 0x6d6a64, 0, 0.045, 0)] : [k.box(foot, 0.1, foot, 0x6d6a64, 0, 0.05, 0), k.box(foot * 0.55, 0.07, foot * 0.55, 0x55534e, 0, 0.13, 0), k.cyl(0.05, 0.06, 0.34, 0x8d8f8e, 10, 0, 0.3, 0)],
-      glow: lamps,
+      glow: [...lamps, ...bulbs],
     },
   };
 }
 
 function chair(k, far, cane) {
   const frame = cane ? CANE : 0x3a3a39;
-  if (far) return { matte: [k.box(0.44, 0.05, 0.42, frame, 0, 0.45, 0), k.box(0.44, 0.38, 0.04, frame, 0, 0.69, 0.21), k.box(0.4, 0.42, 0.03, 0x4a3f33, 0, 0.21, 0.17)], canvas: [] };
+  if (far) return { matte: [k.box(0.44, 0.05, 0.42, frame, 0, 0.45, 0), k.box(0.42, 0.3, 0.03, frame, 0, 0.71, 0.21), ...[-0.2, 0.2].map(x => k.box(0.03, 0.62, 0.03, frame, x, 0.31, 0.2)), k.box(0.03, 0.62, 0.03, frame, -0.2, 0.31, -0.18)], canvas: [] };
   const legs = [-1, 1].flatMap(s => [
       k.tube([[s * 0.2, 0, -0.2], [s * 0.21, 0.3, -0.19], [s * 0.22, 0.62, -0.18], [s * 0.23, 0.66, -0.12], [s * 0.23, 0.66, 0.1], [s * 0.21, 0.68, 0.2]], 0.013, frame, 8, 5),
       k.tube([[s * 0.2, 0, 0.23], [s * 0.2, 0.44, 0.19], [s * 0.205, 0.7, 0.22], [s * 0.18, 0.86, 0.25]], 0.013, frame, 6, 5),
     ]),
-    back = Array.from({ length: 6 }, (_, i) => k.box(0.39 - Math.max(0, i - 4) * 0.03, 0.045, 0.014, i % 2 ? 0xc79d66 : 0xa87d4a, 0, 0.55 + i * 0.056, 0.205 + i * 0.009, -0.14));
+    back = Array.from({ length: 6 }, (_, i) => k.box(0.39 - Math.max(0, i - 4) * 0.03, 0.045, 0.014, i % 2 ? 0xa98a60 : 0x8f7048, 0, 0.55 + i * 0.056, 0.205 + i * 0.009, -0.14));
   return {
-    matte: [...legs, k.box(0.42, 0.03, 0.42, cane ? 0xa87d4a : 0x33312f, 0, 0.44, 0), k.tube([[-0.18, 0.86, 0.25], [-0.09, 0.89, 0.262], [0.09, 0.89, 0.262], [0.18, 0.86, 0.25]], 0.014, frame, 6, 5), ...(cane ? back : back.map(g => k.shade(g, (x, y, z, c) => c.multiplyScalar(0.36))))],
+    matte: [...legs, k.box(0.42, 0.03, 0.42, cane ? 0x8f7048 : 0x33312f, 0, 0.44, 0), k.tube([[-0.18, 0.86, 0.25], [-0.09, 0.89, 0.262], [0.09, 0.89, 0.262], [0.18, 0.86, 0.25]], 0.014, frame, 6, 5), ...(cane ? back : back.map(g => k.shade(g, (x, y, z, c) => c.multiplyScalar(0.36))))],
     canvas: [k.box(0.38, 0.035, 0.38, 0xf2f0ea, 0, 0.47, -0.01)],
   };
 }
@@ -175,8 +183,8 @@ const menu = k =>
 const crowd = (near, far, maxNear, maxFar, more = {}) => ({ near, far, maxNear, maxFar, farShadow: false, ...more });
 
 export const PARTS = {
-  taula: { solid: 0.55, crowd: crowd(17, 150, 18, 260), build: table(true) },
-  taula_negra: { solid: 0.55, crowd: crowd(17, 150, 14, 200), build: table(false) },
+  taula: { solid: 0.55, crowd: crowd(22, 150, 24, 260), build: table(true) },
+  taula_negra: { solid: 0.55, crowd: crowd(22, 150, 18, 200), build: table(false) },
   parasol: { solid: 0.3, crowd: crowd(26, 420, 22, 200, { farShadow: true }), build: (k, far) => parasol(k, far, { sides: 4, reach: 1.68, low: 2.32, high: 2.98, drop: 0.2, foot: 0.72 }) },
   parasol_gran: { solid: 0.35, crowd: crowd(34, 480, 8, 30, { farShadow: true }), build: (k, far) => parasol(k, far, { sides: 8, reach: 2.45, low: 2.45, high: 3.5, drop: 0.24, foot: 0.95 }) },
   mampara: {

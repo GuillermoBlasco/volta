@@ -49,9 +49,9 @@ export function build(k, detail) {
     far = detail > 0,
     Y = yard(k, far),
     { add, flat, reveal, trim, bar, rail, parasol, table, planter } = Y,
-    BRICK = 0xb08c66,
-    DARK = 0x967452,
-    STONE = 0xbdb19b,
+    BRICK = 0xab8b6e,
+    DARK = 0x94765a,
+    STONE = 0xb9a78f,
     TILE = 0x8d6450,
     IRON = 0x1d1f20,
     glows = { brick: [], stone: [] };
@@ -149,17 +149,17 @@ export function build(k, detail) {
 
     const inside = [24.6, LONG - 24.6],
       through = MIDDLE.map(x => arched(x, 0.02, 3.1, 6, 1.55, far ? 5 : 12));
-    add('plain', flat(rect(LONG / 2, 0, inside[1] - inside[0], 6.6), 0x8d7663, -4.6, through));
-    add('brick', put(flat(rect(0, -4.7, inside[1] - inside[0], 4.7), 0x6e4c3c), { at: [LONG / 2, 6.55, 0], rot: [Math.PI / 2, 0, 0] }));
+    add('plain', flat(rect(LONG / 2, 0, inside[1] - inside[0], 6.6), 0x51443a, -4.6, through));
+    add('brick', put(flat(rect(0, -4.7, inside[1] - inside[0], 4.7), 0x3a2b23), { at: [LONG / 2, 6.55, 0], rot: [Math.PI / 2, 0, 0] }));
     if (!far) {
       for (let x = inside[0] + 1.2; x < inside[1]; x += 1.4) add('timber', box(0.16, 0.24, 4.6, 0x6b5442, x, 6.42, -2.3));
       for (const x of ARCHES.filter(x => !MIDDLE.includes(x))) {
-        add('window', flat(arched(x, 0.05, 1.9, 3.6, 0.6, 6), 0x2c3438, -4.55));
-        stone(trim(arched(x, 0.05, 1.9, 3.6, 0.6, 6), 0.24, 0.06, 0xa89a84), [0, 0, -4.6]);
+        add('window', flat(arched(x, 0.05, 1.9, 3.6, 0.6, 6), 0x1a2024, -4.55));
+        stone(trim(arched(x, 0.05, 1.9, 3.6, 0.6, 6), 0.24, 0.06, 0x6f6456), [0, 0, -4.6]);
       }
     }
     stone(prism(oblong(inside[0], -FRONT, inside[1], 0), -0.1, 0.02, 0x9b9488));
-    for (const [x, d] of [[24.6, 1], [LONG - 24.6, -1]]) stone(put(flat(rect(0, 0, 4.7, 6.6), 0x8d7663), { at: [x, 0, -2.35], rot: [0, (d * Math.PI) / 2, 0] }));
+    for (const [x, d] of [[24.6, 1], [LONG - 24.6, -1]]) stone(put(flat(rect(0, 0, 4.7, 6.6), 0x5a4c41), { at: [x, 0, -2.35], rot: [0, (d * Math.PI) / 2, 0] }));
   }
 
   /** The front of a house towards a side street: two windows at the quay, then four gables. foot: where it begins on the left, ry: how it is turned. */

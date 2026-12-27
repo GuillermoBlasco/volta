@@ -25,8 +25,8 @@ const square = ([x, z], r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [
 
 export const meta = {
   id: 'placa_rosa_dels_vents',
-  name: 'Plaça de la Rosa dels Vents',
-  about: 'Four pillars of white marble stand by the steps, each with a single quarter turn in it, and each turn at another height.',
+  name: 'Les quatre barres',
+  about: 'Ricard Bofill set the four bars of the Catalan flag before his hotel: marble pillars, each with a twist at another height.',
   kind: 'landmark',
   at: [41.36800143, 2.18948805],
   covers: [],
@@ -53,7 +53,7 @@ export function build(k, detail) {
         const [a, b, c, d] = [corner(j, i), corner(j + 1, i), corner(j + 1, i + 1), corner(j, i + 1)];
         P.push(...a, ...c, ...b, ...a, ...d, ...c);
       }
-    for (const [i, j] of [[1, 0], [2, 1], [3, 2]].slice(0, 2)) P.push(...corner(0, rows), ...corner(i + 1, rows), ...corner(j + 1, rows));
+    for (const j of [1, 2]) P.push(...corner(0, rows), ...corner(j + 1, rows), ...corner(j, rows));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.computeVertexNormals();

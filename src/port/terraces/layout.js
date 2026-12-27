@@ -28,7 +28,7 @@ export function setOut({ at, yaw, long, deep, parasols, canopy = 'parasol', scal
       const u = (x - at[0]) * c + (z - at[1]) * s,
         v = -(x - at[0]) * s + (z - at[1]) * c,
         wide = canopy === 'parasol_gran';
-      put(canopy, u, v, { color: canvas, scale, lit: wide || i % 3 === 0 }, (chance(u, v, 4) - 0.5) * 0.1);
+      put(canopy, u, v, { color: canvas, scale, lit: wide || i % 2 === 0 }, (chance(u, v, 4) - 0.5) * 0.1);
       if (wide) for (const [du, dv] of [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]]) put(table, u + du, v + dv, { color: linen }, (chance(u + du, v + dv, 3) - 0.5) * 0.3);
       else if (scale) put(table, u, v + 1.25, { color: linen }, (chance(u, v, 3) - 0.5) * 0.3);
       else beneath(u, v);
@@ -42,7 +42,7 @@ export function setOut({ at, yaw, long, deep, parasols, canopy = 'parasol', scal
     for (let j = 0; j < rows; j++) {
       const u = (i - (across - 1) / 2) * STEP,
         v = (j - (rows - 1) / 2) * STEP;
-      put(canopy, u, v, { color: canvas, scale, lit: (i + j) % 2 === 0 }, (chance(u, v, 4) - 0.5) * 0.03);
+      put(canopy, u, v, { color: canvas, scale, lit: true }, (chance(u, v, 4) - 0.5) * 0.03);
       beneath(u, v);
     }
   if (screens) {
