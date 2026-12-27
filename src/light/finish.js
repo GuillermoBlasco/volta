@@ -4,27 +4,29 @@ import { U } from '../data.js';
 import { L } from './chunks.js'; import { lift, lower } from '../land.js';
 import { Painter, pass, v, v2, v4 } from './pass.js';
 import { Motion, manyOutputs } from './motion.js';
-import { openness, calm } from './shade.js'; import { follow, spread } from './gloss.js'; import { shafts, soften } from './shafts.js';
+import { openness, calm } from './shade.js'; import { follow, spread } from './gloss.js'; import { shafts, soften } from './shafts.js'; import { misty } from './mist.js';
 import { steady, shake } from './steady.js'; import { ways, longest, reach, smear, TILE } from './smear.js'; import { focus, lens } from './lens.js'; import { write } from './writing.js';
 
 /** Metres across the opening of the photo camera's lens. */
 const APERTURE = .045;
+/** How much of the light a metre of the thickest mist takes away. */
+const MIST = .012;
 const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
-/** The look of the hour; the sky sets it. open: how far deep shade is opened, 0 not at all. level: 0 low, 1 medium, 2 high. near: her own hands and bars lie closer than the eye is looking, so they are a little soft; asked for anew each frame (src/feel.js). air: how thickly sunshine hangs in the air. shutter: ms it stays open, 0 for the standard exposure, negative to disable motion blur; asked for anew each frame (src/drive/view.js). */
-export const LOOK = { con: 1.2, sat: 1.15, cool: 0, warm: 0, bloom: .05, key: .3, near: 0, open: 1, level: 2, air: 1, shutter: 0 };
+/** The look of the hour; the sky sets it. open: how far deep shade is opened, 0 not at all. level: 0 low, 1 medium, 2 high. near: her own hands and bars lie closer than the eye is looking, so they are a little soft; asked for anew each frame (src/feel.js). air: how thickly sunshine hangs in the air. mist: how much mist lies under the trees of the woods (mist.js). shutter: ms it stays open, 0 for the standard exposure, negative to disable motion blur; asked for anew each frame (src/drive/view.js). */
+export const LOOK = { con: 1.2, sat: 1.15, cool: 0, warm: 0, bloom: .05, key: .3, near: 0, open: 1, level: 2, air: 1, mist: 0, shutter: 0 };
 
 /** Lays corner shade, contact shadows, mirrors and lit air over the scene. A material's alpha says how much of its light comes from all round (the only light that corner shade takes away); below nought it brings a shade of its own. Smoke pulls the mirror below nought: no contact shadow lies on it. */
 const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null), tS: v(null), tD: v(null), res: v2(), nf: v2(), ao: v(1), gloss: v(0), air: v(0), wet: v(0), night: U.uNight }, `uniform sampler2D tC, tF, tA, tM, tS; uniform highp sampler2D tD; uniform vec2 res, nf; uniform float ao, gloss, air, wet, night;
   void main() {
-    vec4 px = texture2D(tC, u); vec3 c = px.rgb; float a = clamp(abs(px.a), 0., 1.), own = clamp(-px.a, 0., 1.), deep = texture2D(tD, u).r;
+    vec4 px = texture2D(tC, u); vec3 c = px.rgb; float a = clamp(abs(px.a), 0., 1.), own = clamp(-px.a, 0., 1.), deep = texture2D(tD, u).r; vec4 hung = vec4(0., 0., 0., 1.);
     if (ao > .5) {
-      float d = deep * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)), w = 0.; vec2 e = 1. / res, f = u * res - .5, b = floor(f), s = vec2(0.); f -= b;
-      for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec3 q = texture2D(tA, (b + o + .5) * e).rgb; float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; k *= max(0., 1. - abs(q.b - z) / (z * .05 + .04)) + 1e-3; s += q.rg * k; w += k; } s /= w;
+      float d = deep * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)), w = 0.; vec2 e = 1. / res, f = u * res - .5, b = floor(f), s = vec2(0.); f -= b; hung = vec4(0.);
+      for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec2 at = (b + o + .5) * e; vec3 q = texture2D(tA, at).rgb; float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; k *= max(0., 1. - abs(q.b - z) / (z * .05 + .04)) + 1e-3; s += q.rg * k; if (air > .5) hung += texture2D(tS, at) * k; w += k; } s /= w; hung /= w;
       float open = pow(s.x, 2.1 + night * .7), share = wet > .3 ? 1. : a; vec3 tint = vec3(open) * (1. - vec3(.10, .07, .05) * (1. - open)); c *= mix(vec3(1.), tint, clamp(share * 1.05 + .1, 0., 1.) * (1. - .8 * own)) * (wet > .3 ? 1. : mix(1., s.y, (1. - a) * .9 * clamp(1. + texture2D(tF, u).a * 6., 0., 1.)));
     } else c *= mix(1., .82, clamp(a * 1.05 + .1, 0., 1.) * (1. - .8 * own));
     if (gloss > .5) { vec4 f = texture2D(tF, u), m = texture2D(tM, u); if (m.a > .01 && f.b > 0.) { float soaked = wet > .3 && px.a < .999 ? (1. - a) * 1.25 : 0.; c = mix(c, m.rgb / m.a * (1. + night * .8 * step(.3, wet)), clamp(max(f.a, soaked), 0., .92) * min(m.a * 1.15, 1.)); } }
-    if (air > .5) c += texture2D(tS, u).rgb;
+    if (air > .5) c = c * hung.a + hung.rgb;
     gl_FragColor = vec4(c, step(.99999, deep));
   }`);
 
@@ -71,7 +73,7 @@ export class Finish {
   /** w, h: the size the world is drawn in. W, H: the size of the finished picture; larger only while it remembers. */
   resize(w, h, samples, W = w, H = h) {
     for (const t of this.all || []) t.dispose(); const a = this.all = [], T = (w, h, o) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { depthBuffer: false, type: HF, ...o }); a.push(t); return t; }, x = w >> 1, y = h >> 1;
-    a.push(this.rt = this.alike(w, h, this.remembers ? 0 : samples)); this.z = T(x, y, { ...NEAREST, type: THREE.FloatType, format: THREE.RedFormat }); this.a = T(x, y, NEAREST); this.a2 = T(x, y, NEAREST); this.mir = T(x, y); this.str = T(x, y); this.air = T(x >> 1, y >> 1); this.air2 = T(x >> 1, y >> 1); this.join = T(w, h);
+    a.push(this.rt = this.alike(w, h, this.remembers ? 0 : samples)); this.z = T(x, y, { ...NEAREST, type: THREE.FloatType, format: THREE.RedFormat }); this.a = T(x, y, NEAREST); this.a2 = T(x, y, NEAREST); this.mir = T(x, y); this.str = T(x, y); this.air = T(x, y); this.air2 = T(x, y); this.join = T(w, h);
     this.old = this.remembers ? [T(W, H), T(W, H)] : null; this.far = T(Math.ceil(x / TILE), Math.ceil(y / TILE), NEAREST); this.far2 = T(this.far.width, this.far.height, NEAREST); this.glass = this.remembers ? T(W, H) : null; this.out = T(W, H, { type: THREE.UnsignedByteType });
     if (!this.eye) { this.eye = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: HF, ...NEAREST })); this.fresh = true; this.dial = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.FloatType, format: THREE.RedFormat, ...NEAREST })); } /* what the eye is used to outlives a change of size */
     this.dn = []; this.up = []; for (let i = 0, p = W >> 1, q = H >> 1; i < 6; i++, p >>= 1, q >>= 1) { this.dn.push(T(p, q)); if (i < 5) this.up.push(T(p, q)); }
@@ -80,21 +82,22 @@ export class Finish {
   /** The last picture and its depth, for ground that mirrors it while the next one is drawn; null when there is none that may be read then. metres: the depth is in metres. */
   get last() { return this.old ? this.level > 0 && !this.blank ? { color: this.old[0].texture, depth: this.z.texture, metres: true } : null : this.rt?.samples > 0 ? { color: this.rt.texture, depth: this.rt.depthTexture, metres: false } : null; }
   draw(mat, to, set) { this.painter.draw(mat, to, set); }
-  render(scene, camera, ex) { const h = lift(camera); try { this.picture(scene, camera, ex); } finally { lower(camera, h); } }
+  render(scene, camera, ex) { const h = lift(camera); try { this.picture(scene, camera, ex, camera.position.y - h); } finally { lower(camera, h); } }
   /** Draws the world with the eye shaken by part of a dot, and notes how everything has moved. */
   world(scene, camera) {
     const r = this.r, P = camera.projectionMatrix, e = P.elements, x = e[8], y = e[9]; this.motion.begin(camera, scene);
     if (this.remembers) { shake(this.motion.frame, this.jit); e[8] = x - 2 * this.jit.x * this.inner.z; e[9] = y - 2 * this.jit.y * this.inner.w; camera.projectionMatrixInverse.copy(P).invert(); L.lTick.value = 5.588238 * (1 + this.motion.frame % 32); } else this.jit.set(0, 0);
     r.setRenderTarget(this.rt); r.clear(); try { if (this.paint) this.paint(r, scene, camera); else r.render(scene, camera); /* src/transit/below.js draws two worlds into one picture */ } finally { e[8] = x; e[9] = y; camera.projectionMatrixInverse.copy(P).invert(); L.lTick.value = 0; this.motion.end(); }
   }
-  picture(scene, camera, ex) {
+  /** high: how far the eye is above the street. */
+  picture(scene, camera, ex, high) {
     LOOK.level = this.level; const nice = this.ao, wet = U.uWet.value > .3, all = this.warm; this.world(scene, camera); const { rt, half, inner, outer, motion } = this, [color, face, go] = rt.textures, depth = rt.depthTexture, t = Math.tan(camera.fov * Math.PI / 360), P = (this.P ??= new THREE.Vector4()).set(t * camera.aspect, t, 0, 0), full = this.level > 1 || all, tick = this.remembers ? motion.frame % 32 : this.sliver;
-    const gloss = nice && (full || wet), sun = L.lSun.value, air = nice && full && !this.paint && sun.w > .1 && camera.position.y < 150 || all, nf = (this.nf ??= new THREE.Vector2()).set(camera.near, camera.far), up = (this.above ??= new THREE.Vector3()).set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+    const gloss = nice && (full || wet), sun = L.lSun.value, mist = this.look.mist * Math.min(1, Math.max(0, (45 - high) / 30)), clouded = mist > 0 && misty(camera.position.x, camera.position.z), air = nice && full && !this.paint && high < 150 && (sun.w > .1 || clouded) || all, nf = (this.nf ??= new THREE.Vector2()).set(camera.near, camera.far), up = (this.above ??= new THREE.Vector3()).set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
     if (nice || all) {
       this.draw(this.mZ, this.z, { tD: depth, nf }); const d = (this.d ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z).transformDirection(camera.matrixWorldInverse);
       this.draw(this.mAO, this.a, { tZ: this.z.texture, tF: face, P, res: half, sun: (this.lit ??= new THREE.Vector4()).set(d.x, d.y, d.z, full ? sun.w : 0), tick }); this.draw(this.mBlur, this.a2, { tA: this.a.texture });
       if (gloss || all) { this.draw(this.mMir, this.mir, { tC: color, tZ: this.z.texture, tF: face, P, up, res: half, tick, wet: U.uWet.value, far: this.mirrored }); this.draw(this.mStreak, this.str, { t: this.mir.texture, tZ: this.z.texture, tF: face, up, res: half, wet: U.uWet.value, tick, far: this.mirrored }); }
-      if (air) { this.mAir.uniforms.back.value.setFromMatrix4(camera.matrixWorld); this.mAir.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld); this.draw(this.mAir, this.air, { tZ: this.z.texture, P, sun: (this.ray ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z), light: L.lSunC.value, thick: (scene.fog?.density ?? 0) * this.look.air, tick }); this.draw(this.mSoft, this.air2, { t: this.air.texture, tZ: this.z.texture, res: (this.quarter ??= new THREE.Vector2()).set(this.air.width, this.air.height) }); }
+      if (air) { this.mAir.uniforms.back.value.setFromMatrix4(camera.matrixWorld); this.mAir.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld); this.draw(this.mAir, this.air, { tZ: this.z.texture, P, sun: (this.ray ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z), light: L.lSunC.value, thick: sun.w > .1 ? (scene.fog?.density ?? 0) * this.look.air : 0, mist: clouded ? mist * MIST : 0, tick }); this.draw(this.mSoft, this.air2, { t: this.air.texture, tZ: this.z.texture, res: half, P, to: d }); }
     }
     this.draw(this.mJoin, this.join, { tC: color, tF: face, tA: this.a2.texture, tM: this.str.texture, tS: this.air2.texture, tD: depth, res: half, nf, ao: nice ? 1 : 0, gloss: gloss ? 1 : 0, air: air ? 1 : 0, wet: U.uWet.value }); let light = this.join;
     if (this.old) {

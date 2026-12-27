@@ -73,13 +73,16 @@ float ${name}(${map} m, ${c} c, vec4 k, bool fine, bool all, float phi${more}) {
   float r = fine ? ${swing ? '(at > 0 ? .26 : .17)' : '.17'} : k.z, s = 0.; vec2 o = vec2(cos(phi), sin(phi)); if (!all) { s = ${at('c.xy').replace(z, 'Z0')}; for (int i = 0; i < 4; i++) { s += ${at('c.xy + o * r * k.x').replace(z, 'Z1')}; o = vec2(-o.y, o.x); } if (!fine || s < .01 || s > 4.99) return s * .2; }
   if (fine) { float way = 0.; for (int i = 0; i < ${n - 1 & ~1}; i++) { float far = float(i & 1); way += (1. - ${at(`c.xy + o * (.2 * k.x * sqrt((float(i / 2) + .5) / ${(n - 1) >> 1}.))`).replace(z, 'Z2')}) * (${(15 / (n - 1 >> 1)).toFixed(4)} + ${(39 / (n - 1 >> 1)).toFixed(4)} * far); if (far > 0.) ${TURN} } r = max(k.z, .014 + way * .0024); ${swing} }
   s = 0.; for (int i = 0; i < ${n}; i++) { s += ${at(`c.xy + o * (r * k.x * sqrt((float(i) + .5) / ${n}.))`).replace(z, 'Z1')}; ${TURN} } return s / ${n}.; }`.replaceAll('Z0', d).replaceAll('Z1', d + ' - r * k.w * k.y').replaceAll('Z2', d + ' - (1.5 + 7.5 * far) * k.y'); };
-C.shadowmap_pars_fragment += /* glsl */`
-#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
-uniform highp sampler2DArrayShadow lKept;
+/** Where the kept shadows lie (Kept.lay in kept.js writes it). sunward(at, v): v along the axes of the pictures. stir(w): how far leaves at w swing in the wind. */
+export const KEEP = /* glsl */`
 layout(std140) uniform Keep { highp vec4 lKeep[23]; };
 vec3 sunward(int at, vec3 v) { return vec3(dot(lKeep[at].xyz, v), dot(lKeep[at + 1].xyz, v), dot(lKeep[at + 2].xyz, v)); }
 vec3 stir(vec3 w) { float t = lKeep[0].y, g = .3 + .95 * smoothstep(-.7, 1.5, sin(dot(w.xz, vec2(.043, .027)) - t * .62) + .6 * sin(dot(w.xz, vec2(-.037, .081)) - t * .97 + 1.7)), a = dot(w.xz, vec2(.31, .23)), q = dot(w.xz, vec2(1.7, 2.3));
-  vec2 v = vec2(sin(t * .7 + a), cos(t * .53 + a * 1.7)) * .075 + vec2(sin(t * 1.3 + q), cos(t * 1.1 + q * 1.3)) * .03 + vec2(sin(t * 4.7 + q * 3.), cos(t * 5.3 + q * 2.7)) * .012; return vec3(v.x, 0., v.y) * lKeep[0].z * g; }
+  vec2 v = vec2(sin(t * .7 + a), cos(t * .53 + a * 1.7)) * .075 + vec2(sin(t * 1.3 + q), cos(t * 1.1 + q * 1.3)) * .03 + vec2(sin(t * 4.7 + q * 3.), cos(t * 5.3 + q * 2.7)) * .012; return vec3(v.x, 0., v.y) * lKeep[0].z * g; }`;
+C.shadowmap_pars_fragment += /* glsl */`
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && defined(SHADOWMAP_TYPE_PCF) && defined(LIGHT_PARS)
+uniform highp sampler2DArrayShadow lKept;
+${KEEP}
 ${look('ring', 'sampler2DShadow', 'vec3', 'Z', 7)}
 ${look('kept', 'highp sampler2DArrayShadow', 'vec4', 'Z', 14, ', int at, vec3 w', 'if (at > 0) c.xy -= sunward(at, stir(w)).xy * k.x * min(way * .06, 1.);')}
 vec4 keptAt(vec3 c, vec4 b, vec4 s, float bias) { return vec4((c.xy - b.xy) * s.x + .5, b.w, (b.z - c.z - bias) * s.y); }
