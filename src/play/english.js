@@ -13,6 +13,8 @@ const T = {
   trick: { ca: ['Wow, what a level!', 'But that thing weighs twenty-nine kilos!', 'You’ll hurt yourself, child!'], es: ['Get in! On a Bicing!', 'Olé, you!', 'You’ll crack your skull!'] },
   hello: { ca: ['Hello!', 'Hello!', 'Take care, love!', 'Goodbye now!', 'Hey, how’s it going!'], es: ['Hello!', 'Hello!', 'See you, dear!', 'Hello there!', 'What’s up!'] },
   fall: { ca: ['Ooh! That must hurt!', 'Ten out of ten for that crash!'], es: ['Blimey, what a wallop!', 'You could see that coming!'] },
+  phone: { ca: ['Hey! My phone! Give me my phone back!', 'A bike! A bike just nicked my phone!', 'My phone! She took my phone!', 'Oh, no! All my photos are on it!', 'Hey! My metro ticket was on that!', 'My phone! My whole life is on it!'], es: ['My phone! She took my phone!', 'I was still paying it off!', 'My phone! Stop, stop!', 'I haven’t got a backup!', 'My phone! I was live!', 'My exam notes were on it!'] },
+  spotted: { ca: ['Don’t even dream of it, mate!', 'Hey, hey! I can see you!', 'Come off it! I saw you already!'], es: ['Don’t even think about it!', 'I saw you, clever clogs!', 'No way! I’ve got a good grip on it!'] },
 };
 /** The meaning of a line by its name in lines.js (walk-ca-03), or nothing if it is English already. */
 export const english = id => { const [when, lang, n] = id.split('-'); return T[when]?.[lang]?.[n - 1] || ''; };
