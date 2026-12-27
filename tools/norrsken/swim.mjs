@@ -114,8 +114,10 @@ function swim([points, triangles, shade], male) {
       const [hip] = torso(p, male);
       hip.z -= .016 * ramp(.945, .785, y);
       hip.lerp(leg, ramp(.86, .645, y));
-      const thigh = ramp(.911, .726, y) * (.5 + .5 * ramp(0, .057, Math.abs(x)));
-      return [hip, [bone('hips', 1 - thigh), bone(x < 0 ? 'thighL' : 'thighR', thigh)], 0];
+      const inside = ramp(.085, .02, Math.abs(x)) * ramp(.625, .69, y);
+      hip.x += (x - hip.x) * inside;
+      const thigh = ramp(.911, .726, y), join = ramp(-.043, .043, x);
+      return [hip, [bone('hips', 1 - thigh), bone('thighL', thigh * (1 - join)), bone('thighR', thigh * join)], 0];
     }
     const body = torso(p, male);
     if (arm[i] < .005) return body;

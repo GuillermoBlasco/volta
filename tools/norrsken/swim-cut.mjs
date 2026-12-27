@@ -5,23 +5,23 @@ const mix = (a, b, t) => a + t * (b - a);
 function bottoms(x, y, z, cut) {
   const back = curve(-.04, .065, z), side = curve(.012, .166, x);
   const rise = .91 + .066 * side + back * (1 - side) * .035;
-  const front = .756 + .197 * curve(.021, .166, x);
   if (cut === 'brief') {
-    const leg = mix(.726 + .178 * curve(.026, .165, x), .722 + .166 * curve(.049, .165, x), back);
-    return Math.min(.927 + .024 * side + .011 * back - y, y - leg);
+    const leg = mix(.804 + .097 * curve(.02, .158, x), .793 + .087 * curve(.023, .16, x), back);
+    return Math.min(.915 + .025 * side + .013 * back - y, y - leg);
   }
   if (cut === 'square' || cut === 'trunks') {
-    const hem = cut === 'square' ? .729 + .066 * side : .692 + .026 * side;
-    return Math.min(.946 + .012 * side + .012 * back - y, y - hem);
+    const hem = cut === 'square' ? .763 + .012 * side : .685 + .016 * side;
+    return Math.min(.94 + .011 * side + .01 * back - y, y - hem);
   }
+  const front = .795 + .162 * curve(.008, .142, x);
   if (cut === 'triangle') {
-    const strap = rise - .016;
-    const rear = Math.min(strap, .742 + .158 * curve(.012, .028, x) + .049 * curve(.028, .082, x));
-    return Math.min(rise - y, y - mix(front, rear, back));
+    const rear = .791 + .101 * curve(.01, .025, x) + .065 * curve(.025, .098, x);
+    return Math.min(rise - y, y - Math.min(rise - .015, mix(front, rear, back)));
   }
   const cheek = cut === 'bandeau';
-  const rear = .74 + (cheek ? .207 : .181) * curve(cheek ? .014 : .042, .163, x);
-  return Math.min(rise - y, y - mix(front - (cheek ? .005 : .022), rear, back));
+  const rear = .792 + (cheek ? .147 : .116) * curve(cheek ? .015 : .044, .16, x);
+  const leg = cheek ? .795 + .145 * side : .79 + .129 * curve(.026, .159, x);
+  return Math.min(rise - y, y - mix(leg, rear, back));
 }
 
 function top(x, y, z, cut) {
@@ -119,7 +119,7 @@ export function tailor(samples, faces, male, cut, add, indices) {
     const p = samples[i][0], q = samples[j][0], y = (p.y + q.y) / 2;
     if (y < .652 || y > (male ? 1.02 : 1.5) || Math.abs(p.x + q.x) > .43) return;
     const d = p.distanceTo(q);
-    if (d < (cut === 'triangle' ? .007 : .013)) return;
+    if (d < (cut === 'triangle' ? .009 : .014)) return;
     if (Math.min(Math.abs(distance(samples[i])), Math.abs(distance(samples[j]))) < d) return split(i, j, true);
   }
   for (let pass = 0; pass < 5; pass++) {
@@ -155,12 +155,12 @@ export function tailor(samples, faces, male, cut, add, indices) {
   }
   for (const [i, p] of material) {
     const [source, weights] = samples[i], t = seams.has(i) ? 0 : curve(0, .014, distance(samples[i]));
-    const ease = cut === 'trunks' ? .011 : .003;
+    const ease = cut === 'trunks' ? .007 : .003;
     p.x += ease * t * Math.sign(p.x) * curve(.05, .16, Math.abs(p.x));
     p.z += (ease + .002) * t * Math.tanh((p.z - .016) * 28);
     if (male) {
-      const front = curve(.095, .023, Math.abs(p.x)) * curve(.006, -.05, p.z) * t;
-      p.z = mix(p.z, -.096 - .016 * curve(.76, .9, p.y), front * .84);
+      const front = curve(.095, .023, Math.abs(p.x)) * curve(-.018, -.086, p.z) * t;
+      p.z = mix(p.z, -.107 + .013 * curve(.84, .93, p.y), front * .68);
     }
     const edge = Math.min(.03, Math.max(0, distance(samples[i])));
     fabric.set(i, add(p, weights, male ? 3 : source.y > 1.08 ? 1 : 2, Math.round(245 - 22 * (1 - t)), edge));
