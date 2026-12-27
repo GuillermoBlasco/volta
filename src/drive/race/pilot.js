@@ -14,8 +14,7 @@ export class Pilot {
   hands(dt, car, others, streets) {
     const L = this.line, n = L.length - 1; this.t += dt; this.follow(dt, car); if (this.i > this.far) { this.far = this.i; this.idle = 0; } else if ((this.idle += dt) > IDLE && this.pace > 0) { this.idle = 0; this.lost = HOPELESS; } const q = L[this.i], v = Math.max(0, car.v);
     this.fed = this.slow < 2.5 && car.speed < 2.5 ? this.fed + dt : Math.max(0, this.fed - dt); if (this.fed > FED_UP) { this.fed = 0; this.bold = BOLD; } this.bold = Math.max(0, this.bold - dt);
-    if ((this.look -= dt) <= 0) { this.look = .09; this.watch(car, others, streets); }
-    this.aside += clamp(this.want - this.aside, -ASIDE * dt, ASIDE * dt);
+    this.heed(dt, car, others, streets);
     let k = this.i; const far = 4.5 + v * .42; while (k < n && L[k].m - q.m < far) k++; const a = L[k], kerb = this.bold > 0 ? KERB : .3, s = clamp(this.aside + Math.sin(this.t * .7 + this.seed) * .22, -a.left - kerb, a.right + kerb), ex = a.x - a.dz * s - car.x, ez = a.z + a.dx * s - car.z, d = Math.hypot(ex, ez) || 1, side = ez * car.fx - ex * car.fz, ahead = ex * car.fx + ez * car.fz;
     const turn = ahead < 0 ? Math.sign(side) * car.lock : Math.atan2(2 * car.length * side / d, d); let steer = clamp(turn / car.lockAt(v), -1, 1);
     const dare = this.skill * this.pace * this.form(dt), aim = Math.min(L[Math.min(n, this.i + 1)].v * dare, this.slow), off = Math.abs((car.z - q.z) * q.dx - (car.x - q.x) * q.dz), most = off > 6 ? Math.min(aim, 11) : ahead < 0 ? 5 : aim;
@@ -28,6 +27,8 @@ export class Pilot {
     if (car.speed > 6) this.lost = Math.max(0, this.lost - dt * .4);
     return { go: v < most ? clamp((most - v) * .6, .25, 1) : 0, brake: v > most + 1 ? clamp((v - most) * .35, .2, 1) : 0, steer, stick: true, hold: false };
   }
+  /** Looks out for the traffic and moves over to where there is room: `aside`, metres to the right of the line, and `slow`, the speed at which it stays free. */
+  heed(dt, car, others, streets) { if ((this.look -= dt) <= 0) { this.look = .09; this.watch(car, others, streets); } this.aside += clamp(this.want - this.aside, -ASIDE * dt, ASIDE * dt); }
   /** Nobody drives a whole race without a mistake: now and then one lifts too early, or brakes too late and runs wide. Gives how much of the skill is there. */
   form(dt) { if (this.lapse > 0) { this.lapse -= dt; return this.late ? 1.16 : .66; } if ((this.calm -= dt) > 0) return 1; const n = Math.floor(this.t), r = k => hash(n + k, 97 + this.seed); this.calm = SLIPS[0] + r(1) * (SLIPS[1] - SLIPS[0]); this.lapse = LAPSE[0] + r(2) * (LAPSE[1] - LAPSE[0]); this.late = r(3) < .3; return 1; }
   /** Where on the line the car is. Looks a few places on only, or half a roundabout would be skipped to where the line passes on the far side; further when it has been off the road for a while. */

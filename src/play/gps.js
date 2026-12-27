@@ -17,6 +17,11 @@ export const minutes = s => s < 50 ? 'under a minute' : s < 3570 ? `${Math.round
 /** An arrow that comes from below and bends by so many radians. */
 export const bend = a => { const q = Math.max(-2.3, Math.min(2.3, a)), x = Math.sin(q), y = -Math.cos(q), X = x * 9, Y = y * 9 + 1, l = (r, s) => `${(X - Math.sin(q + r) * s).toFixed(1)} ${(Y + Math.cos(q + r) * s).toFixed(1)}`; return `M${Math.abs(q) > 2 ? (q > 0 ? -4 : 4) : 0} 11V1L${X.toFixed(1)} ${Y.toFixed(1)}M${l(.7, 7)}L${X.toFixed(1)} ${Y.toFixed(1)}L${l(-.7, 7)}`; };
 
+/** The sign to turn round, drawn like bend(). */
+export const ROUND = 'M5 10V-2A5 5 0 0 0-5-2V8M-9.5 3.5-5 8-.5 3.5';
+/** Moves the arrow of bend(a) to the middle of its sign. */
+export const centre = a => { const t = Math.max(-2.3, Math.min(2.3, a)); return `translate(${(-Math.sin(t) * 4.5).toFixed(1)} ${(-1 - 3 * (1 - Math.cos(t))).toFixed(1)})`; };
+
 export class Gps {
   /** o: { root, streets, sp (pack of streets.json), props, ui, sound, scene, game (its errand becomes the goal), A (map and resume are taken over), camera }; only root and streets are needed for the maps. */
   constructor(o = {}) {
@@ -85,13 +90,13 @@ export class Gps {
     if (G && G.kind !== 'errand' && !this.fixed) if (Math.hypot(G.x - p.x, G.z - p.z) < (G.r ?? (foot ? THERE.foot : this.car ? THERE.car : THERE.bike)) || this.way && this.way.len - this.done < 6 && Math.hypot(G.x - p.x, G.z - p.z) < 130) return this.arrive(G); // big sights have their middle far from any street
     if (this.way) { const q = onWay(this.way, p.x, p.z, this.done); this.done = q.m; this.far = Math.max(this.far, q.m); this.off = q.d > (foot ? 22 : 26) || q.m < this.far - 45 ? this.off + dt : 0; if (this.off > 1.2 && !this.fixed && performance.now() - this.when > 2500) { this.off = 0; this.when = performance.now(); this.route(); } }
     if (!this.mini || !on) { if (this.line) this.line.mesh.visible = false; return; } this.tick = (this.tick || 0) + dt; if (this.tick > .2) { this.tick = 0; this.errand(); this.tell(); this.count = (this.count || 0) + 1; if (this.count % 12 === 0) this.docks(); for (const b of this.blips.all.values()) if (b.dock) b.count = Math.hypot(b.x - p.x, b.z - p.z) < 420 ? this.tally(b) : undefined; }
-    this.mini.update(dt, p, yaw, speed, foot); if (this.line) this.line.update(dt, this.saved.line ? this.way : null, this.done, night, this.color, p); this.cost += (performance.now() - t0 - this.cost) * .02;
+    this.mini.update(dt, p, yaw, speed, foot); if (this.line) this.line.update(dt, this.saved.line && !this.fixed ? this.way : null, this.done, night, this.color, p); this.cost += (performance.now() - t0 - this.cost) * .02;
   }
   /** The next turn, and what is left. */
   tell() {
     const w = this.way, N = this.next, G = this.goal; N.classList.toggle('off', !w || !G); if (!w || !G) return; const o = at(w, this.done + 4), round = Math.abs(wrap(Math.atan2(o.dx, -o.dz) - this.yaw)) > 2.1 && w.len - this.done > 25, s = w.steps.find(s => s.m > this.done + 3) || w.steps.at(-1), d = s.m - this.done, left = w.len - this.done, h = w.hills.find(h => h.m + h.len > this.done + 20 && h.m < this.done + 160);
     const main = round ? 'Turn round' : metres(d), rest = round ? metres(left) : `${s.there ? '' : metres(left) + ', '}${minutes(w.seconds * left / w.len)}${this.foot ? ' on foot' : ''}`, street = s.there && !round ? G.name : (round ? this.nameAt(o) : s.name) || (s.turn > 0 ? 'turn right' : 'turn left'), hill = h ? `${Math.round(h.grade * 100)} % uphill for ${metres(h.m + h.len - Math.max(this.done, h.m))}` : '', key = [main, rest, street, hill, s.turn, s.there].join('|'); if (key === this.last) return; this.last = key;
-    const P = N.querySelector('path'), t = Math.max(-2.3, Math.min(2.3, s.turn)); P.setAttribute('d', round ? 'M5 10V-2A5 5 0 0 0-5-2V8M-9.5 3.5-5 8-.5 3.5' : s.there ? ICONS.goal.d : bend(t)); P.setAttribute('transform', round || s.there ? '' : `translate(${(-Math.sin(t) * 4.5).toFixed(1)} ${(-1 - 3 * (1 - Math.cos(t))).toFixed(1)})`); N.querySelector('b').textContent = main; N.querySelector('small').textContent = rest; N.querySelector('span').textContent = street; N.querySelector('i').textContent = hill; N.classList.toggle('near', round || d < 60);
+    const P = N.querySelector('path'); P.setAttribute('d', round ? ROUND : s.there ? ICONS.goal.d : bend(s.turn)); P.setAttribute('transform', round || s.there ? '' : centre(s.turn)); N.querySelector('b').textContent = main; N.querySelector('small').textContent = rest; N.querySelector('span').textContent = street; N.querySelector('i').textContent = hill; N.classList.toggle('near', round || d < 60);
   }
   nameAt(o) { const q = this.streets.nearest(o.x, o.z, 12, 8); return q && this.streets.name[q.e] ? this.streets.names[this.streets.name[q.e] - 1] : 'the other way'; }
   /** Whoever plays interviews listens for this; the same wish made from afar comes as arrived with kind 'interview' and the company's id. */

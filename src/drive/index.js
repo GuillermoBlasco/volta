@@ -88,7 +88,7 @@ export class Drive {
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
     if (key && this.chase.on && !(this.out && Math.hypot(this.mine.x - this.bike.pos.x, this.mine.z - this.bike.pos.z) < NEAR)) return this.ui.toast('Nobody brings you a car now', 'The police are looking. Steal one, or hide.', '', 2600);
     this.coming = true; const wait = !this.tesla && setTimeout(() => this.ui.toast('Your car is on its way', '', '', 1600), 250);
-    try { this.tesla ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of this.extras) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
+    try { this.tesla ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of [...this.extras, this.races]) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
     if (this.mode() !== 'ride' || this.on) return;
     const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : this.walk.way === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR && !(key && this.mine.damage?.dead);
     if (own && this.mine.damage?.dead) return this.ui.toast('This car is wrecked', 'N brings another one.', '', 2400);

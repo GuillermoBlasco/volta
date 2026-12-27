@@ -39,7 +39,7 @@ jobs:
         env:
           ZIP_CACHE: .zip-cache
           PUBLIC: '1'
-          SITE_URL: https://volta.jan-carbonell.workers.dev
+          SITE_URL: https://tourbarcelona.live
       - uses: actions/cache/save@v5
         if: github.ref == 'refs/heads/main' && steps.zipped.outputs.cache-hit != 'true'
         with:

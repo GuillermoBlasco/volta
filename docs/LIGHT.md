@@ -65,6 +65,17 @@ Every lit material takes part without being changed. three.js builds all its lit
 
 With traffic on High, the shadow pass drew 0.18–0.28 million triangles per frame at rest across four locations. On a 60 km/h ride along Passeig de Gràcia it averaged 0.43 million including updates. Nine 16-bit depth layers use 302 MB on High, 170 MB on Medium and 75 MB on Low.
 
+## The mirror of the water
+![Before on the left, after on the right: yachts, the sailing clubs, the pond of the Ciutadella](water-look.webp)
+
+`src/road/reflection.js` draws the town once more from an eye under the water, before the picture itself. The sea, the harbour and the ponds read it (`PLANAR`, used in `src/road/water.js`), so they also show what stands outside the picture.
+
+- **One picture, one height of water.** It goes to the sheet that fills most of the view (`largest`) and fades over when that changes. Other water, and all water on Low, on phones, in the film and from more than 40 m up, keeps the older way: `mirror()` in `src/road/shade.js`, which looks through the last picture.
+- **Ripples.** The alpha of the picture holds one over the distance. The shader follows the rippled ray to that distance, so a far house sways more than a hull at its own waterline. Ripples too small to see draw the reflection out upright.
+- **Cost.** It is drawn in every other picture, at half the width on High and a third on Medium. The water looks it up by true places, so it holds for the next picture. A fast eye (`STRIDE`, `SWING`) gets a new one at once. Size hardly matters; the number of things does. `look` leaves out what is small, what lies flat on the ground and what stays below the far shore.
+- **No water in sight, no mirror.** The graphics card is asked whether any dot of a sheet was seen (`watch`). For that the water is drawn after the quays and hulls (`renderOrder` 1).
+- Whoever adds a material that lies flat on the ground puts it into `flat` of `src/ground.js`. A new sheet of water needs `userData.sheets` and a place in `ground.waters`.
+
 ## From one light to the next
 `Sky.set(key, rain)` changes at once (loading, film, tools). `Sky.change(key, rain)` takes 1.3 s and is what the game uses once it is seen; while a tool holds the game it is the same as `set`.
 - `put()` lays a light on everything but the sky's photograph; `between()` mixes two lights. The sun goes out in one place before it comes up in the other. To sweep it over the city sent flashes of sunshine through every street.
