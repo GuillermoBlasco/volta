@@ -32,7 +32,7 @@ In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop ba
 
 ## Buttons on the screen
 
-![Volta in landscape on a phone, with the map on the left and riding controls on the right](mobile-look.webp)
+![Volta on a phone held sideways: the stick under the left thumb, the map in the corner and a ring of round buttons under the right thumb](mobile-look.webp)
 
 | Where | What | Same as |
 |---|---|---|
@@ -40,9 +40,10 @@ In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop ba
 | top right | weather: Dry, Rain | the second row of the menu |
 | bottom right | bike, walk, pigeon, car; as the pigeon also "Bike, come here" | Z, Tab, N |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
-| right, touch only | bell, hop, view, brake, finger; on foot hop, view and finger; as the pigeon flap, dive, land, drop and eat | B, Space, V, S, F |
+| left, touch only | the stick: it comes to the left thumb | W A S D, Shift |
+| right, touch only | a ring of round buttons round the biggest one: hop with brake, bell, finger and view; on foot hop, finger and view; in the car brake with slide, horn, view and get out; as the pigeon flap with dive, land, drop and eat | Space, S, B, F, V |
 
-On the bike, on foot or in the car, hold the left half of the street to move. Slide sideways to steer, or up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
+A phone is held sideways; held upright, a card asks to turn it and the world waits. On the bike, on foot or in the car, put the left thumb anywhere on the left half and the stick comes to it. Push it up to go, to the side to steer, down to brake or walk back, and all the way up to run or pedal faster. Drag on the right to look around, even while moving. As the pigeon, drag to bank. Tap a yellow action to use it. If two actions appear, such as sitting down and requesting a bus stop, each has its own button.
 
 The choice of time and weather is kept. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need. On a touchscreen hints that name keys and the two first lessons do not appear.
 

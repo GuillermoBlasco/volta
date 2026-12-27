@@ -58,6 +58,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .pads { position: absolute; right: 20px; bottom: 154px; display: none; gap: 10px; flex-direction: column } .touch .pads { display: flex } .pads button { pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; background: #14161ab8; font-weight: 700; font-size: 14px }
 .err { position: absolute; inset: 0; background: var(--ink); display: grid; place-content: center; padding: 30px; text-align: center }
 body > .err { z-index: 100; position: fixed }
+.sideways { display: none }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 540px) { .sideways { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 30px; text-align: center; background: #141b2e; color: #fff } .sideways svg { width: 72px; height: 72px; animation: sideways 2.6s ease-in-out infinite } .sideways h2 { margin: 10px 0 0; font-size: 24px; line-height: 1.2 } .sideways p { margin: 0; max-width: 28ch; color: #c9ccd6 } }
+@keyframes sideways { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
+@media (prefers-reduced-motion: reduce) { .sideways svg { animation: none; transform: rotate(-90deg) } }
+.stick { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 236px); top: calc(100% - env(safe-area-inset-bottom, 0px) - 120px); width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid #ffffff8c; background: #14161a52; box-shadow: 0 2px 14px #0004; display: none; opacity: .55; transition: opacity .2s }
+.stick i { position: absolute; inset: 32px; border-radius: 50%; background: #fffffff0; box-shadow: 0 2px 8px #0007 }
+.stick.held { opacity: 1; transition: none }
+.touch .stick { display: block } #ui.flying .stick { display: none }
 .err button { justify-self: center; min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--paper); color: var(--ink); font-weight: 700 }
 @media (max-width: 640px) { .where { left: 12px; bottom: 74px; gap: 10px } .pads { right: 16px; bottom: 116px; gap: 8px } .pads button { width: 52px; height: 52px } .touch .hint { left: 12px; transform: none; max-width: calc(100vw - 100px) } .mini { width: 88px; height: 88px } .plate { width: 190px } .speed { right: 16px; bottom: 70px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
 /* the cover: a picture of the game for each way to go, the logo with one panot, the menu (src/cover/cover.js) */
@@ -157,20 +165,25 @@ body > .err { z-index: 100; position: fixed }
   #ui.touch .speed { font-size: 32px; bottom: 16px; right: 12px }
   #ui.touch .speed small { font-size: 14px }
   #ui.touch .top { flex-direction: row }
-  #ui.touch :is(.pads,.wingpads,.carpads) { bottom: 68px; right: 12px; flex-direction: row; gap: 6px }
-  #ui.touch :is(.pads,.wingpads,.carpads) button { height: 48px; font-size: 13px }
-  #ui.touch :is(.pads,.wingpads) button { width: 48px }
-  #ui.touch .carpads div { gap: 6px }
-  #ui.touch .carpads button { min-width: 48px; padding: 0 8px }
-  #ui.touch .roadsign { right: 17px; bottom: 124px }
+  #ui.touch :is(.pads,.wingpads,.carpads) { bottom: 60px; right: 12px; width: 159px; height: 159px; gap: 0 }
+  #ui.touch .carpads > div { display: contents }
+  #ui.touch :is(.pads,.wingpads,.carpads) button { position: absolute; right: var(--r); bottom: var(--b); width: 48px; height: 48px; min-width: 0; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1.1 }
+  #ui.touch :is(.pads > :nth-child(2), .wingpads > :nth-child(1), .carpads > button:last-child) { --r: 0px; --b: 0px; width: 70px; height: 70px; font-size: 15px }
+  #ui.touch :is(.pads > :nth-child(4), .wingpads > :nth-child(2), .carpads > div:last-of-type > :last-child) { --r: 111px; --b: 11px }
+  #ui.touch :is(.pads > :nth-child(1), .wingpads > :nth-child(3), .carpads > div:first-of-type > :first-child) { --r: 97px; --b: 61px }
+  #ui.touch :is(.pads > :nth-child(5), .wingpads > :nth-child(4), .carpads > div:first-of-type > :last-child) { --r: 61px; --b: 97px }
+  #ui.touch :is(.pads > :nth-child(3), .wingpads > :nth-child(5), .carpads > div:last-of-type > :first-child) { --r: 11px; --b: 111px }
+  #ui.touch .carpads .race-go { --r: 70px; --b: 150px; width: auto; height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px }
+  #ui.touch .roadsign { right: 17px; bottom: 232px }
   #ui.touch .hint { left: 50%; top: auto; transform: translateX(-50%); bottom: 128px; max-width: min(390px, 58%) }
 }
 @media (max-height: 360px), (max-height: 560px) and (max-width: 650px) {
   #ui.touch .where { bottom: 66px }
   #ui.touch .where .gps-mini { display: none }
   #ui.touch .swap { right: 50%; transform: translateX(50%) }
-  #ui.touch .speed { bottom: 126px; right: 10px; font-size: 26px }
-  #ui.touch .roadsign { bottom: 162px }
+  #ui.touch .speed { bottom: 14px; right: 16px; font-size: 26px }
+  #ui.touch :is(.pads,.wingpads,.carpads) { bottom: 50px }
+  #ui.touch .roadsign { bottom: 216px }
   #ui.touch .swap .call { bottom: 112px; right: auto; left: 0 }
   #ui.touch .hint { max-width: 46%; bottom: 78px }
 }
