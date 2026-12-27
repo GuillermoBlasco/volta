@@ -51,7 +51,7 @@ export function build(k, detail) {
           gap = 1.2 + 0.75 * hash(i, 17 + s + seed);
         baskets.push(put(box(w, y1 - y0, 0.42, 0xffffff, x + w / 2, (y0 + y1) / 2, 0.1), { at, rot: [0, ry, 0] }));
         if (!far && hash(i, 23 + s + seed) > 0.72) add('glow', box(gap * 0.8, 0.06, 0.08, 0xffd9a0, x + w + gap / 2, y1 - 0.12, -1.7), at, ry);
-        if (hash(i, 29 + s + seed) > 0.66) add('window', box(gap, y1 - y0 - 0.2, 0.1, 0x39464c, x + w + gap / 2, (y0 + y1) / 2, -1.9), at, ry);
+        if (hash(i, 29 + s + seed) > 0.66) add('room', box(gap, y1 - y0 - 0.2, 0.1, 0x39464c, x + w + gap / 2, (y0 + y1) / 2, -1.9), at, ry);
         x += w + gap;
       }
       for (const q of far ? [1] : [0.3, 0.65, 1]) add('metal', box(len, q === 1 ? 0.05 : 0.02, 0.04, STEEL, len / 2, FLOOR[1 + s] + 0.14 + q, -0.25), at, ry);

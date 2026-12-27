@@ -117,7 +117,7 @@ function gate(k, far) {
   for (const t of LEGS) for (const s of [0.3, 0.7]) {
     const a = at(t, s - 0.12),
       b = at(t, s + 0.12);
-    add('window', bar(a, b, 1.5, 2.8, 0.16, 0x6b5232));
+    add('room', bar(a, b, 1.5, 2.8, 0.16, 0x6b5232));
   }
   add('plain', prism(slab(0.02, 0.98, 0.04, 0.96), TOP_ - 0.3, TOP_ + 0.04, 0xa39d90));
   add('stone', prism([[-40.5, -13], [-28, -25.6], [-9, -5], [5, 9], [-20, 35], [-56, -4]], 0, 0.14, 0xb1a690));

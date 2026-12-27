@@ -34,11 +34,11 @@ export function build(k, detail) {
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) * len) / n;
       if (stripe && i % 4 === 2) add('plain', box(len / n + 0.1, h + 0.3, 0.3, stripe, x, h / 2, 0.02), at, ry);
-      add('window', box(2, 1.3, 0.12, 0x36444a, x, h - 2.4, 0.03 + (stripe && i % 4 === 2 ? 0.16 : 0)), at, ry);
+      add('room', box(2, 1.3, 0.12, 0x36444a, x, h - 2.4, 0.03 + (stripe && i % 4 === 2 ? 0.16 : 0)), at, ry);
       if (!far) add('paint', box(2.2, 0.1, 0.3, WHITE, x, h - 3.1, 0.12), box(0.06, 1.3, 0.1, WHITE, x, h - 2.4, 0.1), at, ry);
       if (!gates) continue;
       const open = hash(i, Math.round(len)) > 0.6;
-      add(open ? 'window' : 'metal', box(2.8, 3, 0.12, open ? 0x5a5140 : 0xa3a8a7, x, 1.5, 0.04), at, ry);
+      add(open ? 'room' : 'metal', box(2.8, 3, 0.12, open ? 0x5a5140 : 0xa3a8a7, x, 1.5, 0.04), at, ry);
       if (!far && !open) for (let y = 0.4; y < 3; y += 0.4) add('metal', box(2.8, 0.03, 0.05, 0x7c8180, x, y, 0.11), at, ry);
       if (i % 2) add('glow', box(0.5, 0.14, 0.2, 0xffe6be, x, 3.5, 0.2), at, ry);
     }
@@ -67,7 +67,7 @@ export function build(k, detail) {
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) * len) / n,
         g = new THREE.Shape([[-1.7, 0], [1.7, 0], [1.7, 2.8], ...Array.from({ length: far ? 3 : 7 }, (_, j) => [Math.cos(((j + 1) / (far ? 4 : 8)) * Math.PI) * 1.7, 2.8 + Math.sin(((j + 1) / (far ? 4 : 8)) * Math.PI) * 1.1]), [-1.7, 2.8]].map(p => new THREE.Vector2(...p)));
-      add(hash(i, 71) > 0.5 ? 'window' : 'timber', paint(new THREE.ShapeGeometry(g), hash(i, 71) > 0.5 ? 0x35342f : 0x4d6170, x, 0, 0.04), at, ry);
+      add(hash(i, 71) > 0.5 ? 'room' : 'timber', paint(new THREE.ShapeGeometry(g), hash(i, 71) > 0.5 ? 0x35342f : 0x4d6170, x, 0, 0.04), at, ry);
       add('brick', box(0.7, 5.6, 0.36, 0xb58a69, x + len / n / 2, 2.8, 0.1), at, ry);
       if (i % 3 === 0) add('glow', box(0.4, 0.16, 0.3, 0xffe2b4, x, 4.7, 0.2), at, ry);
     }
