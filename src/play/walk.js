@@ -27,7 +27,7 @@ export class Walk {
   get above() { return !this.foot.away; }
   go(way) {
     if (this.mode() !== 'ride' || this.busy()) return; if (this.drive?.races.on) return this.drive.key('use'); const from = this.way; if (way === 'car') return this.drive.enter(); if (from === 'car') { this.drive.leave(way !== 'walk'); if (way === 'walk') return; } if (way === 'call') { this.pigeon.go('call'); return this.mark(); } if (way === from && !(way === 'walk' && !this.free)) return; if (!this.above) return this.ui.toast('Up in the street first', way === 'bike' ? 'There is no riding down here.' : 'A pigeon needs the sky.', '', 2400);
-    if (from === 'pigeon') { this.home = way; way === 'bike' ? this.pigeon.go('bike') : this.alight(); } else if (way === 'pigeon') { this.home = from; if (from !== 'bike' && !this.ride(true)) return; this.pigeon.go('pigeon'); } else if (way === 'walk') this.begin(); else this.ride();
+    if (from === 'pigeon') { this.home = way; way === 'bike' ? this.pigeon.go('bike') : this.alight(); } else if (way === 'pigeon') { this.home = from; if (from !== 'bike' && !this.ride(true)) return; this.pigeon.go('pigeon'); } else if (way === 'walk') { if (!this.foot.tied()) this.begin(); } else this.ride();
     this.mark(); this.canvas.focus();
   }
   /** What was chosen on the first screen: the opening flies down to her feet, or the bird takes off as soon as it has landed. */

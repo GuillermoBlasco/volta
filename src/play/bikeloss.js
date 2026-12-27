@@ -3,7 +3,7 @@
 import { clamp, damp, angleTo, project } from '../data.js'; import { lightState } from '../streets.js'; import { HOLD, GRIP } from '../people/pose.js'; import { IDS } from '../people/cast.js';
 import { emit, on } from './bus.js'; import { fare, metered } from './fare.js'; import { mine } from '../hire/brands.js'; import { DAY } from './day.js'; import { Police, TAXI } from './police.js';
 export const PRICES = 'https://bicing.barcelona/tarifes', RULES = 'https://bicing.barcelona/sites/default/files/Bicing-condiciones-cat-2026.pdf', FAQ = 'https://bicing.barcelona/faqs-i-normes';
-export const CITY = DAY.speed, REPORT = 2 * 3600 / CITY, CHASE = 180, SAFE = 20, BIKE = 1500; // city seconds to one of ours; two hours to report a theft (FAQ); seconds to catch the thief; seconds in which nothing happens; euros for the bike, OUR GUESS: Bicing prints no price
+export const CITY = DAY.speed, REPORT = 2 * 3600 / CITY, CHASE = 180, SAFE = 20, FINED = 100, BIKE = 1500; // city seconds to one of ours; two hours to report a theft (FAQ); seconds to catch the thief; seconds in which nothing happens; euros for a shared bike that stands badly (FINE); euros for the bike, OUR GUESS: Bicing prints no price
 /** What the city and the companies ask of a shared bike: chained to a stand in the form of a U, nowhere else. Seen 26 December 2026. */
 export const STANDS = 'https://www.li.me/es-es/locations/barcelona', FINE = 'https://elpais.com/espana/catalunya/2025-08-15/multas-y-bicicletas-mal-estacionadas-el-quebradero-de-cabeza-del-sharing-en-barcelona.html';
 export const dayOut = () => fare(24 * 60); // a whole day on the meter: from then on it counts as not returned (RULES, clause 13)
@@ -21,9 +21,9 @@ export class BikeLoss {
   busy(x, z) { let k = 1; for (const [a, b, r, q] of BUSY) if (Math.hypot(a - x, b - z) < r) k = k === 1 ? q : Math.max(k, q); return k; }
   /** Minutes on the meter. */
   get minutes() { return metered(this.F.game.trip, CITY); }
-  warning() { const S = mine(); if (S.tariff) return { rows: [['Now on the meter', euro(fare(this.minutes))], ['Each minute more', euro(S.tariff[1])], ['Not at a bike stand', 'fine of €100'], ['Not locked', 'stolen, sooner or later']], source: [`${S.name}: only at the bike stands. The fine: El País, 15 Aug 2025`, FINE] }; return { rows: [['Now on the meter', euro(fare(Math.max(1, this.minutes)))], ['Each half hour more, up to 2 h', '€1.04'], ['Each hour after 2 h', '€5.75'], ['Not back in 24 h', euro(dayOut())], ['Abandoned: card blocked, bike charged', '6 to 9 months']], source: ['bicing.barcelona, seen 25 Dec 2026', RULES] }; }
+  warning() { const S = mine(); if (S.tariff) return { rows: [['Now on the meter', euro(fare(this.minutes))], ['Each minute more', euro(S.tariff[1])], ['Not at a bike stand', `fine of €${FINED}`], ['Not locked', 'stolen, sooner or later']], source: [`${S.name}: only at the bike stands. The fine: El País, 15 Aug 2025`, FINE] }; return { rows: [['Now on the meter', euro(fare(Math.max(1, this.minutes)))], ['Each half hour more, up to 2 h', '€1.04'], ['Each hour after 2 h', '€5.75'], ['Not back in 24 h', euro(dayOut())], ['Abandoned: card blocked, bike charged', '6 to 9 months']], source: ['bicing.barcelona, seen 25 Dec 2026', RULES] }; }
   /** She has walked away from a bike on the street. */
-  start() { this.state = 'left'; this.t = 0; this.eye = null; this.rest = SAFE; this.say('left'); this.sign(); }
+  start() { this.state = 'left'; this.fined = false; this.t = 0; this.eye = null; this.rest = SAFE; this.say('left'); this.sign(); }
   /** Where it stands, on the map. */
   sign() { const L = this.left; this.F.gps?.()?.add({ id: 'bike', x: L.x, z: L.z, icon: 'bike', label: 'Your bike', edge: true }); }
   stop() { this.shoo(); this.drop(); if (this.state !== 'none') this.say('back on the bike'); this.state = 'none'; this.gone('bike'); this.F.ask.chase(null); this.police.stop(); }
@@ -32,12 +32,17 @@ export class BikeLoss {
   seen() { const L = this.left, F = this.F, p = F.pos, dx = L.x - p.x, dz = L.z - p.z, d = Math.hypot(dx, dz); if (d < 6) return true; if (d > 55) return false; const e = F.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; return (dx * -e[8] + dz * -e[10]) / d / l > .72 && F.s.clear(p.x, p.z, L.x, L.z); }
   /** The chance of losing it in the next second. */
   risk() { const L = this.left; return .0017 * this.busy(L.x, L.z) * Math.min(5, Math.max(0, this.t - SAFE) / 30); }
+  /** The Guardia Urbana passes by a shared bike that is not at a stand. The fine goes on the bill of this hire, once for each time she leaves the bike. chance: from 0 to 1 */
+  ticket(chance) {
+    if (this.fined || !mine().tariff || this.dice() >= chance) return; const F = this.F, T = F.game.trip; this.fined = true; T.fines = (T.fines || 0) + FINED; this.say('fined', { euros: FINED });
+    F.ui.toast(`Fine: €${FINED}`, `Your ${mine().name} is not at a bike stand. It is on the meter.`, '', 5000); F.sound.ping(330, .4, .07, 'square'); emit('fined', { euros: FINED });
+  }
   /** An interview: nobody watches the bike, and the city's clock runs on. */
-  inside(on) { this.indoors = on; if (on || this.state !== 'left' && this.state !== 'eyed') return; const L = this.left; this.t += 240; this.F.game.trip.t += 60; if (this.dice() < clamp(.28 * this.busy(L.x, L.z), .1, .75)) this.steal(45); }
+  inside(on) { this.indoors = on; if (on || this.state !== 'left' && this.state !== 'eyed') return; const L = this.left; this.t += 240; this.F.game.trip.t += 60; this.ticket(clamp(.2 * this.busy(L.x, L.z), .1, .5)); if (this.dice() < clamp(.28 * this.busy(L.x, L.z), .1, .75)) this.steal(45); }
 
   update(dt, clockNow, riding) {
     this.now = clockNow; const F = this.F; if (!riding || this.indoors) return; if (this.state === 'none' || !this.left) { if (this.police.on) this.police.update(dt); return; } this.t += dt;
-    if (this.state === 'left' || this.state === 'eyed') { if (this.minutes > 24 * 60) return this.settle('nothing'); const look = this.seen(); if (this.state === 'left') { if (this.t > this.rest && !look && this.dice() < this.risk() * dt) this.eyeing(); } else { this.eyed += dt; if (look) { this.shoo(); this.state = 'left'; this.rest = this.t + 15; this.say('shooed'); F.ui.toast('They walk on', 'Nobody was ever interested in that bike.', '', 2600); } else if (this.eyed > 9) this.steal(); } }
+    if (this.state === 'left' || this.state === 'eyed') { if (this.minutes > 24 * 60) return this.settle('nothing'); if (this.t > SAFE) this.ticket(.0012 * this.busy(this.left.x, this.left.z) * dt); const look = this.seen(); if (this.state === 'left') { if (this.t > this.rest && !look && this.dice() < this.risk() * dt) this.eyeing(); } else { this.eyed += dt; if (look) { this.shoo(); this.state = 'left'; this.rest = this.t + 15; this.say('shooed'); F.ui.toast('They walk on', 'Nobody was ever interested in that bike.', '', 2600); } else if (this.eyed > 9) this.steal(); } }
     else if (this.state === 'stolen') this.chase(dt); else if (this.state === 'report') { this.due -= dt; if (this.due <= 0) { this.police.stop(); return this.settle('nothing', 'Two hours are over. No report, no mercy.'); } this.police.update(dt); }
   }
 
@@ -97,7 +102,7 @@ export class BikeLoss {
   // ---- the bill
   /** report: with a report in hand; nothing: neither bike nor report. */
   settle(how, why) {
-    const F = this.F, T = F.game.trip, min = Math.max(1, this.minutes), full = how === 'nothing', rows = full ? [['24 hours on the meter', dayOut()], [`The bike (our guess, ${mine().name} prints no price)`, BIKE]] : [['Hire until the report', fare(min)], [`Bike, report ${this.police.number}`, 0], ...(this.police.rode ? [['Taxi (our guess)', TAXI]] : [])], total = rows.reduce((a, q) => a + q[1], 0), S = F.ui.saved; this.bill = { how, rows, total: +total.toFixed(2), minutes: +min.toFixed(1) }; this.say('bill', { how, total: this.bill.total }); S.spent = (S.spent || 0) + total; F.ui.save(); this.shoo(); this.drop(); F.ask.chase(null); this.state = 'none';
+    const F = this.F, T = F.game.trip, min = Math.max(1, this.minutes), full = how === 'nothing', rows = full ? [['24 hours on the meter', dayOut()], [`The bike (our guess, ${mine().name} prints no price)`, BIKE]] : [['Hire until the report', fare(min)], [`Bike, report ${this.police.number}`, 0], ...(this.police.rode ? [['Taxi (our guess)', TAXI]] : [])]; if (T.fines) rows.push(['Guardia Urbana', T.fines]); const total = rows.reduce((a, q) => a + q[1], 0), S = F.ui.saved; this.bill = { how, rows, total: +total.toFixed(2), minutes: +min.toFixed(1) }; this.say('bill', { how, total: this.bill.total }); S.spent = (S.spent || 0) + total; F.ui.save(); this.shoo(); this.drop(); F.ask.chase(null); this.state = 'none';
     F.left = null; F.bike.show(false); F.meter = false; F.game.trip = { from: T.from, t: 0, m: 0 }; emit('bikelost', { report: !full, total: this.bill.total });
     F.ask.show({ title: full ? 'The full amount' : 'Report accepted', text: full ? `${why || 'No bike, no report.'} ${mine().tariff ? 'The account is closed. In this game, until you find another bike.' : 'It counts as abandoned: the card is blocked for 6 to 9 months. In this game, until you find a dock.'}` : mine().tariff ? `${mine().name} looks at the report and opens the account again. You pay the ride, not the bike.` : 'Bicing looks at the report and unblocks the card “if appropriate”. Today it is. You pay the ride, not the bike.', rows: [...rows.map(([a, b]) => [a, euro(b)]), ['To pay', euro(total)]], sum: true, source: mine().tariff ? [`${mine().name} in Barcelona: only at the bike stands`, STANDS] : full ? ['conditions, clause 13', RULES] : ['“Què faig si em roben la bicicleta?”', FAQ], options: [{ text: 'Pay, and find a new bike', go: () => this.fresh() }] });
   }
