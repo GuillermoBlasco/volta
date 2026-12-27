@@ -54,14 +54,10 @@ def envelope(x, step=480):
     return np.sqrt(np.mean(x[:len(x) // step * step].reshape(-1, step) ** 2, 1))
 
 
-def breaks(x):
-    """Seconds at which the voice begins, ends, and stops before its last words."""
+def speech_bounds(x):
     e = envelope(x)
     on = np.flatnonzero(e > e.max() * .08)
-    gaps = np.diff(on)
-    late = np.flatnonzero(on[:-1] > on[0] + .45 * (on[-1] - on[0]))
-    widest = late[np.argmax(gaps[late])]
-    return on[0] / 100, (on[-1] + 1) / 100, (on[widest] + 1) / 100
+    return on[0] / 100, (on[-1] + 1) / 100
 
 
 class Cast:
@@ -72,12 +68,10 @@ class Cast:
         mouths = json.loads(LIPS.read_bytes())
         for line in self.lines:
             x, line['from'] = spoken(line, mouths.get(line['id']))
-            first, last, pause = breaks(x)
+            first, last = speech_bounds(x)
             line['needs'] = len(x) / SR
             self.sounds[line['id']] = x
             self.talk[line['id']] = (line['start'] + first, line['start'] + last)
-            if line['id'] == 'n5':
-                self.talk['joke'] = line['start'] + pause
             if last > line['most'] + .05:
                 print('%s lasts %.2f s, its place is %.2f s' % (line['id'], last, line['most']))
 

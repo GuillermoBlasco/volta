@@ -29,8 +29,8 @@ function align(plan, ends) {
 export function recorded(score, lines) {
   if (!lines.length) return actor(score);
   const say = lines.flatMap(line => {
-    const { sound, id, at, clip, keep } = line;
-    if (sound?.from !== 'recording' || sound.clip !== clip || sound.keep !== keep || sound.source !== line.sha256 || !sound.loud?.length) throw new Error(`Missing or stale take ${id}: run CUT=norrsken tools/film/mouths.py`);
+    const { sound, id, at, clip, skip, keep } = line;
+    if (sound?.from !== 'recording' || sound.clip !== clip || sound.skip !== skip || sound.keep !== keep || sound.source !== line.sha256 || !sound.loud?.length) throw new Error(`Missing or stale take ${id}: run CUT=norrsken tools/film/mouths.py`);
     return line.phrases.map(([from, to, text, ends]) => ({
       at: at + from, text, ends, lang: 'en', seconds: to - from, energy: score.energy,
       loud: t => level(sound.loud, from + t),

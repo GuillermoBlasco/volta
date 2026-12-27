@@ -17,7 +17,7 @@ The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagr
 
 Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The review address is `ADDRESS` in `16_end.js`.
 
-From the repository root with `npm ci`, Chrome, FFmpeg and uv installed, set `BROWSER_SLOTS` to the shared slot directory. Set `CLIPS` to the local game recordings folder if it is not `work/voices/out`. Then run:
+From the repository root with `npm ci`, Chrome, FFmpeg and uv installed, set `BROWSER_SLOTS` to the shared slot directory. Set `CLIPS` to a private folder containing the MP3s named by `clip` in `tools/norrsken.cut.json`. These include Rosie’s film-only reply (`65d5e4896fc8b9b4.mp3`), not just the game voices. The cut checks each recording by SHA-256. `skip` and `keep` are start and end times in the original MP3, in seconds. Then run:
 
 ```sh
 CUT=norrsken uv run --with numpy tools/film/mouths.py

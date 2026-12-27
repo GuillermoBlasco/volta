@@ -3,8 +3,8 @@
     uv run --with numpy tools/film/mouths.py                  the first film
     CUT=norrsken uv run --with numpy tools/film/mouths.py     the film for the people of Norrsken
 
-The second reads tools/norrsken.cut.json and writes public/data/film-voices-norrsken.json. Its recordings are the game's own lines (`clip`), found in the folder CLIPS and,
-where the film needs only their first words (`keep`: seconds), cut there in the silence. Each is laid as <id>.wav into the folder VOICES, for the sound as well.
+The second reads tools/norrsken.cut.json and writes public/data/film-voices-norrsken.json. CLIPS holds the approved game and film recordings.
+`skip` and `keep` bound the excerpt in seconds from the start of each recording. The sound mix uses the same <id>.wav files in VOICES.
 
 Lines and their times stand in tools/score2.cut.json ("lines" of a shot). A recording at work/film2/voices/<id>.wav or .mp3 is measured;
 until there is one, the Mac's own voice reads the line as a stand-in, kept as robot/<id>.stand-in.wav so that tools/score2.py plays what the lips follow.
@@ -66,7 +66,7 @@ def door_phone(line, folder):
 
 
 def cut_short(line):
-    """The first `keep` seconds of a recording at full quality, faded out over the last 40 ms, beginning at its first sound. Returns the path of the .wav."""
+    """Extract [skip, keep) in source seconds, removing leading silence and fading out the last 40 ms."""
     path = os.path.join(VOICES, line['id'] + '.wav')
     clip = os.path.join(CLIPS, line['clip'] + '.mp3')
     if not os.path.isfile(clip):
@@ -75,7 +75,15 @@ def cut_short(line):
         raise ValueError(f'{clip} is not the approved take for {line["id"]}. Check CLIPS.')
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', clip, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], check=True, capture_output=True).stdout
     x = np.frombuffer(raw, np.float32).copy()
-    x = x[max(0, np.flatnonzero(np.abs(x) > .02 * np.abs(x).max())[0] - 240):int(line.get('keep', len(x) / 48000) * 48000)]
+    start = round(line.get('skip', 0) * 48000)
+    end = round(line['keep'] * 48000) if 'keep' in line else len(x)
+    if not 0 <= start < end <= len(x):
+        raise ValueError(f'Invalid recording interval for {line["id"]}')
+    x = x[start:end]
+    onset = np.flatnonzero(np.abs(x) > .02 * np.abs(x).max())
+    if not onset.size or len(x) - onset[0] < 1920:
+        raise ValueError(f'Empty or short excerpt for {line["id"]}')
+    x = x[max(0, onset[0] - 240):]
     x[:240] *= np.linspace(0, 1, 240)
     x[-1920:] *= np.cos(np.linspace(0, np.pi / 2, 1920)) ** 2
     os.makedirs(VOICES, exist_ok=True)
@@ -118,8 +126,9 @@ def track(x, source):
 def recorded_track(line, wav):
     data = track(samples(wav), 'recording')
     data.update(clip=line['clip'], source=line['sha256'], wav=hashlib.sha256(Path(wav).read_bytes()).hexdigest())
-    if 'keep' in line:
-        data['keep'] = line['keep']
+    for key in ('skip', 'keep'):
+        if key in line:
+            data[key] = line[key]
     return data
 
 
