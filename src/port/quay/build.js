@@ -121,7 +121,7 @@ export function buildWalk(mine, solid, flat, wall) {
       const [u0, u1] = [(i / n) * q.length, ((i + 1) / n) * q.length];
       if (!mine(...q.at((u0 + u1) / 2, 0))) continue;
       const lift = part ? 0 : 0.03;
-      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xb79a7c : 0xb09274, [PIECE / 3, 0], lift);
+      top(flat, q, u0, u1, -q.w, q.w - 0.7, hash(i, part) < 0.5 ? 0xbb906a : 0xb48962, [PIECE / 3, 0], lift);
       top(flat, q, u0, u1, q.w - 0.7, q.w, 0xaaa79e, [PIECE / 6, 0], lift + 0.004);
       top(flat, q, u0, u1, -q.w - WALK.margin, -q.w, 0xa5a198, [PIECE / 6, 0], lift + 0.002);
       const face = (v, out) => {
@@ -137,7 +137,7 @@ export function buildWalk(mine, solid, flat, wall) {
       solid.use(0xa8a498, 'plain');
       face(q.w, true);
       face(-q.w - WALK.margin, false);
-      if (y(u0) > 0.6)
+      if (y(u0) > 0.6 && !part)
         for (let u = u0 + 0.5; u < u1; u += 1) {
           const [a, b] = [q.at(u - 0.27, q.w + 0.14), q.at(u + 0.27, q.w + 0.14)];
           solid.beam([a[0], y(u) - 0.16, a[1]], [b[0], y(u) - 0.16, b[1]], 0.3, 0.4);

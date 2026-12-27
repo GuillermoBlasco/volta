@@ -76,13 +76,13 @@ export const GANGWAYS = [
   { marina: 'vela', width: 2.2, from: [1402.6, 2407.2], to: [1409.2, 2410.1], y: DECK.concrete, gate: true },
 ];
 
-/** The raised walk on the breakwater of Marina Vela. It leaves the square beside Hotel W on the level and rises to 4 m above the harbour road (height taken from its shadow in the photo of 2020). in: its edge towards the marina. */
-export const WALK = { from: [1671.6, 2166], to: [1461.2, 2597.4], width: 11, margin: 2.2, rise: 74, top: 4 };
+/** The raised walk on the breakwater of Marina Vela. It leaves the square beside Hotel W on the level and rises to the roof of the long building that faces the marina, 8.6 m above its road (two floors behind cages of stones over an open ground floor, from photographs). in: its edge towards the marina. */
+export const WALK = { from: [1671.6, 2166], to: [1461.2, 2597.4], width: 11, margin: 2.2, rise: 84, top: 8.6, front: 85 };
 
 /** Rubble mounds: blocks lie between crest and outer, both lists of points with the same direction; y: heights at the crest and at the water's edge. */
 export const MOUNDS = [
-  { kind: 'cube', size: 2.55, crest: [[1683.6, 2172], [1472.8, 2603.4]], outer: [[1704, 2166], [1560, 2456], [1500, 2590]], y: [3.1, 0.5], ramp: 74 },
-  { kind: 'cube', size: 2.55, crest: [[1472.8, 2603.4], [1447, 2690], [1414, 2801]], outer: [[1500, 2590], [1486, 2626], [1465, 2697], [1436, 2806]], y: [3.1, 0.5] },
+  { kind: 'cube', size: 2.55, crest: [[1683.6, 2172], [1472.8, 2603.4]], outer: [[1704, 2166], [1560, 2456], [1500, 2590]], y: [7.2, 0.5], ramp: 84 },
+  { kind: 'cube', size: 2.55, crest: [[1472.8, 2603.4], [1447, 2690], [1414, 2801]], outer: [[1500, 2590], [1486, 2626], [1465, 2697], [1436, 2806]], y: [7.2, 0.5] },
   { kind: 'cube', size: 2.55, crest: [[1768, 1968], [1768, 2003], [1738, 2063], [1728, 2085], [1703, 2125], [1683.6, 2172]], outer: [[1806, 1956], [1786, 1999], [1752, 2068], [1742, 2092], [1722, 2132], [1704, 2166]], y: [1.6, 0.5] },
   { kind: 'cube', size: 2.55, crest: [[1770, 1966], [1785, 1932], [1814, 1899]], outer: [[1806, 1956], [1819, 1930], [1831, 1905]], y: [2.6, 0.5] },
   { kind: 'cube', size: 2.55, crest: [[1770, 1966], [1785, 1932], [1814, 1899]], outer: [[1766, 1962], [1780, 1930], [1799, 1889]], y: [2.6, 0.4] },
@@ -119,6 +119,8 @@ export const GROUND = [
   { name: 'steps', hex: 0xcfc8ba, joint: 2.4, turn: 8, ring: [[1467.4, 1070], [1468.6, 1100], [1465, 1150], [1459.4, 1199], [1441, 1211.6], [1448, 1170], [1459, 1119], [1466, 1085]] },
   { name: 'dock east', hex: 0xb9b3a6, joint: 5, turn: 16, ring: [[1376.4, 817], [1384, 845], [1391, 867], [1402.6, 905.6], [1420.2, 962.8], [1436.8, 1018], [1444.6, 1045.8], [1456.2, 1046], [1450, 1029], [1436.6, 981], [1424.2, 946], [1419.2, 930], [1411, 900], [1400.6, 860], [1392, 830], [1385.6, 806], [1376, 773], [1369, 776]] },
   { name: 'dock south-east', hex: 0xb9b3a6, joint: 5, turn: 10, ring: [[1444.6, 1046], [1439, 1084], [1429.4, 1140], [1415, 1213], [1426.6, 1211], [1432.8, 1171], [1441, 1126], [1448.6, 1086], [1452.6, 1062], [1456.2, 1046.4]] },
+  { name: 'planks east', hex: 0x55585a, joint: 0.145, turn: 164, ring: [[1390.8, 867.2], [1402.6, 905.6], [1420.2, 962.8], [1436.8, 1018], [1444.6, 1045.8], [1447, 1045.8], [1439, 1017.4], [1422.4, 962.2], [1404.8, 905], [1393, 866.6]] },
+  { name: 'planks south-east', hex: 0x55585a, joint: 0.145, turn: 10, ring: [[1439, 1084], [1429.4, 1140], [1415, 1213], [1417.2, 1213.4], [1431.6, 1140.4], [1441.2, 1084.4]] },
   { name: 'ramp north', hex: 0xb0603f, joint: 0, turn: 0, ring: [[1107, 742], [1112, 752], [1126, 790], [1135.6, 815], [1135, 831], [1120.6, 841], [1121, 825], [1112.6, 780]] },
   { name: 'ramp west', hex: 0xa8664a, joint: 0.6, turn: 30, ring: [[1054, 832], [1062, 840], [1077, 886], [1092, 862], [1099, 872], [1075, 906]] },
   { name: 'ramp east', hex: 0xb0603f, joint: 0, turn: 0, ring: [[1150, 834], [1154, 846], [1133, 876], [1128.6, 862]] },
@@ -143,13 +145,14 @@ export const EDGES = [
 ];
 /** Metres between things of one kind along an edge of each style, and how far they stand back from it. */
 export const STYLES = {
-  yachts: { bollard: [13, 0.55], pedestal: [13, 1.5, 1.35], ladder: [42, 0], lifering: [75, 1.1], ring: [6.5, 0] },
-  marina: { bollard: [9, 0.45], pedestal: [15, 1.1, 1.1], ladder: [36, 0], lifering: [60, 1], ring: [6, 0] },
+  yachts: { horn: [6.5, 0.5], cabinet: [13, 1.7], column: [26, 2.7], ladder: [42, 0], lifering: [75, 1.1], ring: [6.5, 0] },
+  marina: { horn: [5, 0.45], cabinet: [15, 1.1], ladder: [36, 0], lifering: [60, 1], ring: [6, 0] },
   fishing: { bollard: [11, 0.5], tyre: [3.6, 0], ladder: [30, 0], lifering: [90, 1.1] },
   old: { bollard: [22, 0.75], ladder: [48, 0], lifering: [95, 1.2], ring: [8, 0] },
   public: { bollard: [24, 0.7], ladder: [55, 0], lifering: [80, 1.2] },
 };
 
 /** Tall lamps of the promenade, and those of the harbour road under the raised walk: [x, z, compass bearing of the arm]. */
-export const FLOODLIGHTS = [[1391, 778, 255], [1404, 823, 255], [1421, 879, 255], [1437, 932.6, 255], [1453, 985.6, 255], [1468.6, 1042, 260], [1461.6, 1093, 280], [1450.6, 1152, 280], [1440.4, 1205, 280]];
+export const FLOODLIGHTS = [[1391, 778, 255], [1404, 823, 255], [1421, 879, 255], [1437, 932.6, 255], [1453, 985.6, 255], [1468.6, 1042, 260], [1461.6, 1093, 280], [1450.6, 1152, 280], [1440.4, 1205, 280],
+  [1616, 2137, 200], [1603, 2167, 200], [1588, 2200, 200], [1657.6, 2162, 200], [1644, 2191, 200], [1630, 2220, 200]];
 export const MASTS = { along: 'walk', from: 96, step: 29, bearing: 296 };

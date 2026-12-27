@@ -99,11 +99,45 @@ export const PARTS = {
   fence: {
     crowd: { near: 26, far: 260, maxNear: 60, maxFar: 400, farShadow: false },
     build: (k, far) => {
-      const iron = 0x3b4043,
-        bar = x => k.box(far ? 0.03 : 0.018, 1.15, 0.018, iron, x, 0.97, 0),
-        bars = far ? 8 : 18;
-      return { parts: { plain: [k.box(2, 0.42, 0.3, 0xc3bcac, 0, 0.21, 0)], paint: [k.box(0.07, 1.25, 0.07, iron, -1, 1.02, 0), k.box(2, 0.045, 0.045, iron, 0, 1.56, 0), k.box(2, 0.035, 0.035, iron, 0, 0.52, 0), ...Array.from({ length: bars }, (_, i) => bar(-1 + (2 * (i + 0.5)) / bars))] } };
+      const zinc = 0x9da1a2,
+        slats = far ? 10 : 20;
+      return { parts: { plain: [k.box(2, 0.14, 0.24, 0xb4aea1, 0, 0.07, 0)], metal: [k.box(0.07, 1.9, 0.07, zinc, -1, 0.95, 0), k.box(2, 0.05, 0.03, zinc, 0, 0.34, 0.03), k.box(2, 0.05, 0.03, zinc, 0, 1.7, 0.03), ...Array.from({ length: slats }, (_, i) => k.box(far ? 0.09 : 0.06, 1.7, 0.012, zinc, -1 + (2 * (i + 0.5)) / slats, 1.03, 0))] } };
     },
+  },
+  horn: {
+    solid: 0.2,
+    crowd: { near: 24, far: 170, maxNear: 40, maxFar: 340, farShadow: false },
+    build: (k, far) => {
+      const black = 0x1b1d1f;
+      if (far) return { parts: { paint: [k.box(0.46, 0.05, 0.26, black, 0, 0.025, 0), k.box(0.26, 0.2, 0.12, black, 0, 0.14, 0), k.box(0.6, 0.08, 0.1, black, 0, 0.26, 0)] } };
+      return {
+        parts: {
+          paint: [k.rbox(0.48, 0.05, 0.28, 0.02, black, 0, 0.025, 0), ...[-1, 1].flatMap(s => [k.cyl(0.055, 0.085, 0.22, black, 14, s * 0.11, 0.15, 0), k.tube([[0, 0.255, 0], [s * 0.16, 0.255, 0], [s * 0.27, 0.27, 0], [s * 0.34, 0.31, 0]], 0.045, black, 12, 10), k.ball(0.05, black, s * 0.34, 0.312, 0)])],
+          metal: [-1, 1].flatMap(s => [-1, 1].map(t => k.cyl(0.018, 0.018, 0.03, 0x777b7d, 6, s * 0.2, 0.06, t * 0.1))),
+        },
+      };
+    },
+  },
+  cabinet: {
+    solid: 0.3,
+    crowd: { near: 26, far: 200, maxNear: 30, maxFar: 240, farShadow: false },
+    build: (k, far) => {
+      const grey = 0xa4a59f;
+      if (far) return { parts: { paint: [k.box(0.62, 1.3, 0.42, grey, 0, 0.67, 0)], glow: [k.box(0.5, 0.05, 0.03, 0xfff0d0, 0, 1.18, -0.21)] } };
+      return {
+        parts: {
+          paint: [k.rbox(0.62, 1.24, 0.42, 0.025, grey, 0, 0.7, 0), k.box(0.66, 0.05, 0.46, 0x8b8d89, 0, 1.33, 0), k.box(0.6, 0.08, 0.4, 0x3d4042, 0, 0.04, 0), k.box(0.27, 0.95, 0.012, 0xb1b2ac, -0.145, 0.68, 0.214), k.box(0.27, 0.95, 0.012, 0xb1b2ac, 0.145, 0.68, 0.214)],
+          matte: [...[0.92, 0.68, 0.44].flatMap(y => [k.box(0.02, 0.17, 0.15, 0x2b62a8, 0.318, y, -0.08), k.cyl(0.05, 0.05, 0.05, 0x173a68, 12, 0.34, y, -0.08, 0, 0, Math.PI / 2)]), ...[0.92, 0.68].flatMap(y => [k.box(0.02, 0.17, 0.15, 0xb8322b, 0.318, y, 0.1)]), k.box(0.03, 0.06, 0.02, 0x222426, 0.03, 0.72, 0.225)],
+          chrome: [k.cyl(0.014, 0.014, 0.1, 0xc9cdd0, 8, -0.34, 0.55, 0, 0, 0, Math.PI / 2)],
+          glow: [k.box(0.5, 0.05, 0.02, 0xfff0d0, 0, 1.24, -0.212)],
+        },
+      };
+    },
+  },
+  column: {
+    solid: 0.12,
+    crowd: { near: 30, far: 260, maxNear: 14, maxFar: 90, farShadow: false },
+    build: (k, far) => ({ parts: { paint: [k.box(0.14, 3.6, 0.14, 0x33383b, 0, 1.8, 0), k.box(0.26, 0.36, 0.26, 0x33383b, 0, 3.85, 0)], glow: [k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, -0.132), k.box(0.2, 0.2, 0.02, 0xfff1d6, 0, 3.82, 0.132)], ...(!far && { plain: [k.box(0.34, 0.06, 0.34, 0x9d988c, 0, 0.03, 0)] }) } }),
   },
   mast: {
     solid: 0.14,

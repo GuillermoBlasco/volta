@@ -8,6 +8,7 @@ import { Batch, ORIGIN } from './batch.js';
 import { buildCabins, buildDeck, buildGangway, buildWalk } from './build.js';
 import { along, edges } from './edges.js';
 import { Floor, gangways, outside, pontoons, walk } from './floor.js';
+import { buildFront, frontMat, Front } from './front.js';
 import { Flat, flatMat, layGround } from './ground.js';
 import { Mounds } from './mounds.js';
 import { PARTS } from './parts.js';
@@ -28,6 +29,7 @@ export class Quay {
     this.crowds = new Map();
     this.flat = flatMat(false);
     this.laid = flatMat(true);
+    this.front = frontMat();
     this.mounds = new Mounds(cellOf);
   }
   async load(base = './data/') {
@@ -50,7 +52,9 @@ export class Quay {
     const speck = new Flat();
     speck.face([[0, 0, 0, 0, 0], [0.01, 0, 0, 0, 0], [0, 0, 0.01, 0, 0]], 0xffffff, [0, 0]);
     const first = [...this.mounds.cells.values()].find(c => c.cube.length).cube.slice(0, 1);
-    for (const m of [new THREE.Mesh(speck.geometry(), this.flat), new THREE.Mesh(speck.geometry(), this.laid), this.mounds.mesh('cube', first)]) {
+    const wall = new Front();
+    wall.quad([[0, 0, 0], [0.01, 0, 0], [0.01, 0.01, 0], [0, 0.01, 0]], 0);
+    for (const m of [new THREE.Mesh(wall.geometry(), this.front), new THREE.Mesh(speck.geometry(), this.flat), new THREE.Mesh(speck.geometry(), this.laid), this.mounds.mesh('cube', first)]) {
       m.visible = false;
       m.name = 'seed';
       m.receiveShadow = true;
@@ -81,7 +85,7 @@ export class Quay {
     for (let u = MASTS.from; u < l; u += MASTS.step) {
       const q = u < ramp.length ? ramp : level,
         [x, z] = q.at(u < ramp.length ? u : u - ramp.length, q.w + 0.9);
-      put('mast', x, z, QUAY, MASTS.bearing * RAD);
+      put('mast', x, z, QUAY, MASTS.bearing * RAD, [1.25, 2.1, 1.25]);
     }
     for (const f of FENCES)
       for (const [x, z, bearing] of along(f.line, 2)) {
@@ -111,8 +115,8 @@ export class Quay {
       row('pedestal', 14, 0.3, 0.92, 5, [1]);
       row('pedestal', 14, 0.3, 0.92, 12, [-1]);
     } else if (q.kind === 'concrete') {
-      row('cleat', 4.2, 0.28, 1.7);
-      row('pedestal', 11, 0.6, 1.15, 5);
+      row('horn', 4.6, 0.42, 0.85);
+      row('cabinet', 12, 0.75, 0.9, 6);
     } else {
       row('bollard', 9, 0.5, 0.8, 4);
       row('tyre', 3.2, 0, 1, 1.6);
@@ -165,6 +169,9 @@ export class Quay {
     }
     yield;
     buildWalk(mine, solid, flat, wall);
+    const front = new Front();
+    buildFront(mine, front, solid);
+    if (!front.empty) show(front.geometry(), this.front, 'port front');
     yield;
     buildCabins(mine, solid, wall);
     for (const f of FENCES)

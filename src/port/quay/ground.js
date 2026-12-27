@@ -99,7 +99,7 @@ export function* layGround(cell, grounds, y, flat) {
       parts = THREE.ShapeUtils.triangulateShape(ring, []).map(t => t.map(i => g.ring[i])),
       a = ((g.turn || 0) * Math.PI) / 180,
       along = [Math.cos(a), Math.sin(a)],
-      joints = [g.joint, g.joint > 1 ? g.joint : g.joint * 2];
+      joints = [g.joint, g.joint > 1 ? g.joint : g.joint < 0.2 ? 0 : g.joint * 2];
     const box = tri => [Math.min(tri[0][0], tri[1][0], tri[2][0]), Math.min(tri[0][1], tri[1][1], tri[2][1]), Math.max(tri[0][0], tri[1][0], tri[2][0]), Math.max(tri[0][1], tri[1][1], tri[2][1])],
       apart = (p, q) => p[0] > q[2] || q[0] > p[2] || p[1] > q[3] || q[1] > p[3],
       boxes = parts.map(box);
