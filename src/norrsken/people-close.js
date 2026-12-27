@@ -35,10 +35,15 @@ async function upload(root, renderer) {
   }
 }
 
+/** Where the camera stands for a talk, or nothing if there is no room. Somebody in a chair cannot turn round, so it never goes further than 57 degrees from their front. */
 function portrait(house, p, eye) {
   const F = house.foot, portrait = innerWidth < innerHeight, compact = innerWidth < 900 && innerHeight >= 500;
   const angle = ANGLES[p.firm?.id];
-  const yaw = angle == null ? Math.atan2(p.x - F.pos.x, F.pos.z - p.z) : turned(angle);
+  let yaw = angle == null ? Math.atan2(p.x - F.pos.x, F.pos.z - p.z) : turned(angle);
+  if (p.sit) {
+    const front = p.yaw + Math.PI, side = Math.atan2(Math.sin(yaw - front), Math.cos(yaw - front));
+    yaw = front + Math.max(-1, Math.min(1, side));
+  }
   const sx = Math.sin(yaw), sz = -Math.cos(yaw), y = house.y + level(p.storey).y + eye;
   const d = Math.min(1.04, house.floors.room(p.x, y, p.z, -sx, -sz, 1.12) - .035);
   if (d < .5) return;
@@ -57,7 +62,8 @@ function portrait(house, p, eye) {
  */
 export function closeUp(house) {
   const F = house.foot, eye = new Vector3(), screen = new Vector3(), voice = voices(house), slots = new Map();
-  let speaker, shot, card, clock = 0, ended = false, queue = Promise.resolve();
+  let speaker, shot, card, clock = 0, ended = false, serving = false;
+  const waiting = [];
 
   const floorOf = p => house.y + level(p.storey).y;
   const dark = () => +getComputedStyle(house.veil).opacity > .97;
@@ -67,13 +73,12 @@ export function closeUp(house) {
     return -screen.z > -.45 && Math.abs(screen.x) - .45 < Math.max(-screen.z, .1) * 1.05 / camera.projectionMatrix.elements[0];
   }
 
-  /** One at a time: two faces made in the same moment would hold up a picture. */
-  async function load(slot, seed) {
+  async function load(slot) {
     let actor;
     try {
       const [{ Actor }, { face }] = await Promise.all([import('../play/interview/actors.js'), import('../people/face.js')]);
       if (slot.gone) return;
-      actor = await Actor.load(slot.id, { face, seed, mood: 'warm, quick' });
+      actor = await Actor.load(slot.id, { face, seed: slot.seed, mood: 'warm, quick' });
       await rest();
       actor.do('rest');
       actor.settle(.7);
@@ -88,13 +93,29 @@ export function closeUp(house) {
       console.warn('Norrsken conversation', slot.id, error);
     } finally { actor?.dispose(); }
   }
-  function slotOf(id, seed) {
-    if (!slots.has(id)) {
-      const slot = { id, until: 0, still: 0, turn: slots.size };
+  /** The slot of a face. One at a time is loaded, for two made in the same moment would hold up a picture; whoever is wanted `first` goes before all who wait. */
+  function slotOf(id, seed, first) {
+    let slot = slots.get(id);
+    if (!slot) {
+      slot = { id, seed, until: 0, still: 0, turn: slots.size };
+      slot.loaded = new Promise(resolve => { slot.done = resolve; });
       slots.set(id, slot);
-      slot.loaded = queue = queue.then(() => slot.gone || load(slot, seed));
+      waiting.push(slot);
+      serve();
     }
-    return slots.get(id);
+    const place = waiting.indexOf(slot);
+    if (first && place > 0) waiting.unshift(...waiting.splice(place, 1));
+    return slot;
+  }
+  async function serve() {
+    if (serving) return;
+    serving = true;
+    while (waiting.length) {
+      const slot = waiting.shift();
+      if (!slot.gone) await load(slot);
+      slot.done();
+    }
+    serving = false;
   }
   function drop(slot) {
     slot.gone = true;
@@ -109,13 +130,13 @@ export function closeUp(house) {
   function focus(p) {
     if (ended) return;
     speaker = p;
-    slotOf(faceOf(p), p.n + 9).person = p;
+    slotOf(faceOf(p), p.n + 9, true).person = p;
   }
   /** Fetches faces that will be wanted in a moment. Resolves when they are there, or after `patience` milliseconds. */
   function fetch(faces, patience) {
     const wait = new Promise(resolve => setTimeout(resolve, patience));
     return Promise.race([wait, Promise.all(faces.map(id => {
-      const slot = slotOf(id, 9);
+      const slot = slotOf(id, 9, true);
       slot.until = clock + 12;
       return slot.loaded;
     }))]);
@@ -190,7 +211,7 @@ export function closeUp(house) {
     for (const f of FIRMS) if (Math.abs(level(f.level).y - F.y + house.y) < NEXT_STOREY) wanted.add(slotOf(cast[f.id].face, 9));
     for (const p of [...people.filter(p => p.firm && slots.has(faceOf(p))), close, friend, speaker]) {
       if (!p) continue;
-      const slot = slotOf(faceOf(p), p.n + 9);
+      const slot = slotOf(faceOf(p), p.n + 9, p === speaker || p === close);
       if (!p.firm || p === speaker || p === friend) wanted.add(slot);
       const held = present.has(slot.person) && (slot.person === speaker || slot.person === friend);
       if (p === speaker || (!held && (present.has(p) || !present.has(slot.person)))) slot.person = p;
