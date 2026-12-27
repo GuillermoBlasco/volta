@@ -80,7 +80,7 @@ export class Daylight {
   constructor(house) {
     this.house = house;
     this.sky = horizon();
-    this.beach = beach();
+    this.beach = beach(this.sky.material.uniforms.sky);
     house.group.add(this.beach);
     this.depth = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048, THREE.FloatType) });
     HOUSE.tRoom.value = reflections();

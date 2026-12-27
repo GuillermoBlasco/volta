@@ -30,11 +30,15 @@ The people in the case, dialogue and dollar figures are fictional, not pay data 
 
 `src/norrsken/people-cast.js` says who they are: the five hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni), the staff, and Clàudia and Ferran at the pools. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
 
-A host is never a figure of the crowd: their face is fetched when one asks the lift for their floor or walks up the stairs to it, and it stays while one is there. A coworker in a chair is a figure in the colours of the person they become, and changes only out of the picture or behind a dark veil. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes for it (`gym` in the cast, `trains` in `looks.js`).
+The lift and stairs fetch the five hosts’ portraits before arrival. The nearest coworker and member of staff can use their conversation models before a chat. Other coworkers keep their full crowd mesh up to 14 m away. A person changes models out of view or behind a fade. Desk staff leave shoulder bags off the chairs. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes (`gym` in the cast, `trains` in `looks.js`).
+
+Head coverings are part of the models, not switches on a face. To request one, set an explicit `face` in `people-cast.js` or `person` on an interview role. The automatic interview cast skips `f06` and `f10` for the five house companies. Other companies and the street crowd use their usual selection.
 
 Walk up to a host from ten metres, by day and at night: it must be the same person all the way. Talk, then walk off in the middle of a sentence: the card closes and the voice stops. Voices: [INTERVIEW.md](INTERVIEW.md), Voices.
 
 ## How the house is made
+
+`stations.js` uses the baked desk positions and the house lights. `screens.js` draws the computer and meeting room pictures on a single sheet. `contacts.js` adds the soft shadows of furniture and desk items. The café and office windows and the roof share one exterior mesh from `beach.js`. Check from the club looking north along the shore and from the roof looking south at Hotel W. The coast follows the city model. Distant buildings, people and boats are approximations, not a second live simulation of the street.
 
 `src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. The front towards the city (`front.js`) is glass. Behind it the street shows a light version of the hall, `front.bin`: the faces of the house that an eye outside can see, with the light of the bake in their corners. `src/main.js` sets it into the street before the first picture, so nothing appears late. It is drawn through a stencil, as the way down to the metro is.
 

@@ -133,7 +133,8 @@ export function workplace(I, order) {
     let best, score = Infinity;
     for (const p of I.members.here(id)) {
       if (onlyFriend && p !== outing.person) continue;
-      if (!cast[p.part].face || !I.members.there(p)) continue;
+      if (p.mark && p.mark !== 'bar' && p.mark !== 'spa') continue;
+      if (!I.members.there(p)) continue;
       const dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz);
       if (d < .55 || d > (p.firm ? 2.45 : 1.85)) continue;
       const ahead = (Math.sin(F.yaw) * dx - Math.cos(F.yaw) * dz) / d;
@@ -147,7 +148,7 @@ export function workplace(I, order) {
   }
 
   function update() {
-    if (speaker && I.G.I.go && !walking) F.ask.close();
+    if (F.ask.now?.chat && I.G.I.go && !walking) F.ask.close();
     walking = I.G.I.go;
     if (speaker && !F.ask.now?.chat) speaker = null;
     if (speaker) {

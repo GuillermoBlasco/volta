@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FINISH, KIND, NAMES } from './finishes.js';
-import { L } from '../light/chunks.js';
+import { PANEL } from './stations.js';
 import { level as storey } from './plan.js';
 
 const VERT = `
@@ -15,7 +15,7 @@ void air(vec3 p, vec3 n) { vec2 g = (p.xz - uAir[0].xy) / uAir[0].zw; float k = 
 void main() {
   vec3 p = place.xyz * uScale.x + uScale.y, n = face.xyz; vF = int(face.w + .5); vMap = place.w; vC = tint.rgb * tint.rgb * (tint.rgb * .305306 + .682171) + tint.rgb * .012523; vU = pattern * (vF == ${NAMES.indexOf('signs')} || vF == ${NAMES.indexOf('neon')} ? 1. / 32000. : uScale.z); vS = spot; vSeed = 0.;
 #ifdef USE_INSTANCING
-  mat4 M = instanceMatrix; p = (M * vec4(p, 1.)).xyz; n = mat3(M) * (n / vec3(dot(M[0].xyz, M[0].xyz), dot(M[1].xyz, M[1].xyz), dot(M[2].xyz, M[2].xyz))); vSeed = fract(M[3].x * 7.13 + M[3].z * 3.71); vMap = 0.;
+  mat4 M = instanceMatrix; p = (M * vec4(p, 1.)).xyz; n = mat3(M) * (n / vec3(dot(M[0].xyz, M[0].xyz), dot(M[1].xyz, M[1].xyz), dot(M[2].xyz, M[2].xyz))); vSeed = fract(M[3].x * 7.13 + M[3].z * 3.71); vMap = min(0., place.w);
   if (vF == ${NAMES.indexOf('leaf')}) { float sway = sin(uTime * 1.1 + p.x * 3. + p.z * 5.) * .004 * clamp((p.y - M[3].y) * 1.4, 0., 1.5); p.x += sway; p.z += sway * .6; }
 #endif
   n = normalize(n); vN = n; vP = p; if (vMap < .5) air(p + n * .12, n); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
@@ -36,10 +36,22 @@ float under(vec3 p, vec3 n) { float s = 1.; if (n.y < .5) return s; for (int i =
 const FRAG = `
 precision highp float; precision highp int; precision highp sampler2D;
 varying vec3 vP, vN, vC, vDay, vLamp; varying vec2 vU, vS; flat varying int vF; flat varying float vMap; varying float vSeed;
-uniform float lTick; uniform sampler2D tLight, tSigns; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
+uniform sampler2D tLight, tSigns, tWork; uniform vec4 uF[${NAMES.length}], uScale; ${NOISE} ${LIT}
 void main() {
   vec4 F = uF[vF]; int kind = int(F.x + .5); vec3 c = vC, n = normalize(vN), v = normalize(uEye - vP); float rough = F.y, metal = floor(F.z) / 10., wet = fract(F.z), ao = 1.; if (!gl_FrontFacing) n = -n; vec2 s = vec2(max(fract(F.w) * 10., .001), floor(F.w) / 100.), w = max(fwidth(vU), vec2(1e-5));
   vec3 tx = normalize(abs(n.y) > .8 ? vec3(1., 0., 0.) : cross(vec3(0., 1., 0.), n)), ty = cross(n, tx); float far = length(uEye - vP);
+  if (vMap < 0.) {
+    bool key = vMap == ${PANEL.keys}.;
+    float panel = key ? 5. : vMap == ${PANEL.welcome}. ? 4. : floor(fract(vSeed * 10.37) * 4.);
+    vec2 uv = (vec2(mod(panel, 3.), floor(panel / 3.)) + .006 + .988 * vS) / vec2(3., 2.);
+    c = texture2D(tWork, uv).rgb;
+    if (!key) {
+      float glint = .035 + .22 * pow(1. - max(dot(n, v), 0.), 3.);
+      vec3 glass = textureLod(tRoom, reflect(-v, n), 2.).rgb * uRoom;
+      gl_FragColor = vec4(c * .86 + glass * glint, 0.); return;
+    }
+    metal = 0.; rough = .7;
+  }
   if (kind == ${KIND.glow}) { gl_FragColor = vec4(c * uGlow * (.4 + 2.6 * max(c.r, max(c.g, c.b))), 0.); return; }
   if (kind == ${KIND.sheet}) { vec4 t = texture2D(tSigns, vU); if (t.a < .35) discard; c *= pow(t.rgb, vec3(2.2)); if (vF == ${NAMES.indexOf('neon')}) { gl_FragColor = vec4(c * uGlow * 2.4, 0.); return; } }
   else if (kind == ${KIND.planks} || kind == ${KIND.mixed} || kind == ${KIND.deck}) {
@@ -61,11 +73,23 @@ void main() {
   else if (kind == ${KIND.velvet}) { c *= .86 + .3 * fb(vU * 7. + vSeed * 11.); float rim = pow(1. - max(dot(n, v), 0.), 2.5); c *= .92 + rim * .6; }
   else if (kind == ${KIND.wood}) { vec2 u = vU + vSeed * 3.; float a = fb(vec2(u.x * 2.4, u.y * 34.)), b = ns(vec2(u.x * 9., u.y * 210.)); c *= .74 + .42 * a + .12 * b; rough = clamp(rough + (a - .5) * .2, .1, 1.); }
   else if (kind == ${KIND.rattan}) { vec2 q = vec2(vU.x * 26., vU.y * 70.); float a = sin(q.x * 3.14159), b = fract(q.y + step(0., a) * .5), f = 1. - smoothstep(.1, .7, w.y * 70.), g = smoothstep(.5, .1, abs(b - .5)); if (f > .3 && g < .32 && h1(floor(q)) > .3 && far < 14.) discard; c *= mix(.8, .5 + .75 * g, f) * (.85 + .3 * h1(floor(q))); vec3 lamp = vec3(1., .62, .28) * uGlow * .10; c += lamp * .5; }
-  else if (kind == ${KIND.leaf}) { float r = abs(vU.x - .5) * 2.; c *= .74 * (.72 + .5 * smoothstep(0., .1, r)) * (.86 + .26 * fb(vU * vec2(7., 12.) + vSeed * 5.)); float back = pow(max(dot(-v, uSun), 0.), 2.); c += c * back * .8; }
+  else if (kind == ${KIND.leaf}) {
+    float r = abs(vU.x - .5) * 2., k = 1. - smoothstep(.018, .14, max(w.x, w.y));
+    float rib = 1. - smoothstep(.006, .038, r), veins = 1. - smoothstep(.015, .104, abs(fract(9. * vU.y - 1.7 * r + .45 * r * r) - .5));
+    c *= (.6 + .34 * vU.y + .13 * r) * (.8 + .4 * fb(vU * vec2(9., 7.) + vSeed * 5.));
+    c *= 1. + k * (.7 * rib + .3 * veins * (1. - r)) + .7 * pow(max(dot(-v, uSun), 0.), 2.);
+    rough = .53 + .24 * r;
+  }
   else if (kind == ${KIND.rubber}) { float a = ns(vU * 160.); c *= .8 + .3 * a; c = mix(c, vec3(.35), step(.93, h1(floor(vU * 120.))) * (1. - smoothstep(.004, .02, w.x)) * .6); }
   else if (kind == ${KIND.books}) { float k = vU.x / s.x, id = floor(k + h1(vec2(floor(k), 2.)) * .4), h = h1(vec2(id, floor(vU.y / .4))), g = h1(vec2(id, 9.)); vec3 a = h < .2 ? vec3(.55, .16, .10) : h < .4 ? vec3(.12, .20, .30) : h < .55 ? vec3(.62, .55, .42) : h < .7 ? vec3(.16, .26, .20) : h < .85 ? vec3(.70, .42, .14) : vec3(.72, .70, .66); c = a * (.6 + .5 * g) * mix(1., smoothstep(0., .12, min(fract(k), 1. - fract(k))) * .7 + .3, 1. - smoothstep(.2, .8, w.x / s.x)); }
   else if (kind == ${KIND.marble}) { float a = fb(vU * 2.2), t = abs(fb(vU * 1.4 + a * 1.9) - .48); c *= .92 + .1 * a; c = mix(c, c * vec3(.62, .60, .58), smoothstep(.035, .0, t) * .55); }
-  else if (kind == ${KIND.mesh}) { vec2 q = fract(vU / s.x) - .5; float f = 1. - smoothstep(.15, .6, w.x / s.x); if (f > .15 && dot(q, q) < .075 * f) discard; if (f <= .15 && h1(gl_FragCoord.xy + lTick) > .74) discard; }
+  else if (kind == ${KIND.mesh}) {
+    vec2 weave = vU / vec2(.006, .008), q = fract(weave) - .5;
+    float f = 1. - smoothstep(.22, .78, max(w.x, w.y) / .008);
+    if (dot(q, q) < .093 * f) discard;
+    float rim = smoothstep(.13, .22, abs(vU.x)), stripe = cos(weave.y * 1.57) * (1. - smoothstep(.002, .018, w.y));
+    c *= (1. + (1. - f) * 1.24 + stripe * .37) * (1. - .58 * rim) * (.8 + .35 * smoothstep(.56, .96, vU.y));
+  }
   else if (kind == ${KIND.paving}) { vec2 q = vU / s; if (vF == ${NAMES.indexOf('pooltile')}) { float deep = smoothstep(0., .45, ${(storey(-1).y - 0.12).toFixed(2)} - vP.y); vec2 o = vP.xz * 1.9 + vP.y; float t = uTime * .3; q += (vec2(ns(o * 1.3 + t * 1.6), ns(o * 1.5 + 7. - t * 1.6)) - .5) * vec2(.045, .09) * deep; c *= 1. + deep * .5 * (pow(1. - abs(fb(o * 1.1 + vec2(t, -t * .7)) - .47) * 2., 9.) - .25); } q.x += mod(floor(q.y), 2.) * .5; vec2 id = floor(q), e = min(fract(q), 1. - fract(q)) * s; float j = smoothstep(.004, .008 + w.x, min(e.x, e.y)); c *= (.82 + .3 * h1(id)) * (.85 + .3 * fb(vU * 5.)) * (.55 + .45 * j); }
   else if (kind == ${KIND.rock}) { vec2 q = vU * 13., e = vec2(.13, 0.); float f = 1. - smoothstep(.02, .12, w.y), a = fb(q), up = fb(q + e.yx * 3.) - a, side = fb(q + e.xy * 3.) - a; c *= mix(.62, clamp(.74 - up * 3.4, .2, 1.5) * (.6 + .7 * a), .35 + .65 * f); n = normalize(n - (tx * side + ty * up) * 3.2 * f); }
   else if (kind == ${KIND.lattice}) { vec2 q = vU / s, i = floor(q), g = fract(q); float f = 1. - smoothstep(.12, .45, max(w.x / s.x, w.y / s.y)), v = (g.y - .12) / .76, t = abs(abs(g.x * 2. - 1.) - v) * .5, bar = max(1. - smoothstep(.07, .10, min(g.y, 1. - g.y)), 1. - smoothstep(.10, .13, t)); if (bar < .5 && f > .3) { if (far < 15.) discard; c *= .16; } else c *= mix(.62, 1., f) * (.86 + .28 * h1(i)) * (.9 + .2 * fb(vU * 9.)); }
@@ -113,7 +137,7 @@ export const HOUSE = {
   uShadeOn: { value: 0 },
   uBody: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   tSigns: { value: null },
-  lTick: L.lTick,
+  tWork: { value: null },
 };
 /** kind, roughness, metal and wetness in one number, size of the pattern in another. */
 const table = () =>
