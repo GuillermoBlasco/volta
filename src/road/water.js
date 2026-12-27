@@ -7,8 +7,8 @@ import { project } from '../city.js';
 import { cellOf } from '../pack.js';
 /** Height of the sea and the harbour, in metres. The one place where it is set: a quay stands about 1.8 m above it. */
 import { WATER } from './sand.js'; export { WATER };
-/** Where the open sea begins, from north to south: the beaches, then the breakwater south of the sail-shaped hotel. West of this line lies the harbour. */
-const COAST = [[41.4120, 2.2290], [41.4040, 2.2170], [41.3950, 2.2080], [41.3870, 2.2010], [41.3835, 2.1962], [41.3800, 2.1932], [41.3725, 2.1893], [41.3684, 2.1896], [41.3560, 2.1850], [41.3300, 2.1700]].map(([lat, lon]) => new THREE.Vector2(...project(lat, lon)));
+/** Where the open sea begins, from north to south: the beaches, then the outer foot of the breakwater south of the sail-shaped hotel, so that Marina Vela lies in still water. West of this line lies the harbour. */
+const COAST = [[41.4120, 2.2290], [41.4040, 2.2170], [41.3950, 2.2080], [41.3870, 2.2010], [41.3835, 2.1962], [41.3800, 2.1932], [41.3725, 2.1893], [41.3684, 2.1896], [41.36814, 2.19152], [41.36581, 2.18985], [41.36467, 2.18889], [41.36323, 2.18817], [41.36215, 2.18767], [41.36107, 2.18704], [41.3560, 2.1850], [41.3300, 2.1700]].map(([lat, lon]) => new THREE.Vector2(...project(lat, lon)));
 const N = 1024, HALF = 256, NEAR = 9; // the picture covers 512 m; a wall is felt 9 m out
 export const SHORE = 60; // metres from a beach at which the swell begins to rise
 export const W = { tBank: { value: null }, uBank: { value: new THREE.Vector2(1e6, 1e6) }, tWave: { value: null }, uFlow: { value: new THREE.Vector2(-.86, -.51) }, uCoast: { value: COAST } };
