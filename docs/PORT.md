@@ -8,6 +8,7 @@ Marina Port Vell, the two sailing clubs, the Barceloneta waterfront and Marina V
 | Boats at their berths: near and far, swell, ropes, gangways | `src/port/index.js`, `moor.js`, `rigging.js` |
 | Parts from which boats are made | `src/port/boats/`; one file for each boat in `src/models/` |
 | Buildings of the waterfront | landmarks in `src/models/`, helpers `_port_*.js` |
+| Restaurant terraces and their guests | `src/port/terraces/`, `public/data/port/terraces.json`, written by `tools/port/terraces.mjs` |
 | Berths, measured in the aerial picture | `public/data/port/berths.json` |
 | Real yachts, each with its source and date | `public/data/port/fleet.json`, [PORT-FLEET](PORT-FLEET.md) |
 | Which boat lies where | `public/data/port/placements.json`, written by `tools/port/place.mjs` |
@@ -44,6 +45,16 @@ node tools/port/faces.mjs                                                       
 ```
 
 `marks.json` holds points of the photograph whose place on the boat is known; `--measure` then reads metres from the photograph. The real yachts lie within 0.1 to 0.5 m of their photographs. The other boats follow one real boat of one maker; names on their sterns are invented. Then run `node tools/catalogue.mjs` and `place.mjs`.
+
+## Ground and terraces
+
+- `src/port/quay/plan.js` holds every measured line of the ground in world metres, without three.js, so that tools read it too. `floor.js` says where one can stand; it wraps `streets.surface`, `height` and `wall`, so `Quay` is made before the first cell.
+- After `tools/cells.mjs` or `tools/seafront.mjs`, in this order: `marina-cells.mjs` (trees), `marina-shore.mjs` (edges as in the aerial picture), `marina-rambla.mjs` (water below the Rambla de Mar), then `tools/bake.mjs 1_1 1_2 2_1 2_2 2_3 2_4 3_2 3_4`.
+- Berths: `node tools/port/marina-plan.mjs plan.json`, then `marina-berths.py`. `gap` is the water between edge and boat, `bowIn` says that the bow points at the pontoon.
+- `node tools/port/marina-walk.mjs` walks the public ways and tries the barriers.
+- A restaurant is one line in `RESTAURANTS` of `tools/port/terraces.mjs`. Real: the restaurants and their doors. Estimated: length, colours and tables.
+- The deck heights in `plan.js` (`VELA`, `CLIMB`) are those of `marina_vela.js` and `mirador_vela.js`: change them together.
+- Measured in the orthophotos of the ICGC of 2025 and 2020, CC BY 4.0; outlines from OpenStreetMap, ODbL.
 
 ## How it is drawn
 
