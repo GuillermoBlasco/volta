@@ -24,7 +24,7 @@ export function build(k, detail) {
     ports: [{ z0: -23, z1: 21, n: 21, y: 2.25, w: .5, high: .5, groups: 3 }, { z0: -11, z1: -7, n: 2, y: 4.35, w: 1.7, high: 1.25, round: .12 }, { z0: 4, z1: 8, n: 2, y: 3.4, w: 1.7, high: 1.1, round: .12 }],
     lines: [{ y: t => 2.9 + (1 - t) ** 3 * 2.4, r: [.05, .1], slot: 'gel', hex: W, n: 30 }], anchor: [.08, 3.4, 1.3], fenders: [.45, .56, .67, .78],
   });
-  fin(b, [[27, 3.0], [20.5, 4.6], [14, 6.5], [6, 7.3], [-6, 7.35], [-6, 6.75], [4, 6.55], [11, 5.6], [15, 4.3], [17.5, 2.9]], 7.0, { thick: .22, hex: W, soft: .07 });
+  fin(b, [[27, 3.0], [20.5, 4.6], [14, 6.5], [6, 7.3], [-6, 7.35], [-6, 6.75], [4, 6.55], [11, 5.6], [15, 4.3], [17.5, 2.9]], [-6, 0, 6, 11, 16, 21, 24, 27].map(z => [z, h.halfAt(h.tAt(z, 4), Math.min(4.4, h.sheerTrue(h.tAt(z, 4)))) + .02]), { thick: .22, hex: W, soft: .07 });
   // round lounge with a small pool before the bridge, landing mark on the bow
   if (!b.far) { b.add('gel', k.cyl(3.5, 3.7, .95, W, 36, 0, 7.05, -22.2)); b.add('teak', k.cyl(1.9, 1.9, .02, 0x997d5e, 28, 0, 7.54, -22.2)); b.add('gel', k.cyl(1.2, 1.25, .3, W, 24, 0, 7.6, -22.2)); b.add('water', k.cyl(1.05, 1.05, .02, 0x3aa0b5, 24, 0, 7.76, -22.2)); for (let i = 0; i < 11; i++) { const a = Math.PI + (i - 5) * .3; sunpad(b, [Math.sin(a) * 2.7, 7.52, -22.2 + Math.cos(a) * 2.7], .72, 1.4, { turn: a, high: .16, head: true, parts: 1 }); } }
   helipad(b, [0, 6.76, -29.5], 2.6, 0xb9b6ac); for (const s of [-1, 1]) { dome(b, [s * 2.6, F[4], 4.4], .95, { foot: .35 }); aerial(b, [s * 4.2, F[3], 16], 6, .3); b.add('gel', b.far ? k.box(1.5, .9, 2.8, W, s * 6.4, F[2] + .9, -9.6) : pad(1.8, .95, 3.2, W, s * 6.3, F[2] + .45, -9.6, { soft: .3 })); }

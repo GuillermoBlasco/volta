@@ -1,7 +1,7 @@
 import { mirror, rod, box, cyl, ball, put } from '../../kit.js';
 import { mix, sheet, pipe, curve } from './lines.js';
 import { lines, shell, deck, bulwark, strake, inlay } from './hull.js';
-import { house, slab, lid, plan, parapet, grid } from './house.js';
+import { house, slab, lid, plan, parapet, grid, within } from './house.js';
 import { pad } from './boat.js';
 import { rail, dome, scanner, aerial, anchorlight, sofa, sunpad, table, chair, strip, name, stairs, searchlight, WHITE, CREAM, STEEL, TEAK } from './outfit.js';
 
@@ -111,7 +111,7 @@ export function ship(b, s) {
   if (s.shoulder) bulwark(b, h, { t0: s.shoulder.t0, t1: 1, y: s.stern.platform.y, thick: s.shoulder.thick, slot: s.paint.slot || 'gel', hex: s.paint.side ?? 0xffffff, cap: s.paint.slot || 'gel', capHex: s.shoulder.hex ?? s.paint.side ?? 0xffffff, round: s.shoulder.round ?? .25 });
   { const w = s.storeys[0].walls, y = s.storeys[0].floor; while (h.halfAt(h.tAt(w.front, y), y) < w.half + .25 && w.front < w.back - 2) w.front += .25; }
   { const q = s.storeys[0], R = q.roof, y = q.ceil - .15; if (R.square > 5) { while (h.halfAt(h.tAt(R.front, y), Math.min(y, S(h.tAt(R.front, y)))) < R.half + .06 && R.front < 4) R.front += .25; const full = curve(q.coaming); q.coaming = [[0, .04], [.36, .05], [.5, full(.5)], ...q.coaming.filter(([u]) => u > .55)]; } }
-  s.storeys.forEach((q, i) => { const next = s.storeys[i + 1]; q.teakFrom ??= next ? next.walls.back - 1 : q.roof ? mix(q.roof.front, q.roof.back, .3) : undefined; });
+  s.storeys.forEach((q, i) => { if (i) q.walls = within(h, { nose: q.walls.half * .9, square: 2.8, corner: .15, ...q.walls }, q.floor, .15); const next = s.storeys[i + 1]; q.teakFrom ??= next ? next.walls.back - 1 : q.roof ? mix(q.roof.front, q.roof.back, .3) : undefined; });
   for (const q of s.storeys) { storey(b, q); if (q.seat !== undefined && q.roof) terrace(b, q.ceil + .02, q.roof.back, (q.roof.aft ?? q.roof.half) * .92, q.seat, s.cushion, s.accent); }
   if (s.stern) transom(b, { hex: s.paint.side ?? 0xffffff, slot: s.paint.slot || 'gel', ...s.stern });
   if (s.mast) tower(b, s.mast); for (const p of s.ports || []) ports(b, h, p); for (const w of s.windows || []) inlay(b, h, w); for (const l of s.lines || []) strake(b, h, l);
