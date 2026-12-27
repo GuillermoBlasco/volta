@@ -1,15 +1,8 @@
 import { progress } from '../play/interview/progress.js';
 import { gait } from '../play/gait.js';
-import { FRAME, toOwn } from './entrance.js';
+import { FRAME } from './entrance.js';
+import { cast } from './people-cast.js';
 import { say } from './people-lines.js';
-
-export const hosts = {
-  remotely: ['mum', 'Núria'],
-  enginy: ['office_man', 'Roc'],
-  'alinia-ai': ['mum', 'Ivet'],
-  cooltra: ['office_man', 'Dani'],
-  'delfos-energy': ['mum', 'Bruna'],
-};
 
 const outings = {
   coffee: { label: 'Go to FIKA together', floor: 0, at: [30.9, 4.65], friend: [32.15, 4.55], line: 'cafe' },
@@ -17,9 +10,7 @@ const outings = {
   view: { label: 'See the sea from the roof', floor: 5, at: [59, 4.6], friend: [57.9, 3.8], line: 'roof' },
 };
 const bye = { text: 'See you later', quit: true };
-const sex = p => p.id === 'mum' || /woman|_f$/.test(p.id) ? 'f' : 'm';
-const names = { f: ['Laia', 'Inés', 'Mar'], m: ['Pau', 'Leo', 'Toni'] };
-const nameOf = p => p.firm ? hosts[p.firm.id][1] : p.mark === 'spa' ? 'Inner Flow' : p.mark === 'bar' ? 'Club bar' : names[sex(p)][p.n % 3];
+const sex = p => cast[p.part].sex, nameOf = p => cast[p.part].name;
 const facing = ([x, z], [a, b]) => Math.atan2(a - x, z - b);
 
 function stretch(t) {
@@ -36,12 +27,13 @@ function stretch(t) {
 /** Offers an action only for someone on this floor, in reach and not behind a partition. */
 export function workplace(I, order) {
   const F = I.foot;
-  let outing, speaker;
+  let outing, speaker, walking;
 
   function chat(p, id, options) {
     speaker = p;
+    walking = true;
     I.members.focus(p);
-    F.ask.show({ chat: true, who: nameOf(p), title: p.firm?.name, text: say(id), options: [...options, bye] });
+    F.ask.show({ chat: true, voice: p.part, who: nameOf(p), title: p.firm?.name, text: say(id), options: [...options, bye] });
   }
 
   function pitch(p) {
@@ -51,16 +43,18 @@ export function workplace(I, order) {
       chat(p, `${clear ? 'clear' : 'vague'}.${sex(p)}`, options);
     };
     chat(p, p.mark === 'bar' ? 'bar' : `pitch.${sex(p)}`, [
-      { text: 'We catch duplicate bakery orders before they reach the oven.', go: answer(true) },
-      { text: 'We unlock synergy at scale.', go: answer(false) },
+      { text: 'We catch duplicate bakery orders before they reach the oven.', leads: `clear.${sex(p)}`, go: answer(true) },
+      { text: 'We unlock synergy at scale.', leads: `vague.${sex(p)}`, go: answer(false) },
     ]);
   }
 
-  async function travel(change) {
+  /** Changes the place behind a dark veil, once whoever waits there has a face. */
+  async function travel(change, ready) {
     if (!I.on || I.busy) return;
     I.busy = true;
     const visit = I.visit;
     try {
+      await ready;
       await I.fade(() => { if (I.on && I.visit === visit) change(); });
     } finally { I.busy = false; }
   }
@@ -84,31 +78,33 @@ export function workplace(I, order) {
       I.members.part();
       outing = null;
       I.stand(...origin);
-    }) };
+    }, Promise.all([I.members.expect(origin[0]), I.members.dress(desk, false)])) };
     return travel(() => {
-      const person = I.members.accompany(desk, floor, friend, facing(friend, at), kind === 'coffee');
+      const person = I.members.accompany(desk, floor, friend, facing(friend, at), kind);
       I.stand(floor, ...at, kind === 'view' ? -.52 : facing(at, friend));
       const activity = {
-        coffee: { text: 'Order a drink', go: () => order(I, () => chat(person, `drink.${sex(person)}`, [back])) },
-        gym: { text: 'Do three stretches', go: () => exercise(person) },
-        view: { text: 'Practise a pitch together', go: () => pitch(person) },
+        coffee: { text: 'Order a drink', leads: `drink.${sex(person)}`, go: () => order(I, () => chat(person, `drink.${sex(person)}`, [back])) },
+        gym: { text: 'Do three stretches', leads: `done.${sex(person)}`, go: () => exercise(person) },
+        view: { text: 'Practise a pitch together', leads: `pitch.${sex(person)}`, go: () => pitch(person) },
       }[kind];
       const again = () => chat(person, `${line}.${sex(person)}`, [activity, back]);
       outing = { person, floor, kind, again, back };
       again();
-    });
+    }, I.members.dress(desk, kind === 'gym'));
   }
 
   function invitation(p, kind) {
-    return { text: outings[kind].label, go: () => join(p, kind) };
+    if (kind === 'gym') I.members.dress(p, true);
+    return { text: outings[kind].label, leads: `${outings[kind].line}.${sex(p)}`, go: () => join(p, kind) };
   }
 
   function atWork(p) {
     const { id } = p.firm, company = F.door.firms?.get(id);
-    const interview = { text: 'Could I interview here?', go: () => F.door.jobs(F.door.door(company), { name: nameOf(p), text: say(`${company.roles?.length ? 'roles' : 'open'}.${sex(p)}`) }) };
-    const work = { text: 'What are you working on?', go: () => {
+    const asked = company && `${company.roles?.length ? 'roles' : 'open'}.${sex(p)}`;
+    const interview = { text: 'Could I interview here?', leads: asked, go: () => F.door.jobs(F.door.door(company), { name: nameOf(p), voice: p.part, text: say(asked) }) };
+    const work = { text: 'What are you working on?', leads: `${id}.work`, go: () => {
       const choices = company ? [interview] : [];
-      if (id === 'remotely') choices.push({ text: 'Any advice for the interview?', go: () => {
+      if (id === 'remotely') choices.push({ text: 'Any advice for the interview?', leads: 'remotely.offer', go: () => {
         const memory = progress.get();
         memory.hints[id] = [...new Set([...(memory.hints[id] || []), 'offer'])];
         progress.set(memory);
@@ -126,10 +122,8 @@ export function workplace(I, order) {
     if (p === outing?.person) return outing.again();
     if (p.firm) return atWork(p);
     if (p.mark === 'spa') return chat(p, 'spa', []);
-    if (p.mark === 'bar' || I.id >= 4) return pitch(p);
-    const [, z] = toOwn(p.x, p.z);
-    const topic = I.id === 0 ? 'lobby' : z < 4 ? 'view' : ['coffee', 'gym', 'view'][p.n % 3];
-    chat(p, `${topic}.${sex(p)}`, [invitation(p, topic === 'lobby' ? 'coffee' : topic)]);
+    if (p.mark === 'bar' || p.topic === 'pitch') return pitch(p);
+    chat(p, `${p.topic}.${sex(p)}`, [invitation(p, p.topic === 'lobby' ? 'coffee' : p.topic)]);
   }
 
   function nearby(onlyFriend = false) {
@@ -139,7 +133,7 @@ export function workplace(I, order) {
     let best, score = Infinity;
     for (const p of I.members.here(id)) {
       if (onlyFriend && p !== outing.person) continue;
-      if (p.mark && p.mark !== 'bar' && p.mark !== 'spa') continue;
+      if (!cast[p.part].face || !I.members.there(p)) continue;
       const dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz);
       if (d < .55 || d > (p.firm ? 2.45 : 1.85)) continue;
       const ahead = (Math.sin(F.yaw) * dx - Math.cos(F.yaw) * dz) / d;
@@ -153,6 +147,8 @@ export function workplace(I, order) {
   }
 
   function update() {
+    if (speaker && I.G.I.go && !walking) F.ask.close();
+    walking = I.G.I.go;
     if (speaker && !F.ask.now?.chat) speaker = null;
     if (speaker) {
       const portrait = window.innerHeight > window.innerWidth;

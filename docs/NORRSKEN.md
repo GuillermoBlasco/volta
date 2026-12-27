@@ -26,6 +26,14 @@ The first choice is about a developer in Argentina negotiating pay with a US sta
 
 The people in the case, dialogue and dollar figures are fictional, not pay data or a real client story. See Remotely’s [developer programme](https://www.remotely.works/developers), [pay and fee structure](https://www.remotely.works/pricing) and [AI work](https://www.remotely.works/deploy-ai). Run `node tools/interview.mjs remotely` for both difficulty levels. Check the answer labels in the full city as well as the standalone interview, because the city also loads the time and weather controls.
 
+## The people who work there
+
+`src/norrsken/people-cast.js` says who they are: the five hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni), the staff, and Clàudia and Ferran at the pools. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
+
+A host is never a figure of the crowd: their face is fetched when one asks the lift for their floor or walks up the stairs to it, and it stays while one is there. A coworker in a chair is a figure in the colours of the person they become, and changes only out of the picture or behind a dark veil. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes for it (`gym` in the cast, `trains` in `looks.js`).
+
+Walk up to a host from ten metres, by day and at night: it must be the same person all the way. Talk, then walk off in the middle of a sentence: the card closes and the voice stops. Voices: [INTERVIEW.md](INTERVIEW.md), Voices.
+
 ## How the house is made
 
 `src/norrsken/entrance.js` locates the house in the city. Inside, coordinates are in metres, with the sea at z = 0 and the city entrance at z = 27.4. The long axis runs towards the slanted end of the building. `plan.js` maps the members’ floor plans to this frame. `tools/norrsken/` generates the architecture, furniture, signs, walkable surfaces, obstacles and lighting. The front towards the city (`front.js`) is glass. Behind it the street shows a light version of the hall, `front.bin`: the faces of the house that an eye outside can see, with the light of the bake in their corners. `src/main.js` sets it into the street before the first picture, so nothing appears late. It is drawn through a stencil, as the way down to the metro is.
