@@ -11,6 +11,8 @@ import { steady, shake } from './steady.js'; import { ways, longest, reach, smea
 const APERTURE = .045;
 /** How much of the light a metre of the thickest mist takes away. */
 const MIST = .012;
+/** Heights of the pictures from which the glow is added up. They do not depend on the size of the finished picture, so the glow is as wide on every screen. */
+const GLOW = [675, 337, 168, 84, 42, 21];
 const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
 /** The look of the hour; the sky sets it. open: how far deep shade is opened, 0 not at all. level: 0 low, 1 medium, 2 high. near: her own hands and bars lie closer than the eye is looking, so they are a little soft; asked for anew each frame (src/feel.js). air: how thickly sunshine hangs in the air. mist: how much mist lies under the trees of the woods (mist.js). shutter: ms it stays open, 0 for the standard exposure, negative to disable motion blur; asked for anew each frame (src/drive/view.js). */
@@ -77,7 +79,7 @@ export class Finish {
     a.push(this.rt = this.alike(w, h, this.remembers ? 0 : samples)); this.z = T(x, y, { ...NEAREST, type: THREE.FloatType, format: THREE.RedFormat }); this.a = T(x, y, NEAREST); this.a2 = T(x, y, NEAREST); this.mir = T(x, y); this.str = T(x, y); this.air = T(x, y); this.air2 = T(x, y); this.join = T(w, h);
     this.old = this.remembers ? [T(W, H), T(W, H)] : null; this.far = T(Math.ceil(x / TILE), Math.ceil(y / TILE), NEAREST); this.far2 = T(this.far.width, this.far.height, NEAREST); this.glass = this.remembers ? T(W, H) : null; this.out = T(W, H, { type: THREE.UnsignedByteType });
     if (!this.eye) { this.eye = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: HF, ...NEAREST })); this.fresh = true; this.dial = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.FloatType, format: THREE.RedFormat, ...NEAREST })); } /* what the eye is used to outlives a change of size */
-    this.dn = []; this.up = []; for (let i = 0, p = W >> 1, q = H >> 1; i < 6; i++, p >>= 1, q >>= 1) { this.dn.push(T(p, q)); if (i < 5) this.up.push(T(p, q)); }
+    const glow = this.remembers ? GLOW.filter((n, i) => i > 1 || n <= H * .75).map(n => [Math.round(W * n / H), n]) : [1, 2, 3, 4, 5, 6].map(i => [W >> i, H >> i]); this.dn = glow.map(s => T(...s)); this.up = glow.slice(1).map((s, i) => T(...glow[i]));
     this.size.set(W, H); this.inner.set(w, h, 1 / w, 1 / h); this.outer.set(W, H, 1 / W, 1 / H); this.half = new THREE.Vector2(x, y); this.blank = true;
   }
   /** The last picture and its depth, for ground that mirrors it while the next one is drawn; null when there is none that may be read then. metres: the depth is in metres. */
@@ -110,15 +112,15 @@ export class Finish {
         this.draw(this.mSmear, run, { tC: light.texture, tW: way.texture, tR: this.far2.texture, outer, tick }); light = run;
       }
     }
-    this.glow(light); const now = performance.now(), dt = Math.min(.1, (now - (this.then || 0)) / 1000); this.then = now; this.draw(this.mEye, this.eye[1], { t: this.dn[4].texture, old: this.eye[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6), key: this.look.key / ex }); this.eye.reverse(); this.fresh = false;
-    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up[3].texture, ex, eye: nice ? 1 : 0, bl: this.look.bloom, open: this.look.open });
+    this.glow(light); const now = performance.now(), dt = Math.min(.1, (now - (this.then || 0)) / 1000); this.then = now; this.draw(this.mEye, this.eye[1], { t: this.dn.at(-2).texture, old: this.eye[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6), key: this.look.key / ex }); this.eye.reverse(); this.fresh = false;
+    this.mOut.uniforms.look.value.set(this.look.con, this.look.sat, this.look.cool, this.look.warm || 0); this.draw(this.mOut, this.out, { tC: light.texture, tB: this.up[0].texture, tE: this.eye[0].texture, tL: this.up.at(-2).texture, ex, eye: nice ? 1 : 0, bl: this.look.bloom, open: this.look.open });
     write(this.r, scene, camera, this.out, { tD: depth, inner, outer, jit: this.jit, nf: this.nf });
     this.mEnd.uniforms.e.value.set(outer.z, outer.w); this.draw(this.mEnd, null, { t: this.out.texture, tZ: this.z.texture, soft: nice && full ? this.look.near * outer.y / 1350 : 0, steps: this.old ? .13 : .045, sharp: this.old ? .22 : .1 }); this.look.near = this.look.shutter = 0; this.warm = false;
   }
   /** The share of a frame during which the shutter is open: that of a film camera at 50 frames a second, whatever the speed at which this computer draws. */
   shutter() { const now = performance.now(), gap = now - (this.shot || now - 16); this.shot = now; this.gap = this.gap ? this.gap + (Math.min(100, gap) - this.gap) * .1 : 16; return Math.min(this.look.shutter > 8 ? .85 : .6, (Math.max(0, this.look.shutter) || 8) / Math.max(4, this.gap)); }
   glow(from) {
-    const { dn, up } = this, n = dn.length; let src = from; for (let i = 0; i < n; i++) { this.mDown.uniforms.e.value.set(1 / src.width, 1 / src.height); this.draw(this.mDown, dn[i], { t: src.texture, first: i ? 0 : 1 }); src = dn[i]; }
+    const { dn, up } = this, n = dn.length; let src = from; for (let i = 0; i < n; i++) { this.mDown.uniforms.e.value.set(...i ? [1 / src.width, 1 / src.height] : [.5 / dn[0].width, .5 / dn[0].height]); this.draw(this.mDown, dn[i], { t: src.texture, first: i ? 0 : 1 }); src = dn[i]; }
     for (let i = n - 2; i >= 0; i--) { this.mUp.uniforms.e.value.set(1 / src.width, 1 / src.height); this.draw(this.mUp, up[i], { t: src.texture, b: dn[i].texture, k: .62 }); src = up[i]; }
   }
 }
