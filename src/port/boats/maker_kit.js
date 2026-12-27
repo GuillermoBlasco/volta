@@ -22,17 +22,18 @@ export function sheerOf(spec, points) {
 
 /**
  * A plate that follows a skin between two lines `low` and `high` ([[z, y]]) from z0 to z1: fashion plates, arches, sweeping bulwarks.
- * `thick` its depth inward, `plump` how far its middle swells out, `off` its distance from the skin. Sharp ends come from lines that meet.
+ * `thick` its depth inward, `plump` how far its middle swells out, `off` its distance from the skin; `side` 1 draws it only to starboard, -1 only to port. Sharp ends come from lines that meet.
  */
-export function ribbon(b, s, { z0, z1, low, high, thick = .12, plump = 0, off = 0, slot = 'gel', hex = WHITE, step = .8, n, twice = true, inside = true }) {
+export function ribbon(b, s, { z0, z1, low, high, thick = .12, plump = 0, off = 0, slot = 'gel', hex = WHITE, step = .8, n, twice = true, inside = true, side = 0 }) {
   const lo = curve(low), hi = curve(high), count = n ?? (b.far ? Math.max(4, Math.round((z1 - z0) / 2.4)) : Math.max(6, Math.round((z1 - z0) / step))), outer = plump && !b.far ? [0, .12, .35, .65, .88, 1] : [0, 1];
   const rows = Array.from({ length: count + 1 }, (_, i) => {
     const z = mix(z0, z1, i / count), a = lo(z), c = Math.max(a, hi(z)), at = (u, d) => { const y = mix(a, c, u), q = s.tAt(z, y), p = s.at(q, y), o = s.out(q, y); return [p[0] + o[0] * d, p[1], p[2] + o[2] * d]; };
     const face = outer.map(u => at(u, off + plump * Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)))); if (b.far || !inside) return face;
     return [...face, at(1, off), at(1, off - thick), at(1, off - thick), at(0, off - thick), at(0, off - thick), at(0, off)];
   });
-  const g = [sheet(rows, hex, true)]; if (!b.far && inside) for (const [i, turn] of [[0, true], [count, false]]) { const r = rows[i], k = outer.length; g.push(sheet([[r[0], r[k - 1]], [r[k + 2], r[k + 1]]], hex, turn)); }
-  b.add(slot, twice ? mirror(g.flat()) : g); return b;
+  if (side < 0) for (const r of rows) for (const p of r) p[0] = -p[0]; const back = side < 0;
+  const g = [sheet(rows, hex, !back)]; if (!b.far && inside) for (const [i, turn] of [[0, true], [count, false]]) { const r = rows[i], k = outer.length; g.push(sheet([[r[0], r[k - 1]], [r[k + 2], r[k + 1]]], hex, turn !== back)); }
+  b.add(slot, twice && !side ? mirror(g.flat()) : g); return b;
 }
 
 /** A closed seam of a door or a shell gate on a skin, from z0 to z1 and y0 to y1; `side` 1 draws it only to starboard, -1 only to port. */
