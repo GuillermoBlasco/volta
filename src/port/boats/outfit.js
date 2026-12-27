@@ -65,6 +65,7 @@ const FLAGS = {
   netherlands: (u, v) => v > .667 ? 0xa91f32 : v > .333 ? 0xf0eee8 : 0x1e4785,
   france: u => u < .333 ? 0x1f3a7a : u < .667 ? 0xf0eee8 : 0xc0202c,
   germany: (u, v) => v > .667 ? 0x17181a : v > .333 ? 0xb8141c : 0xf0c400,
+  vincent: (u, v) => { if (u < .25) return 0x1f4fa0; if (u > .75) return 0x1c7a3c; return [[.4, .66], [.6, .66], [.5, .38]].some(([x, y]) => Math.abs(u - x) / .085 + Math.abs(v - y) / .22 < 1) ? 0x1c7a3c : 0xf0cf1c; },
   italy: u => u < .333 ? 0x118a45 : u < .667 ? 0xf0eee8 : 0xc4212c,
 };
 /** The ensign on its staff at the stern. `cells` [along, up]: into how many patches the cloth is cut; fewer are cheaper but must still meet the stripes. */
