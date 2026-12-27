@@ -11,11 +11,11 @@ export const meta = {
   id: 'yacht_40', name: 'Tri-deck yacht, 41 m',
   about: 'The bulwarks beside the bathing deck fold down into terraces over the water when she lies at anchor.',
   kind: 'boat', tints: ['#c9c2b4', '#f1f0ec', '#b4b8ba', '#f1f0ec', '#5f676d', '#d8d3c8'],
-  hull: { length: L, beam: B, draught: 2.14, height: 13, deck: .97, stern: [0, .97, 20.33], cleats: [[-3.5, 1.4, 18.9], [3.5, 1.4, 18.9], [-1.5, 4.2, -17.2], [1.5, 4.2, -17.2]], fenders: [[4.1, 3, 13], [4.2, 3, 7.5], [4.2, 3, 2], [4.2, 3, -3.5], [3.6, 3, -9]] },
+  hull: { length: L, beam: B, draught: 2.14, height: 15.4, deck: 0.97, stern: [0, 0.95, 20.29], cleats: [[-3.65, 1.4, 19.08], [3.65, 1.4, 19.08], [-1.49, 4.17, -16.95], [1.49, 4.17, -16.95]], fenders: [[-4.26, 2.7, 13], [4.26, 2.7, 13], [-4.16, 3.79, 7.5], [4.16, 3.79, 7.5], [-4.16, 3.78, 2], [4.16, 3.78, 2], [-4.12, 3.8, -3.5], [4.12, 3.8, -3.5], [-3.52, 3.68, -9], [3.52, 3.68, -9]] },
 };
 const FORM = { z0: -20.39, z1: 20.05, bow: [[-1, 1.5], [.06, .81], [2.07, .2], [4.47, 0]], aft: 0, fore: .3 };
 export function build(k, detail) {
-  const b = new Boat(detail), sheer = sheerOf(FORM, [[-20.39, 4.74], [-18.71, 4.86], [-16.09, 4.9], [-9.11, 4.84], [0.44, 4.73], [0.49, 3.99], [2.76, 2.5], [8.7, 2.5], [9.05, 2.94], [9.31, 3.02], [10.97, 2.81], [13.59, 2.61], [15.77, 2.58], [16.38, 2.46], [17.08, 2.07], [17.95, 1.38], [20.08, 1.36]]);
+  const b = new Boat(detail), sheer = sheerOf(FORM, [[-20.39, 4.74], [-18.71, 4.86], [-16.09, 4.9], [-9.11, 4.84], [0.44, 4.73], [0.49, 3.99], [2.76, 2.5], [8.7, 2.5], [9.05, 2.94], [9.31, 3.02], [10.97, 2.81], [13.59, 2.61], [15.77, 2.58], [16.38, 2.46], [17.08, 2.07], [17.95, 1.38], [19.61, 1.36], [19.91, 1.2], [20.08, 0.94]]);
   const h = lines({ ...FORM, beam: B, sheer, full: 4.6, deck: { widest: .5, entry: 2.3, blunt: 1.28, stern: .965 }, water: { widest: .6, entry: 1.5, stern: .93 }, flare: [[0, 1.2], [.3, .9], [.6, .6], [1, .5]], narrow: .94, depth: .7, bilge: 2.1, stem: .07, stations: 56, farStations: 20, breaks: b.far ? sheer.slice(4).map(p => p[0]) : sheer.map(p => p[0]) }, b.far), S = h.sheerTrue, t = (z, y) => h.tAt(z, y);
   shell(b, h, { waist: 2.3, slot: 'hull', side: 0xffffff, boot: [.1, .28], bootHex: 0x15181c, bottom: 0x23282d, transom: .15 }); strake(b, h, { y: .06, r: [.012, .07], slot: 'gel', hex: W });
   strake(b, h, { t0: t(-19.58, 2), t1: t(7.13, 1.6), y: q => h.zAt(q, 1.8) * -.0195 + 1.72, r: [.035, .04], slot: 'hull', hex: 0xffffff });
