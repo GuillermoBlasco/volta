@@ -23,7 +23,9 @@ const MISSIONS = {
     ['sprint', 'Sprint down La Rambla', 'Hold Shift and W on La Rambla, south of Plaça de Catalunya.'],
     ['transit', 'Catch a bus or train', 'Walk through an open door at a stop or station.'],
     ['interview', 'Finish a job interview', 'Press E at a company door. Stay for the verdict, hired or not.'],
-    ['basilica', 'Enter Sagrada Família', 'Join the queue at the Nativity or Passion entrance.'],
+    ['basilica', 'Visit Sagrada Família', 'Join the queue at the Nativity or Passion entrance and walk inside.'],
+    ['row', 'Row on the Ciutadella lake', 'Press E at the west jetty in Parc de la Ciutadella, then W to row.'],
+    ['zoo', 'Visit Zoo Barcelona', 'Walk into the zoo and press E at an enclosure to watch an animal.'],
   ],
   pigeon: [
     ['climb', 'Fly 60 m above ground', 'Hold W to climb. Try over a wide square.'],
@@ -70,7 +72,9 @@ export class Missions {
     on('snatch', e => { if (e.value != null) this.complete('ride', 'phone'); });
     on('thiefdown', () => this.complete('ride', 'thief'));
     on('board', () => this.complete('foot', 'transit'));
-    on('inside', e => { if (e.on) this.complete('foot', 'basilica'); });
+    on('inside', e => { if (e.on && !e.bird) this.complete('foot', 'basilica'); });
+    on('rowed', () => this.complete('foot', 'row'));
+    on('watchedanimal', () => this.complete('foot', 'zoo'));
     for (const result of ['hired', 'rejected']) on(result, () => this.complete('foot', 'interview'));
     on('drop', ({ x, z }) => { if (onRambla(play.streets, x, z)) this.complete('pigeon', 'drop'); });
     on('eat', e => { if (e.from === 'hand') this.complete('pigeon', 'snack'); });
