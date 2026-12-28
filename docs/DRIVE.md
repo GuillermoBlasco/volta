@@ -38,13 +38,17 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 
 | FM | Station | Programme |
 | --- | --- | --- |
-| 88.5 | Ràdio Brisa | Rumba catalana |
-| 91.3 | Ràdio Ciutat | Fictional local news, traffic and weather in Catalan |
-| 96.2 | Nit Elèctrica | House and electro |
-| 100.8 | Gol 90 | A fictional Barça–Madrid match in Catalan |
-| 104.7 | Moll Vell | Jazz and dub |
+| 88.5 | Ràdio Brisa | Disco and boogie with Loyalty Freak Music and John Bartmann |
+| 91.3 | Ràdio Ciutat | Six Catalan reports on neighbourhoods, traffic and weather |
+| 93.8 | Palau Clàssic | Kimiko Ishizaka plays Bach’s Goldberg Variations 4–6 |
+| 96.2 | Nit Elèctrica | Late-night synth pop by HoliznaCC0 |
+| 100.8 | Gol 90 | Barça–Madrid in Catalan, from kick-off to the final whistle |
+| 104.7 | Moll Vell | Jazz guitar and bossa with HoliznaCC0 and John Bartmann |
+| 107.1 | Garatge | Punk and grunge by HoliznaCC0 |
 
-Each station keeps its place while you tune away. Random Spanish advertisements run between programmes. The nine compositions and all scripts are original. `src/drive/radio/` plays the local recordings in `public/data/radio/`. Rebuild the music with `uv run --with numpy,scipy,numba,pillow tools/drive/radio/music.py` and FFmpeg. See [talk radio](../tools/drive/radio/speech.md) for voice credits, recording licences and the speech build.
+The clock covers the whole programme, including presenters and adverts. Each station starts on first tune and keeps running while you tune away. Previous and Next track skip presenter links and adverts. Gol 90 takes one break at half-time. Palau Clàssic plays all three variations without a break.
+
+[The running order](../src/drive/radio-catalog.js) uses local MP3s in `public/data/radio/`. The artists released the music recordings under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [Music sources](../tools/drive/radio/music.json) lists the individual Free Music Archive pages, audio URLs and checksums. See also [Open Goldberg Variations](https://opengoldbergvariations.org/). Run `python3 tools/drive/radio/music.py` with curl and FFmpeg to verify, level and encode the tracks. See [talk radio](../tools/drive/radio/speech.md) for scripts, voices, crowd recordings and rebuild instructions.
 
 **Calibration.** `src/drive/teslas.js` supplies a different specification to `CarBody` for each model. See [TESLAS](TESLAS.md) for sources, performance checks and estimates. `OWN` is the older Long Range baseline, not the player’s specification. The force opposing travel is `½ × 1.225 kg/m³ × Cd × area × speed²`. `push` (m/s²) and `power` (W/kg at the wheels) fit the elapsed time from rest on a dry level road. The front/rear split, grip and lift-off regeneration are game tuning, not Tesla controller data.
 

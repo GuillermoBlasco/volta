@@ -17,12 +17,21 @@ VOICES = {
     'carl': ('es_ES-carlfm-medium', '66f5e28cc08630d9c22bcc780ef26f810d605da3e2f25919f9fbd94e43f29ec7'),
     'dave': ('es_ES-davefx-medium', 'f7bf2543a873b953ee76a8ae3ebea2197b9b80c4c74455ef4d8184f7a22359f8'),
 }
-CATALAN = ('VOLTA · Fiction · Original scripts, synthesized speech and effects. '
+CATALAN = ('VOLTA · Original scripts, synthesized speech and effects. '
            'Piper Ona and Pau: UPC-FestCat, Universitat Politècnica de Catalunya, Col·lectivaT. '
            'Ona base: Hi-Fi TTS reader 92, Cori Samuel; Bakhturina et al. (2021), '
            'https://openslr.org/109/ · https://creativecommons.org/licenses/by/4.0/ · '
            'This recording: https://creativecommons.org/licenses/by-sa/3.0/es/')
-SPANISH = 'VOLTA · Fiction · Original scripts and effects. Piper davefx (CC0) and carlfm (public domain).'
+SPANISH = 'VOLTA · Original scripts and effects. Piper davefx (CC0) and carlfm (public domain).'
+CROWD = ' Crowd: D.jones and Philipp Feit, Freesound 528799 and 829453 (CC0).'
+
+
+def load_crowd(directory, name, digest):
+    path = directory / f'{name}.mp3'
+    if sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f'Check crowd recording in speech.md: {path}')
+    audio = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path), '-ar', str(SR), '-ac', '1', '-f', 'f32le', '-'])
+    return np.frombuffer(audio, dtype='<f4')
 
 
 def load_voice(directory, model, digest):
@@ -58,7 +67,7 @@ def add(track, seconds, clip):
     tail += clip[:len(tail)]
 
 
-def goal_call(x):
+def goal_call(x, seconds):
     """Sustain the vowel in a single-word goal call by looping whole pitch periods."""
     middle = np.argmax(ndimage.uniform_filter1d(x * x, round(.045 * SR)))
     start = middle - round(.016 * SR)
@@ -67,27 +76,34 @@ def goal_call(x):
     cycle = x[start:end].copy()
     blend = np.linspace(0, 1, len(reference))
     cycle[:len(blend)] = x[end:end + len(blend)] * (1 - blend) + reference * blend
-    sustained = np.r_[x[:end], np.tile(cycle, round(1.6 * SR / len(cycle))), x[end:]]
+    sustained = np.r_[x[:end], np.tile(cycle, round(seconds * SR / len(cycle))), x[end:]]
     t = np.linspace(0, 1, len(sustained))
     pitch = np.interp(t, [0, .17, .4, .72, .87, 1], [1.01, 1.15, 1.22, 1.18, 1.1, .95])
     position = np.cumsum(pitch + .025 * np.sin(64 * t))
     return np.interp(position[position < len(t)], np.arange(len(t)), sustained)
 
 
-def speak(voices, actor, text, match):
-    pace, pitch = (.9, .955) if match else (.97, 1)
+def speak(voices, actor, text, match, sustain=0):
+    pace, pitch = (.94, .965) if match else (.97, 1)
     if actor == 'pau':
-        pace, pitch = 1.035, 1
+        pace, pitch = (1, 1) if match else (1.035, 1)
     if actor.endswith('+'):
-        pace, pitch = .89, 1.04
+        pace, pitch = (.83, 1.055) if match else (.89, 1.04)
     if actor.endswith('!'):
-        pace, pitch = 1.045, 1.095
+        pace, pitch = .96, 1.08
     voice = voices[actor.rstrip('+!')]
     config = SynthesisConfig(length_scale=pace, sentence_silence=.105, noise_scale=.45, noise_w_scale=.34)
     raw = np.concatenate([chunk.audio_float_array for chunk in voice.synthesize(text, config)])
     x = signal.resample_poly(raw, SR, round(voice.config.sample_rate * pitch))
-    if text == 'Gol!':
-        x = goal_call(x)
+    if sustain:
+        x = goal_call(x, sustain)
+    elif match and actor.endswith('!'):
+        t = np.linspace(0, 1, len(x))
+        pitch = np.interp(t, [0, .23, .6, .9, 1], [.97, 1.12, 1.07, 1.02, .92])
+        x = np.interp(np.cumsum(pitch), np.arange(len(x)), x, right=0)
+    if match:
+        active = np.flatnonzero(abs(x) > .016 * np.max(abs(x)))
+        x = x[max(0, active[0] - round(.035 * SR)):active[-1] + round(.065 * SR)]
     x = band(x, 90, 8300)
     x += .25 * band(x, 1400, 4000)
     rms = np.sqrt(np.maximum(ndimage.uniform_filter1d(x ** 2, round(.06 * SR)), .0025))
@@ -101,20 +117,7 @@ def whistle():
     return fade(level(sound * (1 + .3 * trill), -32), .035, .085)
 
 
-def cheer():
-    t = clock(3.8)
-    voices = np.zeros_like(t)
-    for _ in range(52):
-        start = RNG.uniform(0, .45)
-        duration = RNG.uniform(.65, 3.3)
-        phase = np.clip((t - start) / duration, 0, 1)
-        pitch = RNG.uniform(140, 370) * (1 + .55 * np.sin(np.pi * phase ** .58))
-        pulse = np.sin(np.cumsum(pitch) * (2 * np.pi / SR))
-        voices += np.maximum(pulse, 0) ** 4 * np.sin(np.pi * phase) ** .75
-    return level(band(voices, 330, 1250), -42)
-
-
-def stadium(seconds, events):
+def stadium(seconds, events, cheers):
     t = clock(seconds)
     crowd = np.zeros_like(t)
     times = np.arange(0, seconds + .3, .3)
@@ -128,14 +131,15 @@ def stadium(seconds, events):
         add(crowd, start, whistle() * .14)
     intensity = np.zeros_like(t)
     for start, event in events:
-        rise = {'post': 11, 'goal': 15, 'save': 13, 'final': 10, 'away': 7}.get(event, 0)
-        if rise:
-            add(crowd, start, cheer())
-            held = 2 if event == 'goal' else .5
-            after = -9 if event == 'away' else 4
-            envelope = np.interp(t - start, [-3, -.35, 0, .24, held, held + 1.2, held + 6], [0, 4, 1, rise, rise, after, 0])
-            intensity += envelope
-    return fade(crowd * 10 ** (intensity / 20), .18, .46)
+        if event in ('silenci', 'away'):
+            intensity += np.interp(t - start, [-2, 0, 1, 4], [0, -13, -13, 0])
+        elif event in cheers:
+            intensity += np.interp(t - start, [-3, -.35, 0, 1, 6], [0, 5, 2, 4, 0])
+    crowd *= 10 ** (intensity / 20)
+    for start, event in events:
+        if event in cheers:
+            add(crowd, max(0, start - .4), cheers[event])
+    return fade(crowd, .18, .46)
 
 
 def effect(name):
@@ -150,7 +154,7 @@ def effect(name):
     if name == 'final':
         gap = np.zeros(round(SR * .12))
         return np.r_[whistle(), gap, whistle(), gap, whistle()]
-    if name in ('post', 'save', 'away', 'goal'):
+    if name in ('post', 'save', 'away', 'goal', 'victoria'):
         hit = band(noise, 95, 490) * np.exp(-32 * t)
         if name == 'post':
             hit += .095 * np.sin(2 * np.pi * 748 * t) * np.exp(-9 * t)
@@ -173,26 +177,32 @@ def effect(name):
     raise ValueError(name)
 
 
-def mix(lines, voices, station):
+def mix(lines, voices, station, cheers):
     match = station == 'gol'
     events = [(0, 'id')] if station == 'ciutat' else []
     cursor = .37 if station == 'ciutat' else .2
     parts = []
     for line in lines:
         actor, _, text = line.partition(' ')
+        sustain = 0
         if not text:
             events.append((cursor, actor))
-            cursor += {'final': 1.42, 'surf': .75, 'reverse': .92, 'coffee': 1, 'crunch': 1, 'remote': .37}.get(actor, .46)
-            if actor != 'goal':
+            cursor += {'final': 1.42, 'surf': .75, 'reverse': .92, 'coffee': 1, 'crunch': 1, 'remote': .37,
+                       'aficio': 1.55, 'silenci': 1, 'away': 1.08, 'save': .27, 'goal': .2, 'victoria': .2}.get(actor, .46)
+            if actor not in ('goal', 'victoria'):
                 continue
-            actor, text = 'ona', 'Gol!'
-        clip = speak(voices, actor, text, match)
+            sustain = 3.9 if actor == 'victoria' else 2.4
+            actor, text = 'ona!', 'Gol!'
+        clip = speak(voices, actor, text, match, sustain)
+        if match and actor == 'pau!':
+            cursor -= .24
         parts.append((cursor, clip))
-        cursor += len(clip) / SR + (.085 if match else .21)
+        cursor += len(clip) / SR + (.09 if match and actor.endswith(('!', '+')) else .21)
     seconds = cursor + (.69 if match else .15)
-    bus = stadium(seconds, events) if match else np.zeros(round(seconds * SR))
+    bus = stadium(seconds, events, cheers) if match else np.zeros(round(seconds * SR))
     for start, name in events:
-        add(bus, start, effect(name))
+        if name not in ('aficio', 'silenci'):
+            add(bus, start, effect(name))
     for start, clip in parts:
         add(bus, start, clip)
         if match:
@@ -202,6 +212,8 @@ def mix(lines, voices, station):
 
 def encode(audio, file, title, station):
     credit = SPANISH if station == 'ad' else CATALAN
+    if station == 'gol':
+        credit += CROWD
     subprocess.run([
         'ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-',
         '-af', 'loudnorm=I=-15:TP=-2.2:LRA=9', '-ar', '44100', '-b:a', '80k',
@@ -211,19 +223,25 @@ def encode(audio, file, title, station):
 
 
 def main():
-    voices = {name: load_voice(Path(sys.argv[1]), *model) for name, model in VOICES.items()}
+    directory = Path(sys.argv[1])
+    voices = {name: load_voice(directory, *model) for name, model in VOICES.items()}
+    goal = load_crowd(directory, 'goal', '06b918aa8986ac38bd5f189f0038b08f4194760f36801f5e588093cd842a6235')
+    crowd = load_crowd(directory, 'cheer', '71acd26f6bccdacb1c30d4cb299ff400917dec2856adc3c9414a8609d04acfdc')
+    cheers = {}
+    for cue, recording, start, end, db in [
+        ('aficio', crowd, 6.95, 11.6, -26), ('post', crowd, .1, 5.2, -27), ('save', crowd, 22, 27, -25),
+        ('goal', goal, 3.7, 12, -25), ('victoria', goal, 3.7, 17, -24), ('final', crowd, 34.35, 42, -25),
+    ]:
+        clip = recording[round(SR * start):round(SR * end)]
+        cheers[cue] = fade(level(clip, db), .25, 1.4)
     OUT.mkdir(parents=True, exist_ok=True)
-    tracks = {'ciutat': [], 'gol': [], 'ad': []}
+    index = {}
     for script in Path(__file__).with_suffix('.txt').read_text().strip().split('\n\n'):
         header, *lines = script.splitlines()
         slug, title = header.split(' | ')
         station = slug.split('-')[0]
-        audio = mix(lines, voices, station)
-        tracks[station].append(encode(audio, OUT / f'{slug}.mp3', title, station))
-    index = {'stations': [
-        {'name': 'Ràdio Ciutat', 'fm': 91.3, 'theme': 'Local news · Fiction', 'tracks': tracks['ciutat']},
-        {'name': 'Gol 90', 'fm': 100.8, 'theme': 'Barça vs Madrid · Fiction', 'tracks': tracks['gol']},
-    ], 'ads': tracks['ad']}
+        audio = mix(lines, voices, station, cheers)
+        index[slug] = encode(audio, OUT / f'{slug}.mp3', title, station)
     (OUT / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n')
 
 
