@@ -1,6 +1,6 @@
 # Real people
 
-The people of `src/people/head/` come from the Microsoft Rocketbox avatar library (Copyright Microsoft Corporation, MIT licence). Shapes, skin pictures, clothes, 80 bones and 67 movements are theirs and stay as they are. Ours: rounder outlines, the eyes, fine pores, folds that come with the expression, how skin, eyes and hair take the light, and the packing: one file of about 1 MB a person in `public/data/heads/`.
+The people of `src/people/head/` come from the Microsoft Rocketbox avatar library (Copyright Microsoft Corporation, MIT licence). [Rosie](HERO.md) also uses Google GNM for the face. The other heads keep the library shapes, skin pictures, clothes, 80 bones and 67 movements. Ours: rounder outlines, the eyes, fine pores, folds that come with the expression, how skin, eyes and hair take the light, and the packing: one file of about 1 MB a person in `public/data/heads/`.
 
 ```js
 const h = head('berta', { renderer });   // src/people/head/mesh.js
@@ -27,7 +27,7 @@ h.dispose();
 
 **In other clothes.** `trains: true` marks somebody who is there a second time, dressed for the gym (`f07t`, `m20t`). Interviews never cast them.
 
-**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, one line in `looks.js` says who it is, `node tools/people/scan/build.mjs berta` makes the file, `node tools/people/scan/check.mjs berta` checks it (at most 1.5 MB). These things can be changed without a new person, in `tools/people/scan/dress.mjs`: the clothes of another one (`body`; all men share one skeleton, all women another), their colour or pattern (`paint`), and a photographed beard (`beard: [from whom, how much]`). For one person alone (Rosie) also the lines of the face, the skin, the roots of the hair cards (`tools/people/scan/groom.mjs`) and the hairline (`bareSkin`). The library's smile hardly smiles: `tools/people/scan/muscles.mjs` makes a better one with the bones of the mouth and cheeks.
+**Making them.** `bash work/faces-lab/src/rbx/adult/get.sh Adults/Female_Adult_05` fetches a person, one line in `looks.js` says who it is, `node tools/people/scan/build.mjs berta` makes the file, `node tools/people/scan/check.mjs berta` checks it (at most 1.5 MB for the `.bin`; Rosie’s four large textures load separately). These things can be changed without a new person, in `tools/people/scan/dress.mjs`: the clothes of another one (`body`; all men share one skeleton, all women another), their colour or pattern (`paint`), and a photographed beard (`beard: [from whom, how much]`). For one person alone (Rosie) also the lines of the face, the skin, the roots of the hair cards (`tools/people/scan/groom.mjs`) and the hairline (`bareSkin`). The library's smile hardly smiles: `tools/people/scan/muscles.mjs` makes a better one with the bones of the mouth and cheeks.
 
 **In the interviews' own light.** `node tools/people/scan/room.mjs` keeps a browser open that photographs anybody in the rooms, lamps and lens of the interviews; what to send it stands in its first lines. Judge there first, at .6 m, front and three quarters, then in the built game with `tools/play/interview-film.mjs`.
 

@@ -28,8 +28,11 @@ const pause = () => new Promise(r => setTimeout(r));
 /** The files of an outfit: { top, bottom, shoes } by name, cut '' or '-m'. The striped jumper is the plain one in another picture. */
 const files = ({ top, bottom, shoes }, cut) => ({ top: [(top === 'stripes' ? 'jumper' : top) + cut, top + cut], bottom: [bottom + cut, bottom + cut], shoes: [shoes, shoes] });
 
+const hasCloseOutfit = ({ top, bottom, shoes }, cut) => !cut && top === 'jacket' && bottom === 'jeans' && shoes === 'trainers';
+
 /** One shape of the pieces, 'play', 'far' or 'film'. */
 export async function shape(outfit, cut, level) {
+  if (level === 'play' && hasCloseOutfit(outfit, cut)) level = 'film';
   const F = files(outfit, cut), L = await Promise.all(Object.keys(PLACE).map(async k => { const [f] = F[k]; return [PLACE[k], level === 'film' ? await json(`./data/wear/${f}-film.json`) : (await json(`./data/wear/${f}.json`))[level]]; }));
   const n = L.reduce((s, [, f]) => s + f.v, 0), P = new Float32Array(n * 3), N = new Int8Array(n * 3), U = new Uint16Array(n * 2), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4), K = new Float32Array(n), I = []; let at = 0;
   for (const [place, f] of L) {
@@ -50,7 +53,7 @@ const numbers = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RG
 
 /** The common pictures of the pieces: { map, normalMap }. film: the finer ones. */
 export async function pictures(outfit, cut, film) {
-  const F = files(outfit, cut), end = film ? '-film' : '', keys = Object.keys(PLACE), got = await Promise.all(keys.flatMap(k => [image(`./data/wear/${F[k][1]}${end}.webp`), image(`./data/wear/${F[k][0]}${end}-n.webp`)])), H = got[0].height, W = H * 1.5, c = new OffscreenCanvas(W, H), g = c.getContext('2d'), out = new Uint8Array(W * H * 4);
+  const F = files(outfit, cut), end = film || hasCloseOutfit(outfit, cut) ? '-film' : '', keys = Object.keys(PLACE), got = await Promise.all(keys.flatMap(k => [image(`./data/wear/${F[k][1]}${end}.webp`), image(`./data/wear/${F[k][0]}${end}-n.webp`)])), H = got[0].height, W = H * 1.5, c = new OffscreenCanvas(W, H), g = c.getContext('2d'), out = new Uint8Array(W * H * 4);
   for (const [i, k] of keys.entries()) { const [x, y, w, h] = PLACE[k]; g.drawImage(got[i * 2], x * W, y * H, w * W, h * H); got[i * 2].close(); await spread(got[i * 2 + 1], out, W, Math.round(x * W), Math.round(y * H)); }
   const map = new THREE.CanvasTexture(c); map.flipY = false; map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; return { map, normalMap: numbers(out, W, H) };
 }

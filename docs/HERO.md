@@ -2,7 +2,11 @@
 
 **Rosie**, invented. Mustard jacket with the hood down, black fine-ribbed crew-neck, dark jeans turned up over rust socks, white trainers with a tan heel, olive rucksack with leather straps. Short fair hair with a long fringe combed to her right, grey-blue eyes, no make-up, no jewellery. No helmet in the film; `hero.helmet(true)` for the game.
 
-Her body and clothes are made in code. Her head is a person of the Microsoft Rocketbox avatar library (MIT), Female_Adult_13, groomed for her: see Head below and `docs/HEADS.md`. The same file, `public/data/heads/rosie.bin`, is her in the interviews, so there is one Rosie everywhere.
+Rosie uses [GNM Body 4.0](PEOPLE.md#gnm-source) for the face and exposed body surfaces. Her head keeps the UVs, hair and expressions of Microsoft Rocketbox Female_Adult_13 (MIT). The game and interviews share `public/data/heads/rosie.bin` and the four `rosie-*.webp` textures.
+
+`node tools/people/scan/build.mjs rosie` refines the animation mesh twice, fits it to the registered GNM head, and bakes the shading, eyelid attachments and movement deltas. The contact lines of the lips and lids keep their original motion. Colour, relief and hair use 2048px images. The 1024px mask packs gloss, hair coverage and the two components of strand direction. The renderer paints pores and expression folds on the fitted mesh.
+
+`tools/hero-bake.mjs` fits exposed skin to GNM in the rider’s rest pose before it lays out and paints the clothes. The film and play versions share the full detail jacket, jeans and trainers when worn together in Rosie’s cut. The first-person handlebar grips remain separate.
 
 | file | what |
 |---|---|
@@ -59,7 +63,7 @@ Through her eyes: `hero.show(true); hero.eyes(true)`, put the camera at `hero.ey
 - **On the body.** `Face` (`src/hero/face.js`) takes `head('rosie')` of `src/people/head`, leaves its clothes away and hangs the rest on three bones: head, neck, chest. `EYES` and `SCALE` say where and how large. `fitNeck` moves the library's neck two centimetres back and draws it in, so that it stands in the ribbed collar; what lies below the collar is cut. If the collar changes shape, change `collar()`.
 - **Expression.** A pose has a `face` (`acts.js`), with `look` in radians or `at`, a point in her own frame for both eyes; `Body.face` keeps it as `mood`, and after each pose `Face.follow` turns it into the library's shapes. `face.smile` 0 to 1.15: up to .76 the lips stay shut, above it they part; `crook` (.07) lifts her left corner a little more. `ease` in `looks.js` is her own look at rest: a hint of a smile, no frown, eyes awake.
 - Blinks come every two to six seconds, about 18 a minute, some double, some halfway.
-- **Near and far.** One head for all distances: fine to one metre (times half the lens), then the library's lighter one. More than 26 away the face stands still.
+- **Near and far.** One head for all distances: fine to four metres (times half the lens), then the library's lighter one. More than 26 away the face stands still.
 - **Through her own eyes** only the head's shadow is there, as one of the meshes of `parts()`.
 - Pores are drawn by the graphics card between two pictures, never during one (`renderer` in `Face`): drawing inside a picture leaves the outer one's textures unbound, and she turns black.
 
@@ -73,7 +77,7 @@ Through her eyes: `hero.show(true); hero.eyes(true)`, put the camera at `hero.ey
 - Wind (`loosen` in `face.js`) moves the ends, not the roots: `loose` is the distance from the root of each lock. The cards throw no shadow; the head below them does.
 - Under the helmet the cards above its rim are left out, the rest is pressed to the head (`uHelm`).
 
-Triangles, body and head: film 27 + 13, play 8 + 13, far 2 + 5 thousand.
+Rosie’s default close outfit has about 29,000 triangles. Her head file has about 44,000 near skin triangles before the collar cut, and 2,774 for the far skin.
 
 ## Measures
 

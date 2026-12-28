@@ -38,6 +38,18 @@ Her bike is sunk below the street during a walk, not hidden: its lamp is one of 
 
 `node tools/play/robot.mjs tools/play/<script>`: `walk.mjs` the three ways and seats, `stroll.mjs` long walks along real ways (stuck? smooth?), `edge.mjs` card, prompt, chooser, `edges.mjs` the edge by bike, pigeon and from a station, `trip.mjs` a journey, `spawn-shots.mjs` draws the pictures again. `node tools/play/first-screen.mjs walk`; `node tools/transit/journey.mjs` checks journeys against the timetable.
 
+## Construction sites
+
+[Open Data BCN · Obres](https://opendata-ajuntament.barcelona.cat/data/ca/dataset/obres) is the Ajuntament de Barcelona’s public works register (CC BY 4.0). `node tools/worksites.mjs` refreshes `src/worksites/active.json` from the daily feed. To repeat a snapshot, use `node tools/worksites.mjs YYYY-MM-DD path/to/obres_espai_public.json` with the original download. Run it after changes to the street or cell data. No city service is required at play time.
+
+The importer keeps `En execució` projects whose dates include the snapshot day. It merges districts by project code and finds one accessible street edge near each mapped footprint. It checks the ground, buildings, crossings, bike lanes, street furniture and space for people to pass. The reported `distance` is an upper bound in metres from a sampled boundary point. Citywide records without a footprint are not placed. Check the `missing` list before accepting a refresh.
+
+The sign identifies the project. Staged equipment illustrates the work, not the exact position of machinery. At La Rambla 2 the project description specifies a tower crane. At Portal de l’Àngel 19–21 it mentions cranes and trucks. Camp Nou already has tower cranes. The sites do not reroute traffic.
+
+Walk or ride slowly towards the crew in daylight. One worker can speak within 8 m if the player is looking their way and no wall intervenes. Leaving the site and waiting two minutes allows another greeting. The scripts in `src/worksites/lines.js` are fictional. Spoken Catalan and Spanish use the street mixer and show an English translation. Lines can refer to the current jacket, stripes or raincoat. Personal banter uses only the selected adult character’s profile, never a player’s name or appearance.
+
+`VOICE_CHARACTER_LIMIT=2000 node --env-file=.env tools/voices.mjs works` regenerates those clips with ElevenLabs. This spends credits. The limit covers submitted text, including retries, for that invocation. Do not rerun it to refresh the map.
+
 ## The screen
 The round button with the mask (thief mode, on the bike only) stands above the bike; up to 640 px wide it stands above the speed. The seven round buttons keep one place at the bottom right, on the bike, on foot, as the pigeon and in the car (docs/DRIVE.md), with the speed above them (`src/pigeon/ui.js`). Up to 640 px wide they are a row along the bottom and the small map stands above it; up to 560 px high the speed stands beside them. From 700 px the times of day are words, below that signs. A device whose main pointer is a finger, phone or tablet, sees `tools/hold.mjs` instead of the game.
 

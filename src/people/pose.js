@@ -70,7 +70,7 @@ export function solve(b, s, out) {
   for (let k = 0; k < 2; k++) { const h = k ? 9 : 13, name = k ? s.L : s.R, m = R[h], p = P[h], q = P[22 + k], sg = k ? -1 : 1, g = J[h]; dir(J, h - 1, h, t3v); const d = .082 * K, ax = t3v[0] * d - sg * .03, ay = t3v[1] * d, az = t3v[2] * d; q[0] = p[0] + m[0] * ax + m[1] * ay + m[2] * az; q[1] = p[1] + m[3] * ax + m[4] * ay + m[5] * az; q[2] = p[2] + m[6] * ax + m[7] * ay + m[8] * az; if (name === 'phone' || name === 'call') { set(R[22 + k], m); } else if (name === 'umbrella') euler(.1 + (s.lean || 0), 0, sg * -.12 + .02 * Math.sin(t), R[22 + k]); else if (name === 'coffee') euler((s.sip || 0) * .75, 0, 0, R[22 + k]); else if (name === 'stick') { const fz = .11 + .2 * go * Math.cos(u2 - .2); euler(fz * -.55, 0, 0, R[22 + k]); } else if (name === 'bag') { const sw = (k ? 1 : -1) * Math.cos(u2 - .5) * D; euler(-sw * .1, 0, .02 * Math.sin(u2), R[22 + k]); } else euler(0, 0, 0, R[22 + k]); if (name === 'pull') euler(-Math.acos(cl((q[1] - PULL[1]) / PULL[0], .2, 1)), 0, 0, R[22 + k]); /* leans back until its wheels are on the ground */ if (name === 'push' && k) { q[0] = 0; q[1] = 0; q[2] = -.42 * K; } }
   // fingers close about the line of the knuckles
   for (let k = 0; k < 2; k++) { const h = k ? 13 : 9, a = 24 + k * 2, F = b.fing?.[k], name = k ? s.R : s.L; if (!F) { set(R[a], R[h]); set(R[a + 1], R[h]); P[a].set(P[h]); P[a + 1].set(P[h]); continue; } const g = GRIP[name], sip = name === 'coffee' ? 0 : Math.sin(t * .5 + sd * 5 + k * 2) * .04, c1 = (g ? g[0] : run ? .7 : .08 + .16 * hash1(sd + 21 + k)) + (g ? 0 : sip), c2 = g ? g[1] : run ? 1 : .18 + .22 * hash1(sd + 23 + k); spin(F[2], c1, t1); mul(R[h], t1, R[a]); joint(h, a, F[0], J[h]); spin(F[2], c2, t1); mul(R[a], t1, R[a + 1]); joint(a, a + 1, F[1], F[0]); }
-  for (let k = 0; k < 2; k++) { const e = 28 + k, c = b.eyes?.[k]; if (!c) { set(R[e], R[5]); P[e].set(P[5]); continue; } euler(s.eyeUp || 0, s.eye || 0, 0, t1); mul(R[5], t1, R[e]); joint(5, e, c, J[5]); }
+  gaze(b, s);
   write(b, out);
 }
 /** Hands the bones over as they stand now: what each does to a point of the body at rest. */
@@ -188,6 +188,14 @@ export function shape(b, q, out) {
     mul(R[e], t1, R[e + 1]);
     joint(e, e + 1, F[1], F[0]);
   }
+  gaze(b, q);
+  write(b, out);
+}
+
+/** The portrait eyeball is larger than a human eye. Scale its rotation to preserve the travel of the iris across the opening. */
+function gaze(b, q) {
+  const turn = b.portrait ? .0125 / .01635 : 1;
+  euler((q.eyeUp || 0) * turn, (q.eye || 0) * turn, 0, t1);
   for (let k = 0; k < 2; k++) {
     const e = 28 + k,
       c = b.eyes?.[k];
@@ -196,9 +204,7 @@ export function shape(b, q, out) {
       P[e].set(P[5]);
       continue;
     }
-    euler(q.eyeUp || 0, q.eye || 0, 0, t1);
     mul(R[5], t1, R[e]);
-    joint(5, e, c, J[5]);
+    joint(5, e, c, b.J[5]);
   }
-  write(b, out);
 }

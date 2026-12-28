@@ -49,6 +49,10 @@ _Avoid_: pursuit
 
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
+**Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.
+
+**Worksite**: The street scene for one active municipal project, with a sign, equipment where space permits, and a daytime crew.
+
 **Entrance queue**: The visitors waiting outside the Nativity or Passion door of the Sagrada Família.
 
 ## Relationships

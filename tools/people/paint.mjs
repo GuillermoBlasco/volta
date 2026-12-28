@@ -1,6 +1,7 @@
 // What every spot of a person looks like. paint(piece, q) -> {c: [r, g, b] 0..1 as seen, h: relief in metres, a: 0 cuts a hole}.
 // q: {p, n, b (point of the body underneath), u, v (metres on the cloth), over()}. Cloth is painted in light greys, because the game tints it; see SLOTS in src/people/cast.js.
 import { V, clamp, smooth, lerp, noise, fbm, hash } from './geo.mjs'; import { azim } from './hair.mjs'; import { strands, CARD } from './wisps.mjs';
+import { lockPixel } from './locks.mjs';
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], mix = V.mix, mul = (c, k) => c.map(x => clamp(x * k)), g = x => [x, x, x], bell = (x, w) => Math.exp(-((x / w) ** 2));
 const seg = (q, a, b) => { const d = V.sub(b, a), t = clamp(V.dot(V.sub(q, a), d) / V.dot(d, d)); return V.len(V.sub(q, V.add(a, d, t))); };
 const line = (d, w) => 1 - smooth(w * .5, w, Math.abs(d));
@@ -10,35 +11,129 @@ function tender(p, o) { const near = (n, r) => { const j = p.j(n + (o[0] < 0 ? '
 // ---- skin: tone, blood, brows, lids, lips, stubble, lines of age, hair roots
 export function skin(p, q) {
   const F = p.face, s = p.spec.skin, t0 = rgb(s.tone).map(x => x * .955), gy = t0[0] * .35 + t0[1] * .5 + t0[2] * .15, t = t0.map(x => lerp(x, gy, .16)), red = s.red ?? .5, S = p.seed * 13.7, e = p.p, o = q.p; let c = [...t], h = 0, rough = .55; const dark = (t[0] + t[1] + t[2]) / 3, blood = [t[0] * 1.01, t[1] * .8, t[2] * .76];
-  const shot = p.photo?.at(q.ou, q.ov), own = shot ? .3 : 1; if (shot) c = shot.map((x, k) => clamp(x * (t0[k] / p.photo.mean[k]) ** .92));
+  const photo = p.portrait && o[1] > F.chin[1] - .012 ? p.portrait : p.photo;
+  const shot = photo?.at(q.ou, q.ov), blend = p.portrait ? .83 * smooth(F.chin[1] - .012, F.chin[1] + .013, o[1]) : 1;
+  const own = shot ? 1 - .7 * blend : 1;
+  if (shot) c = mix(c, shot.map((x, k) => clamp(x * (t0[k] / photo.mean[k]) ** .92)), blend);
   const n1 = fbm(o[0] * 28 + S, o[1] * 28, o[2] * 28, 3) - .5, n2 = fbm(o[0] * 170, o[1] * 170 + S, o[2] * 170, 2) - .5; c = mul(c, 1 + (n1 * .12 + n2 * .07) * own); h = n2 * .00022 + n1 * .0004; if (shot) c = mix(c, blood, clamp(.13 * red * tender(p, o)));
   if (o[1] > F.eye[1] - .2) {
     const x = Math.abs(o[0]), y = o[1] - F.eye[1], z = o[2], sd = o[0] < 0 ? -1 : 1, E = sd < 0 ? F.l : F.r, front = z < F.c[2] - .02, ex = Math.abs(E[0]), ey = E[1];
     if (front) {
       const nose = bell(x, .012) * bell(o[1] - F.nose[1] - .004, .016) * smooth(F.eye[2], F.nose[2], z), cheek = bell(x - ex * 1.05, .02) * bell(o[1] - (F.nose[1] + .002), .022); c = mix(c, blood, clamp(red * (.42 * cheek + .22 * nose) * (shot ? .6 : 1)));
       const under = bell(x - ex, .017) * bell(o[1] - ey + .016, .007); c = mix(c, mul(mix(t, [t[0] * .8, t[1] * .66, t[2] * .7], .8), 1), under * (s.tired ?? .3) * .8 * own); const lid = bell(x - ex, .016) * bell(o[1] - ey - .008, .006); c = mix(c, mix(mul(blood, .86), rgb(s.shadow ?? 0x8a5a48), s.shadow ? .5 : 0), lid * .5 * own);
-      // lash line and lids round the eye opening
-      const lx = (x - ex) / .0155, open = 1 - lx * lx; if (Math.abs(lx) < 1.15) { const up = ey + .0052 * Math.max(0, open) ** .6, lo = ey - .0045 * Math.max(0, open) ** .8, w = s.lash ?? .0016; c = mix(c, [.06, .045, .04], clamp(1.2 * bell(o[1] - up - w * .2, w) * smooth(1.15, .8, Math.abs(lx)))); c = mix(c, [.2, .12, .1], clamp(.3 * bell(o[1] - lo, .0009) * smooth(1.1, .8, Math.abs(lx)))); }
-      // brows, drawn hair by hair
-      const bx = clamp((x - .009) / (ex * 1.42 - .009)), by = ey + (s.browY ?? .0172) - .0022 * (1 - bx) ** 2 + .0034 * Math.sin(Math.min(1, bx * 1.02) * 2.5), bw = (s.brow ?? (p.spec.body.male ? .0044 : .0031)) * (1 - .72 * bx ** 1.6) * smooth(-.02, .12, (x - .009) / .05); if (x > .007 && x < ex * 1.5) { const strand = .55 + .6 * noise(o[0] * 900 + o[1] * 500 * sd, o[1] * 260, 4), k = bell(o[1] - by, bw) * smooth(1, .9, bx) * smooth(.007, .012, x); c = mix(c, rgb(s.browC ?? p.spec.hairC ?? 0x2a1d15), clamp(k * strand * (s.browK ?? 1.02))); h += k * .0004; }
-      // lips
-      const L = F.m, lw = .0245 * (s.lipW ?? 1), mx = x / lw, my = o[1] - F.lips[0] - F.lips[1] * .12; if (mx < 1.1) { const k = p.lip(q.ou, q.ov); const lc = s.lips ? rgb(s.lips) : [t[0] * .88, t[1] * .58, t[2] * .56]; c = mix(c, lc, clamp(k * (s.lips ? .92 : .7) * (shot ? .55 : 1))); c = mix(c, [.18, .07, .06], bell(my + .0005, .0012) * smooth(1.0, .55, mx) * .6); }
+      if (!p.features) {
+        const lx = (x - ex) / .0155, open = 1 - lx * lx;
+        if (Math.abs(lx) < 1.15) {
+          const up = ey + .0052 * Math.max(0, open) ** .6, lo = ey - .0045 * Math.max(0, open) ** .8, w = s.lash ?? .0016;
+          c = mix(c, [.06, .045, .04], clamp(1.2 * bell(o[1] - up - w * .2, w) * smooth(1.15, .8, Math.abs(lx))));
+          c = mix(c, [.2, .12, .1], clamp(.3 * bell(o[1] - lo, .0009) * smooth(1.1, .8, Math.abs(lx))));
+        }
+        if (x > .007 && x < ex * 1.5) {
+          const bx = clamp((x - .009) / (ex * 1.42 - .009)), by = ey + (s.browY ?? .0172) - .0022 * (1 - bx) ** 2 + .0034 * Math.sin(Math.min(1, bx * 1.02) * 2.5);
+          const bw = (s.brow ?? (p.spec.body.male ? .0044 : .0031)) * (1 - .72 * bx ** 1.6) * smooth(-.02, .12, (x - .009) / .05);
+          const strand = .55 + .6 * noise(o[0] * 900 + o[1] * 500 * sd, o[1] * 260, 4), k = bell(o[1] - by, bw) * smooth(1, .9, bx) * smooth(.007, .012, x);
+          c = mix(c, rgb(s.browC ?? p.spec.hairC ?? 0x2a1d15), clamp(k * strand * (s.browK ?? 1.02)));
+          h += k * .0004;
+        }
+      }
+      const lw = .0245 * (s.lipW ?? 1), mx = x / lw, my = o[1] - F.lips[0] - F.lips[1] * .12;
+      if (p.features) {
+        const detail = complexion(p, q, c, t, n1, n2);
+        c = detail.c;
+        rough = detail.rough;
+        h += detail.h;
+      } else if (mx < 1.1) { const k = p.lip(q.ou, q.ov); const lc = s.lips ? rgb(s.lips) : [t[0] * .88, t[1] * .58, t[2] * .56]; c = mix(c, lc, clamp(k * (s.lips ? .92 : .7) * (shot ? .55 : 1))); c = mix(c, [.18, .07, .06], bell(my + .0005, .0012) * smooth(1.0, .55, mx) * .6); }
       // lines of age
       const a = s.age ?? .2; if (a > .1) { const nl = seg([x, o[1], 0], [.0165, F.nose[1] + .004, 0], [.031, F.m[1] - .006, 0]); const w = Math.sin((o[1] - ey) * 520 + Math.sin(o[0] * 60 + S) * 1.6) * smooth(.028, .036, y) * smooth(.075, .055, y) * smooth(.05, .03, x), crow = Math.sin((o[1] - ey) * 900 + x * 200) * bell(x - ex - .026, .008) * bell(o[1] - ey + .001, .012); const k = a * (bell(nl, .0022) * .9 + Math.max(0, w) * .55 + Math.max(0, crow) * .6 + bell(x - ex, .014) * bell(o[1] - ey + .0165, .002) * .8); c = mix(c, mul([t[0] * .72, t[1] * .52, t[2] * .48], 1), clamp(k * .6)); h -= k * .0007; }
       // stubble or a shaved shadow
-      const st = s.stubble ?? 0; if (st) { const jaw = smooth(F.nose[1] - .004, F.nose[1] - .014, o[1]) * smooth(F.chin[1] - .05, F.chin[1] - .01, o[1]) * (1 - bell(x, lw * .9) * bell(my, .008)) * smooth(.075, .055, x - (o[1] < F.m[1] ? .02 : 0) * 0) * clamp(1.15 - bell(x - .038, .012) * bell(o[1] - F.nose[1] + .012, .012) * 1.6); c = mix(c, mul(rgb(s.beardC ?? p.spec.hairC ?? 0x2a1d15), 1.1), clamp(jaw * st * (.6 + .8 * noise(o[0] * 1500, o[1] * 1500, o[2] * 1500)))); }
+      const st = (s.stubble ?? 0) * (p.portrait ? smooth(F.c[2] - .02, F.c[2] - .045, z) * .55 : 1); if (st) { const jaw = smooth(F.nose[1] - .004, F.nose[1] - .014, o[1]) * smooth(F.chin[1] - .05, F.chin[1] - .01, o[1]) * (1 - bell(x, lw * .9) * bell(my, .008)) * smooth(.075, .055, x - (o[1] < F.m[1] ? .02 : 0) * 0) * clamp(1.15 - bell(x - .038, .012) * bell(o[1] - F.nose[1] + .012, .012) * 1.6); c = mix(c, mul(rgb(s.beardC ?? p.spec.hairC ?? 0x2a1d15), 1.1), clamp(jaw * st * (.6 + .8 * noise(o[0] * 1500, o[1] * 1500, o[2] * 1500)))); }
       if (s.freckles) { const f = noise(o[0] * 420, o[1] * 420, 9); c = mix(c, [t[0] * .78, t[1] * .6, t[2] * .48], smooth(.7, .82, f) * s.freckles * bell(o[1] - F.nose[1] - .012, .03) * .7); }
     }
     const ear = smooth(F.ear[0] - .016, F.ear[0] - .004, x) * bell(o[1] - F.ear[1], .04); c = mix(c, blood, ear * red * .7);
     // roots: hair shows through the skin near the hairline
-    if (p.hairF) { const d = p.hairF(o); const r = smooth(-.012, .008, d + (noise(o[0] * 700, o[1] * 170, o[2] * 700) - .5) * .016) * (p.spec.roots ?? .9); if (p.roots) c = mix(c, mul(mix(t, rgb(p.spec.hairC ?? 0x2a1d15), .6), .72), clamp(r * p.roots * .7)); }
+    if (p.portrait && p.hairF) {
+      const d = p.hairF(o), fiber = noise(o[0] * 980 + o[1] * 310, o[1] * 95, o[2] * 760);
+      const mask = smooth(-.006, .006, d + (fiber - .5) * .006);
+      c = mix(c, rgb(p.spec.hairC), mask * p.roots * .93);
+    } else if (p.hairF) { const d = p.hairF(o); const r = smooth(-.012, .008, d + (noise(o[0] * 700, o[1] * 170, o[2] * 700) - .5) * .016) * (p.spec.roots ?? .9); if (p.roots) c = mix(c, mul(mix(t, rgb(p.spec.hairC ?? 0x2a1d15), .6), .72), clamp(r * p.roots * .7)); }
   } else if (!shot && q.over().a > .5) { c = mix(c, blood, .18 * red); const kn = noise(o[0] * 60, o[1] * 60, o[2] * 60); c = mul(c, .94 + .1 * kn); }
-  return { c, h };
+  return { c, h, rough };
+}
+
+function complexion(p, q, c, tone, flush, grain) {
+  const s = p.spec.skin, f = p.face, [x, y, z] = q.p, side = Number(x > 0);
+  const eye = p.features.eyes[side], dx = 1000 * (x - eye.center[0]), dy = 1000 * (y - eye.center[1]);
+  const cheek = bell(Math.abs(x) - .037, .022) * bell(dy + 28, 19);
+  const nose = bell(x, .014) * bell(y - f.nose[1] - .009, .021);
+  const forehead = bell(x, .044) * bell(dy - 36, 20);
+  let rough = .577 - .123 * nose - .081 * forehead - .048 * cheek + .084 * grain + .035 * flush, h = 0;
+  const warm = (.63 * cheek + .46 * nose) * (.72 + .6 * flush + .28 * grain);
+  c = [c[0] * (1 + .068 * warm), c[1] * (1 - .04 * warm), c[2] * (1 - .047 * warm)];
+  if (Math.abs(dx) < 16 && Math.abs(dy) < 12 && z < eye.center[2]) {
+    const [top, bottom] = eye.at(dx), edge = smooth(.2, 3.2, top - bottom);
+    const lash = edge * bell(dy - top - .31, s.lash ? .85 : .71);
+    const fold = edge * bell(dy - top - 3.3, .7), wet = edge * bell(dy - bottom + .23, .62);
+    c = mix(c, [.064, .034, .027], lash * (s.lash ? .88 : .7));
+    c = mix(mul(c, 1 - .105 * fold), mix(tone, [.77, .39, .36], .47), .56 * wet);
+    rough = lerp(rough + .14 * lash, .26, wet);
+    h += .00015 * (lash + wet - .6 * fold);
+  }
+  if (dy > 4 && dy < 32) {
+    const brow = p.features.brows[side](1000 * Math.abs(x), dy);
+    c = mix(c, mul(rgb(s.browC ?? p.spec.hairC), .86), brow);
+    h += .00029 * brow;
+    rough += .125 * brow;
+  }
+  if (Math.abs(x) < f.lips[2] + .005 && Math.abs(y - f.lips[0]) < .017) {
+    const u = Math.abs(x) / f.lips[2], d = (y - p.features.seam(x)) * 1000;
+    const mask = p.lip(q.ou, q.ov), lower = smooth(0, -2, d), corner = bell(u - .94, .106) * bell(d, 1.55);
+    const line = smooth(1.06, .83, u) * bell(d, .49 + u * .32);
+    const a = x * 940 + d * x * 4.5 + .28 * Math.sin(d * .63 + x * 380);
+    const crease = mask * smooth(.55, .9, noise(a, d * .18, p.seed)) * smooth(.45, 1.4, Math.abs(d));
+    const lip = s.lips ? rgb(s.lips) : [tone[0] * .91, tone[1] * .62, tone[2] * .62];
+    c = mix(c, mul(lip, .9 + .17 * lower + .08 * grain), mask * (s.lips ? .63 : .42));
+    c = mul(c, 1 - .082 * crease - .13 * corner - .345 * line);
+    h -= .00013 * crease + .00021 * line + .00017 * corner;
+    rough = lerp(rough, .486 - .094 * lower + .058 * crease, mask) + .12 * line;
+  }
+  return { c, h, rough };
+}
+
+function iris(p, q, center) {
+  const eye = p.features.eyes[Number(center[0] > 0)];
+  const x = q.p[0] - center[0], y = q.p[1] - center[1] - eye.iris * .001;
+  const r = Math.hypot(x, y), angle = Math.atan2(y, x);
+  const streak = noise(Math.cos(angle) * 22, Math.sin(angle) * 22, r * 440 + p.seed);
+  const ring = 1 - .65 * bell(r - .00538, .00049);
+  const pigment = mul(rgb(p.spec.eyes), (.73 + .59 * streak) * ring * (1 - y * 33));
+  const core = mix(pigment, [.39, .245, .115], bell(r - .0027, .0006) * (.16 + .26 * streak));
+  const white = mix([.74, .727, .70], [.53, .385, .35], smooth(.005, .012, Math.abs(x)));
+  return { c: mix(mix([.035, .023, .017], core, smooth(.00193, .00225, r)), white, smooth(.0055, .00595, r)), h: 0 };
 }
 export function eye(p, q) { const E = q.p[0] < 0 ? p.face.l : p.face.r, dx = q.p[0] - E[0], dy = q.p[1] - E[1] - .0004, r = Math.hypot(dx, dy), iris0 = rgb(p.spec.eyes ?? 0x4a3220), ig = (iris0[0] + iris0[1] + iris0[2]) / 3, iris = iris0.map(x => lerp(x, ig, .35) * .8); let c = mix([.76, .72, .69], [.68, .55, .52], smooth(.007, .013, Math.abs(dx))); c = mix(c, mul(iris, .75 + .5 * noise(Math.atan2(dy, dx) * 5, r * 300, 1)), smooth(.0059, .0052, r)); c = mix(c, [.05, .04, .04], bell(r - .0054, .0008) * .75); c = mix(c, [.015, .012, .012], smooth(.0027, .0021, r)); c = mul(c, lerp(1, .45, smooth(.0, .0055, dy))); if (Math.hypot(dx - .0016, dy - .0016) < .0011) c = [1, 1, 1]; return { c, h: 0 }; }
 // ---- hair: strands along the way it falls
 export function hair(p, q, m) {
   const F = m.F, o = q.p, st = m.style, S = p.seed * 5.1; let s, along, a = 1; const crown = [m.o?.part !== undefined ? m.o.part : .01, F.top[1], F.c[2] + .05];
+  if (p.portrait && st !== 'beard') {
+    const part = m.o.part ?? .012, dx = o[0] - part, y = o[1] - F.eye[1];
+    const angle = Math.atan2(o[0], -(o[2] - F.c[2]));
+    const wave = .0015 * Math.sin(55 * y + S + angle * 5);
+    const across = st === 'pulled' ? Math.atan2(o[0], y - m.o.at) * .082 :
+      st === 'bun' ? Math.hypot(o[0], y - .1) : m.o.quiff < 0 ? o[0] - .25 * y :
+      lerp(angle * .09, o[2] + .38 * Math.abs(dx), smooth(.006, .08, y));
+    const along = st === 'pulled' ? o[2] : y + .34 * Math.abs(dx);
+    const strand = noise((across + wave) * 560, along * 19, S);
+    const group = noise((across + wave * 2) * 117, along * 12, S);
+    const shade = .61 + .19 * group + .19 * strand;
+    const rim = m.roots && y > .018 && Math.abs(angle) < 1.3;
+    const cover = smooth(.0004, rim ? .006 : .003, q.edge + (strand - .5) * .006);
+    return { c: g(shade * lerp(.69, 1, smooth(0, .013, q.edge))), h: .00035 * (strand - .5) + .00063 * (group - .5), a: cover };
+  }
+  if (p.portrait && st === 'beard') {
+    const fiber = noise((Math.abs(o[0]) + .29 * o[1]) * 680, o[1] * 103, o[2] * 440);
+    const opacity = smooth(-.0005, .0032, q.edge + (fiber - .5) * .004);
+    return { c: g(.55 + .3 * fiber), a: opacity, h: .00048 * (fiber - .5) };
+  }
   if (st === 'beard') { s = noise(o[0] * 520, o[1] * 90, o[2] * 520); along = noise(o[0] * 160, o[1] * 60, o[2] * 160); a = smooth(.0, .25, q.edge / .006 - .55 * noise(o[0] * 500, o[1] * 220, o[2] * 500) + .3); }
   else if (st === 'pulled') { const d = [o[0], o[1] - F.eye[1] - .06, o[2] - F.back], an = Math.atan2(d[0], d[1]); s = noise(an * 70, V.len(d) * 8, S); along = noise(an * 20, V.len(d) * 4, S); }
   else if (m.o?.curl && st !== 'long') { s = noise(o[0] * 260, o[1] * 260, o[2] * 260); along = noise(o[0] * 80 + S, o[1] * 80, o[2] * 80); }
@@ -95,5 +190,5 @@ export function acc(p, q, m) {
     case 'leatherbag': { const f = FAB.leather(q); c = g(f.k + .06); h = f.h; if (m.edge && m.edge(q)) c = mul(c, .7); break; } case 'strap': c = g(.8 + .1 * noise(q.u * 400, q.v * 400, 2)); if (Math.abs(q.u - (m.w || .03) / 2) > (m.w || .03) / 2 - .004) c = mul(c, .8); break;
     case 'pack': { const f = FAB.shell(q); c = g(f.k * .95); const { L } = m, u = L(P); if (m.lines) for (const d of m.lines(u)) { const t = line(d, .004); c = mul(c, 1 - .45 * t); h -= t * .002; } break; } case 'glasses': c = m.lens && m.lens(q) ? [.12, .13, .14] : [.06, .05, .05]; break; default: c = m.color || c; } if (m.paint) { const r = m.paint(q, c); return Array.isArray(r) ? { c: r, h } : r; } return { c, h };
 }
-export function paint(p, q, m) { if (m.painter) return m.painter(p, q, m); if (m.slot === 'skin') return m.kind === 'eye' ? eye(p, q) : skin(p, q); if (m.card) { const k = Math.floor(q.ou / 10), s = strands((q.ou - k * 10) / CARD.w, q.ov / CARD.l, k, m.curl, m.soft); return { c: g(clamp(s.k)), h: s.h, a: s.a }; } if (m.kind === 'hair') return hair(p, q, m); if (m.kind === 'collar') return collar(p, q, m); if (m.slot === 'shoes') return shoe(p, q, m); if (m.kind === 'trousers' || m.kind === 'top' || m.kind === 'skirt') return cloth(p, q, m); return acc(p, q, m); }
+export function paint(p, q, m) { if (m.painter) return m.painter(p, q, m); if (m.pivot) return iris(p, q, m.pivot); if (m.slot === 'skin') return m.kind === 'eye' ? eye(p, q) : skin(p, q); if (m.card && m.page) { const k = Math.floor(q.ou / 10); return lockPixel(k, q.ou - k * 10, q.ov); } if (m.card) { const k = Math.floor(q.ou / 10), s = strands((q.ou - k * 10) / CARD.w, q.ov / CARD.l, k, m.curl, m.soft); return { c: g(clamp(s.k)), h: s.h, a: s.a }; } if (m.kind === 'hair') return hair(p, q, m); if (m.kind === 'collar') return collar(p, q, m); if (m.slot === 'shoes') return shoe(p, q, m); if (m.kind === 'trousers' || m.kind === 'top' || m.kind === 'skirt') return cloth(p, q, m); return acc(p, q, m); }
 export { FAB, rgb, mix, mul, g, bell, line, seg };
