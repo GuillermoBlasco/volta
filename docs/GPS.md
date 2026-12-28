@@ -1,5 +1,13 @@
 # The maps, goals and routes
 
+Press `M` or tap the minimap. Open **Layers** at the top right to explore the city, change the map style or choose what appears on the map.
+
+**Explore in 3D.** Choose a topic such as **Building use** or **Sunlight** directly in **Layers**. Pan with one finger or the left mouse button, rotate with two fingers or the right button, and pinch or scroll to zoom. Tap a tree, street or building, then switch layers to compare the same point. Use **Jump to…** to visit another area. The diamond switches to an overhead view. **Back to map** or `Esc` restores the original map and route. The [data and methods](ATLAS.md) describe what each estimate means.
+
+**Map style.** Navigation gives streets more space, thins the rail lines and groups fewer signs together. Classic keeps the shaded roofs and contours. Both styles use the same **Show on map** switches. The choice is saved on this browser and applies to both maps. The style changes the drawing, not the street network or the route.
+
+**How is this made?** Open it at the top of **Layers**. Inspect a 400 m square at the map centre or choose one of four sites. Drag or use the arrow keys on the drawing to turn it. Select one layer or move the slider from Together to Split. The vertical gaps between layers are for inspection, not surveyed depths. Buildings shows the underlying building records, not the detailed landmark meshes. Laser scan shows [sampled roof heights](MAP.md#roof-survey), not a full point cloud. `Esc` or **Back to map** returns to the same view. The extra data loads only when the view opens.
+
 **For other parts of the play.** `gps.set({ x, z, name, icon, kind, r, id })`, `clear()`, `target`, `add({ id, x, z, icon, label, live, edge, count, logo, vague })`, `remove(id)`. Icons and their order: `ICONS` in `src/play/blips.js`. The bus carries `goal`, `arrived` (both `{ name, kind, id }`), `goalgone {}` and `wantinterview { company, name }`. The last comes from the Interview button when one is within 60 m. From farther off the button sets a goal of kind `interview`, and `arrived` brings the company's id.
 
 **Files in `src/play/`.** `gps.js` goal, guidance, next turn, what is left. `blips.js` signs. `minimap.js`, `bigmap.js`, `gps.css` the two maps. `road-line.js` the line on the road. `ways.js` finds the way (no three.js, runs under node). `map-worker.js` runs it and draws the city in tiles of 512 pixels, with `map-names.js` and `map-search.js`. `map-tiles.js` is the page's side of the worker.

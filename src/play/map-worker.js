@@ -49,8 +49,11 @@ function trees(g, k, C, level, over) {
 }
 
 const HOW = { 9: 'sea', 8: 'sea', 10: 'sand', 7: 'wood', 6: 'green', 5: 'field', 4: 'field', 3: 'green', 2: 'field' };
-function paint(level, tx, tz, night) {
-  const k = 2 ** level, m = SIZE / k, x0 = tx * m, z0 = tz * m, C = night ? NIGHT : DAY, cv = new OffscreenCanvas(SIZE, SIZE), g = cv.getContext('2d'), pad = Math.max(14 * dpr / k, TALL * SHADE), a = x0 - pad, b = z0 - pad, c = x0 + m + pad, d = z0 + m + pad;
+const NAV_DAY = { ...DAY, land: '#e7ecf1', yard: '#e6e9ed', green: '#c4e6cc', wood: '#a5d6b3', field: '#e1ecdc', gravel: '#ebece6', sea: '#90cdeb', street: '#ffffff', edge: '#cdd5de', big: '#fff3c1', bigEdge: '#e6c482', ring: '#ffd68a', walk: '#fafafa', bike: '#46a58c', steps: '#b6bec7', arrow: '#748395', tree: '#a4cead', building: '#d3dce6' };
+const NAV_NIGHT = { ...NIGHT, land: '#1e2939', green: '#1c403c', wood: '#194438', field: '#253935', gravel: '#273545', sea: '#0d233e', street: '#475a70', edge: '#182432', big: '#7d796e', bigEdge: '#273647', ring: '#a7875b', walk: '#394e62', bike: '#4aa494', arrow: '#9eafc4', tree: '#315b4c', building: '#2d3c51' };
+
+function paint(level, tx, tz, night, navigation) {
+  const k = 2 ** level, m = SIZE / k, x0 = tx * m, z0 = tz * m, C = navigation ? (night ? NAV_NIGHT : NAV_DAY) : (night ? NIGHT : DAY), cv = new OffscreenCanvas(SIZE, SIZE), g = cv.getContext('2d'), pad = Math.max(14 * dpr / k, TALL * SHADE), a = x0 - pad, b = z0 - pad, c = x0 + m + pad, d = z0 + m + pad;
   g.fillStyle = C.land; g.fillRect(0, 0, SIZE, SIZE); g.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); g.lineJoin = 'round'; g.lineCap = 'round';
   const over = (S, i) => { const o = i * 4, q = S.box; return q[o] < c && q[o + 2] > a && q[o + 1] < d && q[o + 3] > b; }, trace = (S, i, shut) => { const p = S.p, e = S.at[i + 1] * 2; let j = S.at[i] * 2; g.moveTo(p[j], p[j + 1]); for (j += 2; j < e; j += 2) g.lineTo(p[j], p[j + 1]); if (shut) g.closePath(); };
   const seam = col => { g.fill(); g.strokeStyle = col; g.lineWidth = .8 / k; g.stroke(); }; // tiles of ground meet without a hair of light between them
@@ -59,17 +62,23 @@ function paint(level, tx, tz, night) {
     for (const [h, col] of [[2, C.gravel], [1, C.green], [3, C.sand]]) { if (level < -4 && h === 2) continue; g.beginPath(); for (let i = 0; i < F.land.n; i++) if (F.land.c[i] === h && over(F.land, i)) trace(F.land, i, true); g.fillStyle = col; seam(col); }
     g.beginPath(); for (let i = 0; i < F.water.n; i++) if (over(F.water, i)) trace(F.water, i, true); g.fillStyle = C.sea; seam(C.sea);
   }
-  if (L) hills(g, k, x0, z0, m, C, night, level);
-  if (F && level >= -2 && level < 0) houses(g, k, C, level, over, trace);
+  if (!navigation && L) hills(g, k, x0, z0, m, C, night, level);
+  if (navigation && F && k >= dpr * .8) {
+    g.beginPath();
+    for (let i = 0; i < F.house.n; i++) if (over(F.house, i)) trace(F.house, i, true);
+    g.fillStyle = C.building;
+    g.fill('evenodd');
+  }
+  if (!navigation && F && level >= -2 && level < 0) houses(g, k, C, level, over, trace);
   if (F && level >= -1) { g.strokeStyle = C.steps; g.lineWidth = Math.max(1.6, 1.1 * dpr / k); if (level >= 0) g.setLineDash([.7, .9]); g.lineCap = 'butt'; g.beginPath(); for (let i = 0; i < F.steps.n; i++) if (over(F.steps, i)) trace(F.steps, i); g.stroke(); g.setLineDash([]); g.lineCap = 'round'; g.strokeStyle = C.walk; g.lineWidth = Math.max(1.5, dpr / k); g.beginPath(); for (let i = 0; i < F.walk.n; i++) if (over(F.walk, i)) trace(F.walk, i); g.stroke(); }
   if (F) { const S = F.farroad; for (const h of [3, 2, 1, 0]) { if (h > 2 && level < -4) continue; g.beginPath(); for (let i = 0; i < S.n; i++) if (S.c[i] === h && over(S, i)) { const o = S.at[i] * 2, u = S.p[o], v = S.p[o + 1], B = F.bounds; if (u > B[0] && u < B[2] && v > B[1] && v < B[3] && W.nearest(u, v, 30)?.d < 30) continue; trace(S, i); } g.strokeStyle = h ? C.street : C.ring; g.lineWidth = Math.max([16, 12, 9, 8][h], [2.4, 1.7, 1.1, .8][h] * dpr / k); g.stroke(); } }
   // streets: small ones first, each kind with its rim, so that crossings stay open
-  const sets = new Map(), X = W.xy; for (let e = 0; e < W.n; e++) { const o = e * 4, q = N.box; if (!(q[o] < c && q[o + 2] > a && q[o + 1] < d && q[o + 3] > b)) continue; const r = W.rank[e]; if (level < -3 && r > 5 || level < -4 && r > 3 || level < -5 && r > 2) continue; const h = r === 0 ? 5 : r === 1 ? 4 : r <= 3 ? 3 : r <= 5 ? 2 : r === 6 || r === 7 ? 1 : 0, w = Math.max(W.w[e] * (r > 9 ? .8 : 1), [1.1, .9, 1, 1.7, 2.4, 2.6][h] * (level < -3 ? .7 : 1) * dpr / k), key = h * 1000 + Math.round(w * k * 2) / 2; let L = sets.get(key); if (!L) sets.set(key, L = { h, w, E: [] }); L.E.push(e); }
+  const sets = new Map(), X = W.xy; for (let e = 0; e < W.n; e++) { const o = e * 4, q = N.box; if (!(q[o] < c && q[o + 2] > a && q[o + 1] < d && q[o + 3] > b)) continue; const r = W.rank[e]; if (navigation && ((k < dpr * .2 && r > 5) || (k < dpr * .55 && r > 7))) continue; if (level < -3 && r > 5 || level < -4 && r > 3 || level < -5 && r > 2) continue; const h = r === 0 ? 5 : r === 1 ? 4 : r <= 3 ? 3 : r <= 5 ? 2 : r === 6 || r === 7 ? 1 : 0, w = Math.max(W.w[e] * (r > 9 ? .8 : 1), (navigation ? [1.1, 1.7, 2.6, 4.2, 5.6, 6.4] : [1.1, .9, 1, 1.7, 2.4, 2.6])[h] * (level < -3 ? .7 : 1) * dpr / k), key = h * 1000 + Math.round(w * k * 2) / 2; let L = sets.get(key); if (!L) sets.set(key, L = { h, w, E: [] }); L.E.push(e); }
   const all = [...sets.values()].sort((p, q) => p.h - q.h), run = S => { g.beginPath(); for (const e of S.E) { let j = W.at[e] * 2; const t = W.at[e + 1] * 2; g.moveTo(X[j], X[j + 1]); for (j += 2; j < t; j += 2) g.lineTo(X[j], X[j + 1]); } };
   if (level >= -3) for (const S of all) { if (!S.h && level < 0) continue; g.strokeStyle = S.h > 3 ? C.bigEdge : C.edge; g.lineWidth = S.w + (night ? 1.4 : 1.1) * dpr / k; run(S); g.stroke(); } for (const S of all) { g.strokeStyle = [C.walk, C.street, C.street, C.street, C.big, C.ring][S.h]; g.lineWidth = S.w; run(S); g.stroke(); }
-  if (F && level >= 0) houses(g, k, C, level, over, trace); // near by they stand on the drawn streets, which are seldom as wide as the real ones
-  if (F && level >= -1) trees(g, k, C, level, over);
-  if (F && level >= -3) { const S = F.bike; g.strokeStyle = C.bike; g.lineWidth = Math.max(level >= 1 ? 1.5 : 0, (level > -2 ? 1.3 : .9) * dpr / k); g.globalAlpha = level > -2 ? .9 : .7; g.beginPath(); for (let i = 0; i < S.n; i++) if (over(S, i)) trace(S, i); g.stroke(); g.globalAlpha = 1; }
+  if (!navigation && F && level >= 0) houses(g, k, C, level, over, trace); // near by they stand on the drawn streets, which are seldom as wide as the real ones
+  if (F && (navigation ? k >= dpr * 2 : level >= -1)) trees(g, k, C, navigation ? 0 : level, over);
+  if (F && (navigation ? k >= dpr * .4 : level >= -3)) { const S = F.bike; g.strokeStyle = C.bike; g.lineWidth = Math.max(level >= 1 ? 1.5 : 0, (level > -2 ? 1.3 : .9) * dpr / k); g.globalAlpha = level > -2 ? .9 : .7; g.beginPath(); for (let i = 0; i < S.n; i++) if (over(S, i)) trace(S, i); g.stroke(); g.globalAlpha = 1; }
   if (level >= 1) { g.strokeStyle = C.arrow; g.lineWidth = 1.1 * dpr / k; const o = {}, u = 3.1 * dpr / k; g.beginPath(); for (const S of all) for (const e of S.E) { if (!W.one[e] || W.rank[e] > 7 || W.len[e] < 18) continue; const n = Math.max(1, Math.round(W.len[e] * k / (105 * dpr))); for (let i = 0; i < n; i++) { const s = W.len[e] * (i + .5) / n; W.point(e, s, o); const x = o.x, z = o.z; W.point(e, s + 2, o); const l = Math.hypot(o.x - x, o.z - z) || 1, p = (o.x - x) / l * u, q = (o.z - z) / l * u; g.moveTo(x - p, z - q); g.lineTo(x + p, z + q); g.moveTo(x + p * .1 - q * .7, z + q * .1 + p * .7); g.lineTo(x + p, z + q); g.lineTo(x + p * .1 + q * .7, z + q * .1 - p * .7); } } g.stroke(); }
   return cv.transferToImageBitmap();
 }
@@ -87,7 +96,7 @@ const DO = {
     dpr = density; W = new Ways(graph); N = new Names(W, hoods); postMessage({ is: 'ways' });
     const [f, l] = await Promise.allSettled([drawn(base), heights(base)]); if (f.status === 'fulfilled') F = f.value; else console.warn('map: no drawing of the city', f.reason); if (l.status === 'fulfilled') { L = l.value; W.climbs(L); } postMessage({ is: 'ready', map: !!F, land: !!L });
   },
-  tile({ key, level, x, z, night }) { const t = performance.now(), picture = paint(level, x, z, night); postMessage({ is: 'tile', key, picture, density: dpr, ms: performance.now() - t }, [picture]); },
+  tile({ key, level, x, z, night, navigation }) { const t = performance.now(), picture = paint(level, x, z, night, navigation); postMessage({ is: 'tile', key, picture, density: dpr, ms: performance.now() - t }, [picture]); },
   density({ density }) { dpr = density; },
   way({ id, from, to, mode, heading }) { postMessage({ is: 'way', id, way: W.find(from, to, mode, heading) }); },
   names({ id, box, k, most, big }) { postMessage({ is: 'names', id, list: N.choose(box, k, dpr, most, big) }); },

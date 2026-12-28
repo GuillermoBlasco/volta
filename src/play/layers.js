@@ -21,9 +21,9 @@ export class Layers {
   }
   /** Draws what is in the picture, w x h points of d device pixels. taken: places of the signs already drawn, [sign, x, y]; those keep their room. */
   draw(g, w, h, d, night, taken) {
-    const M = this.map, k = M.k, S = M.gps.saved.layers, R = 9, cell = new Set(), at = (x, y) => Math.round(x / 15) * 4096 + Math.round(y / 15), out = []; for (const [, x, y] of taken) cell.add(at(x, y));
+    const M = this.map, k = M.k, S = M.gps.saved.layers, R = 9, spacing = M.gps.tiles.navigation ? 44 : 15, cell = new Set(), at = (x, y) => Math.round(x / spacing) * 4096 + Math.round(y / spacing), out = []; for (const [, x, y] of taken) cell.add(at(x, y));
     for (const kind in KINDS) { const G = this.grids[kind]; if (!G || !S[kind] || k < Math.min(KINDS[kind][0], kind === 'heritage' ? .4 : 9)) continue; for (const b of G.near(M.x, M.z, Math.hypot(w, h) / 2 / k + 20)) { if (k < (b.least ?? KINDS[kind][0])) continue; const x = (b.x - M.x) * k + w / 2, y = (b.z - M.z) * k + h / 2; if (x < -12 || y < -12 || x > w + 12 || y > h + 12) continue; out.push([b, x, y]); if (out.length > MOST) break; } }
-    for (const [b, x, y] of out) { const main = b === M.chosen || b === M.hover, q = at(x, y); if (cell.has(q) && !main) { g.fillStyle = ICONS[b.icon].c; g.beginPath(); g.arc(x * d, y * d, 2.6 * d, 0, 7); g.fill(); } else { cell.add(q); M.gps.blips.draw(g, b, x * d, y * d, Math.round((main ? R * 1.4 : R) * d), { night }); } M.hits.push([b, x, y]); }
+    for (const [b, x, y] of out) { const main = b === M.chosen || b === M.hover, q = at(x, y); if (cell.has(q) && !main) { if (M.gps.tiles.navigation) continue; g.fillStyle = ICONS[b.icon].c; g.beginPath(); g.arc(x * d, y * d, 2.6 * d, 0, 7); g.fill(); } else { cell.add(q); M.gps.blips.draw(g, b, x * d, y * d, Math.round((main ? R * 1.4 : R) * d), { night }); } M.hits.push([b, x, y]); }
     const p = out.find(q => q[0] === M.hover); if (p) { g.font = `700 ${13 * d}px ${SANS}`; const t = p[0].label, n = g.measureText(t).width + 14 * d; g.fillStyle = '#14161aee'; g.beginPath(); g.roundRect(p[1] * d - n / 2, (p[2] - R - 27) * d, n, 21 * d, 5 * d); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, p[1] * d, (p[2] - R - 16) * d); }
   }
 }
