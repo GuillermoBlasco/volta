@@ -76,6 +76,26 @@ From the first floor up, and on the roof, the house draws the real city behind i
 ```bash
 node tools/port/views.mjs <tag> [view ...] --time day,golden,night   # the ten places from which the port is judged
 node tools/port/rooftop.mjs <tag> --time noon,golden,night           # from the roof and the windows of Norrsken House
-node tools/port/cinema.mjs out.mp4                                   # the short film; its paths are in tools/port/shots.mjs
 node tools/port/pace.mjs out.json [--tree folder]                    # milliseconds a frame, here and elsewhere in the city
 ```
+
+## The film
+
+`tools/port/waterfront.mjs` holds the shots of the film of the sea: beaches, harbour and evening, each with its light, the way of the camera and what crosses the picture. `tools/port/shots.mjs` holds the older film of the port alone (`--cut shots`).
+
+![Twelve pictures of the film: sunset at sea, the W hotel, breakers, towels from above, two vendors, Bogatell, Al Mirqab, a schooner, the Palau de Mar and yachts at the blue hour](film-waterfront.webp)
+
+```bash
+F=work/port/waterfront
+node tools/port/cinema.mjs $F/look --w 1280 --h 720 --stills 0,.5,1   # look first: three pictures of every shot, and a sheet
+node tools/port/cinema.mjs $F/4k --w 3840 --h 2160 --fps 60           # every shot, about 1.3 s a frame on an M-series Mac mini
+node tools/port/listen.mjs $F/heard                                   # what the camera's ears hear in the game
+uv run --with numpy,scipy,numba,pillow tools/port/waterfront_sound.py $F
+node tools/port/cut.mjs $F/4k --sound $F/sound.wav --card card.png --out waterfront
+```
+
+- `reel.js` runs in the page. It holds the game and moves it on by hand, so a slow computer films as smoothly as a fast one. Each frame is the sum of four slivers of time, half a frame long. It builds every cell and landmark in the picture beforehand, and shows bathers and umbrellas as far as the eye sees ([sight.js](../src/beach/sight.js)). It turns off what saves work by hiding things, as they would pop up in a film, and the stars, which are square close up.
+- The hour `blue` is the film's own: the evening sky with the lamps lit. The game goes from golden to night.
+- Cuts fall on the beats of the music. `length` is how long a shot is filmed: longer than it stands alone if the next one is laid over it.
+- The surf is worked out from the same sums as the waves in the picture, so a breaker is heard when it falls. Waves, talk, halyards and street are the game's own sounds. Gulls, crickets, lapping water, wind and music are made in the script.
+- The two calls in `tools/port/calls` say lines of [lines.js](../src/play/lines.js). They were spoken on this computer by [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), with voices from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices, nobody was recorded.

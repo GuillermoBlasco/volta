@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as kit from '../kit.js';
 import { model } from '../world.js';
 import { totem } from '../models/platja_retol.js';
+import { SIGHT } from './sight.js';
 
 const reach = {
   torre: 184,
@@ -31,7 +32,7 @@ const transform = new THREE.Matrix4();
 class Batch {
   constructor(scene, parts) {
     const n = parts.reduce((sum, p) => sum + p.geo.attributes.position.count, 0);
-    const m = (this.mesh = new THREE.BatchedMesh(1024, n, 0, parts[0].mat));
+    const m = (this.mesh = new THREE.BatchedMesh(SIGHT.pieces, n, 0, parts[0].mat));
     m.name = 'Beach ' + parts[0].slot;
     m.frustumCulled = m.sortObjects = m.perObjectFrustumCulled = false;
     m.castShadow = m.receiveShadow = true;
@@ -112,10 +113,10 @@ export class Furniture {
   }
   draw(list) {
     for (const m of this.labels.values()) m.count = 0;
-    let budget = 123000;
+    let budget = SIGHT.triangles;
     for (const q of list) {
       const { name, x, y, z, yaw, d } = q;
-      if (d > reach[name]) continue;
+      if (d > reach[name] * SIGHT.reach) continue;
       const [near, far] = this.models[name];
       const shape = d < (detail[name] ?? 10) && near.triangles < budget * 0.65 ? near : far;
       if (shape.triangles > budget) continue;
@@ -133,7 +134,7 @@ export class Furniture {
         for (const label of this.signs.get(key)) this.label(label, transform);
       } else for (const label of shape.labels) this.label(label, transform);
     }
-    this.triangles = 123000 - budget;
+    this.triangles = SIGHT.triangles - budget;
     for (const b of this.batches) b.finish();
     for (const m of this.labels.values()) {
       m.visible = m.count > 0;

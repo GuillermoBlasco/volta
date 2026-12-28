@@ -5,6 +5,7 @@ import { loadBody, Crowd } from '../people/crowd.js';
 import { WATER, sandHeight } from '../road/sand.js';
 import { waveHeight, runUp, depthAt } from './waves.js';
 import { lay } from './pose.js';
+import { SIGHT } from './sight.js';
 import { stock } from './goods.js';
 
 const bathers = {
@@ -28,8 +29,7 @@ const staff = {
 const names = Object.keys(bathers),
   swimmers = ['julia', 'pau', 'amina', 'malik', 'mei', 'ravi'];
 const suits = [0x122644, 0x1a161e, 0xdd3726, 0x3f79c7, 0x117d77, 0xcb395c, 0xff9a34, 0x221f31, 0x075097, 0x623760, 0x66c5ce, 0xede6d7];
-const limit = 212,
-  PACE = 1.15;
+const PACE = 1.15;
 const pick = (list, u) => list[Math.floor(u * list.length)];
 
 function dress(p) {
@@ -192,7 +192,7 @@ export class BeachPeople {
     const resolution = { size: 1024, fine: 512 };
     const bodies = await Promise.all(ids.map((id) => loadBody(id, resolution)));
     this.bodies = Object.fromEntries(bodies.map((b) => [b.id, b]));
-    const crowd = (this.crowd = new Crowd(bodies, stock(), limit));
+    const crowd = (this.crowd = new Crowd(bodies, stock(), SIGHT.rows));
     crowd.name = 'Beach people';
     crowd.visible = false;
     scene.add(crowd);
@@ -210,7 +210,7 @@ export class BeachPeople {
     for (const p of people) {
       const { d, x, y, z, yaw } = p,
         b = this.bodies[p.id];
-      if (i === limit) break;
+      if (i === SIGHT.rows) break;
       const lod = d < 10 && close < 6 ? 0 : d < 24 && medium < 21 ? 1 : 2;
       if (!lod) close++;
       else if (lod === 1) medium++;
