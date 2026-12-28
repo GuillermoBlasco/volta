@@ -22,7 +22,7 @@ export default {
   lead: { who: 'hidden', ride: { pts: [r(-20, .75), r(0, .75), r(60, .7)], speed: SPEED, start: 20 }, tray: ['parcel'], wind: .5 },
   words: [{ t: line.at, len: 1.5, kind: 'say', text: line.english },
     { t: warning.at, len: 1.05, kind: 'say', text: warning.english }],
-  hud: { on: { meter: -1, points: .06, map: .18, ways: .32, speed: .44 }, time: [1, 4], from: 0, won: [[HORN + .12, 10], [CAUGHT, REWARD]],
+  hud: { on: { meter: -1, points: .06, map: .18, ways: .32, speed: .44 }, gone: { meter: 1.2 }, time: [1, 4], from: 0, won: [[HORN + .12, 10], [CAUGHT, REWARD]],
     pops: [{ t: HORN, len: THIEF - HORN, text: 'DE POC!', pts: 10, y: .31 }, { t: CAUGHT, len: me.beats * B - CAUGHT, text: 'ATRAPA UN LLADRE!', pts: REWARD, x: .53, y: .90, hold: 1 }] },
   cam: { f: 0, close: .06, hand: .8, keys: [{ t: 0, on: 'bars', p: [0, 1.70, -.42], look: [-.1, .92, 4], mm: 16 }, { t: .5, on: 'bars', p: [0, 1.70, -.42], look: [-.9, 1.02, 4], mm: 17 }, { t: 1.15, on: 'bars', p: [0, 1.70, -.42], look: [-2.4, 1.22, 3.4], mm: 19 }, { t: 1.8, on: 'bars', p: [0, 1.70, -.42], look: [-3.4, 1.3, 1.9], mm: 20 }] },
   cuts: [

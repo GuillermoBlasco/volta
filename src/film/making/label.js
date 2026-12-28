@@ -11,13 +11,13 @@ export async function loadCard() {
 const shaded = (g, p) => { g.shadowColor = 'rgba(0, 0, 0, .75)'; g.shadowBlur = 18 * p; g.fillStyle = '#fff'; };
 const rise = (q, t) => smooth(t / .22) * smooth((q.len - t) / .16);
 
-/** The words of the film about the making, in points of a picture 1280 wide. label: what comes now, large, at the lower left. ask: the question between the two parts. cta: the shared closing card over a soft dark, with the credits that the licences of the maps ask for. */
+/** The words of the film about the making, in points of a picture 1280 wide. label: what comes now, large, at the lower left. question: the one between the two parts. cta: the shared closing card over a soft dark, with the credits that the licences of the maps ask for. */
 export const LABELS = {
   label(g, q, t, out, X) {
     const p = X(1 / 1280), k = rise(q, t), y = X(.5625) - 62 * p; g.globalAlpha = k; g.textAlign = 'left'; shaded(g, p); g.font = `700 ${50 * p}px ${SANS}`; g.letterSpacing = `${-.6 * p}px`;
     for (let i = 0; i < 2; i++) g.fillText(q.text, 60 * p, y + 10 * p * (1 - smooth(t / .3)));
   },
-  ask(g, q, t, out, X) {
+  question(g, q, t, out, X) {
     const p = X(1 / 1280); g.globalAlpha = rise(q, t); g.textAlign = 'center'; shaded(g, p); g.font = `700 ${92 * p}px ${SANS}`; g.letterSpacing = `${-1.6 * p}px`;
     for (let i = 0; i < 2; i++) g.fillText(q.text, X(.5), X(.5625) * .54);
   },

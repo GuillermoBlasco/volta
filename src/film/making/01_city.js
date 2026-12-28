@@ -11,7 +11,7 @@ export default {
     ...fronts({ contour: [70, 13000], streets: [25, 11000], plans: [22, 3600], scan: [18, 2600], shape: [16, 12000], light: [20, 12000], colour: [22, 12000] }),
     dim: { contour: [streets[0], streets[1], .5], streets: [plans[0], plans[1], .5], plans: [plans[1], plans[1] + 2, .3] },
   },
-  words: [caption('First, the lines', 0, scan[0] - .1), caption('Then the shapes', scan[0], colour[0] - .1), caption('Then the colour', colour[0], ask[0] - .05), { kind: 'ask', t: ask[0], len: ask[1] - ask[0], text: 'And then?' }],
+  words: [caption('First, the lines', 0, scan[0] - .1), caption('Then the shapes', scan[0], colour[0] - .1), caption('Then the colour', colour[0], ask[0] - .05), { kind: 'question', t: ask[0], len: ask[1] - ask[0], text: 'And then?' }],
   cam: { f: 0, hand: .05, keys: [
     { t: 0, p: round(141, 1500, 700), look: [230, 40, -2250], mm: 27 },
     { t: 3.4, p: round(138, 1220, 570), look: [260, 45, -2120], mm: 27 },

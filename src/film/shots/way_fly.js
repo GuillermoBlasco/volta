@@ -1,7 +1,7 @@
 // FLY, the third picture of `way`: the pigeon spreads its wings before the towers of the Sagrada Familia. It goes on where the next shot begins.
 const B = .6;
 export const FLY = {
-  id: 'way_fly', file: 'way_fly', beats: 4, sea: 1, time: [[0, 'gold']], sun: { az: 226, el: 13 }, ev: .25, take: 3, clear: false, traffic: .5, haze: .8,
+  id: 'way_fly', file: 'way_fly', beats: 4, sea: 1, time: [[0, 'gold']], sun: { az: 226, el: 13 }, ev: .25, take: 3, clear: false, traffic: .5, haze: .62,
   build: [['grade', { con: 1.6, sat: 1.18, cool: 1.4, warm: .9, bloom: .05, key: .36 }]],
   lead: { who: 'pigeon', sea: 1, rate: 2 / B, size: 1, flap: [[0, .8], [2.4, 1]],
     ways: [{ air: [[0, [422, 92, -1696]], [1.2, [415, 95, -1710]], [2.4, [405, 101, -1725]]] }] },

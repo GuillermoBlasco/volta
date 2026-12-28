@@ -8,8 +8,11 @@ import { Ride, smooth } from './track.js';
 import { LAND, landUniforms } from '../land.js';
 const RAD = Math.PI / 180;
 
+/** The same shape under a name of its own. The game's copies of a model write how far each has moved into its geometry, for as many as the game has: a second group that shares it would lose the rest. */
+export function own(g) { const q = new THREE.BufferGeometry().setIndex(g.index); q.attributes = { ...g.attributes }; q.deleteAttribute('lGoA').deleteAttribute('lGoB'); q.groups = g.groups; q.drawRange = g.drawRange; return q; }
+
 /** One group of copies of a game model, posed exactly for any moment. */
-export async function troupe(scene, id, items) { const c = await cast(id); if (!c || c === 'later') { console.warn('film: no model ' + id); return null; } const k = new Crowd(scene, c, Math.max(1, items.length)); k.items = items; for (const m of k.meshes) m.userData.film = 1; k.pose(0, true); return k; }
+export async function troupe(scene, id, items) { const c = await cast(id); if (!c || c === 'later') { console.warn('film: no model ' + id); return null; } const k = new Crowd(scene, c, Math.max(1, items.length)); k.items = items; for (const m of k.meshes) { m.userData.film = 1; m.geometry = own(m.geometry); } k.pose(0, true); return k; }
 
 /** cues: [{ kind: 'taxi_bcn', pts, speed, start, color, siren, y }]: each drives its own road, speeds keyed by the shot's time. Entries with `who` are people who act: see moments.js. */
 export class Cues {

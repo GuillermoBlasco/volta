@@ -4,9 +4,9 @@ const SEA = -1.7, boat = (x, z, yaw, id = 'sailing_boat', scale = 1) => [id, [x,
 /** The one sun and sky of the three shots over the city. */
 export const MORNING = { az: 98, el: 11, amb: 1.3, si: 7, pg: [1.7, 1.35, 1.4] };
 export default {
-  id: 'sea', file: '02_sea', beats: me.beats, time: [[0, 'dawn']], sun: MORNING, ev: .3, warmth: .2, take: 3, sea: 1, haze: .45, cells: { reach: 3600, max: 150 },
+  id: 'sea', file: '02_sea', beats: me.beats, time: [[0, 'dawn']], sun: MORNING, ev: .3, warmth: .2, take: 3, sea: 1, haze: .14, cells: { reach: 3600, max: 150 },
   dress: [boat(1900, 2255, 300), boat(1868, 2170, 322), boat(1960, 2240, 285), boat(1840, 2090, 330), boat(1985, 2330, 310), boat(980, 1010, 335, 'harbour_boat')],
-  build: [['grade', { con: [[0, 1.8], [.9, 1.55]], sat: [[0, 1.4], [.9, 1.25]], cool: 1.2, warm: .4, bloom: .07, key: [[0, .64], [.7, .58], [2.4, .56]] }], ['gulls', [[1992.8, 2.74, 2415.3, 327.02, 541.9, 0], [1840, 26, 2160, 300, 9, .2], [1800, 34, 2100, 310, 8, 0], [1852, 40, 2080, 330, 8, .1]]]],
+  build: [['grade', { con: [[0, 1.8], [.9, 1.66]], sat: [[0, 1.4], [.9, 1.34]], cool: 1.2, warm: .45, bloom: .07, key: [[0, .64], [.7, .58], [2.4, .52]] }], ['gulls', [[1992.8, 2.74, 2415.3, 327.02, 541.9, 0], [1840, 26, 2160, 300, 9, .2], [1800, 34, 2100, 310, 8, 0], [1852, 40, 2080, 330, 8, .1]]]],
   cam: { f: 0, fine: 2, hand: .12, keys: [
     { t: 0, p: [1995, 1.7, 2420], look: [1652, 62, 1960], mm: 31, roll: -4 },
     { t: .35, p: [1893, 3, 2258], look: [1560, 66, 1780], mm: 23, roll: 0 },
