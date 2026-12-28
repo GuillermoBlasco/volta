@@ -19,7 +19,7 @@ Each browser draws its own city, traffic, pedestrians, light and weather. Player
 
 ## The net
 
-- **Patches.** The city is cut into squares of 768 m, each with a room of at most 30. A full room opens a second one, up to twelve. Within 150 m of an edge one is in the next room as well, and lets go of it at 200 m: whoever stands within 150 m of you shares a room with you, and nobody appears or vanishes at an edge.
+- **Patches.** The city is cut into squares of 768 m, each with a room of at most 30. A full room opens a second one, up to twelve. Riders join the next patch within 150 m of an edge and leave it at 200 m. This keeps nearby riders in view across an edge, but riders in separate rooms of the same patch may not see each other.
 - The version 2 greeting sends the face, helmet and three style and colour pairs in 23 bits, encoded as four Base64 characters. The room validates the code and only resends it when a rider joins or changes their look or name.
 - **Packets.** One rider is 18 bytes, ten times a second while something changes, every two seconds while all stands still. The room gathers and sends one packet to all, ten times a second and only if there is news. Thirty riders are 5.6 KB a second for each.
 - **Behind.** Others are shown about .15 s behind the news, up to .7 s on a bad net. Without news they ride on in the direction they had for 1.6 s, then fade; who stands still fades after 7 s.
@@ -71,6 +71,23 @@ node tools/together/robots.mjs 300 --patches 10                # riders without 
 node tools/together/local.mjs dist-public 8787 [address]       # a built copy with rooms, on this computer
 ```
 These checks run the room server locally with `npx wrangler dev --local`. The street check stamps the supplied build for rooms, writes two pictures to `work/together/street/` and checks that leaving the room removes all riders. It measures the same scene without, with, with and without the other riders for 24 frames each. Each sample includes calls, triangles, CPU submission time and elapsed time through the GPU readback. The pose update is timed separately. Use an otherwise idle GPU for timing comparisons.
+
+### Local multiplayer load, 2026-12-28
+
+At `c4c84b9d`, the local Worker and simulated riders ran on the same Apple M5 Pro with Node 26.14.0. Each rider used one connection, stayed in one patch and sent movement ten times a second. To repeat a row, run `node tools/together/robots.mjs RIDERS --patches PATCHES --secs SECONDS` without `--host`.
+
+| Riders | Patches | Seconds | Connected at end | Packets/s | KB/s | Update age in ms (median / p95 / p99.9) | Worker CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 | 10 | 15 | 300 | 9.6 | 5.44 | 55 / 81 / 121 | 49% |
+| 600 | 20 | 15 | 600 | 8.9 | 5.03 | 88 / 162 / 240 | 88% |
+| 1,000 | 40 | 15 | 1,000 | 6.8 | 2.74 | 168 / 243 / 310 | 114% |
+| 361 | 1 | 10 | 360 | 9.6 | 5.47 | 44 / 97 / 135 | 54% |
+
+Rates are averages per attempted rider. Update age measures the time from sending a position to another rider receiving it. CPU is the sum for local `workerd` processes, with 100% equal to one core.
+
+All riders in the multi-patch runs stayed connected, but updates arrived less often as load rose. In the single patch, 12 rooms of 30 filled up. The 361st rider could not join. The room tests also confirmed that rider 31 starts a separate room and that one IP address can occupy at most 16 places per room.
+
+These short runs measure local message delivery, not capacity on Cloudflare or frame rates on players’ devices. A player near a patch boundary can use more than one connection.
 
 ## The people
 
