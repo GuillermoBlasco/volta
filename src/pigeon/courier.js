@@ -20,6 +20,19 @@ export class Courier {
   }
 
   get dispatch() { return dispatches[this.index]; }
+  get stage() { return this.contact ? this.index + Number(this.carrying) : this.game.saved.dispatch || 0; }
+  get destination() { return this.contact || contacts[this.stage]; }
+
+  start() {
+    if (this.contact) return;
+    this.index = this.stage;
+    this.pickup();
+    this.post.show(true);
+  }
+
+  get nearby() {
+    return !this.contact && bird.pos.y < 15 && distance(this.destination, bird.pos) < 10;
+  }
 
   stop() {
     if (!this.contact) return;
@@ -34,44 +47,33 @@ export class Courier {
   key(code) {
     if (code === 'KeyJ') {
       if (this.contact) this.stop();
-      else {
-        this.index = this.game.saved.dispatch || 0;
-        this.pickup();
-        this.post.show(true);
-      }
+      else this.start();
       return true;
     }
-    if (!this.contact) return false;
+    if (code === 'KeyE' && this.nearby) {
+      this.start();
+      this.actor(this.contact);
+      if (this.inReach()) this.meet();
+      return true;
+    }
     if (this.scene) {
       if (code === 'KeyE' || code === 'Space') this.next();
       return true;
     }
-    if (code === 'KeyE' && this.inReach()) {
+    if (code === 'KeyE' && this.contact && this.inReach()) {
       this.meet();
       return true;
     }
-    if (!this.carrying) return false;
-    if (code === 'KeyQ') this.intercept.select();
-    else if (code === 'KeyF') this.intercept.attack();
-    else return false;
+    if (code !== 'KeyQ' && code !== 'KeyF') return false;
+    if (!this.carrying) this.game.card.shout('Claw dive', this.contact ? 'Pick up the message first' : 'J · Start a secret mission to fight lookouts');
+    else if (code === 'KeyQ') this.intercept.select();
+    else this.intercept.attack();
     return true;
   }
 
   pickup() {
     this.carrying = false;
-    this.contact = { ...contacts[this.index], ...this.route(bird.pos, 26) };
-  }
-
-  route(start, length) {
-    const { streets } = this.game;
-    for (const turn of [0, .7, -.7, 1.5, -1.5, 2.4, -2.4, Math.PI]) {
-      const a = bird.yaw + turn;
-      const q = streets.nearest(start.x + Math.sin(a) * length, start.z - Math.cos(a) * length, length * .5, 6);
-      if (q) return { x: q.x, z: q.z };
-    }
-    const q = streets.nearest(start.x, start.z, 900, 7);
-    if (q && distance(start, q) > length * .5) return { x: q.x, z: q.z };
-    return { x: start.x + length * (q?.dx ?? 1), z: start.z + length * (q?.dz ?? 0) };
+    this.contact = { ...contacts[this.index] };
   }
 
   pavement(at) {
@@ -97,7 +99,7 @@ export class Courier {
       const q = this.pavement(at);
       if (!q) {
         if (at.cover) at.cover = null;
-        else if (distance(at, bird.pos) < 40) Object.assign(at, this.route(bird.pos, 45));
+        else if (at.weapon && distance(at, bird.pos) < 40) Object.assign(at, { x: bird.pos.x, z: bird.pos.z });
         return null;
       }
       const yaw = bearing(q, bird.pos);
@@ -122,6 +124,7 @@ export class Courier {
     const p = this.contact.person, { game, flight } = this;
     this.intercept.clear();
     this.scene = { line: 0, t: 0, view: bird.view, lines: this.carrying ? this.dispatch.receive : this.dispatch.send };
+    bird.sight = null;
     bird.view = 0;
     p.yaw = bearing(p, bird.pos);
     const x = p.x + Math.sin(p.yaw) * .75, z = p.z - Math.cos(p.yaw) * .75;
@@ -133,10 +136,11 @@ export class Courier {
       game.food.toss('seeds', x + Math.sin(bird.yaw) * .2, z - Math.cos(bird.yaw) * .2);
       game.fill(LYING.seeds);
       game.noise('peck', x, z);
-      emit('eat', { food: LYING.seeds.name, from: 'hand' });
+      emit('eat', { food: LYING.seeds.name, from: 'hand', contact: true });
     } else {
       game.saved.dispatch = (this.index + 1) % dispatches.length;
       game.add(500 * (this.index + 1), 'Delivered', x, 2, z);
+      emit('dispatchDelivered', { index: this.index });
       game.keep();
     }
     this.post.dialogue();
@@ -157,8 +161,8 @@ export class Courier {
       }
       return;
     }
-    const from = this.contact, { distance: length, ambush } = this.dispatch;
-    const to = { ...contacts[this.index + 1], ...this.route(from, length) };
+    const from = this.contact, { ambush } = this.dispatch;
+    const to = { ...contacts[this.index + 1] };
     this.game.after(6, () => { from.person.gone = 1; });
     this.contact = to;
     this.carrying = true;

@@ -17,16 +17,30 @@ export class Runs {
   get store() { return this.saved.runs; }
   of(id) { return this.store[id] ||= { best: 0, done: [] }; }
   at() { const P = this.bike.pos; return RUNS.find(r => Math.hypot(r.x - P.x, r.z - P.z) < 3.2); }
-  async start(id) {
-    const r = RUNS.find(q => q.id === id); if (!r) return; this.finish(true); await this.to(r.x, r.z, r.at[2]); RUNS.forEach((q, i) => q === r && this.mark(q, this.marks[i])); this.score.items = []; this.score.special = 0; const mem = this.of(id); this.now = { r, t: TIME, n: {}, got: WORD.split('').map(() => false), from: this.score.total, mem, before: mem.done.length, fresh: [], late: 0 };
+  async start(id, landed = false) {
+    const r = RUNS.find(q => q.id === id); if (!r) return; this.finish(true); if (!landed) await this.to(r.x, r.z, r.at[2]); RUNS.forEach((q, i) => q === r && this.mark(q, this.marks[i])); this.score.items = []; this.score.special = 0; const mem = this.of(id); this.now = { r, t: TIME, n: {}, got: WORD.split('').map(() => false), from: this.score.total, mem, before: mem.done.length, fresh: [], late: 0 };
     r.letters.forEach(([x, z, h], i) => { const p = h > .5 ? { x, z } : this.settle(x, z, 5), m = this.letters[i]; m.position.set(p.x, this.streets.height(p.x, p.z) + (h > .5 ? h + .9 : 1.1), p.z); m.visible = true; }); this.hud.pop(r.name, 0, { note: '2:00. Go!' }); this.sound.ping(784, .2, .07); this.sound.ping(1175, .4, .07, 'sine', .16); emit('run', { id });
     if (!this.cag) { const c = await model('caganer', 0, false); if (c && c !== 'later') { this.cag = single(c); this.cag.visible = false; this.scene.add(this.cag); } } if (this.cag && this.now?.r === r) { const p = this.settle(...r.caganer, 7); this.cag.position.set(p.x, this.streets.height(p.x, p.z), p.z); this.cag.scale.setScalar(2.6); this.cag.rotation.y = 1; this.cag.visible = !mem.done.includes(4); this.now.cag = p; }
   }
   count(k, n, max) { const N = this.now; if (!N) return; N.n[k] = max || MAX.has(k) ? Math.max(N.n[k] || 0, n) : (N.n[k] || 0) + n; this.check(); }
   check() { const N = this.now; N.r.goals.forEach((g, i) => { if (N.mem.done.includes(i) || (N.n[g.k] || 0) < g.n) return; N.mem.done.push(i); N.fresh.push(i); this.hud.pop(g.t, 0, { gap: true, note: `Goal ${N.mem.done.length} of ${N.r.goals.length}` }); this.sound.found(); this.save(); }); }
   get points() { return this.score.total - this.now.from; }
+  markers(dt, pos, enabled) {
+    this.t += dt;
+    this.glow.uniforms.t.value = this.t;
+    let near;
+    RUNS.forEach((r, i) => {
+      const m = this.marks[i], d = Math.hypot(r.x - pos.x, r.z - pos.z);
+      m.visible = enabled && !this.now && d < 260 && this.mark(r, m);
+      m.children[1].visible = d > 6;
+      if (m.visible && d < 8) near = r;
+    });
+    return near;
+  }
   update(dt) {
-    this.t += dt; this.glow.uniforms.t.value = this.t; const P = this.bike.pos, N = this.now; RUNS.forEach((r, i) => { const m = this.marks[i], d = Math.hypot(r.x - P.x, r.z - P.z); m.visible = d < 260 && this.mark(r, m) && !N && !this.busy(); m.children[1].visible = d > 6; /* from inside it would paint the whole street red */ }); if (!N) return;
+    const P = this.bike.pos, N = this.now;
+    this.markers(dt, P, !this.busy());
+    if (!N) return;
     if (N.t > 0) N.t = Math.max(0, N.t - dt); else { N.late += dt; if (!this.score.items.length && this.tricks.mode === 'ground' || N.late > 12) return this.finish(); } // time is up, but the last chain may be landed
     const Y = this.bike.y + 1.05; this.letters.forEach((m, i) => { if (!m.visible) return; m.rotation.y = Math.atan2(this.camera.position.x - m.position.x, this.camera.position.z - m.position.z) + Math.sin(this.t * 2.6 + i) * .5; if (Math.hypot(m.position.x - P.x, m.position.z - P.z) < 1.35 && Math.abs(m.position.y - Y) < 1.15) { m.visible = false; N.got[i] = true; this.score.city(WORD[i], 50); this.count('letters', 1); this.sound.ping(660 + i * 110, .3, .06, 'triangle'); } });
     if (N.cag && this.cag?.visible) { this.cag.rotation.y += dt * .8; if (Math.hypot(N.cag.x - P.x, N.cag.z - P.z) < 2.1) { this.cag.visible = false; this.score.city('El caganer!', 300, 'He was busy'); this.count('caganer', 1); } } const s = this.points; if (s !== N.s) { N.s = s; this.count('score', s); }

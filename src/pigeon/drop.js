@@ -3,8 +3,31 @@ import * as THREE from 'three'; import { hash } from '../data.js'; import { LAND
 export const G = 9.81, DRAG = G / 13 ** 2; // a drop this size falls no faster than 13 m/s
 /** One step of the fall, in place. d: { x, y, z, vx, vy, vz }. */
 export function fall(d, dt) { const v = Math.hypot(d.vx, d.vy, d.vz), k = Math.exp(-DRAG * v * dt); d.vx *= k; d.vz *= k; d.vy = d.vy * k - G * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; return d; }
-/** Where a drop let go now would come down. cut(a, b) is the first solid thing between two places, { x, y, z }, or null; it is asked for a fifth of a second at a time. hx, hz, ht: where and when it passes the height of a head. */
-export function aim(d, cut, out = {}) { const q = { ...d }, a = { x: d.x, y: d.y, z: d.z }; let t = 0, w = null; while (t < 6 && !w) { a.x = q.x; a.y = q.y; a.z = q.z; for (let i = 0; i < 6; i++) fall(q, 1 / 30); t += .2; w = cut(a, q); } if (w) t -= .2 * (1 - Math.min(1, (a.y - w.y) / (a.y - q.y || 1))); out.x = (w || q).x; out.y = (w || q).y; out.z = (w || q).z; out.t = t; const k = 1.62 / Math.max(1, -q.vy); out.hx = out.x - q.vx * k; out.hz = out.z - q.vz * k; out.ht = Math.max(.1, t - k); return out; }
+export function release(bird) {
+  const { pos, vel, yaw, sight } = bird;
+  const x = sight?.x || 0, forward = sight?.forward || 0;
+  return { x: pos.x, y: pos.y - .1, z: pos.z, vy: vel.y - .6,
+    vx: vel.x + x * Math.cos(yaw) + forward * Math.sin(yaw),
+    vz: vel.z + x * Math.sin(yaw) - forward * Math.cos(yaw) };
+}
+
+/** First solid impact and the earlier head-height crossing (hx, hz, ht). */
+export function aim(d, cut, out = {}) {
+  const q = { ...d }, a = {};
+  let t = 0, w, span;
+  do {
+    a.x = q.x; a.y = q.y; a.z = q.z;
+    span = q.vy < -12 && q.y > 20 ? .8 : .2;
+    for (let i = 0; i < span * 100; i++) fall(q, .01);
+    t += span;
+    w = cut(a, q);
+  } while (!w && t < 20 && q.y > -20);
+  if (w) t -= span * Math.max(0, Math.min(1, (w.y - q.y) / (a.y - q.y || 1)));
+  out.x = (w || q).x; out.y = (w || q).y; out.z = (w || q).z; out.t = t;
+  const k = 1.62 / Math.max(1, -q.vy);
+  out.hx = out.x - q.vx * k; out.hz = out.z - q.vz * k; out.ht = Math.max(.1, t - k);
+  return out;
+}
 export function leadDrop(drop, person, target) {
   const height = target === person ? person.y + person.body.H * person.scale - .12 : target.y;
   if (drop.y < height) return;
@@ -21,6 +44,7 @@ export function leadDrop(drop, person, target) {
     if (travel < .09) return;
     drop.vx = (target.x - drop.x + Math.sin(person.yaw) * person.v * t) / travel;
     drop.vz = (target.z - drop.z - Math.cos(person.yaw) * person.v * t) / travel;
+    if (pass === 2) return { x: drop.x + drop.vx * travel, y: height, z: drop.z + drop.vz * travel, t };
   }
 }
 

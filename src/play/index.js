@@ -41,7 +41,7 @@ export class Play {
   gift(id) { (this.saved.hats ||= []).push(id); this.saved.hat = id; wear(this.bike.hero, id); this.ui.toast('New hat: ' + HATS.find(h => h[0] === id)[1], 'You are wearing it. Menu, Tricks takes it off again.', '', 5000); }
   tutorial(mode) {
     if (!this.day.on || this.walk?.gps?.()?.inside?.on) return null;
-    if (mode === 'ride') return this.lesson.on ? this.lesson : null;
+    if (mode === 'ride') return this.lesson.on && !this.runs.now ? this.lesson : null;
     if (mode === 'foot') return this.walk?.at >= 0 && !this.walk.seat && !this.walk.foot.ask.open ? this.walk : null;
     if (mode === 'drive' && (this.drive.races.state || this.drive.chase.state || this.drive.taxi.on)) return null;
     return this.practice[mode]?.on ? this.practice[mode] : null;
@@ -70,7 +70,11 @@ export class Play {
     el('h3', '', 'Dares'); el('p', '', 'They come up by themselves in the street.'); u = el('ul', 'sights'); for (const d of DARES) el('li', S.done.includes(d.id) ? '' : 'no', `<b>${d.name}</b>${d.text}`, u); el('h3', '', 'Gaps'); u = el('ul', 'sights'); for (const g of GAPS) el('li', S.gaps.includes(g.id) ? '' : 'no', `<b>${g.name}</b>${num(g.pts)} points`, u); S.hats ||= [];
   }
   rides(dt, clock) {
-    if (!this.saved.taught && !this.lesson.on && !this.lesson.seen && this.day.on) { this.lesson.seen = true; this.lesson.start(); } this.lesson.update(dt); this.gaps.update(dt); const L = this.lesson.on; this.heat.off = L; if (!L) { this.deeds.update(dt, clock); this.heat.update(dt); } this.runs.update(dt); this.dares.update(dt, clock, this.where()); this.left = Math.max(0, (this.left || 0) - dt); if (this.hud.card._off === false && (!this.left || Math.abs(this.bike.v) > 4 && this.left < 17)) this.shut();
+    if (!this.runs.now) {
+      if (!this.saved.taught && !this.lesson.on && !this.lesson.seen && this.day.on) { this.lesson.seen = true; this.lesson.start(); }
+      this.lesson.update(dt);
+    }
+    this.gaps.update(dt); const L = this.lesson.on && !this.runs.now; this.heat.off = L; if (!L) { this.deeds.update(dt, clock); this.heat.update(dt); } this.runs.update(dt); this.dares.update(dt, clock, this.where()); this.left = Math.max(0, (this.left || 0) - dt); if (this.hud.card._off === false && (!this.left || Math.abs(this.bike.v) > 4 && this.left < 17)) this.shut();
   }
   where() { this.whereAt = (this.whereAt || 0) - 1; if (this.whereAt < 0) { this.whereAt = 20; const P = this.bike.pos, [fx, fz] = this.bike.fwd(); this.W = this.streets.where(P.x, P.z, fx, fz); } return this.W; }
   /** The motorbikes on the small map. */

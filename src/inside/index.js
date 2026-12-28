@@ -15,7 +15,7 @@ export class Inside {
     const G = this.G = below.G; this.b = below; this.foot = G.foot; this.ui = G.ui; this.y = H(FRAME.x, FRAME.z) + levelOf(meta); this.stage = new Stage(below); this.scene = this.stage.scene; this.room = null; this.parts = []; this.saved = G.ui.saved.inside ||= { visits: 0, signs: [], at: null }; this.exposure = EXPOSURE; this.develop = { ...DEVELOP }; this.t = 0; this.plan2d = new Plan2d(this); this.cover = new Cover();
     this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b0a08;opacity:0;pointer-events:none;transition:opacity .16s'; G.renderer.domElement.after(this.veil);
     this.queue = G.traffic.people.queue = new EntranceQueue(G);
-    this.foot.more.push({ key: k => this.key(k), hint: () => this.hint() }); this.foot.before.add(dt => { if (this.on && !bird.on) this.step(dt); }); parts.push({ update: dt => { if (this.on) for (const p of this.parts) p.step?.(dt); } }); this.guard(); this.marks(); if (this.saved.at) this.recall();
+    this.foot.more.push({ key: k => this.key(k), hint: () => this.hint(), landing: p => this.before(p) && 'Sagrada Família' }); this.foot.before.add(dt => { if (this.on && !bird.on) this.step(dt); }); parts.push({ update: dt => { if (this.on) for (const p of this.parts) p.step?.(dt); } }); this.guard(); this.marks(); if (this.saved.at) this.recall();
   }
   get on() { const R = this.room; return !!R && (this.foot.floor === R.floors || !!this.flying && bird.on); }
   /** She came straight in from far away: the street before the door is not built yet, and rests until she leaves, so that nothing stumbles in here. */
@@ -87,7 +87,7 @@ export class Inside {
     const d = doorInside(...this.own()); if (d) return E + `Out by the ${d.name}`; for (const p of this.parts) { const h = p.hint?.(); if (h) return h; } return '';
   }
   /** The open door she stands before in the street, or null. */
-  before() { const p = this.foot.pos; return Math.abs(p.x - FRAME.x) + Math.abs(p.z - FRAME.z) > 90 ? null : doorOutside(...toOwn(p.x, p.z)); }
+  before(p = this.foot.pos) { return Math.abs(p.x - FRAME.x) + Math.abs(p.z - FRAME.z) > 90 ? null : doorOutside(...toOwn(p.x, p.z)); }
   /** No bikes: a kind word, and the bike stays where it is. */
   guard() {
     const F = this.foot, was = F.key.bind(F); F.key = k => { if (k === 'use' && !F.on && !bird.on && this.G.mode === 'ride' && !F.ask.open && Math.abs(this.G.bike.v) < 2.2 && this.before()) { this.ui.toast(`“${GUARD[0]}”`, GUARD[1], '', 4200); F.leave('drop'); return true; } return was(k); };

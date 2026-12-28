@@ -93,7 +93,7 @@ export class Lake {
     this.speed = this.turn = this.stroke = 0;
     this.rowed = false;
   }
-  near() { const { x, z } = this.foot.pos; return Math.hypot(x - 1374.7, z + 160) < 7; }
+  near({ x, z } = this.foot.pos) { return Math.hypot(x - 1374.7, z + 160) < 7; }
   get rowing() { return this.foot.car === this.car; }
   use() {
     const f = this.foot;
