@@ -14,7 +14,7 @@ import { Town, Between } from './film/town.js';
 import { Part, Bars, cast, drum } from './film/lead.js';
 import { Cues, Pigeons, Cloud, Lights, dress } from './film/actors.js';
 import { PROPS } from './film/props.js';
-import { H as ground } from './land.js';
+import { H as ground, lift, lower, unripe } from './land.js';
 import { FILM as TEMPLE } from './models/sagrada_familia.js';
 /** Stages of their own, away from the city: a shot names one with `set`. */
 const SETS = { house: async (...a) => (await import('./film/house.js')).house(...a), office: async (...a) => (await import('./film/office.js')).office(...a), metro: async (...a) => (await import('./film/metro.js')).metro(...a), temple: async (...a) => (await import('./film/temple.js')).temple(...a), cafe: async (...a) => (await import('./film/cafe.js')).cafe(...a),
@@ -56,7 +56,10 @@ export class Film {
   views() { const eyes = [], near = new Map(), way = new Map(), add = (m, x, z, s) => { const k = Math.round(x / s) + '_' + Math.round(z / s); if (!m.has(k)) m.set(k, [x, z]); }; let high = 0; for (let i = 0; i <= 32; i++) { const t = i / 32 * this.len, c = this.cam; this.eye.at(t, c); high = Math.max(high, c.position.y); const e = c.clone(); e.position.y += c.userData.hold; e.aspect = 16 / 9; e.near = .1; e.updateProjectionMatrix(); e.updateMatrixWorld(true); eyes.push(e); if (c.position.y < 150) add(near, c.position.x, c.position.z, 128); if (this.part) { const q = this.pose(t); if (!q.air) add(near, q.x, q.z, 128); } this.setCentre(t); add(near, this.town.c.x, this.town.c.z, 128); add(way, this.town.c.x, this.town.c.z, 40); } return { eyes, near: [...near.values()], way: [...way.values()], high }; }
   /** Takes the nearest hire bike out of its dock: the lead has it. */
   free(at) { const P = this.L.props, L = P.docks.flatMap(d => d.slots); for (const s of L) if (s.b.film) { s.b.gone = false; s.b.film = 0; s.p.state.light = 0; } this.slot = null; if (at) { const s = L.reduce((a, s) => Math.hypot(s.b.x - at[0], s.b.z - at[1]) < Math.hypot(a.b.x - at[0], a.b.z - at[1]) ? s : a); if (!s.b.gone) { s.b.gone = true; s.b.film = 1; } this.slot = s; } if (P.dockBikes) P.dockBikes.dirty = true; }
-  async ready() { const t = performance.now(), W = this.L.world; while (W.busy && performance.now() - t < 20000) await new Promise(r => setTimeout(r, 20)); }
+  async ready() {
+    const t = performance.now(), W = this.L.world, C = this.L.camera, late = () => performance.now() - t > 20000; while (W.busy && !late()) await new Promise(r => setTimeout(r, 20));
+    do { lower(C, lift(C)); await new Promise(r => setTimeout(r, 5)); } while (unripe() && !late()); if (unripe()) console.warn('film: the ground is not finished'); // the fine ground round the lens comes from two workers
+  }
   pose(t) { return this.part ? this.part.at(this.eye ? this.eye.story(t) : t) : { x: 0, y: 0, z: 0, yaw: 0, lean: 0, out: v => v }; }
   setCentre(t) { const S = this.S; if (S.centre) { const c = typeof S.centre === 'function' ? S.centre(t) : S.centre; this.town.centre(c[0], c[1]); } else if (this.part) { const q = this.pose(t); this.town.centre(q.x, q.z); } else { this.eye.at(t, this.cam); const p = this.cam.position; if (p.y < 25) this.town.centre(p.x, p.z); else { const d = this.cam.getWorldDirection(new THREE.Vector3()), k = Math.min(420, d.y < -.02 ? -p.y / d.y : 420); this.town.centre(p.x + d.x * k, p.z + d.z * k); } } }
   setDay(t) { const K = this.S.time; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1]; if (this.S.steady) this.day.key = ''; this.day.set(a[1], b ? b[1] : a[1], b ? Math.round(smooth((t - a[0]) / (b[0] - a[0])) * 400) / 400 : 0, this.wetT(t), typeof this.S.sun === 'function' ? this.S.sun(t) : this.S.sun); }
