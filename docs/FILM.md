@@ -15,7 +15,7 @@ The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagr
 | 18–43.2 | `fika` 18, `up` 23.4, `interview` 25.2 |
 | 43.2–59.4 | `spa` 43.2, `mugs` 48.6, `roof` 51, `end` 54.6 |
 
-Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The review address is `ADDRESS` in `16_end.js`.
+Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The address of the call to action is `ADDRESS` in `16_end.js`: `invite` in `src/film/dusk.js` draws it largest of all words, under "Play it free in your browser", from cue `address` to the last picture; at cue `beep` its lamp turns green. The camera there looks down far enough to keep the lit house above it.
 
 From the repository root with `npm ci`, Chrome, FFmpeg and uv installed, set `BROWSER_SLOTS` to the shared slot directory. Set `CLIPS` to a private folder containing the MP3s named by `clip` in `tools/norrsken.cut.json`. These include Rosie’s film-only reply (`65d5e4896fc8b9b4.mp3`), not just the game voices. The cut checks each recording by SHA-256. `skip` and `keep` are start and end times in the original MP3, in seconds. Then run:
 
@@ -58,10 +58,12 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 |---|---|
 | `beats`, `take`, `warm`, `clock` | length; a number that picks other traffic and people; unseen seconds of town life before the first frame |
 | `time: [[0, 'gold'], [3, 'dusk']]` | hours, blended smoothly: dawn, two, afternoon, late, gold, sunset, dusk, blue, dark, lit, wish. `sun: { az, el }` moves the sun |
-| `wet`, `ev`, `haze`, `warmth`, `fade` | rain, exposure in stops, air, colour; a number or `[[t, value], ...]` |
+| `wet`, `ev`, `warmth`, `fade` | rain, exposure in stops, colour; a number or `[[t, value], ...]` |
+| `haze` | one number: how thick the air is, 1 (left out) as in the game. Below 1 it also thins the blue that the game lays over distant buildings |
 | `cam.keys: { t, p, look, mm, on }` | place, target and lens. `on: 'lead'` or `'bars'` counts `[right, up, ahead]` from the bike; `lk: 1` stands still and looks at the rider. Any key on `'bars'` is seen through the rider's eyes, with gloves and sleeves |
 | `cam.snap: [[t, mm, seconds], ...]` | **snap zoom**: at t the lens jumps to mm in so many seconds (.18), swings a little past it and rests |
 | `cam.f`, `cam.fine`, `cam.close` | depth of field (0: everything sharp); so many times more slivers, for a wide open lens close up (4); nearest thing drawn, in metres |
+| `cam.focus` | metres to what is sharp: a number or `[[t, metres], ...]`. Left out, it is the distance to `look`, which is wrong for somebody who leans towards the lens. A preview without slivers draws everything sharp, so look at a `still --final` of every close shot |
 | `cam.hand`, `bank`, `log`, `leave` | hand shake, leaning with the bike, falling evenly by height, when the camera leaves the rider's eyes |
 | `cam.keys[].stop` | the camera comes to rest at this key, however fast it arrives |
 | `sea: 1` | **heights above the sea** in this shot, for camera and flight. Without it every height is metres above the ground at that very place, so a shot on a slope is written as on the flat |
