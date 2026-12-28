@@ -14,7 +14,7 @@ const ABOARD = {
   seat: { at: [-.332, 1.147, .235], tip: .075, lens: [64, 75], into: 1, steady: .5, felt: [.55, .8] },
   wheel: { at: [-1.56, .6, .62], tip: .02, lens: [50, 60], into: .12, turn: .17, steady: .1, felt: [.8, .5] },
 };
-const BEHIND = { far: [6.25, 5.55], high: [1.78, 1.5], lens: [51, 68], horizon: .2, aside: .42, felt: [1, 1] }, FAST = [4, 44], LAUNCH = 1.3, SLIDES = .62, NARROW = 1.15, NECK = .24, RAISED = .95;
+const BEHIND = { far: [7.25, 6.65], high: [3.55, 3.8], lens: [55, 69], tip: .2, aside: .42, felt: [1, 1] }, FAST = [4, 44], LAUNCH = 1.3, SLIDES = .62, NARROW = 1.15, NECK = .24, RAISED = .35;
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tall = (lens, aspect) => aspect >= NARROW ? lens : Math.min(92, Math.atan(Math.tan(lens * Math.PI / 360) * NARROW / aspect) * 360 / Math.PI);
@@ -78,7 +78,7 @@ export class CarView {
     this.lift.to(Math.max(0, rise), 8, dt); cam.position.set(w.x, Math.max(top + this.lift.at, root.position.y + Math.max(.45, floor)), w.z);
     this.lens(cam, lerp(G.lens[0], G.lens[1], fast) + (still ? 0 : 5 * start + clamp(push, 0, 8) * .3), dt); const half = Math.tan(cam.fov * Math.PI / 360), ax = car.x + fx * 1.6 - w.x, az = car.z + fz * 1.6 - w.z;
     const dip = Math.atan2(cam.position.y - root.position.y - .7, Math.hypot(w.x - car.x, w.z - car.z)) - Math.atan(.16 * half);
-    cam.rotation.order = 'YXZ'; cam.rotation.set(lerp(Math.atan(climb) * .85 - Math.atan(half * (G.horizon - fast * .13)) - this.lift.at * .09 + Math.min(0, push) * (still ? 0 : .0016) + drag.tip * .5, -dip, ease(.06, .48, near)), -Math.atan2(ax, -az) - Math.atan(b * .2 * half * Math.min(cam.aspect, 1.8)) * (behind ? -1 : 1), still ? 0 : -this.lean.at * .0011);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(lerp(Math.atan(climb) * .85 - G.tip - (this.lift.at + this.raise) * .09 + Math.min(0, push) * (still ? 0 : .0016) + drag.tip * .5, -dip, ease(0, .32, near)), -Math.atan2(ax, -az) - Math.atan(b * .2 * half * Math.min(cam.aspect, 1.8)) * (behind ? -1 : 1), still ? 0 : -this.lean.at * .0011);
   }
 
   aboard(cam, dt, car, root, drag, behind, fast, G) {
