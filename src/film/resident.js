@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { LibraryPerson } from '../people/library.js';
 import { ARMS, actor } from '../people/head/motion.js';
+import { closeup } from './closeup.js';
 const RAD = Math.PI / 180, SHUT = [[1.15, 1.45], [1.15, 1.45], [1.15, 1.45], [1.15, 1.45]];
 /** A fist beside the head, back and fore: a score that goes from one to the other shakes it. */
 ARMS.fistUp = { p: [.09, .20, .24], n: [-.5, 0, -.8], e: [.8, -1, .1], f: [-.1, 1, .05], c: SHUT }; ARMS.fistFore = { p: [.05, .13, .36], n: [-.5, .3, -.8], e: [.8, -1, .1], f: [-.1, .8, .5], c: SHUT };
 
 export class Resident {
-  /** q: { cast: name in src/people/head/looks.js, at: [x, z], y: height of the floor, yaw, sit: height of the seat (none: stands), seed, look: [[t, who or place], ...], mood, do, arms, blink: as in a score; energy: how wide the mouth goes }. lines: what they say, [{ at, words }], with sound: { secs, loud } of each */
+  /** q: { cast: name in src/people/head/looks.js, at: [x, z], y: height of the floor, yaw, sit: height of the seat (none: stands), seed, look: [[t, who or place], ...], mood, do, arms, blink: as in a score; energy: how wide the mouth goes; close: for a lens near by, what closeup() takes }. lines: what they say, [{ at, words }], with sound: { secs, loud } of each */
   constructor(q, lines = []) { this.lines = lines; this.q = { y: 0, sit: 0, seed: 1, ...q }; this.face = new THREE.Group(); this.face.position.set(q.at[0], this.q.y, q.at[1]); this.face.rotation.y = -q.yaw * RAD; this.one = new LibraryPerson(q.cast, this.face); this.face.dispose = () => { this.one.dispose(); this.face.removeFromParent(); }; }
-  async load(renderer) { await this.one.load(); if (renderer) this.one.paint(renderer); this.one.h.root.traverse(m => { m.frustumCulled = false; }); return this; }
+  async load(renderer) { await this.one.load(); if (this.q.close) closeup(this.one.h, this.q.close); if (renderer) this.one.paint(renderer); this.one.h.root.traverse(m => { m.frustumCulled = false; }); return this; }
   /** The skin of the head at rest, told from the middle between the eyes: for things that lie on it and hang on h.skull. */
   skin() { const { h } = this.one, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(h.rest.slice(0, h.S.c.skin * 3), 3)); g.setIndex(new THREE.BufferAttribute(h.S.near, 1)); return g; }
   /** spot: where somebody or something is, as in Player: (who or place, t) -> a point of the world */

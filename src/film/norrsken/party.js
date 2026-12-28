@@ -1,5 +1,6 @@
 import { row, cue } from './card.js';
 import { through } from './revolving.js';
+import { KRISTIAN, SEBAS } from './remotely.js';
 const RAD = Math.PI / 180;
 export const FLOOR = 19.5,
   MIDDLE = [20.9, 2.6],
@@ -26,7 +27,7 @@ const other = (cast, x, z, yaw, late = 0, arm = 1.93) => {
 };
 export const ROSIE = round('rosie', 172, { high: 0.012, arm: 1.96 }),
   GUESTS = [
-    round('marc', 121, { far: 0.74 }), round('nuria', 222, { high: -0.012, arm: 1.84 }), round('bm5b', 271, { far: 0.74 }),
+    round(KRISTIAN.cast, 121, { far: 0.74, close: KRISTIAN.close }), round('nuria', 222, { high: -0.012, arm: 1.84 }), round(SEBAS.cast, 271, { far: 0.74, close: SEBAS.close }),
     other('m11', 18.8, 3.15, 96), other('f03', 18.55, 1.95, 84, 0.1, 1.82), other('f15', 17.4, 3.1, 80, 0.2, 1.8), other('sm1', 17.1, 2.15, 95, 0.05), other('m10', 22.25, 5.68, 290, 0.15), other('sf2', 15.9, 2.7, 85, 0.15, 1.8),
   ];
 const mugOf = q => ({ make: async () => (await import('../mug.js')).mug({ coffee: true }), at: t => { const p = q.mug(t); return [p[0], p[1] - 0.05, p[2]]; }, turn: () => [0, q.turn, 0] });
@@ -51,7 +52,7 @@ export const party = (sun, from = 0) => {
     },
     lamps: [{ at: [23.9, 21.9, 1.9], to: [20.7, 20.9, 2.7], color: 0xffcf9c, k: shifted([[0, 11], [LIFT, 11], [LIFT + 1.2, 0]]), angle: 0.6 }],
     lead: { who: 'rosie', at: ROSIE.at, y: FLOOR, yaw: ROSIE.yaw, look: [[-9, [21.2, 20.95, 2.6], 0.15], [CHEERS + 0.45 - from, [24.5, 21.2, 2.4], 0.15, 0.5]], pose: { smile: 1.15, squint: 0.15, open: 0.25 }, hands: { R: { grip: HOLDS, point: [7.6, 4.7, -3.2], at: seconds.map(t => [t, at(ROSIE.mug)(t)]), palm: [[0, [-r[0] + f[0] * 0.1, 0.05, -r[2] + f[2] * 0.1]]], fingers: [[0, [f[0] * 0.95 - r[0] * 0.1, 0.35, f[2] * 0.95 - r[2] * 0.1]]], pole: [[0, [r[0] * 0.8 - f[0] * 0.2, -1, r[2] * 0.8 - f[2] * 0.2]]] } } },
-    people: GUESTS.map(q => ({ cast: q.cast, at: q.at, y: FLOOR, yaw: q.yaw, look: [[-9, [MIDDLE[0], 21.0, MIDDLE[1]]], [CHEERS + 0.4 - from, [23.5, 21.3, 2.6]]], mood: [[-9, 'smile', 0.85], [CHEERS - from, 'delight', 0.95]], do: [[-9, 'attentive', 0.6]], arms: [[-9, 'grasp', 'R'], [-9, 'hang', 'L']], reach: { R: t => [1, beside(at(q.mug)(t), q.yaw), 'palm'] } })),
+    people: GUESTS.map(q => ({ cast: q.cast, close: q.close, at: q.at, y: FLOOR, yaw: q.yaw, look: [[-9, [MIDDLE[0], 21.0, MIDDLE[1]]], [CHEERS + 0.4 - from, [23.5, 21.3, 2.6]]], mood: [[-9, 'smile', 0.85], [CHEERS - from, 'delight', 0.95]], do: [[-9, 'attentive', 0.6]], arms: [[-9, 'grasp', 'R'], [-9, 'hang', 'L']], reach: { R: t => [1, beside(at(q.mug)(t), q.yaw), 'palm'] } })),
     things: [...GUESTS, ROSIE].map(q => mugOf({ ...q, mug: at(q.mug) })),
   }];
 };
