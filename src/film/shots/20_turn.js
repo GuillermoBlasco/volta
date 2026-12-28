@@ -5,6 +5,6 @@ const me = cut.shots.find(s => s.id === 'turn'), at = cue => me.cues[cue] * .6;
 export const ADDRESS = 'tourbarcelona.live';
 export default {
   id: 'turn', file: '20_turn', beats: me.beats, set: 'cafe', time: [[0, 'wish']], ev: 0, look: { con: 1, sat: 1, cool: 0, warm: 0, bloom: 0, key: .26 }, halation: 0, grain: 0,
-  play: { address: ADDRESS, say: 'Play it free in your browser', typed: me.taps.at(-1) * .6, play: at('play'), title: at('title') },
+  play: { address: ADDRESS, say: 'Play it free on your computer', typed: me.taps.at(-1) * .6, play: at('play'), title: at('title') },
   cam: { f: 0, hand: 0, keys: [{ t: 0, p: [0, 0, 20], look: [0, 0, 0], mm: 38 }] },
 };
