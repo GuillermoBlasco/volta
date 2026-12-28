@@ -2,7 +2,7 @@
 // It reads the bird and asks `place` (mischief.js, which asks world.js) what is solid. Everybody else hears of it through src/play/bus.js.
 import * as THREE from 'three'; import { clamp, damp, hash, angleTo, project } from '../data.js'; import { KINDS } from '../traffic.js'; import { POSTS } from '../life.js'; import { HOLD, GRIP } from '../people/pose.js'; import { palette } from '../people/cast.js';
 import { on, emit } from '../play/bus.js'; import { voiceOf } from '../play/voices.js'; import { onRambla } from '../play/thieves.js';
-import { merge } from '../shapes.js'; import { fall, aim, part, Marks, Falling, Ring, proud } from './drop.js'; import { worth, spared } from './points.js'; import { HELD, bite } from './held.js'; import { Food, FEEDERS } from './food.js'; import { Foes } from './foes.js'; import { Flock } from './flock.js'; import { Card } from './card.js'; import { Dares } from './dares.js'; import { cookMischief } from './noises.js';
+import { merge } from '../shapes.js'; import { fall, aim, leadDrop, part, Marks, Falling, Ring, proud } from './drop.js'; import { worth, spared } from './points.js'; import { HELD, bite } from './held.js'; import { Food, FEEDERS } from './food.js'; import { Foes } from './foes.js'; import { Flock } from './flock.js'; import { Card } from './card.js'; import { Dares } from './dares.js'; import { cookMischief } from './noises.js';
 const COST = 7, REACH = 1.75, HATS = new Set(['old_man', 'tourist_man', 'tourist_woman', 'beach_woman', 'builder', 'sweeper', 'skater', 'guardia', 'hijab_woman']), HEAD = 5, SHOULDER = [7, 11], BUSY = new Set(['push', 'pull', 'umbrella', 'tray', 'stick']), SKULL = [.094, .1, .115], DOME = .124, SKULLZ = .006, MILK = new THREE.Color(0xf6f4ec), UP = new THREE.Vector3(0, 1, 0);
 export const COLOM = project(41.3758, 2.17777), WED = [[41.38382, 2.18201], [41.38395, 2.17595]].map(q => project(...q));
 // roofs and windscreens, from the tail to the nose: [share of the length, height]; glass: which stretch of it is the windscreen
@@ -66,7 +66,15 @@ export class Mischief {
   // ---- the drop
   drop(own = true, from = this.bird, size = 1) {
     const B = this.bird, P = from.pos || from; if (own) { if (this.t - (this.last ?? -9) < .22) return false; if (B.belly < COST) { if (this.t - (this.dry ?? -9) > 2) { this.dry = this.t; this.card.shout('Empty', 'Eat something first'); this.noise('peck', P.x, P.z, .3); } return false; } this.last = this.t; B.belly -= COST; }
-    let vx = own ? B.vel.x : from.vx, vz = own ? B.vel.z : from.vz; const a = own && this.saved.ring && this.aimed; if (a?.hot) { const p = a.who, k = 1.12 / Math.max(.3, a.ht); const i = p.has.find(h => /^(icecream|phone|camera)/.test(h)), at = i ? this.hand(p, i.endsWith('L')) : p; vx += (at.x + Math.sin(p.yaw) * p.v * a.ht - a.hx) * k; vz += (at.z - Math.cos(p.yaw) * p.v * a.ht - a.hz) * k; } /* once the ring is gold it finds the head, or what is dearer to them */ const vy = own ? B.vel.y : from.vy, hex = this.hue.getHex(); this.air.push({ x: P.x, y: P.y - .1, z: P.z, vx, vy: vy - .6, vz, y0: P.y, v0: Math.hypot(B.vel.x, B.vel.y, B.vel.z), hex, size, own, blind: !this.saved.ring }); if (own) { this.noise('plip', P.x, P.z, .3); emit('drop', { x: P.x, y: P.y, z: P.z }); if (this.mix > 0 && --this.mix <= 0) this.hue.copy(MILK); else this.hue.lerp(MILK, .12); this.flock.list.forEach((q, i) => this.after(.08 + hash(i, this.k) * .45, () => this.on && this.flock.list.includes(q) && this.drop(false, q, .75))); } return true;
+    const vx = own ? B.vel.x : from.vx, vz = own ? B.vel.z : from.vz, vy = own ? B.vel.y : from.vy;
+    const drop = { x: P.x, y: P.y - .1, z: P.z, vx, vy: vy - .6, vz, y0: P.y, v0: B.vel.length(), hex: this.hue.getHex(), size, own, blind: !this.saved.ring };
+    const p = own && !drop.blind && this.aimed?.who;
+    if (p && !p.gone && !p.fallen) {
+      const item = p.has.find(h => /^(icecream|phone|camera)/.test(h));
+      leadDrop(drop, p, item ? this.hand(p, item.endsWith('L')) : p);
+    }
+    this.air.push(drop);
+    if (own) { this.noise('plip', P.x, P.z, .3); emit('drop', { x: P.x, y: P.y, z: P.z }); if (this.mix > 0 && --this.mix <= 0) this.hue.copy(MILK); else this.hue.lerp(MILK, .12); this.flock.list.forEach((q, i) => this.after(.08 + hash(i, this.k) * .45, () => this.on && this.flock.list.includes(q) && this.drop(false, q, .75))); } return true;
   }
   /** What a falling drop meets on its last step, or null. d has moved from (px, py, pz). */
   meets(d, py) {
@@ -78,12 +86,12 @@ export class Mischief {
     for (const d of [...this.air]) { const from = this.from ||= new THREE.Vector3(), to = this.to ||= new THREE.Vector3(), end = this.end ||= {}; from.set(d.x, d.y, d.z); Object.assign(end, d); fall(end, dt); to.set(end.x, end.y, end.z); const w = this.place.cut(from, to), n = Math.max(1, Math.ceil(dt / .012)); let hit = null; for (let i = 0; i < n && !hit; i++) { const py = d.y; fall(d, dt / n); if (w && d.y <= w.y) break; hit = this.meets(d, py); } if (!hit && w) { d.x = w.x; d.y = w.y; d.z = w.z; hit = { on: 'ground', n: w.n, what: w.what }; } if (!hit) { if (d.y < -20) this.air.splice(this.air.indexOf(d), 1); continue; } this.air.splice(this.air.indexOf(d), 1); this.land(d, hit); }
   }
   land(d, hit) {
-    const V = this.V, { p, v } = hit; let { on } = hit, moving = 0; this.noise('splat', d.x, d.z, d.own ? .75 : .4, { ref: 7 }); const size = (d.size || 1) * (.34 + Math.min(.4, (d.y0 - d.y) * .012));
-    if (p) { moving = p.v; const J = this.street.thieves.job, taker = J?.t === p && J.step === 'run'; if (spared(p)) on = 'ground'; this.stick(p, on, d); if (on === 'ground') { this.gaze(p, 2); return; } if (on !== 'umbrella') { if (taker) on = 'thief'; else if (p.wed) on = 'wedding'; else if (p.id === 'guardia') on = 'police'; else if (on !== 'icecream' && (p.R === 'camera' || p.g?.kind === 'film')) on = 'selfie'; else if (on === 'head') on = p.bald ? 'bald' : HATS.has(p.id) ? 'hat' : 'head'; } this.shame(p, on, taker, d); }
+    const V = this.V, { p, v } = hit; let { on } = hit, moving = 0, mark; this.noise('splat', d.x, d.z, d.own ? .75 : .4, { ref: 7 }); const size = (d.size || 1) * (.34 + Math.min(.4, (d.y0 - d.y) * .012));
+    if (p) { moving = p.v; const J = this.street.thieves.job, taker = J?.t === p && J.step === 'run'; if (spared(p)) { this.gaze(p, 2); return; } mark = this.stick(p, on, d); if (on !== 'umbrella') { if (taker) on = 'thief'; else if (p.wed) on = 'wedding'; else if (p.id === 'guardia') on = 'police'; else if (on !== 'icecream' && (p.R === 'camera' || p.g?.kind === 'film')) on = 'selfie'; else if (on === 'head') on = p.bald ? 'bald' : HATS.has(p.id) ? 'hat' : 'head'; } if (!this.courier?.intercept.knock(p)) this.shame(p, on, taker, d); }
     else if (v) { moving = v.v; const T = KINDS[v.t], fx = Math.sin(v.yaw), fz = -Math.cos(v.yaw), a = Math.atan(hit.slope || 0); V.set(d.x, d.y + .01, d.z); this.marks.lay(V, new THREE.Vector3(fx * Math.sin(a), Math.cos(a), fz * Math.sin(a)), size, d.hex, m => { if (v.gone) return false; m.makeRotationY(-v.yaw).setPosition(v.x, v.y || 0, v.z); }); if (on === 'taxi' || on === 'windscreen') { v.brake = 1; v.v *= .55; this.street.honk.blow(v, 'near', false); } this.dares.bus(T.id, on, v); }
     else if (on === 'rider') { const m = this.marks.lay(V.set(d.x, 1.74, d.z), UP, .3, d.hex); this.after(3, () => m && this.marks.wipe(m)); this.sound.bell?.(); }
     else if (!hit.soft) { on = this.stone(d, hit.what) || on; const n = hit.n || UP; if (hit.what !== 'water') this.marks.lay(V.set(d.x + n.x * .012, d.y + n.y * .012, d.z + n.z * .012), n, size, d.hex); }
-    if (on === 'ground') { this.near(d); emit('splat', { on, points: 0 }); return; } this.row += d.own ? 1 : 0; const w = worth({ on, high: d.y0 - d.y, speed: d.v0, moving, row: Math.max(1, this.row), blind: d.blind }), pts = d.own ? w.points : Math.round(w.points / 10) * 5; this.add(pts, w.words, d.x, d.y + .4, d.z, w); this.saved.hits++; this.saved.row = Math.max(this.saved.row, this.row); this.log.push({ t: +this.t.toFixed(2), on, pts, row: this.row, high: +(d.y0 - d.y).toFixed(1) }); if (this.log.length > 200) this.log.shift(); emit('splat', { on, points: pts, own: d.own }); this.dares.hit(on, { p, v, x: d.x, z: d.z, own: d.own });
+    if (on === 'ground') { this.near(d); emit('splat', { on, points: 0 }); return; } this.row += d.own ? 1 : 0; const w = worth({ on, high: d.y0 - d.y, speed: d.v0, moving, row: Math.max(1, this.row), blind: d.blind }), pts = d.own ? w.points : Math.round(w.points / 10) * 5; this.add(pts, w.words, d.x, d.y + .4, d.z, w); if (d.own && mark) this.splatCamera?.start(p, mark, w.words, pts); this.saved.hits++; this.saved.row = Math.max(this.saved.row, this.row); this.log.push({ t: +this.t.toFixed(2), on, pts, row: this.row, high: +(d.y0 - d.y).toFixed(1) }); if (this.log.length > 200) this.log.shift(); emit('splat', { on, points: pts, own: d.own }); this.dares.hit(on, { p, v, x: d.x, z: d.z, own: d.own });
   }
   /** Stone heads: Columbus first, then the living statues of the Rambla. */
   stone(d, what) { if (Math.hypot(d.x - COLOM[0], d.z - COLOM[1]) < 1.9 && d.y > 40) return 'colom'; if (what === 'human_statue') return 'statue'; if (what?.startsWith('terrassa') && d.y > .6) return 'table'; for (const [la, lo] of POSTS.human_statue) { const [x, z] = this.spot[la] ||= project(la, lo); if (Math.hypot(d.x - x, d.z - z) < .6 && d.y0 - d.y > 1) { d.y = Math.max(d.y, 1.9); return 'statue'; } } if (this.food.items.some(q => q.table && Math.hypot(q.x - d.x, q.z - d.z) < .5)) return 'table'; return null; }
@@ -93,6 +101,7 @@ export class Mischief {
   stick(p, on, d) {
     const top = on === 'shoulder' || on === 'icecream' || on === 'food' || on === 'phone' || on === 'camera' || on === 'coffee' ? 0 : 1, V = this.V; let b = HEAD, at = this.crown(p, V), n = UP, size = .25; if (on === 'umbrella') { b = p.has.includes('umbrellaL') ? 23 : 22; at = V.set(0, .775, 0).applyMatrix4(this.bone(p, b, this.M)); size = .5; }
     else if (!top) { const c = at.clone(), s = Math.sign((d.x - c.x) * Math.cos(p.yaw) + (d.z - c.z) * Math.sin(p.yaw)) || 1, J = p.body.J[s < 0 ? 7 : 11]; b = s < 0 ? 6 : 10; at = V.set(J[0] * .98, J[1] + .055, J[2]).applyMatrix4(this.bone(p, b, this.M)); n = new THREE.Vector3(Math.cos(p.yaw) * s * .35, .94, Math.sin(p.yaw) * s * .35).normalize(); size = .24; } const M = new THREE.Matrix4(), m = this.marks.lay(at, n, size, d.hex, q => { if (p.gone) return false; q.copy(this.bone(p, b, M)); }, b === HEAD); if (m && on !== 'umbrella') this.wet.set(p, m);
+    return m;
   }
   /** A gesture with the hand that holds nothing, so that nobody wipes their brow with an ice cream. */
   gest(p, kind, sec) { const s = p.s0; if (s.R !== 'coffee' || p.g) return this.bodies.gest(p, kind, sec); s.R = 'stick'; const ok = this.bodies.gest(p, kind, sec); if (p.g) p.g.R = 'coffee'; s.R = 'coffee'; return ok; }
@@ -125,11 +134,41 @@ export class Mischief {
 
   update(dt, clock) {
     this.t += dt; if (this.later.length) { const L = this.later.filter(q => q[0] <= this.t); if (L.length) { this.later = this.later.filter(q => q[0] > this.t); for (const q of L) q[1](); } } this.fly(dt); HOLD.wipe.p[0] = WIPE[0] + Math.sin(this.t * 13) * .05; HOLD.wipe.p[2] = WIPE[2] + Math.cos(this.t * 13) * .035; HOLD.giggle.p[1] = .2 + Math.sin(this.t * 21) * .008; this.look(); if (!this.on) return;
-    const B = this.bird, P = B.pos; this.heat = Math.max(0, this.heat - dt / 40); this.food.update(dt, P.x, P.z); this.serve(); this.ground(dt); this.foes.update(dt, B, !!this.mouth || B.belly > 70); const f = this.flock.update(dt, B); if (f === 'join') { this.noise('coo', P.x, P.z, .3); if (this.flock.list.length === 1 || this.flock.list.length === 8) this.card.shout(this.flock.list.length === 8 ? 'A full flock' : 'A friend', 'They drop when you drop'); }
+    const B = this.bird, P = B.pos; this.heat = Math.max(0, this.heat - dt / 40); this.food.update(dt, P.x, P.z); this.serve(); this.ground(dt); if (!this.courier?.scene) this.foes.update(dt, B, !!this.mouth || B.belly > 70); const f = this.flock.update(dt, B); if (f === 'join') { this.noise('coo', P.x, P.z, .3); if (this.flock.list.length === 1 || this.flock.list.length === 8) this.card.shout(this.flock.list.length === 8 ? 'A full flock' : 'A friend', 'They drop when you drop'); }
     if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = .7; this.places.rambla = onRambla(this.streets, P.x, P.z); this.places.sea = this.dares.beach(P.x, P.z); this.scenes(); } if (B.mode === 'air' && B.speed > 5.5) for (const b of this.life.birds) if (!b.f && !b.up && Math.abs(b.x - P.x) < 6 && Math.abs(b.z - P.z) < 6 && P.y - b.y < 5) b.up = this.life.t + .02 + Math.hypot(b.x - P.x, b.z - P.z) * .05; /* who races through a flock has it in the air */ this.dares.update(dt);
     if (this.mouth) { const m = this.mouth; m.t += dt; if (m.t > 1.6) { this.mouth = null; this.fill(m.f); this.noise('gulp', P.x, P.z, .4); } }
-    this.want = this.within(); this.aimed = null; if (this.saved.ring && B.mode === 'air' && B.belly >= COST) { const q = aim({ x: P.x, y: P.y - .1, z: P.z, vx: B.vel.x, vy: B.vel.y - .6, vz: B.vel.z }, this.place.cut, this.goal ||= {}); if (P.y - q.y > 1.6) { this.aimed = q; q.hot = 0; let near = 0; for (const p of this.people.p) { const d = Math.hypot(p.x + Math.sin(p.yaw) * p.v * q.ht - q.hx, p.z - Math.cos(p.yaw) * p.v * q.ht - q.hz); if (d > 8 || spared(p)) continue; near = 1; if (d < .75) { q.hot = 1; q.who = p; break; } } if (near) this.place.glance(Math.min(.42, Math.max(0, Math.atan2(P.y - q.y, Math.hypot(q.x - P.x, q.z - P.z)) - .42)), dt); /* with somebody under you the view leans down, or the ring would lie below the picture */ } } if (this.aimed) { this.aimed.x = this.aimed.hx; this.aimed.z = this.aimed.hz; } /* round the feet of whoever it would hit on the head */ this.ring.show(this.aimed, P.y - (this.aimed?.y || 0), this.aimed?.hot, dt);
+    this.want = this.within();
+    this.aimed = null;
+    if (this.saved.ring && B.mode === 'air' && B.belly >= COST) {
+      const q = aim({ x: P.x, y: P.y - .1, z: P.z, vx: B.vel.x, vy: B.vel.y - .6, vz: B.vel.z }, this.place.cut, this.goal ||= {});
+      if (P.y - q.y > 1.6) this.aimed = this.target(q, P, dt);
+    }
+    this.ring.show(this.aimed, P.y - (this.aimed?.y || 0), this.aimed?.hot, dt);
     if ((this.said = (this.said || 0) + dt) > 20) { this.said = 0; this.ui.save(); }
+  }
+  target(q, P, dt) {
+    q.who = null;
+    q.x = q.hx;
+    q.z = q.hz;
+    let near = false, best = Infinity;
+    const lock = this.courier?.intercept.lock?.person;
+    for (const p of this.people.p) {
+      if (p.gone || p.fallen || spared(p) || p === this.courier?.contact?.person || (lock && lock !== p)) continue;
+      const x = p.x + Math.sin(p.yaw) * p.v * q.ht, z = p.z - Math.cos(p.yaw) * p.v * q.ht;
+      const d = Math.hypot(x - q.hx, z - q.hz);
+      if (d > 8 || q.y > p.y + .6 || P.y < p.y + 2) continue;
+      near = true;
+      const priority = this.courier?.intercept.priority(p) || 0;
+      const radius = Math.min(1.95 + 2 * priority, .65 + q.ht * (3 + priority * 2));
+      if (d > radius || d - priority * 8 >= best) continue;
+      best = d - priority * 8;
+      q.who = p;
+      q.x = x;
+      q.z = z;
+    }
+    q.hot = !!q.who;
+    if (near) this.place.glance(Math.min(.65, Math.max(0, Math.atan2(P.y - q.y, Math.hypot(q.x - P.x, q.z - P.z)) - .42)), dt);
+    return q;
   }
   crowns() { const q = this.pate, M = this.M, C = new THREE.Matrix4(); q.count = 0; for (const p of this.people.p) { if (!p.bald || p.d > 45 || q.count > 5) continue; const J = p.body.J[HEAD]; this.bone(p, HEAD, M).multiply(C.makeScale(...SKULL).setPosition(J[0], p.body.H - DOME, J[2] + SKULLZ)); q.setMatrixAt(q.count++, M); } if (q.count) q.instanceMatrix.needsUpdate = true; }
   /** After the camera has moved: everything that sticks to somebody, and the words over the street. */

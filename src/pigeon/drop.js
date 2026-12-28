@@ -5,6 +5,25 @@ export const G = 9.81, DRAG = G / 13 ** 2; // a drop this size falls no faster t
 export function fall(d, dt) { const v = Math.hypot(d.vx, d.vy, d.vz), k = Math.exp(-DRAG * v * dt); d.vx *= k; d.vz *= k; d.vy = d.vy * k - G * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; return d; }
 /** Where a drop let go now would come down. cut(a, b) is the first solid thing between two places, { x, y, z }, or null; it is asked for a fifth of a second at a time. hx, hz, ht: where and when it passes the height of a head. */
 export function aim(d, cut, out = {}) { const q = { ...d }, a = { x: d.x, y: d.y, z: d.z }; let t = 0, w = null; while (t < 6 && !w) { a.x = q.x; a.y = q.y; a.z = q.z; for (let i = 0; i < 6; i++) fall(q, 1 / 30); t += .2; w = cut(a, q); } if (w) t -= .2 * (1 - Math.min(1, (a.y - w.y) / (a.y - q.y || 1))); out.x = (w || q).x; out.y = (w || q).y; out.z = (w || q).z; out.t = t; const k = 1.62 / Math.max(1, -q.vy); out.hx = out.x - q.vx * k; out.hz = out.z - q.vz * k; out.ht = Math.max(.1, t - k); return out; }
+export function leadDrop(drop, person, target) {
+  const height = target === person ? person.y + person.body.H * person.scale - .12 : target.y;
+  if (drop.y < height) return;
+  const step = .012;
+  for (let pass = 0; pass < 3; pass++) {
+    const path = { ...drop };
+    let t = 0, drag = 1, travel = 0;
+    while (path.y > height && t < 8) {
+      drag *= Math.exp(-DRAG * Math.hypot(path.vx, path.vy, path.vz) * step);
+      fall(path, step);
+      travel += drag * step;
+      t += step;
+    }
+    if (travel < .09) return;
+    drop.vx = (target.x - drop.x + Math.sin(person.yaw) * person.v * t) / travel;
+    drop.vz = (target.z - drop.z - Math.cos(person.yaw) * person.v * t) / travel;
+  }
+}
+
 /** What part of somebody a drop at x, z meets. p: { x, z, yaw, top (height of the crown), hands: [[x, y, z, what]] }, easy: how much larger a head is for a beginner. */
 export function part(p, d, easy = 1) {
   const r = Math.hypot(d.x - p.x, d.z - p.z); if (!p.shade) for (const [x, y, z, what] of p.hands || []) { const h = Math.hypot(d.x - x, d.z - z); if (h < .17 * easy && h < r) return d.y < y + .25 && d.y > y - .5 ? what : null; } /* nearer to the hand than to the head: it falls past the one onto the other */

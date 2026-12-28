@@ -41,6 +41,10 @@ _Avoid_: pursuit
 
 **Mission**: A goal for one mode of travel with no time limit and a check mark that stays between visits.
 
+**Dispatch**: A paper message the pigeon carries between two contacts in the spy network.
+
+**Lookout**: Someone who tries to stop the pigeon from delivering a dispatch.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Entrance queue**: The visitors waiting outside the Nativity or Passion door of the Sagrada Família.
@@ -56,5 +60,6 @@ _Avoid_: pursuit
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
 - The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
+- Unlike **missions**, **dispatches** follow a story in order. The pigeon can evade the **lookouts** or knock them down.
 - The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.
 - Visitors protest if the player tries to enter from the street before their turn in the **entrance queue**.
