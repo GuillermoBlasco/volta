@@ -6,7 +6,6 @@ import { casting } from './folk.js';
 import { L as LIT } from '../light/chunks.js';
 import { H, under } from '../land.js';
 import { CELL } from '../pack.js';
-const TREES = ['plane_tree', 'park_tree', 'willow'];
 
 /** Remembers the numbers and small states of everything alive, so a take can start again from the same second. */
 function keep(o) { const S = []; for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'number' || typeof v === 'string') S.push(() => { o[k] = v; }); else if (Array.isArray(v) && v.length < 5000 && v.every(q => q && typeof q === 'object' && !q.isObject3D && !q.isBufferAttribute)) { const L = v.slice(), c = L.map(q => Object.entries(q).filter(([, x]) => typeof x !== 'object' && typeof x !== 'function')), st = L.map(q => q.state && { ...q.state }); S.push(() => { v.length = 0; v.push(...L); L.forEach((q, i) => { for (const f of Object.keys(q)) if (typeof q[f] !== 'object' && typeof q[f] !== 'function' && !c[i].some(e => e[0] === f)) delete q[f]; for (const [f, x] of c[i]) q[f] = x; if (st[i]) { for (const f in q.state) delete q.state[f]; Object.assign(q.state, st[i]); } }); }); } } return () => S.forEach(f => f()); }
@@ -18,7 +17,7 @@ export class Town {
     { const T = L.city, u0 = T.update.bind(T); T.relief.k = 1.7; T.relief.near0 = 78; T.relief.stores.keep = true; T.update = () => { while (u0(me.c.x, me.c.z, 0, 200)); }; } // mouldings of every house round the film's centre are there before the picture is drawn, however high the camera flies
     // everyone lives round the film's own centre, not round the camera, so nothing changes when the camera climbs
     const t0 = T.update.bind(T), l0 = F.update.bind(F), p0 = P.update.bind(P), w0 = W.update.bind(W); T.update = (dt, B, t) => t0(dt, me.c, t, true); F.update = (dt, x, z, t, high, v) => l0(dt, me.c.x, me.c.z, t, false, v); P.update = (x, z, t) => p0(me.c.x, me.c.z, t, 0); W.update = (x, z, t, rise, s) => w0(me.c.x, me.c.z, t, 0, s);
-    const y0 = F.stray?.bind(F); if (y0) F.stray = (list, ...a) => { if (me.nofox && list === F.fox || me.nodog && list === F.dogs) list.length = 0; else y0(list, ...a); }; // one fox is enough, and dogs stay out of some shots
+    const y0 = F.stray?.bind(F); if (y0) F.stray = (list, ...a) => { if (me.nodog && list === F.dogs) list.length = 0; else y0(list, ...a); }; // dogs stay out of some shots
     const g0 = P.signals?.bind(P); if (g0) P.signals = (...a) => { g0(...a); const c = P.lights?.instanceColor?.array; if (c) for (let i = 0, n = P.lights.count * 3, E = Math.max(1, S.exposure * 1.4); i < n; i += 3) { const m = Math.max(c[i], c[i + 1], c[i + 2]), k = m > .5 ? 1.5 / m / E : .008 / Math.max(m, .01) / E; c[i] *= k; c[i + 1] *= k; c[i + 2] *= k; } }; // on film a lamp that is off must look off
     S.follow = (at, fx, fz) => me.shadow(at, fx, fz); this.undo = [keep(T), keep(F)]; T.clear();
     for (const f of [...W.fleets, ...(P.fleets || [])]) this.fine(f); for (const f of F.live || []) if (f.o.far < 200) { f.o.near *= 1.6; f.o.far *= 1.6; }
@@ -39,7 +38,7 @@ export class Town {
     }
     c.max = n;
   }
-  fine(f) { const o = f.o, tree = TREES.includes(f.id); if (o.live) return; if (tree) { o.near = Math.max(o.near, 75); o.maxNear = Math.max(o.maxNear, 60); o.far = Math.max(o.far, 165); o.maxFar = Math.max(o.maxFar, 900); } else { o.near *= 1.8; o.maxNear = Math.min(260, o.maxNear * 3); if (o.maxFar) { o.far *= 2.4; o.maxFar = Math.min(3600, o.maxFar * 4); } } this.grow(f.a, o.maxNear); this.grow(f.b, o.maxFar); f.dirty = true; }
+  fine(f) { const o = f.o, tree = f.id === 'plane_tree'; if (o.live) return; if (tree) { o.near = Math.max(o.near, 75); o.maxNear = Math.max(o.maxNear, 60); o.far = Math.max(o.far, 165); o.maxFar = Math.max(o.maxFar, 900); } else { o.near *= 1.8; o.maxNear = Math.min(260, o.maxNear * 3); if (o.maxFar) { o.far *= 2.4; o.maxFar = Math.min(3600, o.maxFar * 4); } } this.grow(f.a, o.maxNear); this.grow(f.b, o.maxFar); f.dirty = true; }
   /** What the shot sees. views: cameras at many moments, near: [x, z] of all that is close to lens and rider. Cells: a ring round every such place, and all that lie in the picture up to `reach` metres; at most `max`, the nearest first. */
   async stand(views, near, { reach = 1500, max = 90, ring = 1, add = [] } = {}) {
     const C = this.L.cells, d = new Map(), F = new THREE.Frustum(), M = new THREE.Matrix4(), S = new THREE.Sphere(), put = (cx, cz, v) => { const k = cx + '_' + cz; if (C.all.has(k)) d.set(k, Math.min(v, d.get(k) ?? 1e9)); }; for (const k of add) d.set(k, 0);

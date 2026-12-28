@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { REST, SIDE, wrap, mixGrip, turn, RELAX, FLAT, FIST } from './body.js'; import { INDEX } from './rig.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), E = (x, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, S = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }, bell = (a, b, c, d, t) => S(a, b, t) * (1 - S(c, d, t)), hsh = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const R = n => REST[INDEX[n]], TAU = Math.PI * 2;
-// ---------- the bike, as built in src/models/boris_bike.js
+// ---------- the bike, as built in src/models/bicing_bike.js
 export const BIKE = { bb: [0, .30, .12], arm: .17, pedal: .156, top: .0145, tilt: .324, pivot: [0, .335, -.474], gripA: [.345, 1.145, -.118], gripB: [.205, 1.163, -.195], gripR: .0185, rear: [0, .335, .55], saddle: [0, 1.055, .46] };
 const axis = V(0, Math.cos(BIKE.tilt), Math.sin(BIKE.tilt)), piv = V(...BIKE.pivot), qSt = new THREE.Quaternion(); const steered = (p, st) => p.sub(piv).applyQuaternion(qSt.setFromAxisAngle(axis, -st)).add(piv);
 // ---------- how a hand lies on a bar: the bar crosses the palm on a slant, from under the forefinger to the heel

@@ -1,7 +1,7 @@
 // Plane leaves under a tree, a drift 2.4 m across, lying flat. Each is a real five-pointed shape, a little curled.
 export const meta = {
   id: 'fallen_leaves', name: 'Fallen plane leaves', kind: 'street',
-  about: 'London plane trees shed leaves and bark all year, which is how they get rid of the soot. The pavement gets it instead.',
+  about: 'Plane trees shed leaves and bark all year, which is how they get rid of the soot. The pavement gets it instead.',
   place: { max: 5000, at: 'beside', of: 'tree', off: .3, within: 2.2, both: true, chance: .55, size: [2.2, 1], out: .75, flat: true, face: 'other', solid: 0, order: 80, near: 26, far: 26, maxNear: 14, maxFar: 0, shadow: false },
 };
 export function build(k, detail) {

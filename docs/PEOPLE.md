@@ -12,7 +12,7 @@ About 60 to 220 people are out around the rider. The street has 29 people and th
 | `src/people/things.js` | Things to hold: umbrella, coffee, phone, bags, stick, camera, pushchair |
 | `src/people/pose.js` | Walking, running, standing, sitting and arm positions (`HOLD`) |
 | `src/people/crowd.js` | Loads the files; draws everyone |
-| `src/people.js` | Where people go: pavements, crossings, bus stops, pubs, cafes, benches, friends, the bell |
+| `src/people.js` | Where people go: pavements, crossings, bus stops, terraces, benches, friends, the bell |
 | `src/people/statue.js` | One person as an ordinary still model, for the album or for your own model |
 
 The [beach crowd](BEACHES.md) loads separately. Its adult bathers, lifeguard and vendors share the street skeleton but have their own clothes, colours and poses.

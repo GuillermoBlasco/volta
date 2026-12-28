@@ -4,7 +4,7 @@ One file in `src/models/` is one species or one plant. It is found by `node tool
 
 ## Add a tree
 
-Copy `src/models/cherry_tree.js`. A tree is a recipe:
+Copy `src/models/jacaranda.js`. A tree is a recipe:
 
 ```js
 import { tree, stand } from '../green/grow.js';
@@ -43,7 +43,7 @@ Then: 1. `node tools/catalogue.mjs`. 2. `node tools/shoot.mjs rowan_tree`. 3. In
 
 ## Add a plant, pot or bed
 
-Copy `src/models/planter.js`. Use a `Green` and its parts, then `done()`:
+Copy `src/models/oleander.js`. Use a `Green` and its parts, then `done()`:
 
 ```js
 import { Green, stand } from '../green/grow.js';
@@ -60,7 +60,7 @@ export const build = (k, detail) => stand(green, detail);
 
 `see`: it has faded out by this many metres. `max`, `maxMid`: most copies near and thinned. `shadow: false` for flat or tiny things. Flowers are painted pale: tint `flowerA` (round heads) or `flowerB` (open trumpets), up to 2. `sky` (0 to 1) darkens the inside. The solid heart of a hedge or ball takes `{ kind: 'leafy' }` as its last argument: it is painted with leaves, so gaps between the cards never show a bare box. `rank` (0 to 1): low ranks stay when the plant thins. Random numbers come only from `b.r(a, b)`.
 
-Kinds that hang: the back of `window_box` and `ivy_wall` is at z = 0 and they face -z; `hanging_basket` clamps to a post at x = z = 0 with its arm 1.1 m up. Add the name at the end of `PLANTS` in `place.js` and place it in `plants()` with `put(kind, x, z, yaw, size, height)`, then run `node tools/bake.mjs`.
+Kinds that hang: the back of `ivy_wall` is at z = 0 and it faces -z. Add the name at the end of `PLANTS` in `place.js` and place it in `plants()` with `put(kind, x, z, yaw, size, height)`, then run `node tools/bake.mjs`.
 
 ## How it works
 
@@ -68,7 +68,7 @@ Kinds that hang: the back of `window_box` and `ivy_wall` is at z = 0 and they fa
 
 Added in the night of 23 December:
 
-- Pollards: `pollard(R)` in `grow.js` makes a street tree cut back to knuckles (`plane_tree/4`, `/5`). Whole streets are chosen for it in `place.js`. `clipped_tree` is now an upright hornbeam and a field maple, not a ball on a stick.
+- Pollards: `pollard(R)` in `grow.js` makes a street tree cut back to knuckles (`plane_tree/4`, `/5`). Whole streets are chosen for it in `place.js`.
 - `mat.js`: `treeTint` gives every tree its own green, one in fifteen dry. `keep` makes crowns fuller or thinner. Gusts cross the town as waves. `FAR` holds all distances. `uFull` is 1 on high quality only; medium and low draw the shorter range `b2`.
 - `leafSheet` in `mat.js` makes the small copies of the leaf sheet itself (about 0.1 s while loading): each keeps the gaps between the leaves. Left to the graphics card, crowns turn into cut paper at 30 m.
 - `solid(..., { fray })` gives flat pieces such as worn earth a ragged edge.
@@ -80,7 +80,7 @@ Added in the night of 23 December:
 
 The leaf and bark sheets are painted by `tools/green-paint.js`; `node tools/green-bake.mjs` writes them to `public/data/green-*.webp`. Only the fine height detail in the bark comes from a photograph, the CC0 one already in `tx-bark-h.webp`.
 
-Run `node tools/bake.mjs` again whenever lamps, cafes, benches, docks or walls move.
+Run `node tools/bake.mjs` again whenever lamps, terraces, benches, docks or walls move.
 
 ## The woods on the hills
 

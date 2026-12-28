@@ -1,7 +1,7 @@
-// London road works: Chapter 8 barriers round a saw-cut hole, cones, signs, flashing lamps, sand, a shovel and a robin. 5 x 2.6 m, signs face -z.
+// Road works: plastic barriers round a saw-cut hole, cones, signs, flashing lamps, sand, a shovel and a robin. 5 x 2.6 m, signs face -z.
 export const meta = {
   id: 'road_works', name: 'Road works',
-  about: "Britain's road works sign is meant to show a man digging. Everyone else sees a man fighting an umbrella.",
+  about: 'The sign is meant to show a man digging. Everyone else sees a man fighting an umbrella.',
   kind: 'street', demo: { on: 1 },
 };
 const RED = 0xc3201b, WHITE = 0xe8e6de, BODY = 0xe4531a, ORANGE = 0xe84a17, RUBBER = 0x1d1e20, YELLOW = 0xf0b90f, STEEL = 0x7d8387, WOOD = 0xb98d56;
@@ -70,7 +70,7 @@ function sheet(c, w) {
   const S = w / 1024, F = "Cabin, 'Gill Sans', 'Helvetica Neue', Arial, sans-serif"; c.scale(S, S); c.lineCap = c.lineJoin = 'round';
   // men at work
   c.save(); c.beginPath(); c.rect(...TRI); c.clip(); c.fillStyle = '#c4161c'; c.fillRect(...TRI);
-  c.fillStyle = '#f1efe8'; c.strokeStyle = '#f1efe8'; c.lineWidth = 26; c.beginPath(); c.moveTo(320, 122); c.lineTo(534, 490); c.lineTo(106, 490); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#f5b800'; c.strokeStyle = '#f5b800'; c.lineWidth = 26; c.beginPath(); c.moveTo(320, 122); c.lineTo(534, 490); c.lineTo(106, 490); c.closePath(); c.fill(); c.stroke();
   const line = (lw, ...p) => { c.lineWidth = lw; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); };
   c.strokeStyle = c.fillStyle = '#111'; c.beginPath(); c.arc(326, 212, 25, 0, 7); c.fill();
   c.beginPath(); c.moveTo(300, 250); c.lineTo(338, 252); c.lineTo(322, 318); c.lineTo(290, 366); c.lineTo(244, 348); c.lineTo(262, 292); c.closePath(); c.lineWidth = 14; c.fill(); c.stroke();
@@ -80,13 +80,13 @@ function sheet(c, w) {
   c.beginPath(); c.moveTo(372, 488); c.quadraticCurveTo(404, 452, 432, 436); c.quadraticCurveTo(462, 424, 484, 456); c.lineTo(504, 488); c.closePath(); c.fill(); c.restore();
   // diversion
   const [, dy, dw, dh] = DIV; c.fillStyle = '#f5b800'; c.fillRect(0, dy, dw, dh); c.strokeStyle = '#111'; c.lineWidth = 12; c.beginPath(); c.roundRect(20, dy + 20, dw - 40, dh - 40, 26); c.stroke();
-  c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 126px ${F}`; c.fillText('Diversion', 320, dy + 128, 560);
+  c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 126px ${F}`; c.fillText('Desviament', 320, dy + 128, 560);
   c.beginPath(); c.moveTo(120, dy + 262); c.lineTo(400, dy + 262); c.lineTo(346, dy + 208); c.lineTo(424, dy + 208); c.lineTo(516, dy + 290); c.lineTo(424, dy + 372); c.lineTo(346, dy + 372); c.lineTo(400, dy + 318); c.lineTo(120, dy + 318); c.closePath(); c.fill();
   // the board of broken promises
-  const [ix, iy, iw, ih] = INFO, m = ix + iw / 2; c.fillStyle = '#f0eee6'; c.fillRect(ix, iy, iw, ih); c.fillStyle = '#c4161c'; c.fillRect(ix, iy, iw, 104); c.fillStyle = '#fff'; c.font = `700 62px ${F}`; c.fillText('Road works', m, iy + 55, 320);
-  c.fillStyle = '#16181a'; c.font = `600 40px ${F}`; c.fillText('Sorry for any delay', m, iy + 140, 320); c.font = `600 50px ${F}`; c.fillText('Works end', m, iy + 200, 320);
-  c.font = `700 56px ${F}`; c.fillText('March', m - 80, iy + 268, 140); c.fillText('June', m + 88, iy + 268, 130); c.strokeStyle = '#1b3f9c'; line(7, [m - 158, iy + 284], [m - 6, iy + 254]); line(7, [m + 24, iy + 256], [m + 156, iy + 282]);
-  c.save(); c.translate(m, iy + 380); c.rotate(-.07); c.fillStyle = '#1b3f9c'; c.font = "italic 700 124px 'Marker Felt', 'Bradley Hand', 'Comic Sans MS', cursive"; c.fillText('soon', 0, 0, 320); c.restore();
+  const [ix, iy, iw, ih] = INFO, m = ix + iw / 2; c.fillStyle = '#f0eee6'; c.fillRect(ix, iy, iw, ih); c.fillStyle = '#c4161c'; c.fillRect(ix, iy, iw, 104); c.fillStyle = '#fff'; c.font = `700 62px ${F}`; c.fillText('Obres', m, iy + 55, 320);
+  c.fillStyle = '#16181a'; c.font = `600 40px ${F}`; c.fillText('Disculpeu les molèsties', m, iy + 140, 320); c.font = `600 50px ${F}`; c.fillText('S’acaben al', m, iy + 200, 320);
+  c.font = `700 56px ${F}`; c.fillText('març', m - 80, iy + 268, 140); c.fillText('juny', m + 88, iy + 268, 130); c.strokeStyle = '#1b3f9c'; line(7, [m - 158, iy + 284], [m - 6, iy + 254]); line(7, [m + 24, iy + 256], [m + 156, iy + 282]);
+  c.save(); c.translate(m, iy + 380); c.rotate(-.07); c.fillStyle = '#1b3f9c'; c.font = "italic 700 124px 'Marker Felt', 'Bradley Hand', 'Comic Sans MS', cursive"; c.fillText('aviat', 0, 0, 320); c.restore();
   // road grime
   for (let i = 0; i < 260; i++) { const h = q => { const v = Math.sin(i * 12.9898 + q * 78.233) * 43758.5453; return v - Math.floor(v); }; c.fillStyle = `rgba(60,50,38,${.03 + h(3) * .09})`; c.beginPath(); c.arc(h(1) * 1024, h(2) * 1024, 1 + h(4) * 5, 0, 7); c.fill(); }
 }

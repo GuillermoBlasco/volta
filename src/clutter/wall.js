@@ -1,5 +1,5 @@
 // Things fixed to houses and lamp posts: alarm boxes, cables, cameras, dishes, fans; and the notices people cable-tie to street lamps.
-import { slots, pic, sheet } from './lib.js';
+import { slots, pic } from './lib.js';
 const Q = Math.PI / 2;
 const cable = (k, P, r = .007, hex = 0x1d1e20) => k.tube(P, r, hex, P.length * 7, 4);
 /** Alarm boxes, cameras, cables, dishes, vents, air conditioning. Origin on the wall, -z away from it. */

@@ -1,8 +1,8 @@
 // What collects in the gutter: a can, a crushed cup, a crisp packet, receipts, cigarette ends, a few leaves. A strip 2 m long, .4 wide, lying flat on the road.
 export const meta = {
   id: 'gutter_litter', name: 'Litter', kind: 'street',
-  about: 'The City sweeps its streets every night of the year. By noon the crisp packets are back.',
-  place: { max: 4500, at: 'road', across: [.462, .47], every: 34, chance: .34, streets: ['high', 'side', 'mews'], districts: { soho: 1.7, east: 1.3, south: 1.2, city: .7, west: .6, '*': 1 }, size: [2, .3], flat: true, face: 'along', solid: 0, order: 80, near: 24, far: 24, maxNear: 9, maxFar: 0, shadow: false },
+  about: 'The city sweeps and washes its streets by night. By noon the crisp packets are back.',
+  place: { max: 4500, at: 'road', across: [.462, .47], every: 34, chance: .34, streets: ['high', 'side'], size: [2, .3], flat: true, face: 'along', solid: 0, order: 80, near: 24, far: 24, maxNear: 9, maxFar: 0, shadow: false },
 };
 export function build(k, detail) {
   const { hash, box, cyl, put, THREE } = k, m = [], scrap = (w, l, hex, x, z, a, lift, i) => { const g = new THREE.PlaneGeometry(w, l, 3, 3); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let j = 0; j < p.count; j++) p.setY(j, .006 + hash(j + i * 17, 3) * lift); g.computeVertexNormals(); const q = k.paint(g, hex); k.shade(q, (X, Y, Z, c) => c.multiplyScalar(.75 + 9 * Y)); m.push(put(q, { at: [x, 0, z], rot: [0, a, 0] })); };

@@ -6,7 +6,7 @@ Every model hands back `parts: { slot: [shapes] }`. The slot decides how a shape
 
 | slot | use it for | what it does by itself |
 |---|---|---|
-| `stone` | Portland and Bath stone | courses, a tone per block, rain streaks, soot under ledges |
+| `stone` | dressed stone | courses, a tone per block, rain streaks, soot under ledges |
 | `plain` | render, concrete, plaster, smooth stone | stains and streaks, no joints |
 | `brick` | brickwork | each brick its own shade, worn pointing |
 | `roof` | slate, lead, copper | seams, patina |
@@ -62,7 +62,7 @@ export function build(k, detail) {
 
 ## How reflections work
 
-What stands in the picture itself is followed there (`src/light/gloss.js`). For the rest there are no cube cameras: a strip picture of London house fronts, drawn at load, is placed on both sides of the current street. For each pixel the shader finds where the reflected ray meets the houses, the sky above the roofs or the road, with the sun and lit windows taken into account. This works for materials with a roughness under about .6.
+What stands in the picture itself is followed there (`src/light/gloss.js`). For the rest there are no cube cameras: a strip picture of Barcelona house fronts, drawn at load, is placed on both sides of the current street. For each pixel the shader finds where the reflected ray meets the houses, the sky above the roofs or the road, with the sun and lit windows taken into account. This works for materials with a roughness under about .6.
 
 ## Vehicles
 

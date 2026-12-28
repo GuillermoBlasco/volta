@@ -1,6 +1,6 @@
 # Barcelona: brief for every builder
 
-This is a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes) (MIT). We keep its engine and its way of working and replace London by Barcelona. The aim is the realism of the original: a local must know the street at once. Read this page, then WINDOW, which says how the city is cut into cells, then the page in `docs/` for your part (MODELS, STREETS, FACADES, ROADS, GREEN, LIGHT, HORIZON, PEOPLE). Those pages still say London; the method is the same.
+This is a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes) (MIT). We keep its engine and its way of working; the city is Barcelona. The aim is the realism of the original: a local must know the street at once. Read this page, then WINDOW, which says how the city is cut into cells, then the page in `docs/` for your part (MODELS, STREETS, FACADES, ROADS, GREEN, LIGHT, HORIZON, PEOPLE).
 
 ## Rules for working together
 1. Write only the files your task names. If another file must change, say so in your report: file, reason, exact change.

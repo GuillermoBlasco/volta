@@ -2,7 +2,7 @@
 // Bays stand side by side until the whole house front is covered (place.fill), and are stretched a little to reach the roof (place.fit).
 export const meta = {
   id: 'scaffold', name: 'Scaffolding', kind: 'street',
-  about: 'Each tube is a little over 48 mm across, and has been since long before the metric system. The kettle is always on the second lift.',
+  about: 'Each tube is a little over 48 mm across, and has been since long before the metric system.',
   place: { at: 'front', chance: .024, high: [8.6, 15.5], fit: 11.4, size: [2.4, 1.3], tall: 11, walk: .5, apart: 90, solid: 0, order: 10, near: 26, far: 230, maxNear: 8, maxFar: 34, farShadow: true },
 };
 export function build(k, detail) {

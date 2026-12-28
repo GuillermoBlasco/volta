@@ -1,4 +1,4 @@
-// Everything that stands on the pavement: phone boxes, lamps, stalls, pubs, trees, and the hire docks.
+// Everything that stands on the pavement: lamps, seats, stops, stairs to the metro, trees, and the hire docks.
 import { doors, doorsReady, inCell, stand, BUILT } from './transit/doors.js';
 import * as THREE from 'three';
 import { U, hash, project } from './data.js';
@@ -10,7 +10,7 @@ import { Still, VIEW } from './still.js';
 import { Parking } from './parking.js';
 import { Clutter, KINDS, notices } from './clutter/index.js';
 import { weather } from './clutter/age.js';
-import { district } from './facade/quarters.js';
+import { district } from './district.js';
 import { squeeze, loosen } from './pack.js';
 import { H } from './land.js';
 import { above } from './sticky.js';
@@ -20,26 +20,13 @@ const Q = Math.PI / 2, face = o => o.yaw + Q; // the map's angles point at the r
 
 // id: [how near the full model shows, how far the light one does, how many; width of the obstacle]
 const STREET = {
-  k2: [{ near: 34, far: 420 }, .56],
-  k6: [{ near: 34, far: 420 }, .5],
-  pillar_box: [{ near: 26, far: 340 }, .26],
-  edward_post_box: [{ near: 60, far: 60, maxFar: 0, maxNear: 6 }, .3],
   street_lamp: [{ near: 30, far: 330, maxNear: 60, maxFar: 1400, farShadow: false }, .12],
-  dolphin_lamp: [{ near: 34, far: 360 }, .3],
-  trafalgar_lamp: [{ near: 90, far: 90, maxFar: 0, maxNear: 12 }, .3],
   park_bench: [{ near: 24, far: 190, maxFar: 260 }],
-  camel_bench: [{ near: 80, far: 80, maxFar: 0, maxNear: 10 }],
   bollard: [{ near: 20, far: 170, maxNear: 60, maxFar: 700, farShadow: false }, .1],
   litter_bin: [{ near: 20, far: 160 }, .24],
-  belisha_beacon: [{ near: 60, far: 260, maxNear: 30 }, .08],
   traffic_light: [{ near: 34, far: 300 }, .1],
   bus_stop: [{ near: 36, far: 300 }],
   tube_entrance: [{ near: 40, far: 380 }],
-  pub_front: [{ near: 44, far: 210 }],
-  cafe_set: [{ near: 24, far: 130 }, .45],
-  flower_stall: [{ near: 34, far: 170 }, 1],
-  fruit_stall: [{ near: 34, far: 170 }, 1],
-  news_stand: [{ near: 34, far: 200 }, 1],
   road_works: [{ near: 50, far: 260 }, 1.5],
   bicing_dock: [{ near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }],
   bicing_bike: [{ near: 13, far: 190, maxNear: 26, maxFar: 420 }],
@@ -49,10 +36,10 @@ const STREET = {
 // The lists keep the names roads, people and trees know them by; this is what is drawn for each: [model, places].
 const OLD_TOWN = new Set(['gotic', 'raval', 'born', 'barceloneta']), oldTown = o => OLD_TOWN.has(district(o.x, o.z)), split = (L, f, a, b) => [[a, L.filter(f)], [b, L.filter(o => !f(o))]];
 const DRAWN = { traffic_light: 'semafor', bus_stop: 'parada_bus', tube_entrance: 'metro_entrada', litter_bin: 'paperera', bollard: 'pilona' };
-const EARS = ['terrace', 'cafe_set', 'bistro', 'tube_entrance', 'park_bench', 'terrassa', 'terrassa_petita'], modelsOf = id => id === 'street_lamp' ? ['fanal_antic', 'fanal_eixample'] : id === 'park_bench' ? ['cadira', 'banc_fusta'] : [DRAWN[id] || id];
+const EARS = ['tube_entrance', 'park_bench', 'terrassa', 'terrassa_petita'], modelsOf = id => id === 'street_lamp' ? ['fanal_antic', 'fanal_eixample'] : id === 'park_bench' ? ['cadira', 'banc_fusta'] : [DRAWN[id] || id];
 const drawn = (id, L) => id === 'street_lamp' ? split(L, oldTown, 'fanal_antic', 'fanal_eixample') : id === 'park_bench' ? split(L, o => hash(o.x * 10 | 0, o.z * 10 | 0) < .16, 'cadira', 'banc_fusta') : [[DRAWN[id] || id, L]];
 // nothing that has stood in a pavement for twenty years is quite upright: radians, and how many are far worse
-const LEAN = { k2: [.004], k6: [.007], pillar_box: [.006], street_lamp: [.009, .04], dolphin_lamp: [.004], park_bench: [.008], bollard: [.03, .1], litter_bin: [.018, .06], belisha_beacon: [.012, .04], traffic_light: [.01, .05], bus_stop: [.005], news_stand: [.006], cafe_set: [.006] };
+const LEAN = { street_lamp: [.009, .04], park_bench: [.008], bollard: [.03, .1], litter_bin: [.018, .06], traffic_light: [.01, .05], bus_stop: [.005] };
 const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach((o, i) => { const g = k => hash(i, k) + hash(i, k + 1) - 1, w = a * (hash(i, 77) < bad ? 3.2 : 1); o.pitch = g(70) * w * 1.6; o.roll = g(73) * w * 1.6; }); };
 
 export class Props {
@@ -69,35 +56,12 @@ export class Props {
   /** Asks how full the stations are now. The answer counts for the cells that come after it, so that no bike appears or goes while one looks. */
   async live() { this.full = await fillings(this.docks); return this.full.size; }
   point(P, i, id) { const [, x, z, yaw, name, v] = P.subarray(i * 6, i * 6 + 6); return { x, y: KERB, z, raw: yaw, yaw: yaw + Q, name: name ? this.names[name - 1] : '', v, id, state: {} }; }
-  near(list, r = 14) { const L = list.map(q => project(q[0], q[1])); return o => L.some(([x, z]) => Math.abs(x - o.x) < r && Math.abs(z - o.z) < r); }
-  /** The house front that a place looks out of: a point on the wall, facing the street. */
-  front(x, z) {
-    const S = this.s, q = S.nearest(x, z, 48, 7); if (!q) return null; const dx = x - q.x, dz = z - q.z, L = Math.hypot(dx, dz) || 1, ex = dx / L * (L + 5), ez = dz / L * (L + 5); let b = 2, n = null;
-    for (const i of S.solid.near(q.x + ex / 2, q.z + ez / 2, (L + 5) / 2 + 1)) { const g = S.side(i), wx = g[2] - g[0], wz = g[3] - g[1], D = ex * wz - ez * wx; if (Math.abs(D) < 1e-6) continue; const t = ((g[0] - q.x) * wz - (g[1] - q.z) * wx) / D, u = ((g[0] - q.x) * ez - (g[1] - q.z) * ex) / D; if (t > .02 && t < b && u >= 0 && u <= 1) { const l = Math.hypot(wx, wz), k = Math.max(0, 1.6 / l); if (l < 3) continue; const v = Math.min(1 - k, Math.max(k, u)); b = t; let nx = wz / l, nz = -wx / l; if (nx * dx + nz * dz > 0) { nx = -nx; nz = -nz; } n = { x: g[0] + wx * v, z: g[1] + wz * v, nx, nz, l, yaw: Math.atan2(nx, -nz) }; } }
-    return n;
-  }
   /** Works out where everything stands in a cell. Slow, so tools/bake.mjs runs it once and the game loads the answer. X: the lists of extras.json, edges: the streets of the cell. */
   layout({ K }, X, edges) {
-    const out = {}, { s: S } = this, split = (L, f) => [L.filter(f), L.filter(o => !f(o))];
-    const at = (x, z, yaw, o = {}) => ({ x, y: KERB, z, yaw, state: {}, ...o }), once = r => { const g = new Grid(20); return o => { for (const q of g.near(o.x, o.z, r)) if (Math.hypot(q.x - o.x, q.z - o.z) < r) return false; g.add(o, o.x, o.z, o.x, o.z); return true; }; }, free = once(2.2), paved = (x, z) => S.surface(x, z) >= 1 && !S.resolve({ x, z }, .5), street = o => { const q = S.nearest(o.x, o.z, 30, 7); return q ? S.names[S.name[q.e] - 1] || '' : ''; };
-    // telephone and post
-    const phones = K.phone.filter(once(.85)), modern = this.near(X.modern, 1.2), k2 = this.near(X.k2, 1.2), [K2, rest] = split(phones.filter(o => !modern(o)), k2), ed = this.near(X.edward, 1.5), [E7, pb] = split(K.post, ed); phones.filter(o => !modern(o)).forEach(free);
-    out.k2 = K2; out.k6 = rest; out.pillar_box = pb; out.edward_post_box = E7;
-    // lamps and seats: dolphins and camels on the Embankment
-    const emb = o => /Embankment|Albert Embankment|The Queen’s Walk|Queen's Walk/.test(street(o)), [trafX, trafZ] = project(51.50775, -.12795), [dl, l0] = split(K.lamp, emb), [tl, sl] = split(l0, o => Math.hypot(o.x - trafX, o.z - trafZ) < 95);
-    out.street_lamp = sl; out.dolphin_lamp = dl; out.trafalgar_lamp = tl;
-    const benches = K.bench.filter(o => S.surface(o.x, o.z) !== 0), [cb, pbn] = split(benches, emb); for (const e of this.edges(/^Victoria Embankment$/)) for (let q = 15; q < S.len[e]; q += 44) { const o = S.at(e, q); for (const sd of [1, -1]) { const x = o.x - o.dz * sd * (S.w[e] / 2 + 3.2), z = o.z + o.dx * sd * (S.w[e] / 2 + 3.2); if (paved(x, z) && free({ x, z }) && cb.length < 60) { cb.push(at(x, z, Math.atan2(o.dz * sd, o.dx * sd))); break; } } }
-    out.park_bench = pbn; out.camel_bench = cb;
-    out.bollard = K.bollard; out.litter_bin = K.bin; out.belisha_beacon = K.belisha; out.traffic_light = K.signal;
+    const out = {}, { s: S } = this;
+    const at = (x, z, yaw, o = {}) => ({ x, y: KERB, z, yaw, state: {}, ...o }), once = r => { const g = new Grid(20); return o => { for (const q of g.near(o.x, o.z, r)) if (Math.hypot(q.x - o.x, q.z - o.z) < r) return false; g.add(o, o.x, o.z, o.x, o.z); return true; }; }, free = once(2.2), paved = (x, z) => S.surface(x, z) >= 1 && !S.resolve({ x, z }, .5);
+    out.street_lamp = K.lamp; out.park_bench = K.bench.filter(o => S.surface(o.x, o.z) !== 0); out.bollard = K.bollard; out.litter_bin = K.bin; out.traffic_light = K.signal;
     const stops = [...K.busstop, ...X.parada.map(q => at(...project(q[0], q[1]), 0))].filter(once(9)); for (const o of stops) { const r = S.nearest(o.x, o.z, 30, 6); if (r) { const d = Math.max(r.d, S.w[r.e] / 2 + 1.9), nx = (o.x - r.x) / (r.d || 1), nz = (o.z - r.z) / (r.d || 1); o.x = r.x + nx * d; o.z = r.z + nz * d; o.yaw = Math.atan2(-nx, nz); } o.gone = !!S.resolve({ x: o.x, z: o.z }, .9); free(o); } out.bus_stop = stops.filter(o => !o.gone); out.tube_entrance = K.tube.filter(once(7)).filter(o => S.surface(o.x, o.z) !== 0 && !S.resolve({ x: o.x, z: o.z }, 1));
-    // pubs, cafes, stalls: stand where the real ones are, against the real house fronts
-    const wall = (list, keep = () => true) => list.map((q, i) => { const f = this.front(...project(q[0], q[1])); return f && keep(i) ? { ...f, id: i } : null; }).filter(Boolean), off = (f, d) => at(f.x + f.nx * d, f.z + f.nz * d, f.yaw, { id: f.id });
-    out.plaque = X.plaque.map(q => { const [x, z] = project(q[0], q[1]), f = this.front(x, z); return f && Math.hypot(f.x - x, f.z - z) < 30 ? at(f.x, f.z, f.yaw) : at(0, 0, 0); });
-    const pubs = wall(X.pub).filter(f => f.l > 4).filter(once(6)); out.pub_front = pubs.map(f => at(f.x, f.z, f.yaw));
-    const cafes = wall(X.cafe, i => hash(i, 3) < .62).map(f => off(f, 1.25)).filter(o => paved(o.x, o.z) && paved(o.x + Math.sin(o.yaw), o.z - Math.cos(o.yaw)) && free(o)); out.cafe_set = cafes;
-    const fl = wall(X.florist).map(f => off(f, 1.1)).filter(o => paved(o.x, o.z)), fr = wall(X.fruit).map(f => off(f, 1.3)).filter(o => paved(o.x, o.z)), nw = wall(X.news, i => i % 2 === 0).map(f => off(f, 1.1)).filter(o => paved(o.x, o.z) && paved(o.x + Math.sin(o.yaw) * 1.4, o.z - Math.cos(o.yaw) * 1.4)).filter(free);
-    for (const [i, q] of X.market.entries()) { const [x, z] = project(q[0], q[1]), r = S.nearest(x, z, 60, 7); if (!r) continue; for (let k = -5; k <= 5; k++) { const a = Math.max(2, Math.min(S.len[r.e] - 2, r.s + k * 4.6)), o = S.at(r.e, a), sd = (k + i) & 1 ? 1 : -1, d = S.w[r.e] / 2 + 1.3, p = at(o.x - o.dz * sd * d, o.z + o.dx * sd * d, Math.atan2(o.dz * sd, o.dx * sd), { id: k }); if (S.surface(p.x, p.z) >= 1 && !S.resolve({ x: p.x, z: p.z }, .8) && free(p) && free(at(p.x + 1, p.z, 0))) ((k + 9 + i) % 3 ? fr : fl).push(p); } }
-    out.flower_stall = fl; out.fruit_stall = fr; out.news_stand = nw; this.stalls = [...fl, ...fr, ...nw]; this.cafes = cafes; this.pubs = pubs;
     const rw = []; for (const e of edges) { if (hash(e, 211) > 1 / 211 || S.rank[e] > 5 || S.len[e] < 40) continue; const o = S.at(e, S.len[e] / 2), d = S.w[e] / 2 + 2, x = o.x - o.dz * d, z = o.z + o.dx * d; if ([[0, 0], [2, 0], [-2, 0], [0, 1.2], [0, -1.2]].every(([a, b]) => paved(x + o.dx * a - o.dz * b, z + o.dz * a + o.dx * b)) && free({ x, z })) rw.push(at(x, z, Math.atan2(o.dz, o.dx))); } out.road_works = rw;
     out.docks = K.dock.map(d => this.stand(d));
     return out;
@@ -122,7 +86,7 @@ export class Props {
   plain(c) { const K = c.K; return { street_lamp: K.lamp, park_bench: K.bench, bollard: K.bollard, litter_bin: K.bin, traffic_light: K.signal, docks: K.dock.map(d => this.stand(d)), rows: [], things: {} }; }
   /** The ways down to the trains stand where the network says (src/transit/doors.js); what stood in their place makes room, and their sides are walls. */
   wells(c, L) {
-    const D = inCell(c.cx, c.cz); L.tube_entrance = D.filter(d => d.kind !== 2).map(d => ({ ...stand(d), y: KERB, state: {}, id: d.id })); for (const k of ['park_bench', 'bollard', 'litter_bin', 'camel_bench', 'cafe_set', 'street_lamp']) if (L[k]?.length) L[k] = L[k].filter(o => !D.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 5 && Math.abs((o.x - d.x) * Math.cos(d.yaw) + (o.z - d.z) * Math.sin(d.yaw)) < (BUILT[d.id]?.[0] ?? 1.06) + .64 && Math.abs((o.x - d.x) * Math.sin(d.yaw) - (o.z - d.z) * Math.cos(d.yaw)) < (BUILT[d.id]?.[1] ?? 2.5) + 1.1));
+    const D = inCell(c.cx, c.cz); L.tube_entrance = D.filter(d => d.kind !== 2).map(d => ({ ...stand(d), y: KERB, state: {}, id: d.id })); for (const k of ['park_bench', 'bollard', 'litter_bin', 'street_lamp']) if (L[k]?.length) L[k] = L[k].filter(o => !D.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 5 && Math.abs((o.x - d.x) * Math.cos(d.yaw) + (o.z - d.z) * Math.sin(d.yaw)) < (BUILT[d.id]?.[0] ?? 1.06) + .64 && Math.abs((o.x - d.x) * Math.sin(d.yaw) - (o.z - d.z) * Math.cos(d.yaw)) < (BUILT[d.id]?.[1] ?? 2.5) + 1.1));
     for (const d of D) { if (d.kind === 2) continue; const s = Math.sin(d.yaw), q = Math.cos(d.yaw), at = (u, v) => [d.x + q * u + s * v, d.z + s * u - q * v], [h, l] = BUILT[d.id] || [1.06, 2.5], A = at(-h, .1 - l), B = at(-h, l), C = at(h, l), E = at(h, .1 - l); this.s.wall(...A, ...B, true); this.s.wall(...B, ...C, true); this.s.wall(...C, ...E, true); }
   }
   *add(c) {
@@ -152,7 +116,6 @@ export class Props {
       const wide = (w >= d) === (P.face !== 'along'), c = Math.cos(q.yaw), s = Math.sin(q.yaw), n = Math.max(1, Math.round((big - r * 2) / r) + 1); for (let j = 0; j < n; j++) { const a = n === 1 ? 0 : (j / (n - 1) - .5) * (big - r * 2); S.post(q.x + (wide ? c : -s) * a, q.z + (wide ? s : c) * a, r); } if (deep) { const hw = (wide ? w : w) / 2, hd = d / 2, f = P.face === 'along' ? [hd, hw] : [hw, hd], C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [q.x + c * a * f[0] - s * b * f[1], q.z + s * a * f[0] + c * b * f[1]]); for (let j = 0; j < 4; j++) S.wall(...C[j], ...C[(j + 1) % 4], true); } } // big things are walls too, so that walkers go round them
     if (KINDS[id]) this.clutter.add(id, list, c); else c.give(id, list);
   }
-  *edges(re) { const S = this.s; for (let e = 0; e < S.n; e++) if (S.name[e] && re.test(S.names[S.name[e] - 1])) yield e; }
   /** rise: how far the eye is above the street (riseOf). */
   update(x, z, t, rise = 0) {
     const all = above('signals', rise, 130); this.green?.update(x, z, t, rise); this.clutter?.update(x, z, rise);

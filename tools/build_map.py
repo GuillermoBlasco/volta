@@ -675,7 +675,7 @@ def main(osm, cad, open_data, stations, outdir):
                     if (end or not edges[i][4]) and (i, end) not in lit and 20 < (L - s if end else s) and 5 < (s if end else L - s): lit[i, end] = s - 3.3 if end else s + 3.3
     sig = []
     # ---- points: furniture, trees, docks
-    KIND = {k: i for i, k in enumerate(['tree', 'lamp', 'phone', 'post', 'bollard', 'busstop', 'bench', 'tube', 'signal', 'dock', 'bin', 'belisha', 'cabinet'])}   # Barcelona has no phone, post or belisha here; the game still expects the lists
+    KIND = {k: i for i, k in enumerate(['tree', 'lamp', 'bollard', 'busstop', 'bench', 'tube', 'signal', 'dock', 'bin', 'cabinet'])}
     pts = []
     def add(k, x, z, yaw=None, s=None, v=0):
         if not AREA.contains(Point(x, z)): return

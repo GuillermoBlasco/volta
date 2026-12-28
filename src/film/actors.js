@@ -1,12 +1,12 @@
 // Extras hired for the film: vehicles that pass on cue, pigeons that rise on cue, set dressing, cloud to fall through, and the far town's lights.
 import * as THREE from 'three';
 import { U, hash, clamp, lerp } from '../data.js';
-import { Folk, cast } from './moments.js';
+import { model } from '../world.js';
 import { Crowd } from '../kit.js';
 import { KINDS } from '../traffic.js';
 import { Ride, smooth } from './track.js';
 import { LAND, landUniforms } from '../land.js';
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180, cast = id => model(id, 0, true);
 
 /** The same shape under a name of its own. The game's copies of a model write how far each has moved into its geometry, for as many as the game has: a second group that shares it would lose the rest. */
 export function own(g) { const q = new THREE.BufferGeometry().setIndex(g.index); q.attributes = { ...g.attributes }; q.deleteAttribute('lGoA').deleteAttribute('lGoB'); q.groups = g.groups; q.drawRange = g.drawRange; return q; }
@@ -14,16 +14,16 @@ export function own(g) { const q = new THREE.BufferGeometry().setIndex(g.index);
 /** One group of copies of a game model, posed exactly for any moment. */
 export async function troupe(scene, id, items) { const c = await cast(id); if (!c || c === 'later') { console.warn('film: no model ' + id); return null; } const k = new Crowd(scene, c, Math.max(1, items.length)); k.items = items; for (const m of k.meshes) { m.userData.film = 1; m.geometry = own(m.geometry); } k.pose(0, true); return k; }
 
-/** cues: [{ kind: 'taxi_bcn', pts, speed, start, color, siren, y }]: each drives its own road, speeds keyed by the shot's time. Entries with `who` are people who act: see moments.js. */
+/** cues: [{ kind: 'taxi_bcn', pts, speed, start, color, siren, y }]: each drives its own road, speeds keyed by the shot's time. */
 export class Cues {
-  async load(scene, list = [], height) { this.L = []; this.folk = await new Folk().load(scene, list.filter(q => q.who), height); for (const q of list.filter(q => !q.who)) { const r = new Ride(q.pts, q.speed, height, { start: q.start || 0, flat: 3 }), it = { x: 0, y: 0, z: 0, yaw: 0, color: q.color ?? KINDS.find(k => k.id === q.kind)?.c[0], state: { roll: 0, speed: 0, crank: 0, siren: q.siren ? 1 : 0, brake: 0 }, phase: 0 }; this.L.push({ r, it, k: await troupe(scene, q.kind, [it]), q }); } return this; }
-  set(t) { for (const { r, it, k, q } of this.L) { const p = r.at(t); it.x = p.x; it.y = q.y ?? (q.walk ? p.y : 0); it.z = p.z; it.yaw = p.yaw; if (q.walk) { it.phase = p.s * 4.394 + q.walk; it.state.go = clamp(p.v / 1.1, 0, 1); } it.state.speed = p.v; it.state.roll = p.s / .45; it.state.crank = p.s / 1.05; it.state.brake = r.v(t + .1) < r.v(t) - .02 ? 1 : 0; k?.pose(t, true); } this.folk?.set(t, this.L); }
+  async load(scene, list = [], height) { this.L = []; for (const q of list) { const r = new Ride(q.pts, q.speed, height, { start: q.start || 0, flat: 3 }), it = { x: 0, y: 0, z: 0, yaw: 0, color: q.color ?? KINDS.find(k => k.id === q.kind)?.c[0], state: { roll: 0, speed: 0, crank: 0, siren: q.siren ? 1 : 0, brake: 0 }, phase: 0 }; this.L.push({ r, it, k: await troupe(scene, q.kind, [it]), q }); } return this; }
+  set(t) { for (const { r, it, k, q } of this.L) { const p = r.at(t); it.x = p.x; it.y = q.y ?? (q.walk ? p.y : 0); it.z = p.z; it.yaw = p.yaw; if (q.walk) { it.phase = p.s * 4.394 + q.walk; it.state.go = clamp(p.v / 1.1, 0, 1); } it.state.speed = p.v; it.state.roll = p.s / .45; it.state.crank = p.s / 1.05; it.state.brake = r.v(t + .1) < r.v(t) - .02 ? 1 : 0; k?.pose(t, true); } }
   /** crowd: [{ at: [x, z], r, n }]: people strolling about a square, where the game's own walkers keep to the pavements. Whoever would meet the lead or the camera stays at home. */
   async crowd(scene, list = [], height, S, len, busy) {
-    const IDS = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'], by = {}; for (const [g, c] of (list || []).entries()) for (let i = 0, n = 0; i < c.n * 5 && n < c.n; i++) { const a = hash(i, g + 21) * 6.283, d = Math.sqrt(hash(g + 3, i)) * c.r, x = c.at[0] + Math.cos(a) * d, z = c.at[1] + Math.sin(a) * d, b = hash(i, g + 40) * 6.283, still = hash(i, g + 60) < .22, v = still ? 0 : .95 + hash(i, g + 50) * .55, l = Math.max(1, v * len + .5), fx = Math.sin(b), fz = -Math.cos(b); if (S.inside?.(x, z) || !S.clear(x - fx * .6, z - fz * .6, x + fx * (l + .6), z + fz * (l + .6)) || S.bumpPosts({ x, z }, .4)) continue; let bad = 0; for (let t = 0; t <= len && !bad; t += .1) for (const p of [...busy(t), ...this.folk.spots(t)]) if (Math.hypot(x + fx * v * t - p[0], z + fz * v * t - p[1]) < p[2]) bad = 1; if (bad) continue; n++; (by[IDS[Math.floor(hash(i, g + 70) * 4)]] ??= []).push({ r: new Ride([[x, z], [x + fx * l, z + fz * l]], v, height), q: { walk: 1 + hash(i, 9) * 6 }, it: { x, y: 0, z, yaw: b, color: [0x2f3b52, 0x6d4a35, 0x7c2f35, 0xb9a88a, 0x38553f, 0xc99a3c, 0x55585e][Math.floor(hash(i, g + 80) * 7)], state: { go: v ? 1 : 0 }, phase: 0 } }); }
+    const IDS = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'], by = {}; for (const [g, c] of (list || []).entries()) for (let i = 0, n = 0; i < c.n * 5 && n < c.n; i++) { const a = hash(i, g + 21) * 6.283, d = Math.sqrt(hash(g + 3, i)) * c.r, x = c.at[0] + Math.cos(a) * d, z = c.at[1] + Math.sin(a) * d, b = hash(i, g + 40) * 6.283, still = hash(i, g + 60) < .22, v = still ? 0 : .95 + hash(i, g + 50) * .55, l = Math.max(1, v * len + .5), fx = Math.sin(b), fz = -Math.cos(b); if (S.inside?.(x, z) || !S.clear(x - fx * .6, z - fz * .6, x + fx * (l + .6), z + fz * (l + .6)) || S.bumpPosts({ x, z }, .4)) continue; let bad = 0; for (let t = 0; t <= len && !bad; t += .1) for (const p of busy(t)) if (Math.hypot(x + fx * v * t - p[0], z + fz * v * t - p[1]) < p[2]) bad = 1; if (bad) continue; n++; (by[IDS[Math.floor(hash(i, g + 70) * 4)]] ??= []).push({ r: new Ride([[x, z], [x + fx * l, z + fz * l]], v, height), q: { walk: 1 + hash(i, 9) * 6 }, it: { x, y: 0, z, yaw: b, color: [0x2f3b52, 0x6d4a35, 0x7c2f35, 0xb9a88a, 0x38553f, 0xc99a3c, 0x55585e][Math.floor(hash(i, g + 80) * 7)], state: { go: v ? 1 : 0 }, phase: 0 } }); }
     for (const id in by) { const k = await troupe(scene, id, by[id].map(b => b.it)); by[id].forEach((b, i) => this.L.push({ ...b, k: i === by[id].length - 1 ? k : null })); }
   }
-  clear(scene) { for (const q of this.L || []) for (const m of q.k?.meshes || []) scene.remove(m); this.L = []; this.folk?.clear(); }
+  clear(scene) { for (const q of this.L || []) for (const m of q.k?.meshes || []) scene.remove(m); this.L = []; }
 }
 
 /** pigeons: [{ at: [x, z], n, r, t: when they go up, to: degrees they fly towards, y }]. */

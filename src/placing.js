@@ -9,7 +9,7 @@ import { SIGHTS, STARTS } from './places.js';
 import { JOBS } from './jobs.js';
 import { Game } from './game.js';
 import { POSTS } from './life.js';
-import { district } from './facade/quarters.js';
+import { district } from './district.js';
 import { replaced, covered } from './world.js';
 const look = (fx, fz) => Math.atan2(fx, -fz), seedOf = id => { let h = 7; for (const c of id) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return Math.abs(h) % 100003; }, at = P => P.at || 'kerb';
 // how much of the kerb that could be parked on really is, and how many ordinary two-way streets have cars down both sides
@@ -18,7 +18,7 @@ const NOPARK = /^(Passeig de Gr[àa]cia|La Rambla|Rambla de|Via Laietana|Gran Vi
 // how much room the things that were here before take, in metres round their middle
 /** One street bin and the gap to the next, in metres along the kerb. */
 const BIN = 1.88;
-const ROOM = { k2: .75, k6: .7, pillar_box: .4, edward_post_box: .4, street_lamp: .28, dolphin_lamp: .4, trafalgar_lamp: .5, park_bench: 1, camel_bench: 1.1, bollard: .22, litter_bin: .4, belisha_beacon: .3, traffic_light: .35, bus_stop: 2.7, tube_entrance: 4, cafe_set: 1.35, flower_stall: 1.5, fruit_stall: 1.6, news_stand: 1.5, road_works: 2.9 };
+const ROOM = { street_lamp: .28, park_bench: 1, bollard: .22, litter_bin: .4, traffic_light: .35, bus_stop: 2.7, tube_entrance: 4, road_works: 2.9 };
 
 export class Placer {
   /** c: the cell that is worked out; around: it and the cells beside it, all standing. What a neighbour already has is respected; nothing is placed there. */
@@ -30,7 +30,7 @@ export class Placer {
     for (const q of this.around) for (const o of q.K.tree) this.block(o.x, o.z, .55); for (const d of all.flatMap(M => M.docks)) { for (const [x, z] of d.slots) { this.block(x, z, 1.1); this.block(x - Math.sin(d.yaw) * 1.6, z + Math.cos(d.yaw) * 1.6, 1); this.zone(x, z, 8.5); } if (d.sign) this.block(...d.sign, .6); const [mx, mz] = d.slots[d.slots.length >> 1] || [], g = mx !== undefined && S.nearest(mx, mz, 90, 6); if (g) { const n = Math.ceil(Math.hypot(g.x - mx, g.z - mz)); for (let i = 1; i < n; i++) this.block(mx + (g.x - mx) * i / n, mz + (g.z - mz) * i / n, 2.6); } } // the way in from the street stays open
     // where nothing may be parked: crossings, lights, bus stops, stations, stalls, starting places, job ends, sights and landmarks, junctions
     this.cross = this.c.cross.filter(q => !q.far).map(q => ({ x: q.x, z: q.z })); for (const q of this.around) for (const o of q.cross) if (!o.far) { this.zone(o.x, o.z, o.kind === 1 ? 15 : 9); this.block(o.x, o.z, o.w / 2 + 1.6); }
-    for (const [k, r] of [['traffic_light', 11], ['bus_stop', 17], ['tube_entrance', 10], ['fruit_stall', 7], ['flower_stall', 7], ['road_works', 7]]) for (const M of all) for (const o of M[k] || []) this.zone(o.x, o.z, r); for (const s of SIGHTS) { const [x, z] = project(s[1], s[2]); this.zone(x, z, 42); this.tall.add([x, z], x - 95, z - 95, x + 95, z + 95); } for (const s of STARTS) this.zone(...project(s[1], s[2]), 13); for (const j of JOBS) for (const e of [j.a, j.b]) this.zone(...project(e[1], e[2]), 14); for (const m of P.w.marks) this.zone(m.x, m.z, Math.min(60, (m.r || 12) * .6 + 8));
+    for (const [k, r] of [['traffic_light', 11], ['bus_stop', 17], ['tube_entrance', 10], ['road_works', 7]]) for (const M of all) for (const o of M[k] || []) this.zone(o.x, o.z, r); for (const s of SIGHTS) { const [x, z] = project(s[1], s[2]); this.zone(x, z, 42); this.tall.add([x, z], x - 95, z - 95, x + 95, z + 95); } for (const s of STARTS) this.zone(...project(s[1], s[2]), 13); for (const j of JOBS) for (const e of [j.a, j.b]) this.zone(...project(e[1], e[2]), 14); for (const m of P.w.marks) this.zone(m.x, m.z, Math.min(60, (m.r || 12) * .6 + 8));
     for (const v of nodes) { if (S.adj[v].length < 3) continue; const n = S.adj[v].filter(e => S.rank[e] <= 6 || S.w[e] > 5), r = Math.max(...S.adj[v].map(e => S.w[e])) / 2; this.zone(S.nodes[v * 2], S.nodes[v * 2 + 1], n.length > 2 ? r + 6.5 : r + 2.6); }
     this.F = []; this.fg = new Grid(16); this.rails = new Grid(12); for (const q of this.around) this.fronts(q.pack, q); this.F = this.F.filter(f => this.mine((f.x1 + f.x2) / 2, (f.z1 + f.z2) / 2)); return this;
   }
@@ -41,8 +41,8 @@ export class Placer {
   free(x, z, r) { for (const q of this.busy.near(x, z, r + .1)) if (Math.hypot(q[0] - x, q[1] - z) < q[2] + r) return false; return true; }
   hood(x, z) { const k = Math.floor(x / 40) + ',' + Math.floor(z / 40); if (this.hoods.has(k)) return this.hoods.get(k); let h = '', hd = 1e9; for (const q of this.s.hoods) { const d = Math.hypot(q[0] - x, q[1] - z); if (d < hd) { hd = d; h = q[2]; } } this.hoods.set(k, h); return h; }
   part(x, z) { return district(x, z); }
-  /** main: A and B roads. high: busy through streets. side: everything ordinary. mews: yards and mews. lane: back lanes and service roads. */
-  kind(e) { const S = this.s, n = S.name[e] ? S.names[S.name[e] - 1] : ''; return /\b(Mews|Yard)\b/.test(n) ? 'mews' : S.rank[e] <= 2 ? 'main' : S.rank[e] === 3 ? 'high' : S.rank[e] <= 5 ? 'side' : 'lane'; }
+  /** main: A and B roads. high: busy through streets. side: everything ordinary. lane: back lanes and service roads. */
+  kind(e) { const S = this.s; return S.rank[e] <= 2 ? 'main' : S.rank[e] === 3 ? 'high' : S.rank[e] <= 5 ? 'side' : 'lane'; }
 
   // ---- house fronts: every outside wall that looks at a street, with its bays and railings (the same sums as src/buildings.js)
   fronts(bp, cell) {
@@ -68,7 +68,7 @@ export class Placer {
   front(x, z, nx, nz, r = 9) { let b = null, bd = r; for (const f of this.fg.near(x, z, r)) { if (f.nx * nx + f.nz * nz > -.5) continue; const dx = f.x2 - f.x1, dz = f.z2 - f.z1, t = clamp(((x - f.x1) * dx + (z - f.z1) * dz) / (f.L * f.L), 0, 1), d = Math.hypot(f.x1 + dx * t - x, f.z1 + dz * t - z); if (d < bd) { bd = d; b = f; } } return b; }
 
   // ---- parked cars: rows of [street, side, from, to, kind], metres along the street.
-  // p residents' bay, t taxi rank, m motorcycle bay, v van on double yellows, y a car in a mews; after that, stretches [from, to] kept for something else
+  // p residents' bay, t taxi rank, m motorcycle bay, v van where nobody may stop; after that, stretches [from, to] kept for something else
   rows() {
     const S = this.s, R = [], on = new Map(), add = (e, sd, a, b, kind) => { const k = e * 2 + (sd > 0); if (!on.has(k)) on.set(k, []); on.get(k).push([a, b]); R.push([e, sd, a, b, kind]); }, taken = (e, sd, a, b) => (on.get(e * 2 + (sd > 0)) || []).some(q => a < q[1] + 2 && b > q[0] - 2);
     const other = (e, x, z) => { for (const i of S.grid.near(x, z, 8)) { const g = S.segs[i]; if (g[0] === e) continue; const dx = g[3] - g[1], dz = g[4] - g[2], t = clamp(((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]), 0, 1); if (Math.hypot(g[1] + dx * t - x, g[2] + dz * t - z) < S.w[g[0]] / 2 + 1.1) return true; } return false; }; // never on somebody else's road
@@ -92,8 +92,7 @@ export class Placer {
     // taxi ranks, where they really are
     for (const [i, q] of this.p.X.rank.entries()) { const [x, z] = project(q[0], q[1]), g = S.nearest(x, z, 45, 5); if (!g || S.w[g.e] < 6.4) continue; const near = (x - g.x) * -g.dz + (z - g.z) * g.dx > 0 ? 1 : -1; for (const sd of S.one[g.e] ? [near, -near] : [near]) { const L = (q => q.length ? q : runs(g.e, sd, 5.6, 40))(runs(g.e, sd, 10, 40)).map(r => [Math.abs((r[0] + r[1]) / 2 - g.s), r]).sort((a, b) => a[0] - b[0]); if (!L.length) continue; const [a, b] = L[0][1], h = Math.min((b - a) / 2, 9 + hash(i, 4) * 9), c = clamp(g.s, a + h, b - h); if (!taken(g.e, sd, c - h, c + h)) add(g.e, sd, c - h, c + h, 't'); break; } }
     for (const e of this.edges) {
-      const kd = this.kind(e), rk = S.rank[e], w = S.w[e], one = S.one[e], L = S.len[e], nm = S.name[e] ? S.names[S.name[e] - 1] : ''; if (L < 20 || rk < 3 || (rk > 6 && kd !== 'mews') || free.has(e) || NOPARK.test(nm)) continue; const m = S.at(e, L / 2), pt = this.part(m.x, m.z), want = (PARKED[pt] ?? OPEN) * (rk === 3 ? .35 : rk === 4 ? .75 : 1), h0 = hash(S.name[e] || e, Math.floor((m.x + m.z) / 150));
-      if (kd === 'mews') { if (w < 3.9 || (rk <= 6 && w < 4.9)) continue; const sd = h0 < .5 ? 1 : -1; for (let s = 9; s < L - 8; s += 8 + hash(e, s | 0) * 12) { const o = S.at(e, s), k = w / 2 - .95, x = o.x - o.dz * sd * k, z = o.z + o.dx * sd * k; if (hash(e, (s | 0) + 9) > .7 || S.surface(x, z) !== 0 || this.zoned(x, z) || S.resolve({ x, z }, .85) || other(e, x, z)) continue; add(e, sd, s - 2.4, s + 2.4, 'y'); } continue; }
+      const rk = S.rank[e], w = S.w[e], one = S.one[e], L = S.len[e], nm = S.name[e] ? S.names[S.name[e] - 1] : ''; if (L < 20 || rk < 3 || rk > 6 || free.has(e) || NOPARK.test(nm)) continue; const m = S.at(e, L / 2), pt = this.part(m.x, m.z), want = (PARKED[pt] ?? OPEN) * (rk === 3 ? .35 : rk === 4 ? .75 : 1), h0 = hash(S.name[e] || e, Math.floor((m.x + m.z) / 150));
       // which sides can take cars and still leave a lane: docs/STREETS.md has the sums
       if (w < (one ? 4.9 : 6.4)) continue; const both = w >= (one ? 7.4 : 8.8) || (rk === 5 && L > 45 && w >= 6.9 && hash(S.name[e] || e, 5) < (BOTH[pt] || 0)), first = side(e) ?? (h0 < (one ? .78 : .5) ? 1 : -1);
       for (const sd of both ? [first, -first] : [first]) for (const [a, b] of runs(e, sd, 6.5, 44)) { if (taken(e, sd, a, b)) continue; const h = hash(e * 2 + (sd > 0), a); if (h > want) { if (h > .97) add(e, sd, a, Math.min(b, a + 7), 'v'); continue; } const k = h / want; if (b - a < 9 && k < .5) add(e, sd, a, b, 'm'); else if (k < .06 && b - a > 20) { add(e, sd, a, a + 8, 'm'); add(e, sd, a + 11, b, 'p'); } else add(e, sd, a, b, 'p'); }
@@ -151,7 +150,7 @@ export class Placer {
   }
   /** Things that something can stand beside. */
   things(k) {
-    const P = this.p, L = this.L, X = P.X, pt = (q, i) => { const [x, z] = project(q[0], q[1]); return { x, z, i }; }, of = { station: () => L.tube_entrance, busstop: () => L.bus_stop, lamp: () => L.street_lamp, bin: () => L.litter_bin, phone: () => [...L.k6, ...L.k2], signal: () => L.traffic_light, post: () => L.pillar_box, bench: () => L.park_bench, tree: () => this.c.K.tree, dock: () => this.c.K.dock, crossing: () => this.cross, rank: () => X.rank.map(pt), cafe: () => L.cafe_set, pub: () => this.F.filter(f => f.kind === 'pub').map(f => ({ x: (f.x1 + f.x2) / 2, z: (f.z1 + f.z2) / 2 })), market: () => X.market.flatMap((q, i) => { const o = pt(q); return Array.from({ length: 9 }, (_, j) => ({ x: o.x + (hash(i, j) - .5) * 70, z: o.z + (hash(j, i + 40) - .5) * 70 })); }) };
+    const P = this.p, L = this.L, X = P.X, pt = (q, i) => { const [x, z] = project(q[0], q[1]); return { x, z, i }; }, of = { station: () => L.tube_entrance, busstop: () => L.bus_stop, lamp: () => L.street_lamp, bin: () => L.litter_bin, signal: () => L.traffic_light, bench: () => L.park_bench, tree: () => this.c.K.tree, dock: () => this.c.K.dock, crossing: () => this.cross, rank: () => X.rank.map(pt), pub: () => this.F.filter(f => f.kind === 'pub').map(f => ({ x: (f.x1 + f.x2) / 2, z: (f.z1 + f.z2) / 2 })) };
     const r = of[k]?.() || this.own.get(k) || L[k]; if (!r) throw new Error('nothing to stand beside is called ' + k); return r;
   }
   *found(P, id) { for (const q of this.sites(P, id)) yield [0, q]; }
