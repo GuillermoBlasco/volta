@@ -26,7 +26,7 @@ export function build(k, detail) {
   }
   // ---- the head for traffic: everything is built facing +z and turned
   const back = { rot: [0, PI, 0] }; { const o = shell(.3, .87, .05, .085, .284); for (const g of [...o.yellow, o.black]) g.translate(0, LENS[1], 0); place(o, back); }
-  for (const y of LENS) { const [a, b] = hood(.117, y, .272, .2, .035, far ? 5 : 14); paint.push(...put(a, back)); if (!far) matte.push(put(b, back)); face.push([y, .106]); if (!far) paint.push(put(lathe([[.112, 0], [.12, .006], [.108, .012]], 0x24282a, 18), { rot: [PI / 2, 0, 0], at: [0, y, .27] }).rotateY(PI)); }
+  for (const y of LENS) { const [a, b] = hood(.117, y, .272, .2, .035, far ? 5 : 40); paint.push(...put(a, back)); if (!far) matte.push(put(b, back)); face.push([y, .106]); if (!far) paint.push(put(lathe([[.112, 0], [.12, .006], [.108, .012]], 0x24282a, 18), { rot: [PI / 2, 0, 0], at: [0, y, .27] }).rotateY(PI)); }
   for (const [y, r] of face) matte.push(put(ink(new THREE.CircleGeometry(r, far ? 8 : 18), 0x0d0e0f, 0, y, .286), back));
   if (!far) for (const y of [3.0, 2.72]) paint.push(put(box(.302, .006, .19, DEEP, 0, y, .18), back)); // joints between the three boxes
   if (!far) for (const y of [3.3, 2.42]) paint.push(put(box(.07, .05, .07, DEEP, 0, y, .075), back));

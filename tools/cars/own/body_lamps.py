@@ -49,29 +49,35 @@ def housing(shell, piece, offset):
 
 
 def projectors(shell):
-    for x, y, size in ((.665, .709, .55), (.739, .723, .60)):
-        z = end(x, y, -1, .079)[0, 2]
+    for x, y, size in ((.614, .702, .52), (.684, .712, .56)):
+        z = end(x, y, -1, .066)[0, 2]
         def ring(mat, profile, count=28):
             part = turned(np.array(profile) * size * .001, count)
             shell.pair(mat, placed(part, (x, y, z), (.16, .08, -1)))
         ring('lamp_housing', [(36, -103), (39, -18), (39, 0), (37, 3), (33, 3), (31, -8), (17, -35), (0, -35)])
-        ring('lamp_housing', [(37, 2), (36, 4), (34, 4), (32, 2), (30, -5), (28, -11), (23, -18), (13, -24)])
-        ring('light_head', [(17, -17), (16, -12), (13, -9), (0, -8)], 20)
+        ring('chrome', [(37, 2), (36, 4), (34, 4), (32, 2), (30, -5), (28, -11), (23, -18), (13, -24)])
+        ring('light_head', [(20, -17), (19, -12), (15, -9), (0, -8)], 20)
         ring('lens_clear', [(26, -11), (25, -5), (21, -1), (14, 2), (7, 3.5), (0, 4)])
 
 
 def running_light(shell):
-    path = guide([(.488, .662), (.674, .677), (.754, .685), (.787, .682), (.957, .693), (1.004, .706), (1.039, .727), (1.095, .774)], -1, .014, .018 if shell.fine else .06)
-    thickness = np.minimum(1, np.linspace(.28, 4, len(path)))
+    blade = [(.454, .66), (.539, .665), (.655, .673), (.692, .675), (.71, .674), (.73, .668), (.845, .675), (.936, .683), (.975, .69), (1.002, .701), (1.035, .722), (1.105, .78)]
+    path = guide(blade, -1, .013, .013 if shell.fine else .06)
+    angle, _ = B.NOSE(path)
+    thickness = np.interp(angle, [.45, .68, .73, 1.025, 1.11], [.41, .59, .93, 1.22, .58])
     if shell.fine:
-        shell.pair('chrome', drawn(path + [0, -.002, .004], box_line(.014, .016, .003, 1), size=thickness))
-    shell.pair('light_day', drawn(path, box_line(.012, .012, .003, 1), size=thickness))
-    path = guide([(.838, .712), (.96, .726), (1.04, .754)], -1, .036, .023)
-    turn(shell, drawn(path, box_line(.011, .009, .002, 1)))
+        shell.pair('chrome', drawn(path + [0, -.001, .004], box_line(.013, .018, .003, 1), size=thickness))
+        shelf = guide([(.443, .65), (.563, .653), (.693, .659), (.732, .657)], -1, .012, .02)
+        shell.pair('chrome', drawn(shelf, box_line(.012, .003), size=np.linspace(.52, 1, len(shelf))))
+        brow = guide([(.504, .688), (.65, .717), (.82, .748), (1.055, .777)], -1, .026, .016)
+        shell.pair('lamp_housing', drawn(brow, box_line(.029, .01, .003, 1)))
+        shell.pair('chrome', drawn(brow + [0, -.006, .001], box_line(.016, .002)))
+    shell.pair('light_day', drawn(path, box_line(.012, .013, .003, 1), size=thickness))
+    path = guide([(.832, .691), (.869, .728), (.91, .758)], -1, .025, .011)
+    turn(shell, drawn(path, box_line(.014, .006, .002, 1), (0, 0, -1)))
     if shell.fine:
-        shell.pair('lamp_housing', drawn(path + [-.008, 0, .006], box_line(.012, .018)))
-        for p in path:
-            shell.pair('lens_clear', drawn([p + [0, -.008, 0], p + [0, .008, 0]], box_line(.011, .016, .002, 1), (1, 0, 0)))
+        shell.pair('amber', drawn(path + [.003, 0, -.006], box_line(.011, .004, .001, 1), (0, 0, -1), size=np.interp(B.NOSE(path)[0], [.83, .871, .91], [.22, 1.16, .64])))
+        shell.pair('chrome', drawn(path + [.008, 0, .002], box_line(.002, .004), (0, 0, -1)))
 
 
 def rear(shell):
@@ -111,8 +117,8 @@ def lamps(shell, front):
         for shape in (front, B.tail_lamp):
             cover = shell.panel('lamp_cover', shape, -.002, 0)
             housing(shell, cover, -.028 * cover.N)
-        for x in (.665, .739):
-            centre = end(x, .708, -1)[0]
+        for x, y in ((.636, .703), (.717, .716)):
+            centre = end(x, y, -1)[0]
             axis = shell.skin.normal(centre[None])[0]
             lens = turned([(.024, -.005), (.018, .003), (0, .006)], 12)
             shell.pair('light_head', placed(lens, centre - axis * .012, axis))

@@ -1,4 +1,4 @@
-"""The dashboard with its outlet and woven strip, the centre screen, the steering wheel, the console between the seats, floor and pedals."""
+"""The dashboard with its outlet and carbon strip, the centre screen, the steering wheel, the console between the seats, floor and pedals."""
 import numpy as np
 import cabin_skin as skin
 from cabin_kit import *
@@ -7,7 +7,7 @@ from badges import letters, WORD
 
 HELM, TILT = np.array([-.37, .872, -.355]), -.4
 SCREEN = dict(at=(0, .919, -.548), rot=(-.16, 0, 0), w=.341, h=.1932)
-END = .868
+END = .786
 
 
 def lip(x): return -.606 + .062 * (np.abs(x) / .8) ** 2.4
@@ -26,12 +26,16 @@ def board(k):
         x = np.linspace(.03, .70, 30) * s; z = skin.bent(np.abs(x), -.985); y = np.array([np.interp(q, *(lambda i: (pad[:20, i, 2], pad[:20, i, 1]))(int(np.argmin(np.abs(X - p))))) for p, q in zip(x, z)]); P = np.stack([x, y + .0008, z], 1)
         k.solid('plastic_smooth', tube(P, oval(.012, .0022, 10), caps=True)); k.solid('gap', tube(P + (0, .0012, 0), oval(.0065, .0016, 8)))
     run('gap', [(zl - .026, .8945), (zl - .062, .893), (zl - .07, .878), (zl - .062, .863), (zl - .012, .8615)], 1)
-    x = np.linspace(-.815, .815, 61); k.solid('satin', tube(np.stack([x, np.full(61, .8775), lip(x) - .021], 1), oval(.009, .0016, 10))); V = [put(box(.0014, .029, .03, n=0), (q, .878, lip(q) - .046), (0, .0, 0)) for q in np.arange(-.79, .80, .0205)]; k.solid('plastic_smooth', merge(*V))
+    x = np.linspace(-END, END, 61); k.solid('satin', tube(np.stack([x, np.full(61, .8775), lip(x) - .021], 1), oval(.009, .0016, 10))); V = [put(box(.0014, .029, .03, n=0), (q, .878, lip(q) - .046), (0, .0, 0)) for q in np.arange(-.78, .78, .0205)]; k.solid('plastic_smooth', merge(*V))
     for q in (-.66, -.12, .27, .66): k.solid('satin', put(box(.016, .0075, .016, .002, 1), (q, .8775, lip(q) - .014)))
-    run('fabric', [(zl - .014, .8612), (zl - .004, .8595), (zl + .0015, .851), (zl + .003, .832), (zl + .0012, .811), (zl - .004, .8045), (zl - .012, .8035)], 3)
+    run('carbon', [(zl - .014, .8612), (zl - .004, .8595), (zl + .0015, .851), (zl + .003, .832), (zl + .0012, .811), (zl - .004, .8045), (zl - .012, .8035)], 3)
     x = X[np.abs(X) < .826]; k.solid('satin', tube(np.stack([x, np.full(len(x), .8002), lip(x) - .0015], 1), oval(.004, .0026, 10))); glow(k, np.stack([x, np.full(len(x), .7945), lip(x) + .0025], 1), (0, -.25, 1))
     low = run('dash_soft', [(zl - .022, .7955), (zl - .012, .7885), (zl - .0095, .772), (zl - .022, .735), (zl - .055, .672), (zl - .105, .60), (zl - .16, .545), (zl - .21, .52), (zl - .25, .518)], 5)
     k.sheet('plastic_grain', np.stack([np.stack([X, full(y), full(z)], 1) for z, y in ((zl - .24, .519), (zl - .36, .50), (-1.06 + .16 * skin.ss(.58, .70, np.abs(X)), .55), (-1.08 + .17 * skin.ss(.58, .70, np.abs(X)), .80))]), to=(0, .3, -.6))
+    outer = np.vstack([pad[:, -1], low[:, -1], [END, .518, -.91]])
+    firewall = outer.copy()
+    firewall[:, 2] = -.905
+    k.sheet('dash_hard', np.stack([outer, firewall]), to=(2, .75, -.64), twin=True)
     face = lambda x, t: np.array([np.interp(x, X, low[int(t)][:, c]) if c != 0 else x for c in range(3)])
     for x0, x1, t0, t1 in ((.21, .765, 7, 29), (-.70, -.12, 13, 29)):
         E = [(x0, t0), (x1, t0), (x1, t1), (x0, t1)]; L = even(np.array(soften(np.array(E) * (1, .012), .022, 6)), 120, True) / (1, .012); G = np.stack([(lambda i, f: np.array([x, *((1 - f) * np.array([np.interp(x, X, low[i][:, c]) for c in (1, 2)]) + f * np.array([np.interp(x, X, low[min(i + 1, 40)][:, c]) for c in (1, 2)]))]))(int(t), t - int(t)) for x, t in L])
@@ -106,6 +110,11 @@ def middle(k):
     for z in (-.177, -.083): well(k, z - .048, z + .046, circle(z), .094, y, .058)
     U = np.linspace(-1, 1, 25); V = np.linspace(-1, 1, 41); e = lambda t, n: (1 - np.abs(t) ** n) ** (1 / n); top = np.stack([np.stack([U * .106 * (.93 + .07 * e(v, 5)), np.full(25, 0) + .578 + .040 * (e(U, 5) * e(v, 9)) + .004 * (1 - U ** 2), np.full(25, .218 + v * .245)], 1) for v in V]); k.sheet('leather', top, to=(0, 3, 0)); edge = np.concatenate([top[0], top[1:, -1], top[-1, ::-1][1:], top[::-1, 0][1:-1]]); k.sheet('leather', (lambda E: np.concatenate([E, E[:, :1]], 1))(np.stack([edge, edge - (0, .012, 0), (edge - (0, 0, .218)) * (.96, 1, .985) + (0, -.030, .218)])), to=(0, .56, .218), reverse=True)
     for j in (4, 20): k.add('fabric', *stitches(top[3:-3, j], (0, 1, 0)))
+    k.solid('dash_hard', put(box(.201, .126, .026, .012, 2), (0, .508, .483), (.16, 0, 0)))
+    k.solid('plastic_smooth', put(box(.188, .113, .008, .004, 2), (0, .508, .499), (.16, 0, 0)))
+    k.solid('gap', put(box(.168, .045, .009, .004, 2), (0, .406, .479)))
+    for y in (.396, .407, .418):
+        k.solid('plastic_grain', put(box(.161, .003, .007, n=0), (0, y, .484)))
 
 
 def floor(k):

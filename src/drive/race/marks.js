@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAND, landUniforms, lies } from '../../land.js';
 
-const SEEN = 340, GOLD = 0xffc21a;
+const SEEN = 340, MEET = 80, GOLD = 0xffc21a;
 
 /** What a race shows in the street: a ring with a column of light where one can begin, two columns of light at the next gate, a chequered band at the finish. */
 export class Marks {
@@ -18,7 +18,14 @@ export class Marks {
   chequers() { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); for (let i = 0; i < 32; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#f6f6f4' : '#121314'; g.fillRect(i * 16, j * 16, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
   /** places: [{ x, z }] where a race can begin; none while one is going on. */
   update(dt, eye, places) {
-    this.t.value += dt; places.forEach((p, i) => { const g = this.starts[i] ??= this.make(), d = Math.hypot(p.x - eye.x, p.z - eye.z); g.visible = d < SEEN; if (g.visible) { g.position.set(p.x, 0, p.z); g.children[1].visible = d > 7; } }); for (let i = places.length; i < this.starts.length; i++) this.starts[i].visible = false;
+    this.t.value += dt; let nearest = null, distance = MEET;
+    places.forEach((p, i) => {
+      const g = this.starts[i] ??= this.make(), d = Math.hypot(p.x - eye.x, p.z - eye.z);
+      if (d < distance) { nearest = p; distance = d; }
+      g.visible = d < SEEN; if (g.visible) { g.position.set(p.x, 0, p.z); g.children[1].visible = d > 7; }
+    });
+    for (let i = places.length; i < this.starts.length; i++) this.starts[i].visible = false;
+    return nearest;
   }
   /** The gate to drive through next; null when there is none. wide: metres from its middle to either column. */
   next(gate, wide, finish) {

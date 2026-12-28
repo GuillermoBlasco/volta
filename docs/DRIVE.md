@@ -26,11 +26,29 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
 | `motor.js`, `gauge.js`, `synth.js`, `speaker.js`, `worklet.js` | `gauge.js` reads the wheels, springs and pedals. `speaker.js` runs the same `synth.js` on the audio thread or, on plain HTTP without AudioWorklet, in a worker. `motor.js` connects it to the mixer and holds `CHARACTER`: `calm`, `sport` or `race` |
 
-**The player's car** is the 2024 Tesla Model 3 Long Range AWD. Match the shape and markings of the real car. The detailed body, wheels and cabin come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
+**The player's car.** The Drive chooser offers five 2024 US cars: Model 3 Performance, Model S Plaid, Model X Plaid, Model Y Performance (before the refresh) and Cybertruck Cyberbeast. The Model 3 is the default. The detailed bodies, wheels and cabins come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
 
-**Calibration.** [European Long Range AWD specifications](https://www.auto-data.net/en/tesla-model-3-highland-facelift-2023-long-range-79-kwh-440hp-dual-motor-awd-49903): 1,828 kg, 2.875 m wheelbase, 1.584 m track, 235/40 R19 tyres and a drag coefficient of 0.219. Projecting the complete model, including mirrors, onto a vertical plane gives 2.34 m². This is a mesh estimate, not a wind-tunnel measurement. The force opposing travel is `½ × 1.225 kg/m³ × Cd × area × speed²`. `push` (m/s²) and `power` (W/kg at the wheels) fit the elapsed time from rest on a dry level road. The front/rear split, grip and lift-off regeneration are game tuning, not Tesla controller data.
+**Doors.** In the preview, use the four door buttons. In the city, stop your own car or stand beside it on foot. Select Doors or press U, then select a door or press 1–4 (front left, front right, rear left, rear right). The Model X rear doors lift at the roof and fold at a second hinge. A drive or reverse command closes the doors before the car moves. Borrowed cars and races do not have door controls.
 
-**Build the detailed car** with Blender 5.3 from the repository root. The packer writes three files under `public/data/m/`. No external model or image is needed.
+**Self-drive.** In your own car, open the map with M, choose a point or place and select **Self-drive**. **Drive there** keeps you in control. J opens the map without a goal. With a goal, J or the button below the small map starts Self-drive or gives you back control. Steering, accelerating, braking, using the handbrake or boosting also gives you back control. G clears the goal. The car stops on the nearest reachable street, not inside a building. If the car cannot find a route, face along a wider road and try again. If a street stays blocked, take over, drive past the obstruction and press J again. Races, chases and borrowed cars use manual driving.
+
+`self-drive.js` sends steering and pedal input to the same car physics as manual driving. `lane-path.js` rounds turns, checks space for the car and sets a speed profile from the [map route](GPS.md). `yield.js` checks the lane ahead for vehicles and pedestrians. The controller checks signals, crosswalks and level crossings before it chooses a stopping point.
+
+**Radio.** Select Radio or press Y. Switch on the set, pick a station or choose a track under Songs. Use [ and ] to tune, or Scan to sample each station for five seconds. Stop Scan or close the panel to stay on the current station. Use the power button to stop playback. The radio remembers frequency, volume and power. It uses the game mixer and stops when you leave the car or pause.
+
+| FM | Station | Programme |
+| --- | --- | --- |
+| 88.5 | Ràdio Brisa | Rumba catalana |
+| 91.3 | Ràdio Ciutat | Fictional local news, traffic and weather in Catalan |
+| 96.2 | Nit Elèctrica | House and electro |
+| 100.8 | Gol 90 | A fictional Barça–Madrid match in Catalan |
+| 104.7 | Moll Vell | Jazz and dub |
+
+Each station keeps its place while you tune away. Random Spanish advertisements run between programmes. The nine compositions and all scripts are original. `src/drive/radio/` plays the local recordings in `public/data/radio/`. Rebuild the music with `uv run --with numpy,scipy,numba,pillow tools/drive/radio/music.py` and FFmpeg. See [talk radio](../tools/drive/radio/speech.md) for voice credits, recording licences and the speech build.
+
+**Calibration.** `src/drive/teslas.js` supplies a different specification to `CarBody` for each model. See [TESLAS](TESLAS.md) for sources, performance checks and estimates. `OWN` is the older Long Range baseline, not the player’s specification. The force opposing travel is `½ × 1.225 kg/m³ × Cd × area × speed²`. `push` (m/s²) and `power` (W/kg at the wheels) fit the elapsed time from rest on a dry level road. The front/rear split, grip and lift-off regeneration are game tuning, not Tesla controller data.
+
+**Build the detailed Model 3** with Blender 5.3 from the repository root. The packer writes three files under `public/data/m/`. No external model or image is needed.
 
 ```sh
 mkdir -p work/car
@@ -39,6 +57,16 @@ blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/body.py -- w
 blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/cabin.py -- work/car/cabin.glb
 node tools/cars/own/pack.mjs work/car/body.glb work/car/mid.glb work/car/cabin.glb
 ```
+
+**Build another model.** Use `plaid_s.py` for `s`, `plaid_x.py` for `x`, `performance_y.py` for `y` or `cyberbeast.py` for `cyberbeast`. For example:
+
+```sh
+mkdir -p work/car/x
+blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/plaid_x.py -- work/car/x
+node tools/cars/own/pack.mjs work/car/x/body.glb work/car/x/mid.glb work/car/x/cabin.glb public/data/m/tesla/x
+```
+
+The 4.5 MB limit applies to the three packed files together, per model. The garage loads the body and cabin only. The street also uses the middle-distance shell. `door_fl`, `door_fr`, `door_rl` and `door_rr` are local to the hinges. On the Model X, `wing_rl` and `wing_rr` carry the rear hinges. The game and preview share `car-mesh.js` and `doors.js`.
 
 **A corner that only just catches** (45 cm, or 80 cm at a thin post) slips past and scrapes; everything else stops the car.
 

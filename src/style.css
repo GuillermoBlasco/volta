@@ -65,16 +65,48 @@ body > .err { z-index: 100; position: fixed }
 .schemes { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: calc(var(--u) * .3) 0 calc(var(--u) * .7) calc(var(--u) * 2.6) } .schemes.off { display: none }
 .schemes button { display: inline-flex; align-items: center; gap: 8px; height: max(34px, calc(var(--u) * 2.5)); padding: 0 15px 0 11px; border-radius: 30px; background: #14161ab0; color: #fff; font-weight: 600; font-size: max(15px, calc(var(--u) * 1.3)) } .schemes button:hover { background: #14161a }
 .schemes button:before { content: ""; width: .8em; height: .8em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #fff } .schemes button[aria-checked=true] { background: #fff; color: #14161a }
-.paintwork { pointer-events: auto; margin: 0 0 calc(var(--u) * .3) calc(var(--u) * 2.6); font-size: max(15px, calc(var(--u) * 1.35)); font-weight: 600; text-shadow: 0 1px 5px #0009 }
-.paintwork.off { display: none }
-.paintwork .model { display: flex; align-items: baseline; gap: .75em }
-.paintwork .model span { font-size: .92em; font-weight: 500 }
-.paintwork .round { margin: .15em 0 0 -.36em }
-.paintwork button { width: max(40px, 2.5em); height: max(42px, 2.5em); display: grid; place-items: center; font: inherit }
-.paintwork button:before { content: ''; pointer-events: none; width: 65%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, #fff5, transparent 55%, #0002), var(--c); box-shadow: inset 0 0 0 1px #fff6, 0 1px 5px #0005 }
-.paintwork button:hover:before { transform: scale(1.08) }
-.paintwork button[aria-checked=true]:before { box-shadow: 0 0 0 2px #141b2e, 0 0 0 5px #fff }
+.cv .art[data-w=car] { animation: none; background: radial-gradient(ellipse at 68% 32%, #ffdfb4 0, #9b8e88 29%, #495065 54%, #141b2e 86%) }
+.cv .art[data-w=car].on:before { content: ''; position: absolute; inset: -10px; background: url(/cover/pigeon.webp) 60% 0 / 100% 100%; filter: blur(4px); mask-image: linear-gradient(#000 32%, #000b 43%, transparent 52%) }
+.driving .menu { width: fit-content; position: relative; z-index: 1 }
+.cv[inert] .foot .go { visibility: hidden }
+.paintwork { margin: calc(var(--u) * .4) 0 0 calc(var(--u) * 2.6); font-size: max(15px, calc(var(--u) * 1.2)); font-weight: 600 }
+.paintwork.off, .studio { display: none }
+.paintwork .models { gap: max(5px, .4em) }
+.models button, .doors button { min-width: max(38px, 2.6em); height: max(36px, 2.2em); padding: 0 .75em; border-radius: 2em; background: #14161ac9 }
+.models button:hover, .doors button:hover { background: #14161a }
+.models button[aria-checked=true], .doors button[aria-pressed=true] { color: #14161a; background: #fff }
+.paints { display: flex; align-items: center; margin: .25em 0 0 -.38em; gap: .65em; text-shadow: 0 1px 5px #0009 }
+.paints button { width: max(38px, 2.55em); height: max(42px, 2.7em); display: grid; place-items: center }
+.paints.steel .round { display: none }
+.paints.steel { min-height: max(42px, 2.7em) }
+.paints.steel:before { content: ''; margin-left: .38em; width: 1.65em; aspect-ratio: 1; background: linear-gradient(120deg, #777, #eee 40%, #888 69%, #ccc); border-radius: 50% }
+.paints button:before { content: ''; pointer-events: none; width: 65%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, #fff5, transparent 55%, #0002), var(--c); box-shadow: inset 0 0 0 1px #fff6, 0 1px 5px #0005 }
+.paints button:hover:before { transform: scale(1.08) }
+.paints button[aria-checked=true]:before { box-shadow: 0 0 0 2px #141b2e, 0 0 0 5px #fff }
 .paintwork button:focus-visible { outline: 2px solid #fff; outline-offset: 1px }
+.driving .studio { display: flex; flex-direction: column; position: absolute; left: max(366px, 31%); right: 2%; top: 16%; bottom: 6%; pointer-events: auto; text-align: center; font-weight: 600; font-size: max(15px, calc(var(--u) * 1.25)); text-shadow: 0 1px 6px #0006 }
+.studio canvas { width: 100%; flex: 1; min-height: 0; cursor: grab; touch-action: none }
+.studio canvas:active { cursor: grabbing }
+.studio:not(.inside) canvas { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent); mask-composite: intersect }
+.studio canvas:focus-visible { outline-offset: -3px; mask-image: none }
+.studio.inside canvas { border-radius: 20px; box-shadow: 0 5px 25px #0b112545 }
+@media (aspect-ratio > 1/1) {
+  .driving:has(.inside) .logo { --u: min(.46vw, .75vh) }
+  .driving:has(.inside) .tag { font-size: min(1.65vw, 2.8vh) }
+  .driving .studio.inside { top: 7% }
+}
+.studio .gesture { opacity: .8; font-size: .92em; margin: .7em 0 }
+.inspection h2 { font-size: 1.85em; line-height: 1.15; margin: 0; letter-spacing: -.025em }
+.inspection p { margin: .35em 0 1em; white-space: pre-wrap; font-variant-numeric: tabular-nums }
+.studio .tools, .doors { display: flex; align-items: center; justify-content: center; gap: .6em }
+.studio .tools { gap: 1.2em }
+.studio .pill { font: inherit; height: max(38px, 2.4em); padding: 0 1em; border-radius: 2em }
+.doors { gap: .3em }
+.doors button { padding: 0; font-size: .9em }
+.doors button:first-child { margin-left: .35em }
+.studio.loading > :not(.notice) { visibility: hidden }
+.studio .notice:not([hidden]) { display: flex; align-items: center; gap: 1em; position: absolute; inset: 0; justify-content: center }
+.studio .notice .pill[hidden] { display: none }
 .foot{display:flex;justify-content:space-between;align-items:baseline;font-size:max(13px,calc(var(--u)*1.7));font-weight:600;margin-bottom:calc(var(--u)*-1.4)}
 .load.cv .bar2{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.5));background:rgba(255,255,255,.22);z-index:2}.load.cv .bar2 i{display:block;height:100%;width:0;margin:0;background:#e32826;position:absolute;left:0;top:0}
 .cv .art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at) var(--y,50%);opacity:0}
@@ -85,7 +117,75 @@ body > .err { z-index: 100; position: fixed }
 .foot .go { display: none; pointer-events: auto; margin-block: -14px } .ready .foot { justify-content: flex-start; align-items: center; gap: 1.1em } .ready .foot .pc { display: none } .ready .foot .go { display: inline-flex; height: max(42px, calc(var(--u) * 2.9)); border-radius: 40px; padding: 0 1.4em; font-size: max(17px, calc(var(--u) * 1.4)) } .ready.choosing .foot .go { visibility: hidden } 
 @media (max-aspect-ratio: 1/1) {
   .load.cv { --u: min(1.75vw, 1.08vh) } .cv { --at: 64% }
-  .cv .art[data-w=car] { --at: 67%; bottom: auto; height: min(105vw, 64%); mask-image: linear-gradient(#000 68%, transparent) }
+  .cv .art[data-w=car].on:before { bottom: 34%; background-size: cover }
+  .driving .logo, .driving .tag { order: -2 }
+  .driving .studio { position: relative; order: -1; flex: 1; inset: auto; min-height: 240px; margin: 4px -3vw 2.3vh }
+  .driving .who { margin-top: 0 }
+  .studio .gesture { margin: .3em 0 }
+  .inspection h2 { font-size: 1.45em }
+  .inspection p { margin: .2em 0 .6em }
+  .driving .paintwork { margin-left: 0 }
+  .cv .in.driving { overflow-y: auto; pointer-events: auto }
+  .driving .menu, .driving .logo, .driving .who { flex-shrink: 0 }
+}
+@media (max-width: 930px), (max-height: 600px) {
+  .studio .tools { gap: 8px }
+  .studio .pill { font-size: 14px; padding: 0 10px }
+  .studio .doors { gap: 3px; font-size: 14px }
+  .doors button { min-width: 34px }
+  .studio .reset { font-size: 0; padding: 0; width: 38px; border-radius: 50% }
+  .studio .reset svg { margin: 0 }
+  .paintwork { font-size: 14px }
+  .paints button { width: 35px }
+  .paints { gap: 5px }
+}
+@media (max-width: 355px), (aspect-ratio > 1/1) and (max-width: 690px) {
+  .studio .tools { gap: 6px }
+  .studio .doors { font-size: 0 }
+  .doors button { font-size: 13px }
+  .doors button:first-child { margin: 0 }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 780px) {
+  .cv .in.driving { padding: 3vh 5vw max(35px, 6vh) }
+  .driving .logo { --u: .8vh }
+  .driving .tag { display: none }
+  .driving .studio { margin-bottom: 1.5vh }
+  .driving .menu { display: grid; grid-template-columns: auto auto; column-gap: 8px; margin-bottom: 20px }
+  .driving .paintwork { grid-column: 1 / -1; grid-row: 3 }
+  .driving .menu label { font-size: 17px }
+  .driving .who { margin-bottom: 1vh }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 625px) {
+  .driving .studio { min-height: 200px }
+  .studio .gesture { display: none }
+  .driving .paints button, .driving .paints.steel { min-height: 36px; height: 36px }
+}
+@media (aspect-ratio > 1/1) and (max-height: 640px) {
+  .driving .studio { left: max(315px, 35%); top: 6% }
+  .studio .gesture { margin: .2em 0 }
+  .inspection h2 { font-size: 1.4em }
+  .inspection p { margin: .2em 0 .6em }
+  .driving .menu { margin-bottom: 20px }
+}
+@media (aspect-ratio > 1/1) and (max-height: 475px) {
+  .driving .logo, .driving .tag { display: none }
+  .cv .driving .who { position: static; margin-top: 0 }
+  .driving .menu { margin-top: auto }
+  .driving .studio { top: 3% }
+  .driving .gesture { display: none }
+  .driving .paintwork { margin: 0 }
+  .driving .foot { font-size: 12px; max-width: 280px }
+  .driving .foot .pc { display: none }
+  .driving .models button { height: 32px }
+  .driving .paints button { height: 36px }
+}
+@media (aspect-ratio > 1/1) and (max-width: 640px) {
+  .driving .studio { left: 305px }
+  .inspection p { white-space: normal; font-size: 12px }
+  .studio .tools { display: grid; grid-template-columns: auto auto; gap: 5px }
+  .studio .doors { grid-column: 1 / -1; grid-row: 2; font-size: 13px }
+  .studio .doors button, .studio .tools .pill { height: 32px }
+  .studio .reset { width: 32px }
 }
 @media (max-height: 560px) {
   .load.cv { --u: 1.28vh }

@@ -16,11 +16,12 @@ export class Dare {
   /** clock: the seconds the lights go by. */
   step(dt, clock) {
     this.leaving(dt); const D = this.drive, c = D.body; this.rest = Math.max(0, this.rest - dt); if (this.now) return this.go(dt, clock);
-    this.still = D.on && c.speed < .4 && !this.races.on ? this.still + dt : 0; if (this.still < WAITS || this.rest > 0 || this.races.state !== null || this.looking || D.chase?.state) return; this.still = WAITS - .7;
+    this.still = D.on && c.speed < .4 && !this.races.on && !D.selfDrive?.active ? this.still + dt : 0; if (this.still < WAITS || this.rest > 0 || this.races.state !== null || this.looking || D.chase?.state) return; this.still = WAITS - .7;
     const at = this.light(clock); if (at) this.call(at, clock);
   }
   /** The red light the player waits at: { e, dir, s, g }, or null. */
   light(clock) {
+    if (this.races.here()) return null;
     const { streets: S, body: c } = this.drive, q = S.nearest(c.x, c.z, 8, 5); if (!q) return null; const dir = q.dx * c.fx + q.dz * c.fz; if (Math.abs(dir) < .8 || S.one[q.e] && dir < 0) return null;
     for (const o of S.sig.get(q.e) || []) { const far = (o.s - q.s) * Math.sign(dir); if (far > -3 && far < NEAR_LIGHT && lightState(o.g, clock) === 0 && untilGreen(o.g, clock) > LEAST_RED) return { e: q.e, dir: Math.sign(dir), s: q.s, g: o.g }; } return null;
   }

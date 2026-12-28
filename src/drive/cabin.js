@@ -69,7 +69,7 @@ class RearView {
     const { renderer, finish, scene } = game;
     this.delay = finish.level === 0 ? .25 : drive.body.speed > 2 ? .066 : .12;
     const cam = this.camera, root = drive.looks.root;
-    cam.position.set(0, 1.18, 1.85).applyQuaternion(root.quaternion).add(root.position);
+    cam.position.set(0, root.userData.eye[1] + .033, drive.body.hl - .51).applyQuaternion(root.quaternion).add(root.position);
     cam.rotation.set(-.065, Math.PI, 0, 'YXZ'); cam.quaternion.premultiply(root.quaternion);
     const target = renderer.getRenderTarget(), shade = renderer.shadowMap, auto = shade.autoUpdate, update = shade.needsUpdate, world = scene.matrixWorldAutoUpdate, all = scene.children;
     this.rt ??= finish.alike(384, 96); const h = lift(cam);

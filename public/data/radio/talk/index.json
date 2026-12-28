@@ -1,0 +1,110 @@
+{
+  "stations": [
+    {
+      "name": "Ràdio Ciutat",
+      "fm": 91.3,
+      "theme": "Local news · Fiction",
+      "tracks": [
+        {
+          "file": "talk/ciutat-gracia.mp3",
+          "title": "Gràcia estén el cel",
+          "seconds": 40.291
+        },
+        {
+          "file": "talk/ciutat-boira.mp3",
+          "title": "El Tibidabo, una illa",
+          "seconds": 39.773
+        },
+        {
+          "file": "talk/ciutat-rondes.mp3",
+          "title": "Un piano a la ronda",
+          "seconds": 40.411
+        },
+        {
+          "file": "talk/ciutat-tren.mp3",
+          "title": "De Lleida a la plaça del Sol",
+          "seconds": 41.871
+        },
+        {
+          "file": "talk/ciutat-ebre.mp3",
+          "title": "Cartes que baixen per l’Ebre",
+          "seconds": 39.91
+        },
+        {
+          "file": "talk/ciutat-mercat.mp3",
+          "title": "L’hora del mercat",
+          "seconds": 38.775
+        }
+      ]
+    },
+    {
+      "name": "Gol 90",
+      "fm": 100.8,
+      "theme": "Barça vs Madrid · Fiction",
+      "tracks": [
+        {
+          "file": "talk/gol-inici.mp3",
+          "title": "El clàssic · Al pal!",
+          "seconds": 43.955
+        },
+        {
+          "file": "talk/gol-contra.mp3",
+          "title": "El contraatac del Madrid",
+          "seconds": 41.513
+        },
+        {
+          "file": "talk/gol-empat.mp3",
+          "title": "El gol de l’empat",
+          "seconds": 41.819
+        },
+        {
+          "file": "talk/gol-fora-de-joc.mp3",
+          "title": "Un pam de més",
+          "seconds": 43.212
+        },
+        {
+          "file": "talk/gol-penal.mp3",
+          "title": "El penal del minut vuitanta",
+          "seconds": 40.922
+        },
+        {
+          "file": "talk/gol-final.mp3",
+          "title": "L’última pilota",
+          "seconds": 43.254
+        }
+      ]
+    }
+  ],
+  "ads": [
+    {
+      "file": "talk/ad-aparcado.mp3",
+      "title": "Aparcamientos Ya Estaba",
+      "seconds": 17.932
+    },
+    {
+      "file": "talk/ad-crujido.mp3",
+      "title": "Panadería El Escándalo",
+      "seconds": 13.648
+    },
+    {
+      "file": "talk/ad-sombrillas.mp3",
+      "title": "Sombrillas Memoria",
+      "seconds": 16.396
+    },
+    {
+      "file": "talk/ad-timbres.mp3",
+      "title": "Timbres Disculpe",
+      "seconds": 18.166
+    },
+    {
+      "file": "talk/ad-cafe.mp3",
+      "title": "Café Párpado",
+      "seconds": 15.647
+    },
+    {
+      "file": "talk/ad-retrovisor.mp3",
+      "title": "Retrovisores Ayer",
+      "seconds": 19.352
+    }
+  ]
+}

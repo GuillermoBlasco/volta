@@ -1,5 +1,5 @@
 """The inside of our own car. Run: blender -b --factory-startup -P tools/cars/own/cabin.py -- OUT.glb
-Nodes: `cabin` with one mesh a material, `helm` (the steering wheel, turns round its own z), `charm` (hangs from the mirror), `cabin_far` (what is left of it all from more than 15 m).
+Nodes: `body` and its four doors with one mesh per material, `helm` (the steering wheel, turns round its own z), `charm` (hangs from the mirror), `cabin_far` (what is left of it all from more than 15 m).
 Vertex colours hold the daylight that reaches each place through the windows, floor dark, dashboard bright; they multiply the colour of the material."""
 import os, sys
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,9 +8,10 @@ import numpy as np
 import cabin_skin as skin, cabin_trim, cabin_dash, cabin_seats
 from cabin_kit import *
 from cabin_dash import HELM, TILT, SCREEN
+from body_doors import HINGES
 
 CHARM = cabin_trim.MIRROR + np.array([0, -.0335, .0045])
-LOOK = dict(leather=((.030, .030, .032), .52, 0), fabric=((.33, .30, .255), .92, 0), headliner=((.40, .385, .355), .95, 0), carpet=((.022, .022, .024), 1, 0), dash_soft=((.034, .035, .038), .72, 0), dash_hard=((.03, .03, .032), .6, 0), wood=((.36, .215, .115), .45, 0), satin=((.60, .60, .59), .34, 1), steel=((.55, .55, .55), .3, 1), plastic_smooth=((.012, .012, .013), .28, 0), plastic_grain=((.028, .028, .030), .66, 0), rubber=((.012, .012, .012), .8, 0), gap=((.004, .004, .004), .9, 0), lens_clear=((.75, .74, .70), .3, 0), lens_red=((.32, .012, .01), .4, 0), screen=((.008, .008, .009), .15, 0), mirror_glass_in=((.8, .8, .8), .04, 1))
+LOOK = dict(leather=((.030, .030, .032), .52, 0), fabric=((.07, .072, .076), .92, 0), carbon=((.032, .034, .036), .24, .38), headliner=((.40, .385, .355), .95, 0), carpet=((.022, .022, .024), 1, 0), dash_soft=((.034, .035, .038), .72, 0), dash_hard=((.03, .03, .032), .6, 0), wood=((.36, .215, .115), .45, 0), satin=((.60, .60, .59), .34, 1), steel=((.55, .55, .55), .3, 1), plastic_smooth=((.012, .012, .013), .28, 0), plastic_grain=((.028, .028, .030), .66, 0), rubber=((.012, .012, .012), .8, 0), gap=((.004, .004, .004), .9, 0), lens_clear=((.75, .74, .70), .3, 0), lens_red=((.32, .012, .01), .4, 0), screen=((.008, .008, .009), .15, 0), mirror_glass_in=((.8, .8, .8), .04, 1))
 
 
 def charm(k):
@@ -27,7 +28,7 @@ def far(k):
     """Seats, dashboard, wheel, roof edge and floor in one dark piece."""
     e = lambda w, h, d, at, rot=(0, 0, 0), n=1: k.solid('plastic_grain', put(box(w, h, d, min(w, h, d) * .42, n), at, rot), node='cabin_far')
     for s in (-1, 1):
-        e(.50, .16, .56, (s * .37, .45, .08)); e(.47, .66, .14, (s * .37, .80, .41), (.30, 0, 0)); e(.26, .17, .10, (s * .37, 1.17, .53), (.25, 0, 0)); e(.24, .14, .10, (s * .37, 1.07, 1.45), (.3, 0, 0)); e(.09, .40, 2.1, (s * .85, .74, .2))
+        e(.50, .16, .56, (s * .37, .45, .08)); e(.47, .66, .14, (s * .37, .80, .41), (.30, 0, 0)); e(.26, .17, .10, (s * .37, 1.17, .53), (.25, 0, 0)); e(.24, .14, .10, (s * .37, 1.07, 1.45), (.3, 0, 0))
     e(1.36, .14, .55, (0, .42, .98)); e(1.36, .62, .14, (0, .74, 1.30), (.42, 0, 0)); e(1.64, .17, .42, (0, .87, -.80)); e(1.5, .05, .55, (0, .945, 1.65)); e(.22, .3, 1.1, (0, .42, -.1)); e(1.7, .03, 2.3, (0, .255, .1)); e(.38, .22, .02, SCREEN['at'], SCREEN['rot'])
     a = np.arange(28) / 28 * 2 * np.pi; k.solid('plastic_grain', put(tube(np.stack([np.sin(a) * .184, np.cos(a) * .184, a * 0], 1), oval(.015, .015, 6), up=(0, 0, 1), shut=True), HELM, (TILT, 0, 0)), node='cabin_far'); e(.32, .06, .02, tuple(HELM), (TILT, 0, 0))
 
@@ -80,12 +81,23 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True); k = Kit()
     for part in (cabin_trim, cabin_dash, cabin_seats): part.build(k)
     charm(k); far(k); nodes = {}; mats = {}; out = []
-    for name, at, tilt in (('cabin', (0, 0, 0), 0), ('helm', HELM, TILT), ('charm', CHARM, 0), ('cabin_far', (0, 0, 0), 0)):
-        n = nodes['body' if name == 'cabin' else name] = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(n); n.location = (at[0], -at[2], at[1]); n.rotation_euler = (tilt, 0, 0)
+    for name, at, tilt in (('body', (0, 0, 0), 0), ('helm', HELM, TILT), ('charm', CHARM, 0), ('cabin_far', (0, 0, 0), 0)):
+        n = nodes[name] = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(n); n.location = (at[0], -at[2], at[1]); n.rotation_euler = (tilt, 0, 0)
+    pivots = {}
+    for end, hinge in HINGES.items():
+        for side, sign in (('l', -1), ('r', 1)):
+            name = 'door_' + end + side
+            x, y, z = pivots[name] = np.array(hinge) * (sign, 1, 1)
+            n = nodes[name] = bpy.data.objects.new(name, None)
+            bpy.context.scene.collection.objects.link(n)
+            n.parent = nodes['body']
+            n.location = (x, -z, y)
     for (node, mat), o in k.m.items():
         if mat not in mats: mats[mat] = material(mat)
         uv = np.concatenate(o['uv']) if mat in ('screen', 'mirror_glass_in') else None
         V = np.concatenate(o['v'])
+        if node in pivots:
+            V -= pivots[node]
         if node == 'body':
             at_skin = skin.F(V) > -.005
             if at_skin.any(): V[at_skin] = skin.inset(V[at_skin], .005)

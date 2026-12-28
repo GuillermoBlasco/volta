@@ -1,6 +1,8 @@
 # Races
 
-Six places on the map where one can race, and rivals who turn up at red lights. The car itself: [DRIVE](DRIVE.md).
+Twelve places on the map where one can race, and rivals who turn up at red lights. The car itself: [DRIVE](DRIVE.md).
+
+**Before the start.** Each flag has a gathering of four tuned cars and seven to ten people. They stand clear of the grid and leave when the race starts. The six new routes are The bends of Montjuïc, Camp Nou to Sants, Avinguda Meridiana, Three turns in Poblenou, Across the Guinardó and Up to La Pedrera.
 
 **How it goes.** A golden ring in the street marks a start: drive in slowly and press Enter. Or choose a sign with a flag on the city map and press "Start this race", from wherever one is. Everybody is set on the grid, ten seconds of red light follow while the rivals talk, then green for all. Only the gates count; any way between them is allowed. In a race there is only the road: the walkers are gone until it is over, the traffic is not. First, second and third win money (`PRIZES`). X gives up, R puts the car back on the road.
 
@@ -15,7 +17,9 @@ Six places on the map where one can race, and rivals who turn up at red lights. 
 | `places.js` | The races, the prizes, the rivals and what they say |
 | `route.js` | The way through the gates (found by `ways.js`, mode `car`), the line a fast driver takes along it with the speed each bend allows, and the grid |
 | `pilot.js` | `Pilot`: follows such a line, brakes, goes round what is in the way, squeezes past or pushes after a while, backs out when stuck. Meant for the police too |
-| `rival.js` | A car with a `Pilot` in it. It has the player's own physics (`CarBody`) and touches everything the player touches. Drawn by the fleets of the traffic (`traffic.racers`) |
+| `rival.js` | A car with a `Pilot` in it. It uses `CarBody` with its own tuning and touches everything the player touches. |
+| `tuners.js`, `vinyl.js` | The seven rivals’ wheels, bodywork and liveries. The film uses the same kits. |
+| `meet.js` | Places the cars and spectators near the start and removes them on departure or race entry. |
 | `index.js` | `Races`: grid, light, gates, places, result, money |
 | `dare.js` | The rival at the red light |
 | `guide.js` | `Guide`: where the player is on the line, which way is free (with the eyes of a `Pilot`), how fast is too fast, and the next turn |

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { DentCrowd } from '/src/drive/dents.js';
-import { fresh } from '/src/world.js';
+import { tuned } from '/src/drive/race/tuners.js';
+import { RIVALS } from '/src/drive/race/places.js';
 import { whole } from '/src/land.js';
 import { LibraryPerson } from '/src/people/library.js';
 import { ARMS, actor } from '/src/people/head/motion.js';
+import { dress } from './wardrobe.js';
 
 const FIST = [[.95, 1.25], [.98, 1.3], [1.0, 1.32], [1.05, 1.35]];
 ARMS.wheel = { p: [-.02, -.14, .42], n: [-.85, -.45, .1], e: [.55, -1, -.3], f: [-.12, .42, .9], c: FIST };
@@ -12,16 +14,10 @@ const HUE = .61, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), RATIO = 5, GR
 /** Where the eyes are in a car, metres to the right, up and back, and its steering wheel: the middle and its radius. */
 export const SEATS = { own: { eyes: [-.37, 1.13, .2], wheel: [-.37, .872, -.355, .17] }, car_hatch: { eyes: [-.36, 1.2, .12], wheel: [-.36, .96, -.32, .18] } };
 
-/** The mask of the heads leaves out sideburns, and dark ones shine like skin. As src/people/head/mesh.js does for hair at the back of the head, this puts their places on the average head far to the side: what is dark among them is drawn as hair. */
-function sideburns({ S: { uv, canon }, root }) {
-  for (let v = 0; v < canon.length / 3; v++) { const x = Math.abs(uv[v * 2] / 65535 - .5), y = uv[v * 2 + 1] / 65535; if (x > .14 && x < .236 && y > .24 && y < .345) canon[v * 3] = 9; }
-  root.traverse(m => { const c = m.geometry?.attributes.canon; if (c) c.needsUpdate = true; });
-}
-
 /** Somebody of src/people/head/looks.js at the wheel of a car. seat: one of SEATS. */
 export class Driver {
   constructor(id, seat, scene) { Object.assign(this, { id, scene, at: seat }); this.car = whole(new THREE.Group()); this.car.name = 'driver ' + id; this.car.rotation.order = 'YXZ'; this.seat = new THREE.Group(); this.car.add(this.seat); this.one = new LibraryPerson(id, this.seat); }
-  async load(renderer, prepare) { await this.one.load(); if (!this.one.h.look_.airy) sideburns(this.one.h); this.one.paint(renderer); this.one.h.root.traverse(m => { m.frustumCulled = false; }); await prepare(this.car); this.scene.add(this.car); this.car.visible = false; return this; }
+  async load(renderer, prepare) { await this.one.load(); dress(this.one.h); this.one.paint(renderer); this.one.h.root.traverse(m => { m.frustumCulled = false; }); await prepare(this.car); this.scene.add(this.car); this.car.visible = false; return this; }
   /** Gives the part for one shot: a score of docs/HEAD-MOTION.md whose places are points of the car; `road` is always there. move: metres the eyes are elsewhere than usual. hands: 'wheel', or a function of the second that gives both wrists. */
   play({ places = {}, move = [0, 0, 0], hands = 'wheel', recline = .16, high = .36, seed = 1, ...score } = {}) {
     const eyes = this.at.eyes.map((v, i) => v + move[i]); Object.assign(this, { hands, high, seed, lean: recline, score: { look: [[-9, 'road']], ...score, places: { road: [eyes[0], eyes[1] - .05, -30], ...places } } });
@@ -54,7 +50,7 @@ const SILL = .42, PANES = { pane: [[.45, .85, -.75], [1.2, 1.5, .42]], door: [[-
 export class RivalCar {
   constructor(stage, id) { this.stage = stage; this.id = id; this.window = this.door = 0; this.bare = false; }
   async load(prepare) {
-    const T = this.stage.L.traffic.types.find(t => t.id === this.id), c = await fresh(T.id), i = c.list.findIndex(p => p.slot === 'clear'), glass = c.list[i], move = c.animate; let rest = glass.geo;
+    const T = this.stage.L.traffic.types.find(t => t.id === this.id), c = await tuned(T, RIVALS[2].kit), i = c.list.findIndex(p => p.slot === 'clear'), glass = c.list[i], move = c.animate; let rest = glass.geo;
     for (const [n, box] of Object.entries(PANES)) { let pane; [rest, pane] = cut(rest, box); c.list.push({ ...glass, geo: pane, joint: n }); c.joints[n] = { at: [0, 0, 0], parent: 'root' }; }
     c.list[i] = { ...glass, geo: rest, joint: 'glass' }; c.joints.glass = { at: [0, 0, 0], parent: 'root' }; c.animate = (J, t, s) => { move(J, t, s); J.pane.position.y = -SILL * this.window; J.door.position.y = -SILL * this.door; J.glass.position.y = this.bare ? -99 : 0; };
     this.home = new THREE.Group(); this.home.name = 'rival'; this.crowd = new DentCrowd(this.home, c, 1, T.L / 2, T.w); for (const m of this.crowd.meshes) { m.frustumCulled = false; if (m.tinted) m.setColorAt(0, this.crowd.col.set(0xffffff)); }

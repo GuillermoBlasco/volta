@@ -4,7 +4,7 @@ import { serve } from '../../serve.mjs';
 import { clockwork } from './clock.js';
 
 export const PAGE = [1440, 810], SIZES = { tiny: [640, 360], draft: [1280, 720], full: [3840, 2160] };
-const DAY = '2026-12-28T01:20:00Z', HIDDEN = '.top, .moment, .swap, .roadsign, .hint, .toast';
+const DAY = '2026-12-28T01:20:00Z', HIDDEN = '.top, .moment, .swap, .roadsign, .hint, .toast, .parked';
 
 /** The game from its source, in a browser of its own, with the player at the wheel, `stage` (stage.js) and `shots` (shots.js) in the page, and a way for the page to send bytes here: sink(f) gives an address, f gets what is posted to it. */
 export async function start([W, H]) {
