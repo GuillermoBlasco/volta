@@ -5,11 +5,10 @@ import { layerOf, sizeOf } from '../surfaces.js';
 import { v } from '../light/pass.js';
 import { COLOURS, FINISHES, FINISH_NAMES, KIND, LAMPS, PANES } from './finishes.js';
 import { AROUND, SEE_AROUND } from './reflect.js';
-import { OWN } from './body.js';
 import { dentUniforms, writeDents } from './dents.js';
 
 /** What all parts of one car share: `lit`, how strongly each lamp burns; `dirt`, 0 to 1; `at`, where the car is (x, height of the road, z) and `ahead`, the way it faces (x, z). */
-export const shared = () => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.35), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0), dents: dentUniforms(OWN.hl, OWN.hw) });
+export const shared = ({ hl, hw }) => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.35), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0), dents: dentUniforms(hl, hw) });
 const ROWS = 4;
 const VERTEX = ['#include <common>', '#include <common>\nattribute vec4 aSh; varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI;'], BEGIN = ['#include <begin_vertex>', '#include <begin_vertex>\nkP = position; kN = normal; kWheel = aSh.zw; kA = aSh.x; kI = floor(aSh.y * 255. + .5);'];
 const HEAD = `varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI; uniform sampler2D tNz; uniform mediump sampler2DArray tGr; uniform float cDirt, cRun; vec2 kG; float kRo, kFilm;
@@ -41,8 +40,12 @@ const SHADE = `{ float a = kA, nv = saturate(dot(geometryNormal, geometryViewDir
 /** Road dust: what the wheels throw up low on the body and behind them, a little on whatever lies flat. */
 const FILM = `{ vec4 a = texture2D(tNz, kQ * .8), b = texture2D(tNz, kQ * 3.1); float low = exp(-max(kP.y - .17, 0.) * 5.2), top = smoothstep(.6, .97, kN.y); kFilm = clamp((low * (.25 + .95 * a.g) + top * (.05 + .16 * b.a * a.r) + (.04 + .12 * a.g) * b.r) * cDirt, 0., .8) * (1. - .5 * uWet); }`;
 
-function dress(m, s, S, { look, normal = '', coat = '', rough = '', metal = '', glow = '', spec = '', last = '', extra = '', glass = null }) {
-  writeDents(s, { own: true, glass, share: m.isMeshPhysicalMaterial ? 1 : .35 }); Object.assign(s.uniforms, { ...S.dents.u, ...grains, uWet: U.uWet, uNight: U.uNight, cDirt: S.dirt, cRun: S.run, cCar: S.at, cAhead: S.ahead, ...AROUND, ...m.userData.own });
+function dress(m, s, S, { look, normal = '', coat = '', rough = '', metal = '', glow = '', spec = '', last = '', extra = '', glass = null, rigid = false }) {
+  if (!rigid) {
+    writeDents(s, { own: true, glass, share: m.isMeshPhysicalMaterial ? 1 : .35 });
+    Object.assign(s.uniforms, S.dents.u);
+  }
+  Object.assign(s.uniforms, { ...grains, uWet: U.uWet, uNight: U.uNight, cDirt: S.dirt, cRun: S.run, cCar: S.at, cAhead: S.ahead, ...AROUND, ...m.userData.own });
   s.vertexShader = s.vertexShader.replace(...VERTEX).replace(...BEGIN);
   const put = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('paint: three.js changed ' + a); s.fragmentShader = s.fragmentShader.replace(a, () => b); }, after = (n, b) => b && put(`#include <${n}>`, `#include <${n}>\n${b}`);
   put('#include <common>', `#include <common>\nuniform float uWet, uNight;\n${HEAD}\n${extra}`); after('lights_physical_pars_fragment', MIRROR); after('color_fragment', PLACE + look); after('roughnessmap_fragment', rough); after('metalnessmap_fragment', metal); after('normal_fragment_maps', normal); after('clearcoat_normal_fragment_maps', coat); after('emissivemap_fragment', glow); after('lights_physical_fragment', spec);
@@ -107,8 +110,8 @@ export function finishes(S) {
   FINISH_NAMES.forEach((n, i) => { const f = FINISHES[n], scan = f.scan ? layerOf(f.scan) : 0; table.image.data.set([...f.c, f.r, f.m || 0, f.s ?? 1, scan, f.bump || 0, f.fine || 0, f.dust || 0, scan ? 1 / sizeOf(f.scan) : 0, KIND[f.kind || 'plain'], ...(f.glow || [0, 0, 0]), f.lamp ? LAMPS.indexOf(f.lamp) + 1 : 0], i * ROWS * 4); });
   const base = v(new THREE.Vector3()), how = v(new THREE.Vector4());
   const solid = new THREE.MeshStandardMaterial(); solid.name = 'car-solid'; solid.userData.own = { cFinish: v(table), cLit: S.lit, cSpin: S.spin, cBase: base }; make(solid, S, 'car-solid', SOLID);
-  const wheel = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); wheel.userData.own = solid.userData.own; wheel.name = 'car-wheel'; make(wheel, S, 'car-solid', SOLID);
-  const swept = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false }); swept.defines.SWEPT = 1; swept.userData.own = solid.userData.own; swept.name = 'car-swept'; make(swept, S, 'car-swept', SOLID);
+  const wheel = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); wheel.userData.own = solid.userData.own; wheel.name = 'car-wheel'; make(wheel, S, 'car-wheel', { ...SOLID, rigid: true });
+  const swept = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false }); swept.defines.SWEPT = 1; swept.userData.own = solid.userData.own; swept.name = 'car-swept'; make(swept, S, 'car-swept', { ...SOLID, rigid: true });
   const paint = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .02 }); paint.name = 'car-paint'; paint.userData.own = { cBase: base, cHow: how }; make(paint, S, 'car-paint', PAINT);
   const over = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, panes = {};
   for (const [n, g] of Object.entries(PANES)) { const m = panes[n] = new THREE.MeshStandardMaterial({ ...over, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor }); m.name = 'car-' + n; m.userData.noShadow = true; m.userData.own = { cPane: v(new THREE.Vector4(g.through, g.film, g.mirror, g.red ? 1 : 0)), cTint: v(new THREE.Vector3(...g.tint)) }; make(m, S, 'car-pane', PANE); }

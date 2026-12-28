@@ -8,6 +8,7 @@ import { cabinMaterial } from './cabin.js';
 import { shared, finishes } from './paint.js';
 import { Surroundings } from './reflect.js';
 import { writeDents } from './dents.js';
+import { TESLAS } from './teslas.js';
 
 const CORNERS = ['fl', 'fr', 'rl', 'rr'];
 
@@ -46,7 +47,7 @@ function assemble(body, mid, cabin, materials, dents) {
     const cabinFinish = file !== mid && cabinMaterial(name);
     let mat = cabinFinish || pane || materials[name] || materials.solid;
     if (name === 'shade') mat = shade;
-    if (name === 'solid' && part.startsWith('spin_')) mat = materials.wheel;
+    if (name === 'solid' && (part.startsWith('spin_') || part.startsWith('hub_'))) mat = materials.wheel;
     const o = new THREE.Mesh(geometry, mat); o.name = name; J[part].add(o); o.receiveShadow = true;
     if (name === 'shade') { o.castShadow = true; continue; }
     if (name === 'swept') { rims.push([o, CORNERS.indexOf(part.slice(5))]); continue; }
@@ -65,10 +66,12 @@ function assemble(body, mid, cabin, materials, dents) {
 
 /** Called once, after the stand-in is on the road. Nothing is replaced until all three files and their shaders are ready. */
 export async function equip(look, G, prepare) {
-  const files = await loadCar(look.id), S = shared(), materials = finishes(S), around = new Surroundings(G);
+  const { drive } = G, files = await loadCar(look.id), S = shared(TESLAS[look.id].spec), materials = finishes(S);
   const { m, mirrors, floor, lod, rims } = assemble(...files, materials, S.dents); materials.wear(look.colour);
-  await prepare(m); await around.ready();
-  const { drive } = G, J = m.J, doors = new Doors(J); let blink = 0;
+  await prepare(m);
+  const around = drive.tesla.own?.around ?? new Surroundings(G);
+  if (!drive.tesla.own) await around.ready();
+  const J = m.J, doors = new Doors(J); let blink = 0;
   const step = (dt, car, brake, night) => {
     const { x, z, fx, fz, wheels, steer, v } = car, y = look.root.position.y, d = Math.hypot(G.camera.position.x - x, G.camera.position.z - z);
     lod(doors.movingOrOpen && d < 28 ? 0 : d); if (d > 100) return;
@@ -79,7 +82,7 @@ export async function equip(look, G, prepare) {
     const turning = Math.abs(steer) > .18 && Math.abs(v) > .4;
     blink = turning ? (blink + dt) % .74 : 0;
     const signal = turning && blink < .37, lit = S.lit.value;
-    if (!drive.on || drive.car) lit.fill(0);
+    if (drive.car || !drive.on && !v) lit.fill(0);
     else lit.set([1, night, Math.min(1, night), +!!brake, +(signal && steer < 0), +(signal && steer > 0), +(v < -.25)]);
     S.dents.set(car.damage?.dents, look.root); S.run.value += dt; S.at.value.set(x, y + H(x, z), z); S.ahead.value.set(fx, fz);
     if (d < 22) around.step(dt, x, y + 1.15, z);
@@ -87,5 +90,4 @@ export async function equip(look, G, prepare) {
   look.root.remove(look.model); look.root.add(m); look.model = m; look.shell = J.body; look.shaft = null; look.fit(m);
   if (look.lamp) J.body.add(look.lamp, look.lamp.target);
   look.own = { step, around, materials, mirrors, J, S, doors };
-  drive.extras.push({ step(dt) { if (drive.out) step(dt, drive.mine, 0, 0); } });
 }

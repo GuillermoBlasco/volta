@@ -24,6 +24,7 @@ import { Under } from './under.js';
 import { Races } from './race/index.js';
 import { Battered } from './dents.js';
 import { SelfDrive } from './self-drive.js';
+import { Summon } from './summon.js';
 import { Radio } from './radio/index.js';
 
 const NEAR = 3.4, PLUG = 3.2, HOT_VIEWS = ['behind', 'bonnet'], ELSEWHERE = 150, LOOKED = 1.5;
@@ -37,6 +38,7 @@ export class Drive {
     this.under = new Under(this.streets);
     this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: this.mine.hl, hw: this.mine.hw, v: 0 }; this.limit = this.mine.top; this.knock = 0; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o);
     this.selfDrive = new SelfDrive(this);
+    this.summon = new Summon(this);
     this.radio = new Radio(this);
     this.hook();
     this.shots = new Shots(this); this.traffic.battered = new Battered(this.scene, this.prepare); this.theft = new Theft(this); this.boost = new Boost(this); this.chase = new Chase(this, o); this.back = 0;
@@ -89,7 +91,7 @@ export class Drive {
     this.tesla?.choose(model, colour);
   }
   get canUseDoors() {
-    if (!this.tesla?.own?.doors || this.car || this.selfDrive.active || this.races.on || this.held || this.mode() !== 'ride' || this.busy()) return false;
+    if (!this.tesla?.own?.doors || this.mine.damage?.dead || this.car || this.selfDrive.active || this.races.on || this.held || this.mode() !== 'ride' || this.busy()) return false;
     if (this.on) return this.mine.speed < .08 && !this.mine.gas && !this.leaving;
     const p = this.bike.pos;
     return this.out && this.foot.active && !bird.on && Math.hypot(p.x - this.mine.x, p.z - this.mine.z) < 4.5;
@@ -97,7 +99,8 @@ export class Drive {
   /** What E does beside a charging point or beside one's own car. */
   offer(now) {
     if (this.on || this.foot.away || !this.foot.active || this.foot.busy) return now ? false : '';
-    const p = this.bike.pos, own = this.out && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR, plug = own ? null : this.plug(p);
+    const p = this.bike.pos, own = this.out && !this.mine.damage?.dead && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR;
+    const plug = own || this.mine.damage?.dead || this.summon.active ? null : this.plug(p);
     if (!own && !plug) return now ? this.theft.start() : this.theft.hint();
     if (now) { this.enter(plug); return true; }
     return `<kbd class="tap">E</kbd> ${own ? 'Get in' : 'Take the electric car'}`;
@@ -108,14 +111,19 @@ export class Drive {
     for (const c of this.cells.live.values()) for (const q of c.L?.things?.carregador || []) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; this.found = q; } }
     return this.found;
   }
-  /** at: a charging point. summon: the car button or N puts the driver on the road at once and replaces a nearby wreck. */
+  /** The car button or N calls a replacement after a wreck. E boards a parked car or takes one from a charging point. */
   enter(at, summon = false) {
-    if (this.on || this.mode() !== 'ride') return; const from = this.walk.way;
+    if (this.on || this.mode() !== 'ride' || this.summon.active || this.theft.busy) return; const from = this.walk.way;
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
     if (summon && this.chase.on && !(this.out && Math.hypot(this.mine.x - this.bike.pos.x, this.mine.z - this.bike.pos.z) < NEAR)) return this.ui.toast('Nobody brings you a car now', 'The police are looking. Steal one, or hide.', '', 2600);
     if (!this.tesla) return this.ui.toast('The car could not load', 'Check your connection and reload the game.', '', 3200);
-    const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : from === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR && !(summon && this.mine.damage?.dead);
-    if (own && this.mine.damage?.dead) return this.ui.toast('This car is wrecked', 'N brings another one.', '', 2400);
+    if (this.mine.damage?.dead || summon && this.wrecked) {
+      if (bird.on) this.pigeon.back(true);
+      this.walk.begin(true);
+      if (this.walk.free) return this.summon.start();
+      return;
+    }
+    const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : from === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR;
     const inPlace = own && (!summon || this.streets.surface(this.mine.x, this.mine.z) === 0);
     const g = inPlace ? this.mine : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
     if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(summon); } this.walk.begin(true); if (!this.walk.free) return;
@@ -127,7 +135,7 @@ export class Drive {
   board(v, body) { this.hot ??= new HotLook(this.scene, this.streets); this.car = v; this.body = body; this.looks = this.hot; this.glide(.7); this.stand(body.x, body.z, body.yaw); this.seat(); }
   /** What getting into any car has in common. */
   seat() {
-    this.wrecked = false; this.on = true; this.sink(); this.looks.takeLamp(this.bike.lampL);
+    this.wrecked = false; this.evacuation = 0; this.on = true; this.sink(); this.looks.takeLamp(this.bike.lampL);
     { const k = this.saved().carView; this.view.choose(this.car && !HOT_VIEWS.includes(k) ? 'behind' : k); } this.hud.inside(this.view.inside);
     this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true });
   }
@@ -137,6 +145,14 @@ export class Drive {
   leave(quick = false) {
     if (!this.on) return true;
     this.selfDrive.stop();
+    this.leaving = false;
+    this.boost.stop();
+    if (this.body.damage?.dead) {
+      this.wrecked = true;
+      this.races.giveUp();
+      emit('wrecked', { x: this.body.x, z: this.body.z });
+      this.ui.toast('Car on fire', this.chase.on ? 'Take another car or hide from the police.' : 'Press N for Tesla Summon, or take another car with E.', '', 5500);
+    }
     const c = this.body, F = this.foot, hot = this.car; this.on = false; if (!hot) this.out = true; c.place(c.x, c.z, c.yaw); this.looks.giveLamp(); this.looks.park(c); this.hud.show(false); this.motor.stop(); this.traffic.riders[0] = this.traffic.bike; if (hot) { this.theft.drop(hot); this.car = null; this.body = this.mine; this.looks = this.tesla; }
     stepCabin(this, 0);
     let best = null; for (const [a, b] of [[-.1, -1.5], [-.1, 1.5], [-3, 0], [3, 0]]) { const q = { x: c.x + c.fx * a - c.fz * b, z: c.z + c.fz * a + c.fx * b }, w = { ...q }; if (this.streets.resolve(w, .3) || this.streets.bumpPosts(w, .3) || !this.obstacles.free({ x: q.x, z: q.z, fx: c.fx, fz: c.fz, hl: .3, hw: .3 })) continue; best = q; break; }
@@ -189,7 +205,11 @@ export class Drive {
     }
     if (this.held) { this.revs = h.go; h.go = h.brake = 0; h.hold = true; } else this.revs = 0;
     if (this.leap.blocked && c.v > 0) { h.go = 0; h.brake = 1; if (c.speed < 1.5) { c.vx *= .5; c.vz *= .5; h.brake = 0; h.hold = true; } }
-    if (c.damage?.dead) { h.go = 0; if (!this.wrecked) { this.wrecked = true; this.motor.stop(); this.motor.on = true; emit('wrecked', { x: c.x, z: c.z }); this.ui.toast('The car is wrecked', 'It will not go any further.', '', 3200); this.ui.hint('<kbd class="tap">E</kbd> Get out'); } }
+    if (c.damage?.dead) {
+      this.evacuation += dt;
+      if (c.speed < 1 || this.evacuation >= 1.5) return this.leave();
+      h.go = h.steer = 0; h.brake = c.v > .5 ? 1 : 0; h.hold = true;
+    }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
     this.boost.lend(c); if (!this.races.on) c.frail = this.chase.on ? .7 : 1; const kind = this.streets.surface(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: U.uWet.value, climb, limit: Math.min(this.limit, c.top) }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
     const contact = (blow, t, what) => {
@@ -228,7 +248,9 @@ export class Drive {
       doors.step(dt);
       this.hud.parked(this.canUseDoors, doors);
     }
+    if (this.out) this.tesla.own?.step(dt, this.mine, 0, 0);
     for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
+    this.summon.step(dt);
     for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone, ...this.chase.units]) T.riders.push(r.outline);
     for (const v of T.patrol) { const k = T.types[v.t]; T.riders.push({ x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: k.L / 2, hw: k.w, v: v.v, drive: true }); }

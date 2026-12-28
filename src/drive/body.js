@@ -67,6 +67,7 @@ export class CarBody {
    * world: { ground: [grip, drag] or under: a ground for each wheel, see under.js, wet: 0..1, climb: rise of the road ahead, limit: metres a second it may not pass }.
    */
   drive(dt, hands, world) {
+    this.driveTime = (this.driveTime ?? 0) + dt;
     const n = Math.max(1, Math.ceil(dt / STEP - 1e-6)), h = dt / n; this.lasted = dt; if (this.fresh) this.rest(world.under);
     for (let i = 0; i < n; i++) this.tick(h, hands, world);
     this.settle(dt, world);
