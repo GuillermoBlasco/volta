@@ -36,17 +36,19 @@ It also counts shader programs that do not link (`unlinked` must be 0).
 
 ## The film
 
-`tools/drive/races/` films a race of 46 s, in 3840 x 2160 at 60 pictures a second, with sound. It needs FFmpeg, uv, a card that can draw 4K, and some 26 GB in `work/races`.
+`tools/drive/races/` films a trailer of 52 s, in 3840 x 2160 at 60 pictures a second, with sound: two cars at a red light, Nil laughs at us, green, the race, Nil misses a bend and lands in a pond, we win. It needs FFmpeg, uv, a card that can draw 4K, and some 25 GB in `work/races`.
 
-    PUBLIC=1 npx vite build --outDir work/site
-    node tools/drive/races/film.mjs shoot full                    # 18 shots, half an hour on an M5 Pro; with ids after it only those. tiny and draft are for trying things out
+    node tools/drive/races/film.mjs shoot full                    # every shot, a quarter of an hour on an M5 Pro; with ids after it only those. tiny and draft are for trying things out
     node tools/drive/races/film.mjs join full                     # where each shot begins
     node tools/drive/races/film.mjs cook
     uv run --with numpy,scipy,numba,pillow tools/drive/races/music.py
     uv run --with numpy,scipy,numba,pillow tools/drive/races/sound.py full
     node tools/drive/races/film.mjs join full races.mp4 work/races/full/sound.wav card.png
 
-- **The clock stands still** (`clock.js`). Time, date, timers, chance and the motion of the page go on by a sixtieth of a second for each picture, however long it takes to draw. So a shot tried out in `tiny` comes out the same in `full`: of the 18, 17 did to the centimetre. The date also places the sun: in December it stands low behind the cars.
-- **The sound is the game's own.** The mixer plays into a tape that is held between two pictures, so motor, blows and signals fit to the picture. Music, winds and the engines on the grid are added by `music.py` and `sound.py`; nothing is a recording.
-- **A shot** is one line in `shots.js`, which explains its fields; `stage.js` plays it. `cut.json` is the order, in beats of 24 pictures.
+- **It films the source**, not a built copy: `stage.js` and its people use modules of the game (`rig.mjs`). Do not change the source while it films. The public copy differs only in the people of the interviews, whom no race shows.
+- **The clock stands still** (`clock.js`). Time, date, timers, chance and the motion of the page go on by a sixtieth of a second for each picture, however long it takes to draw. So a shot tried out in `tiny` comes out the same in `full`: of the 25, 22 did to the centimetre; in `launch`, `above` and `plunge` our car ends up to 2.4 m elsewhere, so look at the blows in `log.json` again after filming them. The date also places the sun: in December it stands low behind the cars.
+- **A shot** is one line in `shots.js`, which explains its fields; `stage.js` plays it. `cut.json` is the order, in beats of 24 pictures, and holds the titles.
+- **The drivers** (`cast.js`) are people of `src/people/head/looks.js`, invented faces only. Nil's car is drawn apart, so that its windows open. His way into the water (`pond.js`) is a path and not physics: nobody touches him, and it is the same each time. `log.json` of a take lists every blow our car gets; in the parts that are shown there must be none.
+- **A line can be exchanged without filming.** `lines.py` cuts a recording into `voices/<id>.flac` and measures it for the lips (`lines.json`); then run `sound.py` and `join` again. The words are laid over the picture in `join` (`captions.mjs`). Only the lips follow the recording that was there when the shot was filmed.
+- **The sound of the race is the game's own.** The mixer plays into a tape that is held between two pictures, so motor and signals fit to the picture. `music.py` makes the music. Recordings are only the voices (ElevenLabs, eleven_v3, stock voices Aritz for Nil and Melanie for us) and the files in `effects/` (ElevenLabs sound effects): the splash and the bobbing car, Nil's skid, a tyre in a turn, a revving engine, the window, the start.
 - The display of the game is photographed apart, with an empty background, and laid over the picture.
