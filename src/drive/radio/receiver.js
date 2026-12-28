@@ -20,6 +20,8 @@ export class Receiver {
   volume(value) { this.level.gain.setTargetAtTime(value, this.context.currentTime, .02); }
 
   stop() {
+    clearTimeout(this.cue);
+    this.queued = null;
     this.request?.abort();
     this.hiss?.stop();
     this.hiss = null;
@@ -30,7 +32,15 @@ export class Receiver {
     this.source = null;
   }
 
+  async decode(track, signal) {
+    const response = await fetch('./data/radio/' + track.file, { signal });
+    if (!response.ok) throw new Error(response.statusText);
+    const bytes = await response.arrayBuffer();
+    if (!signal.aborted) return this.context.decodeAudioData(bytes);
+  }
+
   async play(station, tuning) {
+    const queued = this.queued;
     this.stop();
     const c = this.context;
     if (!station || tuning) {
@@ -46,11 +56,7 @@ export class Receiver {
     this.request = new AbortController();
     const { signal } = this.request;
     try {
-      const response = await fetch('./data/radio/' + station.track.file, { signal });
-      if (!response.ok) throw new Error(response.statusText);
-      const bytes = await response.arrayBuffer();
-      if (signal.aborted) return;
-      const buffer = await c.decodeAudioData(bytes);
+      const buffer = queued?.track === station.track ? queued.buffer : await this.decode(station.track, signal);
       if (signal.aborted) return;
       const source = this.source = c.createBufferSource();
       source.buffer = buffer;
@@ -59,6 +65,11 @@ export class Receiver {
       this.start = c.currentTime - offset;
       station.start = performance.now() / 1000 - offset;
       source.start(0, offset);
+      const track = station.tracks[(station.index + 1) % station.tracks.length];
+      this.cue = setTimeout(async () => {
+        const buffer = await this.decode(track, signal).catch(() => null);
+        if (buffer && !signal.aborted) this.queued = { track, buffer };
+      }, Math.max(0, buffer.duration - offset - 6) * 1000);
     } catch { if (!signal.aborted) this.failed(); }
   }
 

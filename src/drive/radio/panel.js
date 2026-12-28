@@ -17,7 +17,7 @@ const face = `
   </div>
   <div class="fm-glass">
     <div class="fm-band"><strong></strong> FM <b></b><canvas width="96" height="36" aria-hidden="true"></canvas></div>
-    <div class="fm-now"><span role="status"></span><small></small></div>
+    <div class="fm-now"><span role="status"></span><small title="Programme time"></small></div>
     <div class="fm-scale"><div></div><input type="range" min="87.5" max="108" step="0.1" aria-label="FM frequency"></div>
   </div>
   <div class="fm-controls">
@@ -96,7 +96,9 @@ export class Panel {
       mark.style.left = (s.fm - 87.5) / 20.5 * 100 + '%';
       this.scale.append(mark);
       this.row(s, null, s.name, s.theme);
-      if (!s.talk) s.tracks.forEach((t, i) => this.row(s, i, t.title, time(t.seconds)));
+      s.tracks.forEach((t, i) => {
+        if (t.artist) this.row(s, i, t.title, time(t.seconds));
+      });
     }
   }
 
@@ -106,6 +108,7 @@ export class Panel {
     b.firstChild.textContent = station.fm.toFixed(1);
     b.children[1].textContent = title;
     b.lastChild.textContent = detail;
+    if (index !== null) b.title = `${title} · ${station.tracks[index].artist}`;
     b.onclick = () => this.radio.choose(station, index);
     this.lists[index === null ? 0 : 1].append(b);
     this.rows.push({ b, station, index });
@@ -127,10 +130,10 @@ export class Panel {
     this.digits.textContent = fm.toFixed(1);
     this.name.textContent = station?.name || (stations ? 'No signal' : 'Radio');
     const title = error || (!stations ? 'Finding stations…' : !on ? 'Choose a station or switch on' : !station ? 'Static' :
-      (station.ad ? 'Publicidad · ' : station.talk ? 'Fictional · ' : '') + station.track.title);
+      station.track.ad ? `Publicidad · ${station.track.title}` : station.track.artist ? `${station.track.title} · ${station.track.artist}` : station.track.title);
     this.title.textContent = this.title.title = title;
     for (const row of this.rows) {
-      const active = row.station === station && (row.index === null || on && !station.ad && row.index === station.index);
+      const active = row.station === station && (row.index === null || on && row.index === station.index);
       row.b.setAttribute('aria-pressed', active);
     }
     this.tick();
@@ -138,7 +141,7 @@ export class Panel {
 
   tick() {
     const { receiver, station, on } = this.radio;
-    const text = on && station && receiver ? receiver.source ? time(receiver.elapsed) + ' / ' + time(station.track.seconds) : 'Tuning…' : '';
+    const text = on && station && receiver ? receiver.source ? time(station.offset + receiver.elapsed) + ' / ' + time(station.seconds) : 'Tuning…' : '';
     if (this.clock.textContent !== text) this.clock.textContent = text;
     const c = this.bars;
     c.clearRect(0, 0, 96, 36);

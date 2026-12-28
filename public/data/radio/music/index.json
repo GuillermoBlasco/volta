@@ -1,68 +1,68 @@
-[
-  {
-    "name": "Ràdio Brisa",
-    "fm": 88.5,
-    "theme": "Rumba catalana",
-    "tracks": [
-      {
-        "file": "music/rajoles.mp3",
-        "title": "Rajoles de Gràcia",
-        "seconds": 79.1
-      },
-      {
-        "file": "music/raval.mp3",
-        "title": "Aire del Raval",
-        "seconds": 70.6
-      },
-      {
-        "file": "music/vermut.mp3",
-        "title": "Vermut de diumenge",
-        "seconds": 77.0
-      }
-    ]
+{
+  "roller-fever": {
+    "file": "music/roller-fever.mp3",
+    "title": "Roller Fever",
+    "artist": "Loyalty Freak Music",
+    "seconds": 145.647
   },
-  {
-    "name": "Nit Elèctrica",
-    "fm": 96.2,
-    "theme": "House & electro",
-    "tracks": [
-      {
-        "file": "music/diagonal.mp3",
-        "title": "Diagonal 03:17",
-        "seconds": 80.0
-      },
-      {
-        "file": "music/rovira.mp3",
-        "title": "Túnel de la Rovira",
-        "seconds": 79.6
-      },
-      {
-        "file": "music/tramvia.mp3",
-        "title": "Últim tramvia",
-        "seconds": 74.5
-      }
-    ]
+  "born-to-boogie": {
+    "file": "music/born-to-boogie.mp3",
+    "title": "Born to Boogie",
+    "artist": "John Bartmann",
+    "seconds": 129.934
   },
-  {
-    "name": "Moll Vell",
-    "fm": 104.7,
-    "theme": "Jazz & dub",
-    "tracks": [
-      {
-        "file": "music/cafe.mp3",
-        "title": "Cafè del Born",
-        "seconds": 75.8
-      },
-      {
-        "file": "music/boira.mp3",
-        "title": "Boira al port",
-        "seconds": 75.8
-      },
-      {
-        "file": "music/vidre.mp3",
-        "title": "Vidre de mar",
-        "seconds": 70.6
-      }
-    ]
+  "night-driving": {
+    "file": "music/night-driving.mp3",
+    "title": "Night Driving",
+    "artist": "HoliznaCC0",
+    "seconds": 131.329
+  },
+  "dancing": {
+    "file": "music/dancing.mp3",
+    "title": "Dancing",
+    "artist": "HoliznaCC0",
+    "seconds": 135.697
+  },
+  "punk": {
+    "file": "music/punk.mp3",
+    "title": "Punk",
+    "artist": "HoliznaCC0",
+    "seconds": 131.953
+  },
+  "grunge": {
+    "file": "music/grunge.mp3",
+    "title": "Grunge",
+    "artist": "HoliznaCC0",
+    "seconds": 108.985
+  },
+  "1-jazz": {
+    "file": "music/1-jazz.mp3",
+    "title": "Busted Guitar · 1 (jazz)",
+    "artist": "HoliznaCC0",
+    "seconds": 122.953
+  },
+  "oriental-bossa": {
+    "file": "music/oriental-bossa.mp3",
+    "title": "Oriental Bossa",
+    "artist": "John Bartmann",
+    "seconds": 121.366
+  },
+  "bach4": {
+    "file": "music/bach4.mp3",
+    "title": "Bach · Goldberg 4",
+    "artist": "Kimiko Ishizaka",
+    "seconds": 68.573
+  },
+  "bach5": {
+    "file": "music/bach5.mp3",
+    "title": "Bach · Goldberg 5",
+    "artist": "Kimiko Ishizaka",
+    "seconds": 94.2
+  },
+  "bach6": {
+    "file": "music/bach6.mp3",
+    "title": "Bach · Goldberg 6",
+    "artist": "Kimiko Ishizaka",
+    "seconds": 98.093
   }
-]
+}

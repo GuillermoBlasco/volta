@@ -125,7 +125,7 @@ export class Radio {
 
   skip(step) {
     const s = this.station;
-    this.choose(s, s.index + (s.ad && step < 0 ? 0 : step));
+    this.choose(s, s.neighbour(step));
   }
 
   neighbour(step) {
