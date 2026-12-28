@@ -76,7 +76,7 @@ class Cast:
                 print('%s lasts %.2f s, its place is %.2f s' % (line['id'], last, line['most']))
 
     def stage(self, desk):
-        side = dict(Nuria=.05, Lluc=-.10, Iu=.16, you=0)
+        side = dict(Nuria=.05, Kristian=-.10, Sebas=.16, you=0)
         for line in self.lines:
             desk.put('lobby' if line['shot'] == 'fika' else 'office', self.sounds[line['id']], line['start'] / desk.beat, 1, side[line['who']])
         lobby, office = desk.track('lobby'), desk.track('office')

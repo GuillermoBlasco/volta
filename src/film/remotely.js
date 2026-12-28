@@ -19,12 +19,12 @@ ARMS.cup = { p: [-.05, -.25, .42], n: [-1, 0, .10], e: [.7, -.8, -.3], f: [-.1, 
 ARMS.warm = { p: [-.12, -.14, .28], n: [-1, .10, .1], e: [.7, -1, .15], f: [-.35, .9, .7], c: [[.32, .52], [.34, .55], [.38, .58], [.42, .62]] };
 
 /** Where the heads are while they sit; every gaze goes there. */
-const HEADS = { lluc: V(.576, 1.343, -.80), iu: V(-.535, 1.342, -.825), rosie: V(-.02, 1.250, .935) };
+const HEADS = { kristian: V(.576, 1.343, -.80), sebas: V(-.535, 1.342, -.825), rosie: V(-.02, 1.250, .935) };
 for (const p of Object.values(HEADS)) p.face = true;
-HEADS.both = HEADS.lluc.clone().lerp(HEADS.iu, .5);
+HEADS.both = HEADS.kristian.clone().lerp(HEADS.sebas, .5);
 
 /** Nearer to the table than the player's visitors: these reach across it. */
-const PLACES = { lluc: ['b', .56, -.845], iu: ['a', -.52, -.855], rosie: ['you', 0, .90] };
+const PLACES = { kristian: ['b', .56, -.845], sebas: ['a', -.52, -.855], rosie: ['you', 0, .90] };
 
 /** Takes away what the game lays on the table of every interview: here only things lie that have a part. */
 function clear(P) {
@@ -75,14 +75,14 @@ function lamps(P, face, from, lit = {}) {
 /** No lamp is a point: from sliver to sliver of a frame its light comes from another spot of it, so shadows grow soft with distance. */
 function widen(P, i) { const a = i * 2.39996, r = Math.sqrt((i % 48) / 48), x = Math.cos(a) * r, y = Math.sin(a) * r; for (const [lamp, size] of [[P.key, .10], [P.rim, .06], [P.fill, .10]]) lamp.position.add(V(x * size, y * size, -x * size)); P.sun.position.set(5.2 + .16 * x, 4.6 + .16 * y, -8.2 + .10 * x); }
 
-/** The meeting room of Remotely, second floor of Norrsken House, as the game builds it. S.play: { cast: { lluc, iu, rosie }: people of src/people/head/looks.js, people: { lluc, iu, rosie }: scores as in Sitter, lines,
+/** The meeting room of Remotely, second floor of Norrsken House, as the game builds it. S.play: { people: { kristian, sebas, rosie }: as in Sitter, lines,
  * ticket: { from, to, lay, rest }: places and seconds, tap: the second a finger comes down on it, mug: { stand, from, to, push, free, stop, take, held, low, sink }: places (where it stands before he takes it, and the way it goes); seconds of the push, the release, the end of its glide, and from when the visitor has it in both hands, `sink` lower from `low` on }. A camera of the shot may say `lit`: { face: for whom the lamps stand (`both`: the two who ask), wide: of their cones, key, rim, fill, sky, sun: measures of their strength, side } and `without`: who is not there, for the lens stands in their place. */
 export async function remotely(L, S) {
   const back = alone(), scene = new THREE.Scene(), q = S.play, [firms, sound] = await Promise.all(['companies', 'film-voices-norrsken'].map(n => fetch(`./data/${n}.json`).then(r => r.json()))), firm = firms.find(c => c.id === 'remotely'), P = new Place('film-remotely');
   const was = structuredClone(SEAT); for (const [k, x, z] of Object.values(PLACES)) [SEAT[k][0], SEAT[k][1]] = [x, z]; try { meeting(P, { look: firm.look, name: firm.name, color: firm.color, people: 2, posters: ['Drafts only', 'Ask about the range', 'Who has the keys?'], boardTitle: 'Breakfast for 12', logo: `./data/logos/${firm.logo}`, level: firm.level }, firm.room); } finally { Object.assign(SEAT, was); }
   clear(P); lay(P); dress(P); P.done(); for (const [lamp, size] of [[P.sun, 4096], [P.key, 2048], [P.rim, 2048]]) { lamp.shadow.mapSize.set(size, size); lamp.shadow.radius = 1.4; } scene.add(P.g); const out = await view(scene, false); out.show(P.out); morning(P, out, q.bright ?? 1);
   const cup = await mug(), slip = await ticket(); scene.add(cup, slip);
-  const ways = hands(q), people = Object.fromEntries(await Promise.all(Object.entries(q.people).map(async ([id, score], i) => { const [k, x, z] = PLACES[id], yaw = SEAT[k][2]; return [id, await new Sitter({ cast: q.cast[id], at: [x, z], yaw, sit: SEAT.h, seed: 5 + i * 4, ...score, reach: ways[id], thumbs: ways.thumbs[id] }, q.lines.filter(l => l.who === score.voice).map(l => ({ ...l, sound: sound[l.id] }))).load(L.renderer)]; })));
+  const ways = hands(q), people = Object.fromEntries(await Promise.all(Object.entries(q.people).map(async ([id, score], i) => { const [k, x, z] = PLACES[id], yaw = SEAT[k][2]; return [id, await new Sitter({ at: [x, z], yaw, sit: SEAT.h, seed: 5 + i * 4, ...score, reach: ways[id], thumbs: ways.thumbs[id] }, q.lines.filter(l => l.who === score.voice).map(l => ({ ...l, sound: sound[l.id] }))).load(L.renderer)]; })));
   for (const p of Object.values(people)) scene.add(p.face);
   const env = mirror(L, scene, Object.values(people).map(p => p.face)); scene.environmentIntensity = q.env ?? .32;
   const places = { ticket: () => V(ways.slip(9).x, TOP, ways.slip(9).z + .01), mug: t => ways.cup(t).add(V(0, .05, 0)), table: () => V(.1, TOP, -.2), nowhere: () => V(-.6, .9, .1) }, spot = (n, t) => Array.isArray(n) ? V(...n) : HEADS[n] ?? places[n](t);
@@ -100,8 +100,8 @@ function hands({ ticket: k, tap, tap2, mug: m }) {
   const a = V(...m.from), b = V(...m.to), go = m.free - m.push, glide = m.stop - m.free, top = 2 / (go + glide), u = t => { const x = Math.min(Math.max(t - m.push, 0), go + glide); return x < go ? top * x * x / go / 2 : top * (x - go / 2 - (x - go) ** 2 / glide / 2); };
   const held = t => V(...m.held).add(V(0, .004 * Math.sin(t * 1.7) - m.sink * smooth((t - m.low) / .5), 0)), cup = t => t >= m.take ? held(t) : t < m.push - 1 ? V(...m.stand).setY(TOP) : a.clone().lerp(b, u(t)).setY(TOP), press = (t, on, off, s = .22) => smooth((t - on + s) / s) * (1 - smooth((t - off) / s));
   const beat = t => 1 - press(t, tap, tap + .06, .10) - press(t, tap2, tap2 + .06, .10);
-  const lluc = t => t < k.rest + .12 ? [press(t, -1, k.rest, .12), slip(t).add(V(.012, .008, -.040)), 'tips'] : t < m.push - 1 ? [press(t, tap - .12, tap2 + .1, .25), slip(9).add(V(.004, .009 + .030 * beat(t), -.012)), 'tip'] : [press(t, -1, m.free + .01, .3), cup(t < m.free ? t : m.free).add(V(-.048, .046, -.020)), 'palm'];
+  const kristian = t => t < k.rest + .12 ? [press(t, -1, k.rest, .12), slip(t).add(V(.012, .008, -.040)), 'tips'] : t < m.push - 1 ? [press(t, tap - .12, tap2 + .1, .25), slip(9).add(V(.004, .009 + .030 * beat(t), -.012)), 'tip'] : [press(t, -1, m.free + .01, .3), cup(t < m.free ? t : m.free).add(V(-.048, .046, -.020)), 'palm'];
   const round = side => t => t < m.take ? [0] : [1, held(t).add(V(side * .012, .050, .010)), 'palm'];
   const thumb = t => t > m.push - 1 ? [-.55, .25, 0] : [0, 0, 0];
-  return { slip, cup, thumbs: { lluc: { R: thumb } }, tip: t => .5 * fall(t), turn: t => .10 + .25 * (1 - slide(t)), lluc: { R: lluc }, rosie: { L: round(-1), R: round(1) } };
+  return { slip, cup, thumbs: { kristian: { R: thumb } }, tip: t => .5 * fall(t), turn: t => .10 + .25 * (1 - slide(t)), kristian: { R: kristian }, rosie: { L: round(-1), R: round(1) } };
 }
