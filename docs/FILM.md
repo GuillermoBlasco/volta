@@ -71,7 +71,7 @@ Finished shots are kept in `work/film/final` (or `preview`). If the job stops, r
 | `still id@1.5 --set '{"ev":.4}'` | try other values without touching the page |
 | `node tools/santa.mjs sheet` | the man himself in a studio, without the city (10 s) |
 | `node --test tools/film/film.test.mjs` | checks that need no browser |
-| `python3 tools/score.py` | the soundtrack of the London film; ours is `tools/score2.py` |
+| `uv run --with numpy,scipy,numba,pillow tools/score2.py` | the soundtrack; `all` runs it first |
 
 In a browser, `?film` plays the film, `?film=wish` one shot. No film code is loaded without `?film`.
 
@@ -222,7 +222,7 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 - `src/film.js` stages a shot and draws it. `track.js`: curves and roads. `camera.js`: lens, snap zoom, cuts. `look.js`: hours and the print. `lead.js`: where the rider is. `santa.js`: who it is. `heaven.js`, `wish.js`: night sky and letters. `town.js`: a settled, detailed town. `actors.js`, `folk.js`: extras.
 - The game steps at exactly 1/60 s. Camera, rider and extras are plain functions of time, and traffic is read between two steps, so each final frame is the average of 12 moments with the shutter open for half the frame. The same 12 pictures give smooth edges and a real lens blur.
 - `Star` in `lead.js` is the only place that knows `src/hero.js`.
-- `tools/score.py` reads the cut, so music and street sound follow when a shot changes length. Every shot opens a bar, so any whole number of beats works. Voices: work/film/voices/README.md.
+- `tools/score2.py` reads the cut, so music and street sound follow when a shot changes length. Voices: `work/film2/voices/<id>.wav`.
 
 ## Extras with a part, and the film stock
 `build` also takes these (`src/film/folk.js`, `src/film/props.js`):

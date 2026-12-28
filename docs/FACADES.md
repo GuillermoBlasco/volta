@@ -7,7 +7,7 @@ Every ordinary building in the game is dressed by a **style**: one file, `src/fa
 A style does two things for each street wall (a **front**):
 
 1. `layout(f, h)` says what the wall is: material, colours, storeys, bays, window sizes, doors, shops. The wall shader draws that at every distance: brick, holes, reveals, glass, curtains, rooms, shop interiors, dirt.
-2. `dress(f, h)` lays real mouldings over it for riders who are near: sills, cornices, door cases, railings. They are placed by the same numbers, so they fit the picture exactly.
+2. `dress(f, h)` lays real mouldings over it for riders who are near: sills, cornices, door cases, balconies. They are placed by the same numbers, so they fit the picture exactly.
 
 At a distance (over about 185 m) only the layout is seen. **It must look right alone.** Between the end of the small mouldings and there, each part shows its simple version (`detail` 1). It must have the colour, the outline and the pattern of the fine one, or it changes under the rider's eyes: compare both with `relief.near0 = 30` and `= 100` from the same place. Railings, slats and louvres are paint there (`src/facade/rail.js`): one sheet with the bars drawn on it. What hangs on a front and is larger than a hand is in `LARGE` (`relief.js`) and always stays.
 
@@ -20,7 +20,7 @@ node tools/facade.mjs <id> --quick            three views only
 node tools/facade.mjs <id> --w 5,6,7 --h 12 --use shop,house --mat red --seed 2 --gap 4
 node tools/facade.mjs <id> --cam "2,1.6,-3 > 0,3,-6.6 @50"     your own camera; x along the street, z towards the viewer, walls at z = -6.6
 node tools/facade.mjs --where <id>            ten real places that use the style, ready for the next line
-node work/road.mjs try "51.51900,-.13850,340,morning"          the view from the saddle there -> work/v/try0.png (make the folder work/v first)
+node work/road.mjs try "41.39153,2.16569,317,morning"          the view from the saddle there -> work/v/try0.png (make the folder work/v first)
 ```
 
 The sheet shows: `opposite` (from the pavement across the road), `close`, `oblique` (from the saddle), `row`, `up`, `roof`, `shader` (the mouldings switched off, to judge the layout alone), `night`. **Open the pictures at full size** and compare them with photographs of the real thing. `opposite` and `shader` should look like the same building. Try two or three `--seed` values: a style that looks the same each time is not finished.
@@ -31,7 +31,7 @@ The tool prints triangles per metre of wall, the heaviest parts, and warnings. F
 
 All in metres. For each front: **x** runs along the wall, 0 at the left end as seen from the street, `f.W` at the right end. **y** is up from the road; the pavement is at .12. **z** is out from the wall towards the street. Bends in the wall are handled for you.
 
-Colours are sRGB numbers, `0xRRGGBB`. Real materials are dull: Portland stone 0xcbc5b6, sooty stone 0xaea899, stock brick 0x8f7b58, red brick 0x8a4637, cream stucco 0xe3ddcf, slate 0x565c62, white-painted timber 0xdedbd2.
+Colours are sRGB numbers, `0xRRGGBB`. Real materials are dull: pale stone 0xcbc5b6, sooty stone 0xaea899, red brick 0x8a4637, cream stucco 0xe3ddcf, slate 0x565c62, white-painted timber 0xdedbd2.
 
 ## The file
 
@@ -39,12 +39,12 @@ Colours are sRGB numbers, `0xRRGGBB`. Real materials are dull: Portland stone 0x
 export const meta = {
   id: 'my_style',                    // same as the file name: small letters, digits, _
   name: 'What it is called', years: [1870, 1895],
-  districts: ['soho', 'covent'],     // where it belongs (list below); for your own use in fits()
+  districts: ['gracia', 'sants'],    // where it belongs (list below); for your own use in fits()
   terrace: true,                     // OPTIONAL a long footprint becomes a row of matching houses. Otherwise each plot chooses for itself
   chimneys: false,                   // OPTIONAL no chimney stacks (default: stacks on houses of brick, stucco and stone, except postwar and modern)
   whole: true,                       // OPTIONAL never cut a long front into several buildings (institutions, mansion blocks)
   tiles: true,                       // OPTIONAL clay tiles in place of slates
-  sample: { w: [5.5, 6], h: [12, 13], d: 10, mat: 'red', use: ['shop', 'house'], district: 'soho' },   // the sample street; each value alone or a list for the five plots
+  sample: { w: [5.5, 6], h: [12, 13], d: 10, mat: 'red', use: ['shop', 'house'], district: 'gracia' },   // the sample street; each value alone or a list for the five plots
 };
 export function fits(p) { return 0; }                   // 0 to 1: how well this plot suits the style. The best answer wins, with some luck mixed in
 export function roof(p, h) { return 'parapet'; }        // OPTIONAL: 'parapet' | 'pitched' | 'mansard' | { kind: 'mansard', rise: 2.9 }
@@ -109,7 +109,7 @@ Each floor:
 | `h` | 3 | storey height |
 | `n` | 1 | number of bays, spread evenly. 0 gives a blank wall |
 | `x0`, `bw` | 0, even | first bay's left edge and the bay width, if the bays should not fill the wall |
-| `win` | | `{ w, h, sill, arch, cols, rows, meet, lights, fw, depth }`: size; `sill` height above the floor; `arch` 0 flat, 1 round, .3 segmental, 2 pointed; `cols`, `rows` panes; `meet: 1` a sash with a meeting rail; `lights: 3` split by stone mullions; `fw` frame thickness; `depth` how far it is set back (.11 Georgian, .25 stone) |
+| `win` | | `{ w, h, sill, arch, cols, rows, meet, lights, fw, depth }`: size; `sill` height above the floor; `arch` 0 flat, 1 round, .3 segmental, 2 pointed; `cols`, `rows` panes; `meet: 1` a sash with a meeting rail; `lights: 3` split by stone mullions; `fw` frame thickness; `depth` how far it is set back (.11 render, .25 stone) |
 | `head`, `headH` | none, .25 | flat band over each window: `'brick'` (gauged red or matching), `'stone'`, `'hood'` |
 | `trimW` | 0 | width of a painted surround |
 | `sills` | true | draw a sill |
@@ -127,14 +127,14 @@ Only front doors where `f.main` is true. Windows are limited to the bay and stor
 
 What you can call:
 
-- `f.put(part, x, y, q)` places a part. `q`: `o` the part's own sizes; `z` out from the wall; `far: true` keep it, in its simple version, out to 180 m; `stay: true` never sink it into the wall (railings, dormers, anything standing free of the wall); `turn` radians about the vertical; `flip`; `scale`; `color` for a part's own paint; `wallColor`, `trimColor`, `frameColor` to override the building's colours.
+- `f.put(part, x, y, q)` places a part. `q`: `o` the part's own sizes; `z` out from the wall; `far: true` keep it, in its simple version, out to 180 m; `stay: true` never sink it into the wall (balconies, anything standing free of the wall); `turn` radians about the vertical; `flip`; `scale`; `color` for a part's own paint; `wallColor`, `trimColor`, `frameColor` to override the building's colours.
 - `f.band(profile, y, q)` runs a moulding along the whole wall, mitred at corners. Profiles: `string plat coping plinth cornice small great fillet blocking shop gutter`, or your own `[[out, up], ...]` from bottom to top. `q`: `size` scale, `far`, `x0`, `x1`, `slot` (`'trim'`), `color`.
 - `f.each(fn, { from, to, doors, blanks })` calls `fn(o, floor)` for each window: `o.x` its middle, `o.y` the foot of the opening, `o.w`, `o.h`, `o.arch`, `o.i` the bay, `o.floor`. `floor.i`, `floor.y`, `floor.h`.
 - `f.open(k)` the list of openings of floor k, doors included (`o.door`).
 - `f.shopfront({ kind: 'old' | 'plain', blinds: .2, signs: .4 })` real joinery for every shop, with names, some blinds, hanging signs and alarms.
 - `f.hangsign(x, y, f.name(0), paint)`, `f.sign(x, y, w, h, f.name(0), paint)`, `f.pit(x, w, d)` the dark area in front of a basement.
 
-Use `far: true` for what shapes the silhouette or the big shadows (cornices, pilasters, balconies, door cases, shopfronts, dormers). Leave it off for sills, keystones, pipes and alarms: they sink into the wall where they are smaller than about a dot and a half: at 28 to 39 m on a plain screen of 810 rows, 41 to 58 m at one and a half times the dots, never beyond 78 m. The shader has already drawn them there. Only `far` things cast shadows.
+Use `far: true` for what shapes the silhouette or the big shadows (cornices, pilasters, balconies, door cases, shopfronts). Leave it off for sills, pipes and alarms: they sink into the wall where they are smaller than about a dot and a half: at 28 to 39 m on a plain screen of 810 rows, 41 to 58 m at one and a half times the dots, never beyond 78 m. The shader has already drawn them there. Only `far` things cast shadows.
 
 ### Shared parts
 
@@ -143,25 +143,20 @@ Sizes in brackets are the defaults and go in `q.o`. Most stand on the wall with 
 | part | y = 0 is | sizes |
 |---|---|---|
 | `sill` | foot of the opening | w, h .1, d .1 |
-| `keystone` | top of the opening | w .24, h .42, d |
 | `architrave` | foot of the opening | w, h, t .16, d .06, arch 0/1, ears 0/1 |
 | `hood` | under the shelf | w, d .26, kind flat pediment segment, brackets 1 |
 | `doorcase` | door sill | w, h, kind pilasters columns plain, arch 1 |
-| `doorset` | door sill | brass for a panelled door |
 | `steps` | .12 | w, n 1 |
-| `railing` | .12 | len, h 1.1, gap, heads, posts. Runs along x; turn it for returns |
 | `balcony` | top of the slab | w, d .5, h .85, kind cross spears |
 | `pilaster` | its foot | w, h, d, order doric ionic corinthian, round, flutes |
 | `quoins` | foot; x is the corner | h, side -1 left / 1 right, t, long, short, d |
 | `blocks` | under a cornice | len, kind dentil modillion, gap, h, w, d |
 | `parapet` | its foot | len, h 1, gap: a balustrade |
-| `pier` | .12 | w, h, d, band: a banded stone pier |
-| `dormer` | on the slope: y f.H + .1, z -.5, far, stay | w, h, kind flat gable round stone, cols |
 | `cartouche` | its middle | w, h, swag |
 | `shopfront`, `awning`, `hangsign` | placed by `f.shopfront()` | |
 | `pipe` | .12 | h, r, hopper 1, waste 0 |
 | `windowbox` | foot of the opening | w, kind 0 flowers 1 box 2 ivy |
-| `lantern`, `alarm`, `vent` (kind brick flue unit), `flag`, `aerial` | the bracket or foot | |
+| `lantern`, `alarm`, `vent` (kind brick flue unit), `flag` | the bracket or foot | |
 
 ### Your own parts
 
@@ -179,54 +174,16 @@ A part is built once for each set of sizes and then copied, so **do not make up 
 
 ## Rules
 
-- **Nothing may stick out more than 0.35 m from the wall below 2.4 m**, except railings, and railings only where `f.main && f.pave > 2.7` (put them at z = 1.02). Riders and walkers do not collide with mouldings. The tool checks this.
+- **Nothing may stick out more than 0.35 m from the wall below 2.4 m.** Riders and walkers do not collide with mouldings. The tool checks this.
 - Triangles per metre of wall: near, aim under 450, never over 700; far, aim under 150, never over 230. One part under 3 ms to build.
 - No real brand names, no logos. Names come from `f.name(i)`.
 - Vary things: colour, one storey more or less, sashes against plate glass, blind windows, balcony or none, shop or house, clean or sooty. Not everything at once: real terraces repeat, with exceptions.
 - Test the shop and the house version, narrow (4 m) and wide (18 m), low and high.
 - If something in your style throws an error, that front loses its mouldings and the console names the style.
 
-## A complete example
+## Examples to learn from
 
-`src/facade/styles/victorian_shop.js`, a shop with rooms over it, in one screen:
-
-```js
-// Late Victorian shop with rooms over it, about 1870 to 1895: red or yellow brick, stone lintels, a shaped gable on some.
-export const meta = { id: 'victorian_shop', name: 'Victorian shop with rooms over', years: [1870, 1895], districts: ['soho', 'covent', 'fitzrovia', 'marylebone', 'borough', 'waterloo', 'hatton', 'clerkenwell', 'holborn'],
-  sample: { w: [5.5, 6.5, 5, 7, 6], h: [11.5, 13, 12, 14.5, 11], mat: ['red', 'stock', 'red', 'red', 'stock'], use: 'shop', d: 10, district: 'soho' } };
-
-export function fits(p) {
-  if (p.use !== 'shop' || (p.mat !== 'red' && p.mat !== 'stock') || p.H < 8 || p.H > 18 || p.W > 15) return 0;
-  return (meta.districts.includes(p.district) ? .9 : .6) * (p.era === 'victorian' ? 1 : p.era === 'edwardian' ? .6 : .2);
-}
-export function roof(p) { return p.H < 12 ? { kind: 'pitched', rise: 2.6 } : 'parapet'; }
-
-export function layout(f, h) {
-  const p = f.plot, red = p.mat === 'red', n = Math.max(1, Math.round(f.W / 2.6)), hs = h.storeys(f.H - .9, { ground: 3.9, first: 3.3, upper: 3, attic: 2.6 });
-  const floors = hs.map((H, i) => ({ h: H, n, head: 'stone', headH: .3, band: i === 1 ? .2 : 0,
-    win: { w: i === 1 && h.chance(p, 'wide', .5) ? 1.7 : 1.05, h: H - 1.35, sill: .72, cols: 2, rows: 2, meet: 1, lights: i === 1 && h.chance(p, 'wide', .5) ? 2 : 1 } }));
-  floors[0] = { h: hs[0], shops: Array.from({ length: Math.max(1, Math.round(f.W / 6)) }, (_, i) => ({ paint: h.pick(p, 'paint' + i, [0x21392f, 0x4b1a1c, 0x1c2836, 0x2a2622, 0xb9b09c]), sign: f.name(i), door: h.pick(p, 'door' + i, ['left', 'right']), sells: h.pick(p, 'sells' + i, ['shelves', 'cafe', 'clothes']), stall: .55, fascia: .6, top: hs[0] - .3 })) };
-  return { wall: p.mat, color: p.color ?? h.pick(p, 'brick', red ? [0x8a4637, 0x7c3d31, 0x934d3b] : [0x96866a, 0x857659, 0x776a53]), trim: h.pick(p, 'stone', [0xc3baa5, 0xb5a98f, 0xd2ccbe]), frame: 0xdcd9cf, dirt: h.range(p, 'dirt', .5, 1), cornice: { top: .4, h: .34 }, floors };
-}
-
-export function dress(f, h) {
-  const p = f.plot, L = f.L, top = f.H - .74;
-  f.shopfront({ kind: 'old' });                                                           // the ground floor, names and blinds
-  f.band('string', L.floors[1]?.y ?? 3.9, { far: true });
-  f.each(o => { f.put('sill', o.x, o.y, { o: { w: o.w + .25 } }); f.put('lintel', o.x, o.y + o.h, { o: { w: o.w + .36, point: h.chance(p, 'point', .5) ? 1 : 0 } }); }, { from: 1 });
-  f.band('small', top, { far: true }); f.put('blocks', f.W / 2, top + .1, { far: true, o: { len: f.W - .1, gap: .3, h: .14, w: .13, d: .12 } }); f.band('coping', f.H - .12, { far: true });
-  if (f.main && p.roof !== 'pitched' && f.W < 9 && h.chance(p, 'gable', .4)) f.put('gable', f.W / 2, f.H, { far: true, stay: true, z: -.06, o: { w: f.W * .62 } });
-  if (h.chance(p, 'pipe', .5)) f.put('pipe', f.W - .1, 3.9, { color: 0x2c2d2c, o: { h: top - 4.2 } });
-}
-
-// two shapes only this style needs; f.put finds them before the shared ones
-export const parts = {
-  lintel: { meta: { size: { w: 1.4, point: 0 } }, build: (k, detail, { w, point }) => ({ trim: k.put(k.plate(point ? [[-w / 2, 0], [w / 2, 0], [w / 2, .2], [0, .36], [-w / 2, .2]] : [[-w / 2, 0], [w / 2, 0], [w / 2, .3], [-w / 2, .3]], .07, 0xffffff), { at: [0, 0, .035] }) }) },
-  gable: { meta: { size: { w: 3.6 } }, build: (k, detail, { w }) => { const a = w / 2, H = w * .55; return { wall: k.put(k.plate([[-a, 0], [a, 0], [a, H * .35], [a * .55, H * .45], [a * .5, H * .8], [0, H], [-a * .5, H * .8], [-a * .55, H * .45], [-a, H * .35]], .3, 0xffffff), { at: [0, 0, -.1] }), trim: [k.box(w * 1.04, .1, .4, 0xffffff, 0, .05, -.1), k.box(a * 1.06, .1, .42, 0xffffff, 0, H * .8, -.1), ...(detail ? [] : [k.ball(w * .05, 0xffffff, 0, H + w * .04, -.1), k.cyl(w * .1, w * .1, .06, 0xffffff, 14, 0, H * .55, .06, Math.PI / 2)])] }; } },
-};
-```
-
-The two others to learn from: `georgian_brick.js` (terrace, railings, door cases, mansard) and `portland_commercial.js` (giant order, piers between shops, great cornice).
+`src/facade/styles/bcn_barceloneta.js` is a whole style on one page: balconies, a tiled foot, barred windows and three small parts of its own. `bcn_render60.js` is the shortest, `bcn_eixample_rich.js` the richest.
 
 ## How it works, for the curious
 
@@ -234,11 +191,11 @@ Brick, stone and weather come from `src/facade/surface.js`: one array of picture
 
 `src/facade/lived.js` adds a hundred years of owners to every style alike. `aged(L, f)` changes paint, brick, trim and dirt a little from house to house, and turns some small brick houses into painted ones (`wall: 'painted'`). `clutter(f)` runs after a style's own `dress` and hangs pipes, cables, vents, tie plates, alarms, plants and boards between the windows, and dishes at the sides and backs. A style need not add these, but if it puts up its own `pipe` or `alarm`, no second one comes.
 
-Rules that keep the walls believable: painted stucco and Portland stone stay fairly clean (dirt sits under ledges and in a few rain runs, not everywhere); rooms by day are nearly black; `soaked()` in the shader darkens brick and stone in rain; blank side walls carry the ghost of a gone neighbour or a coat of render. `L.bare` keeps the brick colour of a painted house, for its stacks and sides. In `src/buildings.js`, `relief.aerial()` puts a television aerial on most stair houses (near mesh only), and stone gables of churches get stepped lancets and buttresses.
+Rules that keep the walls believable: painted stucco and pale stone stay fairly clean (dirt sits under ledges and in a few rain runs, not everywhere); rooms by day are nearly black; `soaked()` in the shader darkens brick and stone in rain; blank side walls carry the ghost of a gone neighbour or a coat of render. `L.bare` keeps the brick colour of a painted house, for its stacks and sides. In `src/buildings.js`, `relief.aerial()` puts a television aerial on most stair houses (near mesh only), and stone gables of churches get stepped lancets and buttresses.
 
 Parts that lie across a bend in the wall follow the wall, so a cornice's blocks can be put up in one piece on a curved front (not if the part has a `turn`).
 
-`src/buildings.js` cuts footprints into plots, asks the styles, builds the shells and roofs. `src/facade/survey.js` finds which walls face a street. `place.js` guesses material, age, plot width and whether there is a shop; the quarters come from `quarters.js` until `src/district.js` is there. `layout.js` turns a layout into a record in a data texture, read by `shader.js`. `relief.js` stamps the parts of each 32 m square into one mesh as the rider approaches, for at most 2 ms a frame, so more styles cost no more draw calls. Buildings replaced by landmark models, churches and other special stone buildings never reach a style. Collisions follow the map and are not changed by styles.
+`src/buildings.js` cuts footprints into plots, asks the styles, builds the shells and roofs. `src/facade/survey.js` finds which walls face a street. `place.js` guesses material, age, plot width and whether there is a shop; the quarters come from `src/district.js`. `layout.js` turns a layout into a record in a data texture, read by `shader.js`. `relief.js` stamps the parts of each 32 m square into one mesh as the rider approaches, for at most 2 ms a frame, so more styles cost no more draw calls. Buildings replaced by landmark models, churches and other special stone buildings never reach a style. Collisions follow the map and are not changed by styles.
 
 ## Shops in the street
 
@@ -264,7 +221,7 @@ floors[0] = { h: 4.9, openings: [{ x: 1.9, w: 2.3, h: 3.9, head: 'segment', use:
 - `use`: `shop`, `bar`, `door` (the house door: two leaves; give `old: true` for wood and iron in a house of the sixties), `window` (`sill` 1.1 unless given; barred, frosted), `garage`, `blind` (walled up). `recess` .1 to .4, doors to .7. `shut: 1` always closed, `shut: 0` never; else it is decided.
 - `base.mat` is a surface (`smooth stone granite tile concrete stucco` ...). Below `plinth` metres stands `plinthMat` in `plinthColor`.
 - Mezzanine: make the openings as high as shop and mezzanine together; the part above the sign becomes glass, a panel or louvres by itself.
-- In `dress()`, `f.open(0)` returns the openings as `{ x, y, w, h, arch, use, door, i }`, for stone frames, keystones, portals. Leave signs, awnings, shutters and doors alone: `lease()` and `outfit()` in `src/facade/chains.js` do them. `f.name()` returns -1 and `f.shopfront()` does nothing now.
+- In `dress()`, `f.open(0)` returns the openings as `{ x, y, w, h, arch, use, door, i }`, for stone frames and portals. Leave signs, awnings, shutters and doors alone: `lease()` and `outfit()` in `src/facade/chains.js` do them. `f.name()` returns -1 and `f.shopfront()` does nothing now.
 - A style that still gives `shops`, or windows in a house where the map knows a shop, gets openings made for it (`pierced()` in `src/facade/openings.js`): copy from there. Late houses get wide bays and granite or tile, old ones stone and arches.
 
 Names: `lease()` lets the openings to the real businesses of that stretch, in their order, each once. Nobody is invented: what is left is a shutter, papered glass or EN LLOGUER. Give a house as many `shop` openings as it really has; openings wider than 2.7 m are split where the street has more shops than openings.
