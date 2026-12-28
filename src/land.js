@@ -190,6 +190,9 @@ function refine(x, z, high) {
   L.sort((a, b) => b[0] - a[0]); for (const [, q] of L) { q.asked = true; q.shape(BEND).then(g => ripe.push([q, g])); } // the nearest is asked last and so goes first
 }
 
+/** Is a finer shape for some tile still on its way? The film waits for all of them, or the ground would move under the first pictures of a shot. */
+export const unripe = () => ripe.length > 0 || [...tiles.values()].some(q => q.asked);
+
 /** The same for a finished geometry of plain float attributes; changes it and gives it back. */
 export function cutGeometry(g, ox = 0, oz = 0) {
   if (FLAT) return g; const a = g.attributes, I = g.index ? g.index.array : Uint32Array.from({ length: a.position.count }, (_, i) => i), more = {}; for (const k in a) if (k !== 'position') more[k] = [a[k].array, a[k].itemSize]; const r = cut(a.position.array, I, more, ox, oz); if (r.P.length === a.position.array.length && r.I.length === I.length) return g;
