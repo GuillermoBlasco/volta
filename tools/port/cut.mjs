@@ -33,7 +33,7 @@ for (const shot of SHOTS) inputs.push('-i', path.join(folder, shot.name + '.mkv'
 still(shade);
 still(card);
 inputs.push('-i', sound);
-SHOTS.forEach((shot, i) => graph.push(`[${i}:v]fps=${fps},trim=end_frame=${Math.round(shot.length * fps)},settb=1/${fps},setpts=N,format=yuv420p10le[s${i}]`));
+SHOTS.forEach((shot, i) => graph.push(`[${i}:v]fps=${fps},trim=start_frame=${Math.round(shot.from * fps)}:end_frame=${Math.round((shot.from + shot.shown) * fps)},settb=1/${fps},setpts=N,format=yuv420p10le[s${i}]`));
 let last = 's0', at = SHOTS[0].seconds;
 SHOTS.slice(1).forEach((shot, k) => {
   const i = k + 1;
