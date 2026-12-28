@@ -38,6 +38,24 @@ To add a model, write a function in a script of `tools/art/models`, name it in `
 
 A new scan needs a credit in `src/credits/tx-art-<surface>.json`; then run `node tools/catalogue.mjs`.
 
+## Choose a surface from MatSynth
+
+`tools/art/matsynth.json` indexes the 3,454 records marked `CC0` in [this MatSynth revision](https://huggingface.co/datasets/gvecchio/MatSynth/tree/5d5c84bbaf19fbdf64c617073a719e97082f6202). The game does not load the index. Search by name, category, source or tag:
+
+```sh
+node tools/art/matsynth.mjs find stucco wall
+node tools/art/matsynth.mjs find terrazzo
+```
+
+1. Check the original source and licence. In `src/art/manifest.js`, give the surface a `matsynth` id instead of `from`. Use `terrazzo` for a colour map alone or `cast-concrete` for colour, normal and packed roughness. Set `metres` for the asset. The catalogue gives the tile width in `cm` only when known.
+2. Assign the surface to a model. A `finish` in `src/play/spots.js` replaces only the stone of that ledge or steps, or the tread of that ramp. Geometry, rails and collision stay the same.
+3. Run `node tools/art/build.mjs terrazzo` with the surface name. The first bake needs the DuckDB CLI on `PATH` (tested with 2.0.1) and network access. The tool checks the record licence again, reads the requested map columns from Hugging Face and caches the selected PNGs under `work/art/scans/matsynth/`. A column can span hundreds of MB. The game uses only the baked WebPs. Commit those and the credit, not the cache.
+4. Run `node tools/catalogue.mjs` and `node tools/art/check.mjs`. Check the scale, colour and tiling in the game. Keep only the maps that change what you see.
+
+`surface()` shares one material across all copies. A model starts with its mean colour. When the renderer draws a copy within 90 metres of the camera it requests the maps together. Six seconds after the last close view it releases the textures and decoded images. In the network panel, check `art/textures/` at MACBA, Sants and the Fòrum. Custom shaders that call `scan()` manage their own maps.
+
+To regenerate the offline index, run `node tools/art/matsynth.mjs index`. It reads metadata from both splits, not the image columns. This is not a game build step.
+
 ## What art must keep to
 
 - **The ride goes by numbers, not by pictures.** `src/play/course-kinds.js` holds length, width and height profile. The Blender script reads them. To change how high a ramp is, change the number and build `course` again.

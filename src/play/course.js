@@ -1,7 +1,7 @@
 // What the street offers a trick: kerbs, benches, and the few loading ramps, stone ledges and flights of steps that src/play/spots.js sets down.
 // The city itself is flat (0 road, .12 pavement); only these things are higher, and only the rider's bike knows about them.
 import * as THREE from 'three';
-import { model } from '../art/library.js'; import { isReady } from '../outline.js'; import { KINDS, heightOf } from './course-kinds.js'; import { SETS } from './spots.js';
+import { model, surface } from '../art/library.js'; import { isReady } from '../outline.js'; import { KINDS, heightOf } from './course-kinds.js'; import { SETS } from './spots.js';
 const BENCH = .46, SEE = 260;
 export class Course {
   constructor(o) { Object.assign(this, o); this.near = []; this.benches = []; this.at = 9; this.last = null; }
@@ -11,6 +11,10 @@ export class Course {
     this.all = SETS.map(q => {
       const K = KINDS[q.kind], b = { ...q, K, fx: Math.sin(q.yaw), fz: -Math.cos(q.yaw), base: .12 }; b.r = Math.hypot(K.L, K.W) / 2;
       const m = b.mesh = made[q.kind].clone();
+      if (q.finish) {
+        const base = surface(q.kind === 'ramp' ? 'tread-plate' : 'granite');
+        for (const part of m.children) if (part.material === base) part.material = surface(q.finish);
+      }
       m.position.set(q.x, b.base, q.z); m.rotation.y = -q.yaw; m.visible = false; this.group.add(m); return b;
     });
     const h0 = S.height.bind(S); S.height = (x, z) => { const h = this.near.length ? this.over(x, z) : null; return h ?? h0(x, z); };

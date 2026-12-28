@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import sharp from 'sharp';
 import { ROOT } from '../serve.mjs'; import { SURFACES } from '../../src/art/manifest.js';
+import { matsynth } from './matsynth.mjs';
 
 const SCANS = path.join(ROOT, 'work/art/scans'), KINDS = { colour: /_Color\.jpg$|_diff_.*\.jpg$/, normal: /_NormalGL\.jpg$|_nor_gl_.*\.jpg$/, rough: /_Roughness\.jpg$|_rough_.*\.jpg$/, metal: /_Metalness\.jpg$|_metal_.*\.jpg$/, shade: /_AmbientOcclusion\.jpg$|_ao_.*\.jpg$/, height: /_Displacement\.jpg$|_disp_.*\.jpg$/ };
 
@@ -25,6 +26,17 @@ async function fetchScan(id, dir) {
   fs.renameSync(part, dir);
 }
 
+async function scanFiles(id) {
+  const dir = path.join(SCANS, id);
+  if (!fs.existsSync(dir)) await fetchScan(id, dir);
+  const files = fs.readdirSync(dir), maps = {};
+  for (const [kind, pattern] of Object.entries(KINDS)) {
+    const file = files.find(f => pattern.test(f));
+    if (file) maps[kind] = path.join(dir, file);
+  }
+  return maps;
+}
+
 const bright = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, dots = v => Math.round(255 * Math.min(1, Math.max(0, v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)));
 /** Brings a picture to a mean colour and takes some of its own colours away. */
 async function toned(picture, { size: N, tone, pale }) {
@@ -36,8 +48,9 @@ async function toned(picture, { size: N, tone, pale }) {
 
 const only = process.argv.slice(2), names = Object.keys(SURFACES).filter(n => SURFACES[n].maps.length && (!only.length || only.includes(n)));
 for (const name of names) {
-  const s = SURFACES[name], dir = path.join(SCANS, s.from), out = path.join(ROOT, 'public/data/art/textures', name); if (!fs.existsSync(dir)) await fetchScan(s.from, dir);
-  const files = fs.readdirSync(dir), scan = kind => { const f = files.find(f => KINDS[kind].test(f)); return f && path.join(dir, f); }, N = s.size, square = f => sharp(f).resize(N, N, { kernel: 'lanczos3', fit: 'fill' }).removeAlpha();
+  const s = SURFACES[name], out = path.join(ROOT, 'public/data/art/textures', name);
+  const maps = s.matsynth ? await matsynth(s.matsynth, s) : await scanFiles(s.from);
+  const scan = kind => maps[kind], N = s.size, square = f => sharp(f).resize(N, N, { kernel: 'lanczos3', fit: 'fill' }).removeAlpha();
   const grey = async (kind, otherwise) => { const f = scan(kind); return f ? square(f).extractChannel(0).raw().toBuffer() : Buffer.alloc(N * N, otherwise); };
   const relief = async () => { const [n, h] = await Promise.all([square(scan('normal')).raw().toBuffer(), grey('height', 128)]), rgb = Buffer.alloc(N * N * 3), low = h.reduce((a, b) => Math.min(a, b), 255), high = h.reduce((a, b) => Math.max(a, b), 0); for (let i = 0; i < N * N; i++) { rgb[i * 3] = n[i * 3]; rgb[i * 3 + 1] = n[i * 3 + 1]; rgb[i * 3 + 2] = 255 * (h[i] - low) / (high - low || 1); } return sharp(rgb, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 90, smartSubsample: true }); };
   const make = { relief, colour: async () => (await toned(square(scan('colour')), s)).webp({ quality: 86 }), normal: async () => square(scan('normal')).webp({ quality: 90, smartSubsample: true }), orm: async () => { const [o, r, m] = await Promise.all([grey('shade', 255), grey('rough', 255 * s.roughness), grey('metal', 255 * s.metalness)]), rgb = Buffer.alloc(N * N * 3); for (let i = 0; i < N * N; i++) { rgb[i * 3] = o[i]; rgb[i * 3 + 1] = r[i]; rgb[i * 3 + 2] = m[i]; } return sharp(rgb, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 88, smartSubsample: true }); } };
