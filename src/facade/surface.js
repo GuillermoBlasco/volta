@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { phone } from '../lean.js';
 import { spray } from './spray.js';
 export const shopDetail = { value: false };
-const W = phone ? 1024 : 2048, H = W / 2;
+const W = 2048, H = W / 2;
 /** One array for the whole game, small and grey at first; the real pictures take its place while the game loads. */
 export function wallSurface() {
   const d = new Uint8Array(6 * 4); [[128, 128, 128, 215], [128, 128, 160, 128], [128, 128, 128, 250], [128, 128, 160, 255], [0, 128, 0, 128], [0, 0, 0, 0]].forEach((c, i) => d.set(c, i * 4));

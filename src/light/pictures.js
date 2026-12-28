@@ -11,8 +11,8 @@ function file(id) {
 /** Fetches these skies and keeps them packed (all five are half a megabyte), so that no change of light has to wait for the network. */
 export const fetchSkies = ids => Promise.allSettled(ids.flatMap(id => [id, id + '-hdr']).map(file));
 
-async function unpack(blob, phoneWidth) {
-  try { return await artwork(blob, phoneWidth); }
+async function unpack(blob) {
+  try { return await artwork(blob); }
   catch { const im = new Image(), at = URL.createObjectURL(blob); im.src = at; await im.decode(); URL.revokeObjectURL(at); return im; }
 }
 /** The mean light of a picture, bright places near the zenith counting for more, as they do for a street. Nothing if it cannot be read. The little canvas stays off the graphics card: to read it back from there stopped the game for up to .08 s. */
@@ -23,7 +23,7 @@ export function meanOf(image) {
 async function range(id) { try { const t = new THREE.Texture(await unpack(await file(id + '-hdr'))); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; } catch (e) { console.warn('Sky without its full range of light:', e.message); return EVEN; } }
 /** One sky as a texture. It covers the upper half, sun in the middle, with a small overlap at both ends. gently(): asked before every strip whether somebody is looking; if not, the whole picture goes over at once. */
 export async function picture(renderer, id, gently) {
-  const [im, wide] = await Promise.all([file(id).then(b => unpack(b, 2048)), range(id)]), W = im.width, H = im.height, t = new THREE.DataTexture(null, W, H); t.source.dataReady = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.mean = meanOf(im); t.userData.range = wide;
+  const [im, wide] = await Promise.all([file(id).then(b => unpack(b)), range(id)]), W = im.width, H = im.height, t = new THREE.DataTexture(null, W, H); t.source.dataReady = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.mean = meanOf(im); t.userData.range = wide;
   const c = document.createElement('canvas'), strip = new THREE.Texture(c), at = new THREE.Vector2(); strip.flipY = false; c.width = W; c.height = ROWS; const g = c.getContext('2d', { willReadFrequently: true, alpha: false });
   for (; at.y < H; at.y += ROWS) { if (gently()) await frame(); g.drawImage(im, 0, -at.y); renderer.copyTextureToTexture(strip, t, null, at); }
   im.close?.(); return t;

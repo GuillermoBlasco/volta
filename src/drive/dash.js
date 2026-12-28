@@ -2,8 +2,8 @@ import { clamp, damp } from '../data.js';
 import { FAST } from './chase/board.js';
 
 const SIZE = 236, FROM = Math.PI * .75, SWEEP = Math.PI * 1.28, MARKS = 8, REDLINE = 6.6, IVORY = '#f3ecd4', GOLD = '#ffb62e', RED = '#ff3a22';
-const CSS = `.dash { position: absolute; right: 22px; bottom: 84px; width: ${SIZE}px; height: ${SIZE}px; pointer-events: none; display: none; filter: drop-shadow(0 4px 14px #000a) } #ui.driving:not(.cabin) .speed:not(.off) ~ .dash { display: block } #ui.driving:not(.cabin) .speed { visibility: hidden } #ui:is(.chasing, .racing):not(.touch) .dash { bottom: 20px } #ui.driving .roadsign { right: 268px; bottom: 98px }
-@media (max-width: 760px), (max-height: 560px) { .dash { width: 150px; height: 150px; right: 8px; bottom: 74px } #ui.driving .roadsign { right: 166px; bottom: 90px } } .touch .dash { bottom: 300px; opacity: .92; width: 140px; height: 140px }`;
+const CSS = `.dash { position: absolute; right: 22px; bottom: 84px; width: ${SIZE}px; height: ${SIZE}px; pointer-events: none; display: none; filter: drop-shadow(0 4px 14px #000a) } #ui.driving:not(.cabin) .speed:not(.off) ~ .dash { display: block } #ui.driving:not(.cabin) .speed { visibility: hidden } #ui:is(.chasing, .racing) .dash { bottom: 20px } #ui.driving .roadsign { right: 268px; bottom: 98px }
+@media (max-width: 760px), (max-height: 560px) { .dash { width: 150px; height: 150px; right: 8px; bottom: 74px } #ui.driving .roadsign { right: 166px; bottom: 90px } }`;
 
 /** The dial at the bottom right while one drives: revolutions, speed and gear, with the boost on its left rim, the slow motion on its right one, and the state of the car below. */
 export class Dash {

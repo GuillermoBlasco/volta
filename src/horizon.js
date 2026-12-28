@@ -1,7 +1,7 @@
 // Barcelona beyond the cells that stand round the rider: the hills and the land to 60 km, the sea with its ships, 130 000 roofs, trees, lamps and headlights. Laid out by horizon-worker.js from the files of tools/horizon.py.
 // On the street the hills, what stands on them, the sea and the tallest towers are drawn. Everything else appears when the camera leaves the ground. See docs/HORIZON.md
 import * as THREE from 'three';
-import { phone, plainColour } from './lean.js';
+import { plainColour } from './lean.js';
 import { U, clamp, lerp } from './data.js';
 import { marks } from './horizon-marks.js';
 import { RIDE, FINE, FINE_W, rowsOf, rimAt } from './outline.js';
@@ -33,11 +33,9 @@ const FW = FINE_W, BOX = [-14000, -13000, 12000, 11000], SEA = -1.7; // the leve
 const TOWN = IN_TOWN; // inTown(p): does the game's own town stand there? See cells.js
 const v4 = (a, w) => new THREE.Vector4(a[0], a[1], 1 / (a[2] - a[0]), w / (rowsOf(a, w) * (a[2] - a[0]))), srgb = 'vec3 S(float r, float g, float b) { return pow(vec3(r, g, b) / 255., vec3(2.2)); }';
 const HASH = 'float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }';
-const SH = phone ? 1024 : 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
+const SH = 4096, SUN = `uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uSunOn; float hzSun(vec3 w) { if (uSunOn < .5) return 1.; vec3 p = (uSunM * vec4(w, 1.)).xyz * .5 + .5; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) return 1.; vec2 e = vec2(.6 / ${SH}.); float s = 0.; for (int i = 0; i < 4; i++) s += texture(tSun, vec3(p.xy + e * vec2(i & 1, i >> 1) * 2. - e, p.z)); return s * .25; }`;
 const WARM = 'vec3 warm(float k) { return k < 2.5 ? vec3(1., .46, .12) : k < 5.5 ? vec3(1., .64, .29) : vec3(1., .8, .54); }';
 
-/** A picture at half its width and height. */
-function half(a, w, h, n) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * n), r = w * n; for (let y = 0; y < H; y++) for (let x = 0, i = y * 2 * r, j = y * W * n; x < W; x++, i += n) for (let k = 0; k < n; k++, i++, j++) o[j] = a[i] + a[i + n] + a[i + r] + a[i + r + n] + 2 >> 2; return o; }
 
 /** Bounds for the instances in a roof or tree batch, including pitched peaks and the growth of distant crowns. */
 function spotsOf(o) {
@@ -63,7 +61,7 @@ export class Horizon {
   constructor(scene, sky, { renderer, ground, base = './data/', holes = [] } = {}) {
     this.holes = holes; // where landmarks stand (footprints() of world.js): no plain box there
     this.scene = scene; this.sky = sky; this.r = renderer; this.base = base; this.queue = []; this.fresh = []; this.tiles = []; this.done = false; this.loaded = new Promise(r => this.ok = r); this.group = new THREE.Group(); this.group.name = 'horizon'; this.air = new THREE.Group(); this.air.visible = false; this.group.add(this.air); scene.add(this.group); scene.userData.horizon = this;
-    const tex = (w, h, f, c) => { if (phone) { w >>= 1; h >>= 1; } const t = new THREE.DataTexture(null, w, h, f, THREE.UnsignedByteType); t.colorSpace = c || THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer?.initTexture(t); return t; };
+    const tex = (w, h, f, c) => { const t = new THREE.DataTexture(null, w, h, f, THREE.UnsignedByteType); t.colorSpace = c || THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; renderer?.initTexture(t); return t; };
     const fh = rowsOf(FINE, FW), ch = rowsOf(BOX, 4096); this.tex = { fine: tex(FW, fh, THREE.RGBAFormat), road: tex(FW, fh, THREE.RedFormat), coarse: tex(4096, ch, THREE.RGBAFormat, THREE.SRGBColorSpace), light: tex(4096, ch, THREE.RedFormat) };
     // one shadow picture of the whole ring, taken again only when the hour changes
     const rt = this.srt = plainColour(new THREE.WebGLRenderTarget(SH, SH, { depthBuffer: true, generateMipmaps: false })); rt.depthTexture = new THREE.DepthTexture(SH, SH, THREE.UnsignedShortType); /* steps of 43 cm over the 28 km: a tenth of the margin in shoot() */ rt.depthTexture.compareFunction = THREE.LessEqualCompare; rt.depthTexture.magFilter = rt.depthTexture.minFilter = THREE.LinearFilter; this.scam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 40000);
@@ -212,7 +210,7 @@ export class Horizon {
     else if (q.kind === 'beacons') { const own = this.marks.beacons, p = new Float32Array(q.p.length + own.length); p.set(q.p); p.set(own, q.p.length); this.beacons = this.points(p, 3, this.mBeacon); }
     else if (q.kind === 'done') { for (const o of this.stand) this.air.remove(o); this.worker?.terminate(); this.done = true; this.shotKey = null; this.ok(true); }
     else { // a picture, one strip a frame
-      const n = q.data.length / (q.w * q.h), dst = this.tex[q.kind], rows = Math.min(q.h - (q.y ||= 0), n === 1 ? 480 : 120), all = q.data.subarray(q.y * q.w * n, (q.y + rows) * q.w * n), s = phone ? new THREE.DataTexture(half(all, q.w, rows, n), q.w >> 1, rows >> 1, dst.format, THREE.UnsignedByteType) : new THREE.DataTexture(all, q.w, rows, dst.format, THREE.UnsignedByteType); s.unpackAlignment = 1; dst.unpackAlignment = 1; dst.generateMipmaps = q.y + rows >= q.h; if (s.image.height) this.r.copyTextureToTexture(s, dst, null, new THREE.Vector2(0, phone ? q.y >> 1 : q.y)); s.dispose(); q.y += rows; if (q.y < q.h) return 'more'; q.data = null;
+      const n = q.data.length / (q.w * q.h), dst = this.tex[q.kind], rows = Math.min(q.h - (q.y ||= 0), n === 1 ? 480 : 120), all = q.data.subarray(q.y * q.w * n, (q.y + rows) * q.w * n), s = new THREE.DataTexture(all, q.w, rows, dst.format, THREE.UnsignedByteType); s.unpackAlignment = 1; dst.unpackAlignment = 1; dst.generateMipmaps = q.y + rows >= q.h; if (s.image.height) this.r.copyTextureToTexture(s, dst, null, new THREE.Vector2(0, q.y)); s.dispose(); q.y += rows; if (q.y < q.h) return 'more'; q.data = null;
       if (q.kind === 'coarse' && this.sheets.some(([m]) => m !== this.mRiver)) { this.u.uNear.value = 1; this.mSea.depthWrite = true; }
     }
   }

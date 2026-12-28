@@ -6,10 +6,9 @@
 import * as THREE from 'three';
 import { packOf } from './data.js';
 import { CELL, cellOf } from './pack.js';
-import { phone } from './lean.js';
 import { READY, SPAN, PATCH, COVER_AND_READY, cover, slot } from './outline.js';
 
-const REACH = phone ? 1 : 2, HOLD = 70, LOAD = 1.6e6; // cells each way; metres past the rim of a cell before the window moves on; bytes a frame for the graphics card
+const REACH = 2, HOLD = 70, LOAD = 1.6e6; // cells each way; metres past the rim of a cell before the window moves on; bytes a frame for the graphics card
 /** Which cells stand, for shaders: `#define TOWN(p)` in horizon.js reads it. */
 export const MASK = { value: new THREE.DataTexture(READY, SPAN, SPAN, THREE.RedFormat, THREE.UnsignedByteType) }; MASK.value.needsUpdate = true;
 const W = SPAN * PATCH, D = CELL / PATCH; export const GROUND = { value: new THREE.DataTexture(COVER_AND_READY, W, COVER_AND_READY.length / W, THREE.RedFormat, THREE.UnsignedByteType) }; GROUND.value.needsUpdate = true;
@@ -42,7 +41,7 @@ export class Cells {
   }
   arrive(m) { const c = this.live.get(m.cx + '_' + m.cz); if (!c || c.state !== 'asked') return; if (m.error) { console.error('cells: ' + m.error); c.state = 'missing'; return; } Object.assign(c, { pack: packOf(m.buffer, m.head, m.base), street: m.street, rasters: m.rasters, above: m.above, high: m.high, ground: m.ground, sand: m.sand, surf: m.surf, state: 'here' }); }
   /** What to do next: the nearest cell that has come in; then what is left behind. */
-  next() { if (this.steady && [...this.live.values()].some(c => c.state === 'asked')) return null; /* for the bake: always in the same order, whatever comes first over the wire */ let b = null; for (const c of this.live.values()) if (c.state === 'here' && (!b || this.far(c) < this.far(b))) b = c; const old = b ? this.leaving.findIndex(c => c.key === b.key) : -1; if (old >= 0) return this.drop(this.leaving.splice(old, 1)[0]); if (b && this.leaving.length < (phone ? 3 : 12)) return this.build(b); const c = this.leaving.shift(); return c ? this.drop(c) : b ? this.build(b) : null; }
+  next() { if (this.steady && [...this.live.values()].some(c => c.state === 'asked')) return null; /* for the bake: always in the same order, whatever comes first over the wire */ let b = null; for (const c of this.live.values()) if (c.state === 'here' && (!b || this.far(c) < this.far(b))) b = c; const old = b ? this.leaving.findIndex(c => c.key === b.key) : -1; if (old >= 0) return this.drop(this.leaving.splice(old, 1)[0]); if (b && this.leaving.length < 12) return this.build(b); const c = this.leaving.shift(); return c ? this.drop(c) : b ? this.build(b) : null; }
   *run(c, gen, name) { for (;;) { const t = performance.now(); this.s.own = c; let r; try { r = gen.next(); } catch (e) { console.error(`cells: ${name} in ${c.key}: ${e.stack || e}`); return; /* the rest of the cell still stands */ } finally { this.s.own = null; } const ms = performance.now() - t; if (!this.quick && ms > this.stats.worst) { this.stats.worst = ms; this.stats.worstIn = name; } if (this.times) this.times[name] = (this.times[name] || 0) + ms; if (r.done) return; yield r.value; } }
   *build(c) {
     c.state = 'building'; const g = c.group = new THREE.Group(); g.name = 'cell ' + c.key; g.visible = false; g.matrixAutoUpdate = false; g.updateMatrixWorld = still; this.scene.add(g); c.put = o => { o.matrixAutoUpdate = false; o.updateMatrix(); o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; c.meshes.push(o); this.seen?.know(o); if (this.quick) g.add(o); else { c.wait++; this.fresh.push([o, c]); } return o; };

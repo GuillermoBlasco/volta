@@ -102,7 +102,7 @@ export class Races {
   close() { this.board.result(null); if (this.state === 'done') this.stop(); }
   stop() { this.state = null; this.mine = undefined; this.rivals = []; this.drive.traffic.racers = []; this.board.racing(false); this.board.start(null); this.after(); }
 
-  offer() { const D = this.drive, r = this.state === null ? this.here() : null, can = !!r || !!this.dare.offered; if (can !== this.can) { this.can = can; D.hud.raceable(can); } if (r?.id === this.offered) return; this.offered = r?.id; if (r) D.ui.hint(`<kbd class="tap">Enter</kbd> ${r.name}: ${r.rivals} rivals, €${PRIZES[0]} for the first`); else if (/rivals, €/.test(D.ui.h0 || '')) D.ui.hint(''); }
+  offer() { const D = this.drive, r = this.state === null ? this.here() : null; if (r?.id === this.offered) return; this.offered = r?.id; if (r) D.ui.hint(`<kbd class="tap">Enter</kbd> ${r.name}: ${r.rivals} rivals, €${PRIZES[0]} for the first`); else if (/rivals, €/.test(D.ui.h0 || '')) D.ui.hint(''); }
   /** The place on the line nearest to a car, between the gate it has passed and the next one. */
   closest(c) { const from = this.gate ? this.gates[this.gate - 1].m : 0, to = this.gates[this.gate]?.m ?? Infinity; let best = Infinity, k = 0; this.line.forEach((q, i) => { const d = Math.hypot(q.x - c.x, q.z - c.z); if (q.way >= from - 5 && q.way <= to && d < best) { best = d; k = i; } }); return k; }
   /** Where a car that is lost goes back to the road. */

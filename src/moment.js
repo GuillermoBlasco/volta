@@ -23,7 +23,6 @@ const CSS = `.top { position: absolute; right: 20px; top: 20px; display: flex; f
 @media (max-width: 700px), (max-height: 560px) { .top .quality b { margin: 0 8px } }
 @media (max-width: 700px) { .top .pick svg { display: block } .top .pick span, .top .pick i { display: none } }
 @media (max-width: 640px) { .top { right: 12px; top: 12px; gap: 6px } .top .pick { padding: 3px } .top .pick button { height: 34px; min-width: 34px; padding: 0 6px } }
-.touch .top .pick button { height: 40px; min-width: 40px } @media (max-width: 640px) { .touch .top .pick { padding: 2px } .touch .top .pick button { padding: 0 } }
 .top.under { opacity: 0; visibility: hidden }`;
 
 export class Moment {

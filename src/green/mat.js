@@ -18,7 +18,7 @@ export const G = { uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, tLeaf: { valu
 
 // ---------- pictures. A plain colour stands in until they have loaded
 const blank = (rgba, w = 1) => { const t = new THREE.DataTexture(new Uint8Array(w * w * 4).map((_, i) => rgba[i % 4]), w, w); t.needsUpdate = true; return t; };
-async function pixels(name) { const r = await fetch(`./data/${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return artwork(await r.blob(), name === 'green-leaf' ? 1024 : 512); }
+async function pixels(name) { const r = await fetch(`./data/${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return artwork(await r.blob()); }
 const read = b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height).data; };
 /** The leaf sheet with its smaller copies made by hand. The graphics card would average them into flat green paper: here every copy keeps the light and dark of the leaves, and as much sky between them as the full picture. */
 export function leafSheet(im) {

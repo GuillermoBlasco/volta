@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { phone } from '../lean.js';
 import { KITS, SURFACES, SHEETS } from './manifest.js';
 
 const kits = new Map(), materials = new Map(), sheets = new Map();
@@ -59,7 +58,7 @@ export function shape(kit, name) {
 /** A texture that may be used at once and shows its picture as soon as that has arrived. */
 function picture(path, width, set) {
   const t = Object.assign(new THREE.Texture(), { flipY: false, ...set });
-  fetched(path).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(phone && { resizeWidth: width / 2 }) })).then(image => { t.image = image; t.needsUpdate = true; }).catch(e => console.error(e));
+  fetched(path).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(image => { t.image = image; t.needsUpdate = true; }).catch(e => console.error(e));
   return t;
 }
 

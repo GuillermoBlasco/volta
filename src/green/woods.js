@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { hash, clamp, U } from '../data.js';
 import { KERB } from '../ground.js';
 import { H, owns, under } from '../land.js'; import { layMist } from '../light/mist.js';
-import { phone } from '../lean.js';
 import { G, LIGHT, MOONLIT, NOISE, TINT, WOOD } from './mat.js';
 import { above, reachFrom, riseOf } from '../sticky.js';
 
@@ -105,7 +104,7 @@ export function fell(at) {
   const T = woodUniforms.tWoods.value; if (was.length) T.needsUpdate = true; return () => { for (const [k, h, b, u] of was.reverse()) { a[k] = h; a[k + 1] = b; a[k + 3] = u; } if (was.length) T.needsUpdate = true; };
 }
 
-const N = phone ? 16 : 32, SIZES = [64, 128, 256, 512, 1024], MAX = 900;
+const N = 32, SIZES = [64, 128, 256, 512, 1024], MAX = 900;
 /** The skin over the crowns. */
 export class Canopy {
   constructor(scene) {
