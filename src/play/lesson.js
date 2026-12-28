@@ -26,5 +26,57 @@ export class Lesson {
     if (this.i >= COUNT) return; const v = Math.abs(B.v); if (T.mode === 'ground') { this.up('m', v * dt); if (I.sprint && I.go) this.up('dash', v * dt); if (I.steer < -.3 && v > 1) this.up('left', dt); if (I.steer > .3 && v > 1) this.up('right', dt); if (I.brake && v > .5 && this.was > 1.5) this.up('brake'); if (B.skid > .5 && this.c.brake) this.up('skidT', dt); if (this.c.skidT > .3) this.c.skid = 1; } if (T.mode === 'wheelie') this.up('wheel', dt); this.was = v;
     if (this.steps()[this.i].k >= .999) { this.sound.ping(784, .16, .06, 'triangle'); this.sound.ping(1047, .3, .06, 'triangle', .1); if (this.i === COUNT - 1) { this.i = COUNT; this.hold = 3.2; this.sound.found(); this.fx.burst('confetti', B); this.t0 = this.t; } else this.hold = .75; }
   }
-  show() { if (!this.on) return null; if (this.i >= COUNT) return { title: 'Ara sí. Barcelona is yours.', text: 'The rest is under Menu, Tricks', done: true }; const s = this.steps()[Math.min(COUNT - 1, this.i)]; return this.hold ? { ...s, k: 1, done: true } : { ...s, title: `${this.i + 1}/${COUNT} ${s.title}`, small: `${s.small ? s.small + '<br>' : ''}${this.keys.cap('enter').replace(/<\/?kbd>/g, '')} ends the lesson` }; }
+  show() { if (!this.on) return null; if (this.i >= COUNT) return { title: 'Ara sí. Barcelona is yours.', text: 'The rest is under Menu, Tricks', done: true }; const s = this.steps()[this.i]; return this.hold ? { ...s, k: 1, done: true } : { ...s, title: `${this.i + 1}/${COUNT} ${s.title}` }; }
+}
+
+const PRACTICE = {
+  pigeon: [
+    { title: 'Take flight', text: 'Hold <kbd>W</kbd> to flap and climb', small: 'From the ground, flap to take off again', check: ({ walk }) => walk.pigeon.flight.up && walk.pigeon.bird.mode === 'air' },
+    { title: 'Bank', text: 'Turn in the air with <kbd>A</kbd> or <kbd>D</kbd>', check: ({ walk }) => Math.abs(walk.pigeon.flight.x) > .3 && walk.pigeon.bird.mode === 'air' },
+    { title: 'Dive', text: 'Hold <kbd>Shift</kbd> to fold your wings', small: 'Let go and flap to pull up', check: ({ walk }) => walk.pigeon.flight.dive && walk.pigeon.bird.mode === 'air' },
+    { title: 'Touch down', text: 'Hold <kbd>S</kbd> to brake and land', small: 'Near food, press E to eat. In flight, Space drops a present.', check: ({ walk }) => walk.pigeon.flight.down },
+    { title: 'Barcelona from above', text: '<kbd>N</kbd> deals a dare. <kbd>Tab</kbd> takes you back.' },
+  ],
+  drive: [
+    { title: 'Pull away', text: 'Hold <kbd>W</kbd> to accelerate', small: 'V changes the camera. E gets you out at low speed.', check: ({ drive }) => drive.body.gas > .3 && drive.body.v > 1 },
+    { title: 'Turn', text: 'Steer with <kbd>A</kbd> or <kbd>D</kbd> as you drive', small: 'Hold Space in a bend to slide', check: ({ drive }) => drive.body.speed > 1 && Math.abs(drive.body.hand) > .2 },
+    { title: 'Boost', text: 'Hold <kbd>Shift</kbd> with <kbd>W</kbd> on a straight', small: 'Drive at speed to refill the boost', check: ({ drive }) => drive.boost.on },
+    { title: 'Brake', text: 'Hold <kbd>S</kbd> to slow down', small: 'Keep holding at a stop to reverse', check: ({ drive }) => drive.body.pedal > .3 },
+    { title: 'Ready to race', text: 'Press <kbd>Enter</kbd> at a gold ring to race. Find one on <kbd>M</kbd>.' },
+  ],
+};
+
+export class Practice {
+  constructor(play, mode) {
+    this.play = play;
+    this.mode = mode;
+    this.steps = PRACTICE[mode];
+    this.i = this.k = this.hold = 0;
+  }
+  get on() { return !this.play.saved.lessons?.[this.mode]; }
+  end() {
+    (this.play.saved.lessons ||= {})[this.mode] = true;
+    this.play.ui.save();
+  }
+  update(dt) {
+    if (this.hold > 0) {
+      this.hold -= dt;
+      if (this.hold > 0) return;
+      this.k = 0;
+      if (++this.i === this.steps.length) return this.end();
+      if (!this.steps[this.i].check) this.hold = 3.2;
+      return;
+    }
+    if (!this.steps[this.i].check(this.play)) return;
+    this.k = Math.min(1, this.k + dt / .55);
+    if (this.k === 1) {
+      this.play.sound.ping(1047, .3, .06, 'triangle');
+      this.hold = .7;
+    }
+  }
+  show() {
+    const s = this.steps[this.i];
+    if (!s.check) return { ...s, done: true };
+    return { ...s, title: `${this.i + 1}/${this.steps.length - 1} ${s.title}`, k: this.k, done: this.k === 1 };
+  }
 }
