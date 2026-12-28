@@ -1,5 +1,13 @@
 /* the small map, the next turn, and the big map */
 .gps-box { flex: none; display: flex; flex-direction: column; gap: 8px; width: 250px }
+#ui.driving .gps-mode, #ui:has(.gps-map:not(.off)) :is(.parked, .gps-drive) { display: none }
+.gps-card .go button.self-drive { background: #1264ce; color: white }
+.gps-drive:not([hidden]) { display: flex; align-items: center; gap: 9px; align-self: stretch; pointer-events: auto; margin: 0 -3px; padding: 8px 12px; min-height: 42px; border: 0; border-radius: 14px; background: #14161aea; color: #fff; box-shadow: 0 4px 14px #0005; cursor: pointer; font: 700 15px/1.1 var(--font-sans) }
+.gps-drive svg { width: 23px; height: 23px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9 }
+.gps-drive kbd { margin-left: auto; padding: 3px 6px; border-radius: 5px; background: #ffffff30; color: inherit; font: 700 13px/1 var(--font-sans) }
+.gps-drive[aria-pressed=true], .gps-drive:hover { background: #1264ce }
+.gps-drive:focus-visible { outline: 3px solid white; outline-offset: 2px }
+@media (pointer: coarse) { .gps-drive kbd { display: none } .gps-drive[aria-pressed=true]::after { content: '×'; margin-left: auto; font-size: 19px } }
 .gps-mini { position: relative; width: 250px; height: 164px; padding: 0; border: 3px solid var(--paper); box-sizing: content-box; margin: -3px; border-radius: 16px; overflow: hidden; background: #dcd8cc; box-shadow: 0 4px 18px #0007; pointer-events: auto; cursor: pointer; isolation: isolate }
 .gps-mini::after { content: ''; position: absolute; inset: 0; border-radius: 13px; pointer-events: none; background: linear-gradient(#ffffff38, #fff0 26%); box-shadow: inset 0 0 14px #0004 }
 .gps-signs { position: absolute; inset: 0; width: 100%; height: 100% }

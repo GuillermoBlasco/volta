@@ -12,7 +12,9 @@
 
 **Your own goal.** A click on an empty spot of the big map, a long press, the middle button or the gamepad's A sets a goal there, called after its street (`BigMap.aim`). A tip on the big map says so until a card opens. While a way is followed, the next turn (`.gps-next`), the small map and what is left (`.gps-eta`, with an End button that clears the goal) are one card, as in a phone's navigation; the street plate moves above it. On a route the game sets itself, such as a race, there is no End button.
 
-**Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better. By car one-way streets count, wide streets and ring roads are liked, and streets for walkers are left out.
+**Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better. Manual car directions prefer the legal direction, wide streets and ring roads. They penalise pedestrian streets and wrong-way travel rather than exclude them.
+
+**Self-drive.** The `auto` route starts in the direction the car faces. It excludes pedestrian streets, wrong-way travel, U-turns, backtracking and streets too narrow for the car or blocked by parking. `cuts` records the distance in metres, street edge and direction (0 forward, 1 reverse) for each part of the route. `startS` measures the starting position along the first edge in the direction of travel. The [car](DRIVE.md) follows the lane and reports arrival only after it stops. If the endpoint is more than 130 m from the pin, or there is no driving route, the player keeps manual control.
 
 **Check.** `node tools/gps-check.mjs [streets.json]` runs ten trips in all three ways and tests names, search, goals and signs.
 

@@ -1,0 +1,166 @@
+ciutat-gracia | Gràcia estén el cel
+ona Ràdio Ciutat, noranta-u punt tres. Les notícies de la Barcelona de Volta.
+ona A Gràcia, aquesta nit, per veure les estrelles no caldrà mirar amunt. Els veïns del carrer de la Perla han cosit tot un cel de roba, de balcó a balcó. Cada estrella duu el nom d'una botiga del barri que ja no hi és.
+ona Pau, quina tens al damunt?
+pau Doncs mira, la merceria de la senyora Flora. I t'explico un detall. El fil de totes les estrelles va sortir d'una capsa que van trobar quan van buidar la botiga.
+ona Quina meravella. A les deu encendran els fanalets. Si hi aneu amb cotxe, paciència. A la Travessera ja hi ha cua des del carrer de Bailèn. I no patiu pel temps. Quatre núvols prims i una nit ben suau.
+
+ciutat-boira | El Tibidabo, una illa
+ona Obriu la finestra, si podeu. Avui, al mapa del temps de Volta, tenim una illa nova. És el Tibidabo.
+pau Des de dalt de la roda, es veu Montserrat. Barcelona, ni rastre. Tot és blanc. I de tant en tant, enmig de la boira, apareix la punta d'una grua.
+ona A tocar de mar, en canvi, fa un sol esplèndid. Divuit graus ara mateix a la Barceloneta, i tretze a la part alta de la ciutat. La marinada s'endurà la boira abans de dinar.
+ona A la resta de Catalunya, vent de nord a l'Empordà, clarianes al pla de Lleida i algun ruixat curt al Ripollès. Res que ens hagi de fer canviar els plans de tarda.
+ona El temps, a Ràdio Ciutat. Noranta-u punt tres.
+
+ciutat-rondes | Un piano a la ronda
+ona El trànsit a la ciutat de Volta. Comencem per la ronda del Litoral. Pau, què hi fa un piano a la sortida de la Barceloneta?
+pau Doncs va cap al port. És un piano de cua, damunt d'un camió, i quan es posa en marxa, sona! El duen al moll de la Fusta per al primer concert flotant de la temporada.
+ona I com ho tenim, per passar?
+pau De moment, a poc a poc. La cua arriba gairebé fins a la Vila Olímpica. Per la ronda de Dalt, en canvi, s'hi circula bé en tots dos sentits. Només cal aixecar el peu una mica a la Vall d'Hebron.
+ona Gràcies, Pau. I si ja sou al centre, recordeu que avui el passeig de Sant Joan és ple de parades de llibres. Ràdio Ciutat, al vostre costat.
+
+ciutat-tren | De Lleida a la plaça del Sol
+ona Sou a Ràdio Ciutat. Fem una volta per la Catalunya de ficció del joc.
+ona De Lleida a Barcelona, sense sortir de la plaça del Sol. Aquesta és la proposta d'un grup de jubilats que ha reconstruït, en miniatura, l'antiga línia de tren de Manresa.
+pau Hi ha de tot. A la sortida de Manresa, si t'ajups una mica, pots veure les agulles de Montserrat per la finestreta. I a l'estació de Terrassa hi ha un senyor que corre darrere del tren amb una maleta.
+ona I l'atrapa?
+pau Fa tres dies que corre. Jo diria que no.
+ona La maqueta es pot veure fins diumenge. Les entrades són de cartró, com els bitllets d'abans, i les pica el mateix cap d'estació. A la tarda, sessió especial amb els llums apagats i els fanals encesos.
+
+ciutat-ebre | Cartes que baixen per l’Ebre
+ona Noranta-u punt tres. Ràdio Ciutat. Al nostre butlletí de ficció, avui baixem fins a les Terres de l'Ebre.
+ona Un llaüt de vela llatina porta cartes de les escoles d'Ascó fins al delta. A cada embarcador s'hi afegeix un sobre nou. Només hi ha una condició. Ningú no pot explicar amb paraules com és el seu poble.
+pau A Móra d'Ebre hi han posat una fulla de morera. A Benifallet, el dibuix d'una cova. I a Tortosa ja tenen a punt una gravació de les campanes de la catedral.
+ona A Barcelona, una escola del Poblenou hi vol participar des de la platja. Què hi posaran, al sobre? Diuen que una mica de sorra. A veure com s'ho farà el carter. El vent de garbí, de moment, bufa a favor.
+
+ciutat-mercat | L’hora del mercat
+ona Ràdio Ciutat. Així es desperta la Barcelona de Volta. Avui hem enviat en Pau al mercat de Sant Antoni amb cinc euros i una missió. Fer un esmorzar per a dos.
+pau Porto mitja barra de pa, dos tomàquets de penjar i un tall de formatge del Berguedà. L'oli me l'ha deixat la parada del costat, i encara em queden vint cèntims.
+ona I el cafè?
+pau Això t'ho volia comentar. A tu et fa res, portar un termo?
+ona Fet. Mentrestant, a l'Eixample, el trànsit es complica al carrer d'Aragó, sobretot entre Urgell i Balmes. A la Gran Via es passa força millor. Cel serè a tot el Barcelonès, i de cara al migdia, vint-i-tres graus. Temps d'esmorzar a la fresca.
+
+gol-inici | El clàssic · Al pal!
+ona Gol noranta, cent punt vuit. Comença el clàssic de ficció de Volta. Barça, Madrid. Tot a punt?
+pau Tot a punt! Samarretes al vent, tothom dret, la pilota al mig del camp.
+whistle
+ona+ Ara sí! Ja roda la pilota! Primera possessió del Barça. Toca curt, obre a la dreta, puja el lateral. Té tot el carril per a ell!
+pau Vigila el nou, que ja li guanya l'esquena!
+ona+ La centra de primera, salta el nou, pentina la pilota, arriba el capità!
+ona! Xuta!
+post
+ona! Al pal! Al pal! Al pal!
+ona Mare meva, com ha tremolat la porteria! No portem ni mig minut i el Madrid ja n'ha vist una de ben a prop.
+pau I fixa't en el porter. Encara mira el pal. Li ha fet una abraçada i tot!
+ona Això promet. Barça zero, Madrid zero. I tot el partit per endavant!
+
+gol-contra | El contraatac del Madrid
+ona Minut vint-i-dos del clàssic de Volta, aquí, a Gol noranta. Continua l'empat a zero. Córner a favor del Barça, a la nostra esquerra.
+pau Compte, que el Madrid ha deixat dos homes a dalt.
+ona+ Pilota al primer pal, rebutja la defensa. Ai, que la perdem! Surt el Madrid! Dos contra un! Travessa el mig del camp, aixeca el cap, la deixa a la dreta!
+ona! Surt el porter! La pica per sobre!
+away
+ona Gol del Madrid. S'ha fet el silenci a l'estadi. De córner a favor, a gol en contra. En deu segons.
+pau La passada és boníssima, Ona. L'hi posa just al davant, ni tan sols ha de frenar.
+ona Vinga, que això és molt llarg. La grada ja torna a picar de mans! Barça zero, Madrid un. Som a Gol noranta.
+
+gol-empat | El gol de l’empat
+ona Tornem al clàssic de ficció de Volta, a Gol noranta. A punt d'arribar al descans. Guanya el Madrid, zero a un.
+pau I el Barça que no para de collar!
+ona La recupera al mig del camp, busca la banda esquerra, la demana el capità.
+pau Ara, ara, per dins!
+ona+ El veu! Passada entre línies! Se'n va del primer, del segon, entra a l'àrea, retalla, encara no xuta!
+ona! Ara sí!
+goal
+ona! Gol del Barça! Gol del capità!
+pau Quina sang freda! Tenia tres homes al damunt i els ha fet seure tots tres!
+ona Ha fet veure que xutava amb la dreta, se l'ha canviada de peu i l'ha clavada a l'escaire. Quin golàs!
+ona+ Ara sí, ara sí que tenim partit! Barça un! Madrid un! I això és Gol noranta!
+
+gol-fora-de-joc | Un pam de més
+ona Gol noranta! Segona part del Barça Madrid de Volta. Empat a un, i falta a favor del Madrid. Una mica lluny, potser, per provar el xut.
+pau No et pensis. Ha agafat cinc metres de cursa.
+whistle
+ona+ Hi va! La pilota passa per sobre de la tanca! El porter treu una mà, la deixa morta, remata el davanter!
+away
+ona! La pilota és a dins!
+pau No, no, no! Mira la banda! Té la bandera aixecada!
+ona No val! Fora de joc! El davanter ja era mig pas per davant de la defensa quan ha sortit la pilota.
+pau Mig pas? Un pam, com a molt. Per un pam ens hem estalviat un disgust.
+ona Respira la gent, respirem nosaltres. Minut cinquanta-vuit. Continua l'empat. En directe des de la cabina de ficció de Gol noranta.
+
+gol-penal | El penal del minut vuitanta
+ona Sou a Gol noranta. En el nostre clàssic de ficció, el Barça i el Madrid empaten a un. Però atenció, perquè hi ha penal a favor del Madrid.
+pau Minut vuitanta. Silenci a la graderia.
+ona El davanter col·loca la pilota, fa tres passes enrere. El porter del Barça li assenyala la dreta. Li diu que la tiri per allà.
+pau No puc mirar, Ona.
+whistle
+ona+ Arrenca, fa una paradeta, xuta fort a la dreta!
+save
+ona! L'ha aturat! L'ha aturat! I ha blocat la pilota!
+pau Però si li havia dit! Si li havia dit exactament on es tiraria!
+ona Tot l'equip corre a abraçar el porter. I ell que se'ls treu de sobre, perquè vol treure de pressa!
+ona+ Vinga, que queden deu minuts! Barça un, Madrid un, i la gent que torna a creure en la victòria!
+
+gol-final | L’última pilota
+ona Som a Gol noranta, el clàssic de Volta! Temps afegit, empat a un. L'àrbitre mira el rellotge. Aquesta serà l'última!
+pau Puja fins i tot el porter del Barça!
+ona+ Córner des de la dreta, pilota molt alta, al segon pal! La torna a posar al mig el porter! De cap! Qui hi arriba?
+ona! El lateral! De xilena!
+goal
+ona! Gol! Gol! Gol del Barça! No m'ho puc creure!
+pau L'assistència és del porter, Ona! I el lateral l'ha enganxada d'esquena a la porteria!
+ona S'ha tret la samarreta i ha sortit corrents cap a la banqueta! Tothom a sobre, quina bogeria!
+final
+ona! I s'ha acabat! S'ha acabat!
+ona Barça dos, Madrid un. Quin final de partit! Gràcies per viure aquest clàssic de ficció amb nosaltres. Gol noranta, cent punt vuit!
+
+ad-aparcado | Aparcamientos Ya Estaba
+carl ¿Dónde hemos dejado el coche?
+dave En la planta verde, al lado de una columna.
+carl Todas las plantas son verdes. Y todas tienen columnas.
+remote
+dave ¡Ahí está!
+carl Ese es el ascensor.
+dave Aparcamientos Ya Estaba. Te mandamos una foto de tu plaza. Y otra de cómo llegar hasta ella.
+
+ad-crujido | Panadería El Escándalo
+dave En la panadería El Escándalo hemos hecho una barra tan crujiente que, para partirla, hay que avisar a los vecinos.
+carl ¡Voy a cortar el pan!
+crunch
+dave El Escándalo. Horneamos a partir de las nueve. Por respeto.
+
+ad-sombrillas | Sombrillas Memoria
+surf
+carl ¿Me guardas el sitio?
+dave Claro. ¿Para cuándo?
+carl Para el verano que viene.
+dave Sombrillas Memoria. Las abres en casa y vuelven solas a tu rincón favorito de la playa.
+carl ¿Y si está ocupado?
+dave Se quedan de pie, mirando. Hasta que se van.
+
+ad-timbres | Timbres Disculpe
+bell
+carl ¡Perdone! ¡Ay, perdone usted!
+dave ¿Cansado de pedir perdón cada vez que tocas el timbre de la bici? Prueba el nuevo timbre Disculpe.
+bell
+carl Con permiso, si no es molestia.
+dave Disponible en tres idiomas. Y en versión para cuestas.
+bell
+carl+ ¡Abran paso, que voy sin frenos!
+
+ad-cafe | Café Párpado
+coffee
+dave ¿Qué tal el café?
+carl Bien. He doblado toda la ropa, he pintado el pasillo y he aprendido a tocar el trombón.
+dave Pero, si te lo acabo de poner.
+carl Ya. Y todavía no lo he probado.
+dave Café Párpado. Con olerlo, basta.
+
+ad-retrovisor | Retrovisores Ayer
+reverse
+dave Presentamos el primer retrovisor que te enseña lo que hay detrás. Pero cinco minutos antes.
+carl ¡Mira! Ahí estoy yo, saliendo de casa. Con las llaves, la chaqueta, el paraguas.
+dave ¿Y la cartera?
+carl Da la vuelta.
+dave Retrovisores Ayer. El futuro está detrás de ti.

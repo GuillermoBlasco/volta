@@ -18,6 +18,12 @@ _Avoid_: damage, for this alone
 **Wear**: How much of a car's life is used up, from new to wrecked.
 _Avoid_: health
 
+**Self-drive**: A mode in which the player's own car follows a road route to a map goal and stops there. The player can take over at any time.
+
+**Race gathering**: The rivals’ cars and the people around them at a flagged race start.
+
+**Dare**: A rival’s invitation to race from a red light.
+
 **Chase**: The police after the player, from the owner's call to an escape or an arrest.
 _Avoid_: pursuit
 
@@ -35,6 +41,7 @@ _Avoid_: pursuit
 
 ## Relationships
 
+- A **race gathering** clears when the cars line up on the grid. A **dare** starts at the light instead.
 - Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
 - Every blow leaves **dents**; a hard one also adds **wear**. A car with full **wear** is wrecked.
 - Both the road and the pavement can be laid with **setts**.

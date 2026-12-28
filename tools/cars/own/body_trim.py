@@ -1,7 +1,7 @@
 """Mirrors, air inlets, seals and windscreen wipers."""
 import numpy as np
 import body_form as B
-from body_lamps import end, turn
+from body_lamps import end, guide, turn
 from body_make import box_line, drawn, grid, mirrored, placed, turned
 from body_skin import resample, rounded
 
@@ -36,14 +36,20 @@ def mirror(shell):
 
 
 def inlet(shell):
-    x = np.linspace(0, .62, 28)
-    for y, stop in ((.281, .564), (.298, .557), (.315, .539), (.334, .514)):
-        path = end(x[x <= stop], y, -1, .009)
-        shell.pair('plastic_smooth', drawn(path, box_line(.009, .0045), caps=False))
-    for x in np.arange(.009, .583, .018):
-        lo = .272 + max(0, x - .546) * .65
-        hi = .349 - max(0, x - .514) * .93
-        if hi > lo: shell.pair('plastic_grain', drawn(end(x, np.linspace(lo, hi, 4), -1, .012), box_line(.003, .007), (0, 0, 1)))
+    shell.panel('gap', B.grille, -.007, 0, lift=-.044)
+    shell.panel('gap', B.curtain, -.005, 0, lift=-.012)
+    blade = guide([(.0, .224), (.23, .224), (.426, .219), (.535, .215), (.605, .205), (.742, .203), (.857, .2), (.993, .201)], -1, -.004, .022)
+    section = [(-.024, .012), (-.032, .007), (-.032, .002), (-.028, -.004), (-.012, -.012), (.062, -.014), (.09, -.009), (.09, .01)]
+    shell.pair('plastic_smooth', drawn(blade, section, size=np.interp(B.NOSE(blade)[0], [0, .55, .63, .93, 1], [1, 1, .73, .62, .35])))
+    for y, stop in ((.244, .598), (.265, .574), (.286, .545), (.307, .513), (.328, .475)):
+        path = end(np.linspace(0, stop, 27), y, -1, .024)
+        shell.pair('plastic_smooth', drawn(path, box_line(.022, .004, .001, 1), caps=False))
+    for x in np.arange(.016, .588, .032):
+        hi = .339 - max(0, x - .46) * .8
+        shell.pair('plastic_grain', drawn(end(x, np.linspace(.236, hi, 5), -1, .038), box_line(.003, .012), (0, 0, 1)))
+    a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    cover = end(-.422 + .028 * np.cos(a), .476 + .028 * np.sin(a), -1, -.0004)
+    shell.car.add('body', 'gap', drawn(cover, box_line(.0018, .0014), up=(0, 0, -1), closed=True))
     for x in (.238, .444, .637):
         path = end(x, np.linspace(.219, .339 if x < .444 else .302, 8), 1, -.006)
         shell.pair('plastic_smooth', drawn(path, box_line(.013, .020, .003, 1), (0, 0, 1), size=[.35, 1, 1, 1, 1, 1, .8, .15]))

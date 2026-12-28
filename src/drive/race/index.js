@@ -5,6 +5,7 @@ import { RACES, RIVALS, PRIZES } from './places.js';
 import { layRoute, racingLine, grid, RUN_OUT } from './route.js';
 import { Rival } from './rival.js';
 import { Marks } from './marks.js';
+import { Meet } from './meet.js';
 import { Guide } from './guide.js';
 import { Board } from './board.js';
 import { Dare } from './dare.js';
@@ -15,13 +16,13 @@ const RED = 10, NEAR = 9, SLOW = 16, CLEAR = 70, ME = 'You', HASTE = .06, EASE =
 export class Races {
   /** drive: src/drive/index.js; arrive(x, z): builds the town round a new place; saved(): what is kept of the play; save(). */
   constructor(drive, { arrive, saved, save }) {
-    Object.assign(this, { drive, arrive, saved, save }); this.state = null; this.rivals = []; this.places = RACES.map(r => { const [x, z] = project(...r.at[0]); return { x, z, race: r }; }); this.marks = null; this.board = new Board(drive.ui.root); this.outlines = []; this.dare = new Dare(this);
+    Object.assign(this, { drive, arrive, saved, save }); this.state = null; this.rivals = []; this.places = RACES.map(r => { const [x, z] = project(...r.at[0]); return { x, z, race: r }; }); this.marks = null; this.board = new Board(drive.ui.root); this.outlines = []; this.dare = new Dare(this); this.meet = new Meet(this);
   }
   get on() { return this.state !== null && this.state !== 'done'; }
   /** Makes the line on the road ready to be drawn, so that it is there from the first metre of a race. */
   async ready() { const D = this.drive; this.guide ??= new Guide(D.scene, D.streets); await D.prepare?.(this.guide.ribbon.mesh); }
   /** The signs on the maps. Each start is moved onto the road first. */
-  signs() { const G = this.drive.gps(), S = this.drive.streets; if (this.signed || !G?.blips) return; this.signed = true; for (const p of this.places) { const q = S.nearest(p.x, p.z, 40, 5); if (q) { p.x = q.x; p.z = q.z; } G.blips.add({ id: 'race ' + p.race.id, x: p.x, z: p.z, icon: 'race', label: p.race.name, data: { text: `${p.race.text} ${p.race.rivals} rivals. First prize €${PRIZES[0]}.`, race: p.race.id } }); } G.race = id => this.begin(id); }
+  signs() { const G = this.drive.gps(), S = this.drive.streets; if (this.signed || !G?.blips) return; this.signed = true; for (const p of this.places) { const q = S.nearest(p.x, p.z, 40, 5); if (q) { p.x = q.x; p.z = q.z; p.road = q; } G.blips.add({ id: 'race ' + p.race.id, x: p.x, z: p.z, icon: 'race', label: p.race.name, data: { text: `${p.race.text} ${p.race.rivals} rivals. First prize €${PRIZES[0]}.`, race: p.race.id } }); } G.race = id => this.begin(id); }
   get store() { const S = this.saved(); return S.races ??= { money: 0, best: {}, won: [] }; }
 
   /** The start one stands at in the car, slow enough to mean it. */
@@ -31,12 +32,12 @@ export class Races {
 
   /** From anywhere: into the car, onto the grid, and ten seconds of red light. */
   async begin(id) {
-    const race = RACES.find(r => r.id === id), D = this.drive; if (!race || this.on) return; if (D.chase?.on) return D.ui.toast('Not now', 'First lose the police.', '', 2200); this.close(); this.dare.drop(); this.state = 'coming'; this.race = race;
+    const race = RACES.find(r => r.id === id), D = this.drive; if (!race || this.on) return; if (D.chase?.on) return D.ui.toast('Not now', 'First lose the police.', '', 2200); this.close(); this.dare.drop(); this.meet.clear(); this.state = 'coming'; this.race = race;
     try {
       const G = D.gps(); await G.tiles.ready; const route = await layRoute(race, (...a) => G.tiles.ask(...a)); if (!await D.seated()) { this.state = null; return; }
       this.way = route.way; this.way.seconds = this.way.len / 27; this.gates = route.gates; const q = route.way.pts, yaw = Math.atan2(q[4] - q[0], q[1] - q[5]); D.stand(q[0], q[1], yaw); await this.arrive(q[0], q[1]); D.traffic.clear(); this.line = racingLine(route.way, D.streets);
       const spots = grid(this.line, race.rivals + 1, o => D.obstacles.free(o), D.body), mine = Math.min(spots.length - 1, Math.ceil(spots.length * .6)); if (!spots.length) throw new Error('no room for the grid of ' + id);
-      const me = spots.splice(mine, 1)[0], crew = this.crew(race, spots.length); this.rivals = spots.map((s, i) => { const r = new Rival(crew[i], i, { traffic: D.traffic, streets: D.streets, obstacles: D.obstacles, line: this.line }); r.place(s); r.pilot.skill *= 1 - hash(this.turn * 5 + i, 23) * DAY; return r; }); /* a good day or a bad one */
+      const me = spots.splice(mine, 1)[0], crew = this.crew(race, spots.length); this.turn = (this.turn || 0) + 1; this.rivals = spots.map((s, i) => { const r = new Rival(crew[i], i, { traffic: D.traffic, streets: D.streets, obstacles: D.obstacles, line: this.line }); r.place(s); r.pilot.skill *= 1 - hash(this.turn * 5 + i, 23) * DAY; return r; }); /* a good day or a bad one */
       D.traffic.racers = this.rivals.map(r => r.item); D.stand(me.x, me.z, me.yaw); D.glide(1.2); this.start = me; this.t = -RED; this.gate = 0; this.time = 0; this.done = []; this.talk = 0; this.near = this.count(D.body, { gate: 0 }); for (const r of this.rivals) r.gate = 0;
       this.prizes = PRIZES; G.follow(route.way, this.gates.at(-1), race.name); D.held = true; this.state = 'red'; this.board.racing(true); this.fast(true); this.mark(); this.guide.start(this.line, this.way.steps, this.gates.at(-1).m); emit('race', { id, state: 'red' });
     } catch (e) { console.error(e); this.stop(); D.ui.toast('This race cannot start', 'Try another one.', '', 3000); }
@@ -44,7 +45,7 @@ export class Races {
   /** The light has turned green for a dare: from where both stand. */
   off(n, prize) { const D = this.drive; this.close(); Object.assign(this, { race: n.race, way: n.route.way, gates: n.route.gates, line: n.line, rivals: [n.r], prizes: [prize], gate: 0, time: 0, t: 0, done: [], turn: (this.turn || 0) + 1, start: { x: n.x, z: n.z, yaw: n.yaw, at: 0 } }); this.way.seconds = this.way.len / 27; n.r.pilot.start(0); D.traffic.racers = [n.r.item]; this.near = this.count(D.body, { gate: 0 }); D.gps().follow(this.way, this.gates.at(-1), this.race.name); this.mark(); this.guide.start(this.line, this.way.steps, this.gates.at(-1).m); this.board.racing(true); this.fast(true); this.green(); }
   /** Who drives against you: others each time, never the same twice in one race. */
-  crew(race, n) { const k = (this.turn = (this.turn || 0) + 1) + (this.store.won.length * 3); return RIVALS.map((r, i) => [hash(i * 13 + k, race.id.length * 7 + k), r]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, n); }
+  crew(race, n) { const k = (this.turn || 0) + 1 + (this.store.won.length * 3); return RIVALS.map((r, i) => [hash(i * 13 + k, race.id.length * 7 + k), r]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, n); }
 
   mark() { const g = this.gates[this.gate]; this.marks.next(g, g ? Math.max(6, Math.min(11, this.drive.streets.w[this.drive.streets.nearest(g.x, g.z, 12, 8)?.e] / 2 + 1.6 || 8)) : 0, this.gate === this.gates.length - 1); }
   /** Metres still to go for a car whose next gate is c.gate: straight to that gate, then along the way. */
@@ -53,7 +54,11 @@ export class Races {
 
   /** Before the traffic moves. */
   step(dt, clock) {
-    const D = this.drive; this.signs(); if (dt > 0) this.dare.step(dt, clock); this.marks ??= new Marks(D.scene, D.streets); this.marks.update(dt, D.bike.pos, this.on ? [] : this.places); this.offer(); if (this.state !== 'red' && this.state !== 'go' && this.state !== 'done' || !(dt > 0)) return; /* the first step after a jump can last less than nothing */
+    const D = this.drive; this.signs(); if (dt > 0) this.dare.step(dt, clock);
+    this.marks ??= new Marks(D.scene, D.streets);
+    const start = this.marks.update(dt, D.bike.pos, this.on ? [] : this.places);
+    this.meet.update(this.state === null && !D.traffic.racers.length ? start : null);
+    this.offer(); if (this.state !== 'red' && this.state !== 'go' && this.state !== 'done' || !(dt > 0)) return; /* the first step after a jump can last less than nothing */
     this.t += dt; const go = this.state !== 'red'; if (this.state === 'red') this.wait(); if (this.state === null) return;
     if (this.state === 'go') { this.time = this.t; const me = { gate: this.gate }; if (this.through(D.body, me)) { this.gate++; D.gps().done = this.gates[this.gate - 1].m; D.sound.ping(this.gate === this.gates.length ? 1319 : 988, .3, .06, 'triangle'); this.mark(); if (this.gate === this.gates.length) return this.finish(); } this.near = this.count(D.body, { gate: this.gate }); }
     this.drivers(dt, go); if (this.on) this.lead(dt); if (this.state === 'go') this.tell(dt);

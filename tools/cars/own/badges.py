@@ -1,6 +1,6 @@
 """Raised metal on the bonnet, boot, steering wheel and centre caps. Coordinates on each badge run right and up."""
 import numpy as np
-from body_make import box_line, drawn, grid, join
+from body_make import box_line, crease, drawn, grid, join
 
 
 WORD = [
@@ -54,7 +54,7 @@ def badges(car):
     from body_lamps import end
 
     def bonnet(x, v, h):
-        z = v - 2.118
+        z = v - 2.122
         lo, hi = np.full_like(z, .6), np.full_like(z, .9)
         for _ in range(14):
             y = (lo + hi) / 2
@@ -62,6 +62,21 @@ def badges(car):
             lo[inside], hi[~inside] = y[inside], y[~inside]
         return np.c_[-x, hi + .0013 + h, z]
 
-    car.add('body', 'chrome', emblem(.094, bonnet),
-            letters(WORD, .032, .104, lambda x, y: end(x, .909 + y, 1, -.002)),
-            letters(DUAL, .013, .019, lambda x, y: end(.514 + x, .713 + y, 1, -.0012)))
+    car.add('body', 'chrome', emblem(.106, bonnet),
+            letters(WORD, .032, .104, lambda x, y: end(x, .909 + y, 1, -.002)))
+    border = box_line(.125, .051, .002, 2)
+    def burst(points, depth):
+        x, y = points.T
+        return end(.498 + x, .714 + y, 1, -depth)
+    car.add('body', 'chrome', drawn(burst(border, .002), box_line(.002, .003), (0, 0, 1), closed=True))
+    u = np.linspace(-.062, .062, 12)
+    car.add('body', 'gap', grid([burst(np.c_[u, np.full_like(u, y)], .0015) for y in (-.025, 0, .025)], flip=True))
+    a = np.arange(48) * np.pi / 24
+    edge = np.c_[np.cos(a), np.sin(a)]
+    edge /= np.max(np.abs(edge), axis=1)[:, None]
+    edge *= (.061, .024)
+    rays = np.array([edge * (.16 + .14 * np.sin(7 * a)[:, None]), edge, edge * .61 + np.roll(edge, -1, axis=0) * .39])
+    points = burst(rays.reshape(-1, 2), .003).reshape(3, len(a), 3)
+    for i, mat in enumerate(('steel', 'chrome', 'lamp_housing')):
+        rows = points[:, i::3].transpose(1, 0, 2).reshape(-1, 3)
+        car.add('body', mat, crease(rows, np.arange(len(rows)).reshape(-1, 3)))

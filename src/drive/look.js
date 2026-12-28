@@ -6,7 +6,7 @@ import { whole, rise } from '../land.js';
 import { Under } from './under.js';
 import { COLOURS, DEFAULT_PAINT } from './colours.js';
 
-const WHEELS = /^(rim|tyre|front|back|hub)/, LAMP = { distance: 75, angle: .46, penumbra: .75, decay: 1.05, from: [0, .72, -2.2], to: [0, -.35, -16], power: 170 };
+const WHEELS = /^(rim|tyre|front|back|hub)/, LAMP = { distance: 75, angle: .46, penumbra: .75, decay: 1.05, to: [0, -.35, -16], power: 170 };
 
 /** The player's car as it is drawn: the body rocks on its wheels, the front wheels turn, and the lamp of the bike lights the road, because one lamp more or less would rebuild every shader. */
 export class CarLook {
@@ -29,6 +29,13 @@ export class CarLook {
     m.add(this.shell); this.fit(m); this.root.add(m);
     return this;
   }
+  choose(model, colour) {
+    this.id = model.id;
+    this.root.userData.eye = model.eye;
+    this.root.userData.seatTip = model.seatTip;
+    this.lampAt = [0, model.eye[1] - .427, .16 - model.spec.hl];
+    this.paint(colour);
+  }
   paint(index = DEFAULT_PAINT) {
     this.colour = index;
     this.coat.color.setRGB(...COLOURS[index].base);
@@ -36,6 +43,7 @@ export class CarLook {
   }
   /** Keeps the current car on the road until the detailed body and cabin can replace it. */
   async equip(prepare) {
+    if (this.own) return;
     try {
       const { equip } = await import('./car.js');
       await equip(this, window.LDN, prepare);
@@ -63,14 +71,14 @@ export class CarLook {
       const ground = this.under.height(x + fx * w.a - fz * w.b, z + fz * w.a + fx * w.b);
       return (w.load > 0 ? ground : Math.max(ground, w.y)) - ride.y - w.a * ride.pitch + w.b * ride.lean;
     }), S = this.shaft;
-    this.hubs.forEach(({ hub, spin, own }, i) => { const w = W[i]; for (const { o, y } of hub) { o.position.y = y + up[i]; if (i < 2) o.rotation.y = -w.steer; } if (spin) spin.rotation.x = -w.turn; if (spin && !own) spin.rotation.order = 'YXZ'; });
+    this.hubs.forEach(({ hub, spin, own }, i) => { const w = W[i]; for (const { o, y } of hub) { o.position.y = y + up[i]; if (own || i < 2) o.rotation.y = -w.steer; } if (spin) spin.rotation.x = -w.turn; if (spin && !own) spin.rotation.order = 'YXZ'; });
     if (S) { S.o.position.y = S.y + (up[2] + up[3]) / 2; S.o.rotation.set(-(W[2].turn + W[3].turn) / 2, 0, (up[3] - up[2]) / (W[3].b - W[2].b)); }
   }
 
   /** Through one's own eyes there is no driver in the seat. */
   seat(own) { const J = this.model.J; if (J?.crew) J.crew.visible = !own; }
 
-  takeLamp(lamp) { this.lamp = lamp; this.was = { distance: lamp.distance, angle: lamp.angle, penumbra: lamp.penumbra, decay: lamp.decay, at: lamp.position.clone(), to: lamp.target.position.clone(), home: lamp.parent }; for (const k of ['distance', 'angle', 'penumbra', 'decay']) lamp[k] = LAMP[k]; lamp.position.set(...LAMP.from); lamp.target.position.set(...LAMP.to); this.shell.add(lamp, lamp.target); }
+  takeLamp(lamp) { this.lamp = lamp; this.was = { distance: lamp.distance, angle: lamp.angle, penumbra: lamp.penumbra, decay: lamp.decay, at: lamp.position.clone(), to: lamp.target.position.clone(), home: lamp.parent }; for (const k of ['distance', 'angle', 'penumbra', 'decay']) lamp[k] = LAMP[k]; lamp.position.set(...(this.lampAt ?? [0, .72, -2.2])); lamp.target.position.set(...LAMP.to); this.shell.add(lamp, lamp.target); }
   giveLamp() { const l = this.lamp, w = this.was; if (!l) return; for (const k of ['distance', 'angle', 'penumbra', 'decay']) l[k] = w[k]; l.position.copy(w.at); l.target.position.copy(w.to); w.home.add(l, l.target); l.intensity = 0; this.lamp = null; }
 }
 

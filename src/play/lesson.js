@@ -42,6 +42,9 @@ const PRACTICE = {
     { title: 'Turn', text: 'Steer with <kbd>A</kbd> or <kbd>D</kbd> as you drive', small: 'Hold Space in a bend to slide', check: ({ drive }) => drive.body.speed > 1 && Math.abs(drive.body.hand) > .2 },
     { title: 'Boost', text: 'Hold <kbd>Shift</kbd> with <kbd>W</kbd> on a straight', small: 'Drive at speed to refill the boost', check: ({ drive }) => drive.boost.on },
     { title: 'Brake', text: 'Hold <kbd>S</kbd> to slow down', small: 'Keep holding at a stop to reverse', check: ({ drive }) => drive.body.pedal > .3 },
+    { title: 'Car radio', text: 'Open Radio with <kbd>Y</kbd> and pick a station or song', small: 'Use [ and ] to tune. Press Y again to close the panel.', check: ({ drive }) => drive.radio.open },
+    { title: 'Self-drive', text: 'Open the map with <kbd>M</kbd>, pick a place and select Self-drive', small: 'In your own car, J starts Self-drive if you already have a goal.', check: ({ drive }) => !!drive.selfDrive.path },
+    { title: 'Take over', text: 'Press <kbd>J</kbd> or steer to take control', small: 'J resumes Self-drive. G clears the goal.', check: ({ drive }) => !drive.selfDrive.active },
     { title: 'Ready to race', text: 'Press <kbd>Enter</kbd> at a gold ring to race. Find one on <kbd>M</kbd>.' },
   ],
 };
@@ -75,6 +78,7 @@ export class Practice {
     }
   }
   show() {
+    if (this.mode === 'drive' && this.play.drive.radio.open) return null;
     const s = this.steps[this.i];
     if (!s.check) return { ...s, done: true };
     return { ...s, title: `${this.i + 1}/${this.steps.length - 1} ${s.title}`, k: this.k, done: this.k === 1 };

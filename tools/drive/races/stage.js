@@ -30,7 +30,7 @@ export class Stage {
   async hire() {
     const { L } = this, ready = o => L.world.prepare(o);
     this.ours = await new Driver(CAST.ours, SEATS.own, L.scene).load(L.renderer, ready); this.theirs = await new Driver(CAST.rival, SEATS[CAST.car], L.scene).load(L.renderer, ready); this.rival = await new RivalCar(this, CAST.car).load(ready); this.lamps = new Lamps(L.scene); this.splash = await new Splash(L.scene).load(ready);
-    const { J } = this.D.looks.own; this.glass = [...J.body.children].filter(o => o.name.startsWith('glass_clear')); return this;
+    const { J } = this.D.looks.own; this.glass = []; J.body.traverse(o => { if (o.name.startsWith('glass_clear')) this.glass.push(o); }); return this;
   }
   /** Everybody in their seats, after the cars have been posed. */
   seated() {
@@ -96,8 +96,11 @@ export class Stage {
   }
   /** Beside Nil's car wherever it floats: eye and at are [right, up, back] in it, and do not rock with it. */
   beside({ eye, at, lens }) { let fresh = true; return t => { const q = this.R.rivals[CAST.number].item, k = ease(0, this.shot.sec, t), s = Math.sin(q.yaw), c = -Math.cos(q.yaw), base = q.y * .8, place = ([r, u, b]) => [q.x - s * b - c * r, u + base, q.z - c * b + s * r], o = { eye: place(mix3(...eye, k)), at: place(mix3(...at, k)), lens: mix(...lens, k), fresh }; fresh = false; return o; }; }
-  /** Straight at one lamp of the traffic light: eye and at are [right, up, out] of the post, as somebody sees it who looks at the lamps. */
-  lamp({ eye, at, lens }) { const { x, y = 0, z, yaw } = this.lamps.post, turn = ([r, u, o]) => [-r, u + y, o], both = q => typeof q === 'function' ? t => turn(q(t)) : q.map(turn); return this.still({ frame: { x, z, yaw }, eye: both(eye), at: both(at), lens }); }
+  /** Straight at one lamp of the traffic light. Eye and target give [right, height, distance from the lens] in metres in the tilted housing. */
+  lamp({ eye, at, lens }) {
+    let fresh = true;
+    return t => { const q = { eye: this.lamps.point(eye(t)), at: this.lamps.point(at(t)), lens: lens(t), fresh }; fresh = false; return q; };
+  }
   depth(p) { const e = this.L.camera.matrixWorldInverse.elements; return Math.max(.3, -(e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14])); }
   /** Puts the eye where the shot wants it, with the means of src/drive/shots.js, which knows slopes and kerbs. */
   film(camera, dt) {
@@ -151,6 +154,7 @@ export class Stage {
     L.clock = 40; this.forget(); this.ours?.play(s.ours); this.theirs?.play(s.theirs); L.ui.hint(''); L.ui.toastEl?.classList.add('off'); D.boost.gas = D.boost.focus = 1; D.motor.gauge.forget(); L.finish.render = () => {}; this.t = this.world = -(s.warm || 0); this.splash?.clear();
     if (s.red === undefined) this.race(s); else this.line(s);
     if (s.view) D.view.choose(s.view);
+    this.lamps.group.visible = !!s.lamps;
     if (s.lamps) { const c = D.body, near = [...new Set(L.props.sigGrid.near(c.x, c.z, 30))].map(o => [Math.hypot(o.x - c.x, o.z - c.z), o]).sort((a, b) => a[0] - b[0])[0]; this.lamps.at(near[1]); }
     D.gps().saved.line = s.band !== false; this.shot = s;
   }

@@ -2,7 +2,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { NodeIO } from '
 import os from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { FINISH_NAMES, PANES } from '../../../src/drive/finishes.js';
 
 const [body, mid, cabin, out = 'public/data/m'] = process.argv.slice(2);
-const PARTS = /^(body|hub_[fr][lr]|spin_[fr][lr]|helm|charm|plate_front|plate_rear|cabin_far)$/, WHEELS = ['fl', 'fr', 'rl', 'rr'];
+const PARTS = /^(body|hub_[fr][lr]|spin_[fr][lr]|door_[fr][lr]|wing_r[lr]|helm|charm|plate_front|plate_rear|cabin_far)$/, WHEELS = ['fl', 'fr', 'rl', 'rr'];
 const LAID = { x: 3.4, z: 6.4, nx: 68, nz: 128 };
 
 /** All triangles of a file: { part, name: of the material, P, N, U: corners in the coordinates of the part, I, M: from the part to the car }. */
@@ -158,7 +158,7 @@ function join(list, light) {
   });
 }
 /** Where each moving part sits: [parent, x, y, z, and its turn as a quaternion]. */
-function seats(home) { const up = n => n.startsWith('spin_') && home.has('hub_' + n.slice(5)) ? 'hub_' + n.slice(5) : /^(helm|charm|plate_|cabin_far)/.test(n) ? 'body' : null, o = {}; for (const [n, { at }] of home) { const p = up(n), M = p && home.has(p) ? home.get(p).at.clone().invert().multiply(at) : at, t = new THREE.Vector3(), r = new THREE.Quaternion(), s = new THREE.Vector3(); M.decompose(t, r, s); o[n] = [p, ...t.toArray(), ...r.toArray()]; } return o; }
+function seats(home) { const up = n => n.startsWith('spin_') ? 'hub_' + n.slice(5) : n.startsWith('door_r') && home.has('wing_' + n.slice(5)) ? 'wing_' + n.slice(5) : /^(door_|wing_|helm|charm|plate_|cabin_far)/.test(n) ? 'body' : null, o = {}; for (const [n, { at }] of home) { const p = up(n), M = p && home.has(p) ? home.get(p).at.clone().invert().multiply(at) : at, t = new THREE.Vector3(), r = new THREE.Quaternion(), s = new THREE.Vector3(); M.decompose(t, r, s); o[n] = [p, ...t.toArray(), ...r.toArray()]; } return o; }
 
 function save(name, meshes, home, more) { const p = new Pack(); p.parts = seats(home); for (const q of meshes) p.mesh(q, /^(paint|glass_|mirror_glass)/.test(q.name)); const file = path.join(out, name + '.glb'), size = p.write(file, more?.(p)); console.log(`${file}  ${(size / 1e6).toFixed(2)} MB, ${Math.round(meshes.reduce((s, q) => s + q.I.length / 3, 0))} triangles, ${meshes.length} meshes: ${meshes.map(q => `${q.part}/${q.name} ${q.I.length / 3}`).join(', ')}`); }
 

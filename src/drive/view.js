@@ -60,8 +60,9 @@ export class CarView {
     const v = car.speed, still = this.still, G = BEHIND, b = this.bend.at, push = this.push.at, start = still ? 0 : ease(0, .8, this.off) * ease(1, .8, this.off), M = this.feel.B.s;
     const slides = back > 0 && v > 1.5 ? clamp(angleTo(car.yaw, Math.atan2(car.vx, -car.vz)), -.85, .85) * SLIDES * ease(2, 8, v) : 0;
     this.way.to(this.way.at + angleTo(this.way.at, car.yaw + slides), back > 0 ? lerp(4.6, 6.6, ease(3, 25, v)) : 3.2, dt, 1, back > 0 ? lerp(1.2, 1.9, ease(4, 11, v)) : 1.2);
-    const goal = lerp(G.far[0], G.far[1], fast) - 1.35 * start + clamp(push, -10, 9) * (still ? .02 : .085); this.far.to(goal, 6, dt, .85);
-    this.raise = damp(this.raise, this.raised ? RAISED : 0, 2.5, dt); const high = lerp(G.high[0], G.high[1], fast) + this.raise - .72 * start + Math.min(0, push) * .009, climb = root.userData.climb * Math.cos(angleTo(car.yaw, this.way.at + drag.look));
+    const lift = (root.userData.eye?.[1] ?? 1.147) - 1.147;
+    const goal = Math.max(0, car.hl - 2.36) + lerp(G.far[0], G.far[1], fast) - 1.35 * start + clamp(push, -10, 9) * (still ? .02 : .085); this.far.to(goal, 6, dt, .85);
+    this.raise = damp(this.raise, this.raised ? RAISED : 0, 2.5, dt); const high = lift + lerp(G.high[0], G.high[1], fast) + this.raise - .72 * start + Math.min(0, push) * .009, climb = root.userData.climb * Math.cos(angleTo(car.yaw, this.way.at + drag.look));
     const about = this.way.at + drag.look + (behind ? Math.PI : 0), far = this.far.at, mine = { mine: car }, open = a => this.room.open(car.x, car.z, -Math.sin(a), Math.cos(a), far, mine); let to = 0, best = open(about + this.sway);
     if (best < far - .25 || Math.abs(this.sway) > .02) { let most = Math.min(best, far) - Math.abs(this.sway) * .5; for (const q of [0, .3, -.3, .6, -.6]) { const f = open(about + q) - Math.abs(q) * 1.5 - Math.abs(q - this.sway) * .5; if (f > most + .2) { most = f; to = q; } } if (!to && open(about) < far - .25) to = this.sway; }
     const rate = lerp(.34, .68, ease(4, 12, car.v)); this.sway += clamp(damp(this.sway, to, 3, dt) - this.sway, -rate * dt, rate * dt); const a = about + this.sway, fx = Math.sin(a), fz = -Math.cos(a), free = this.room.open(car.x, car.z, -fx, -fz, far, mine);
@@ -92,10 +93,13 @@ export class CarView {
       if (tight !== this.tight) { this.tight = tight; cam.userData.cut = true; }
       if (tight) G = ABOARD.bonnet;
     }
-    const [x, y, z] = G.at, wheel = G === ABOARD.wheel, out = wheel ? Math.max(-this.free, x) : x;
+    const eye = root.userData.eye, wheel = G === ABOARD.wheel;
+    const [x, y, z] = seat && eye ? eye : G.at, out = wheel ? Math.max(-this.free, x - Math.max(0, car.hw - .925)) : x;
+    const lift = eye && G === ABOARD.bonnet ? eye[1] - 1.147 : 0;
     const pitch = clamp(car.pitch, -.09, .09), roll = clamp(-car.lean, -.1, .1);
-    P.set(out + (seat ? hx : 0), y + clamp(car.heave, -.11, .11) - (seat ? (hx * hx + hz * hz) / 2 / NECK : 0), z + (seat ? hz : 0)); if (!wheel) P.applyQuaternion(R.setFromEuler(E.set(pitch, 0, roll))); cam.position.copy(P.applyQuaternion(root.quaternion).add(root.position));
-    const k = wheel || still ? 0 : 1 - G.steady; R.setFromEuler(E.set(pitch * k, 0, roll * k)); cam.quaternion.copy(root.quaternion).multiply(R).multiply(Q.setFromEuler(E.set(-G.tip + this.tip + (seat ? hz * .06 / NECK : 0), -this.look - (G.turn || 0) * (behind ? 0 : 1), 0)));
+    P.set(out + (seat ? hx : 0), y + lift + clamp(car.heave, -.11, .11) - (seat ? (hx * hx + hz * hz) / 2 / NECK : 0), z + (seat ? hz : 0)); if (!wheel) P.applyQuaternion(R.setFromEuler(E.set(pitch, 0, roll))); cam.position.copy(P.applyQuaternion(root.quaternion).add(root.position));
+    const tip = seat ? root.userData.seatTip ?? G.tip : G.tip;
+    const k = wheel || still ? 0 : 1 - G.steady; R.setFromEuler(E.set(pitch * k, 0, roll * k)); cam.quaternion.copy(root.quaternion).multiply(R).multiply(Q.setFromEuler(E.set(-tip + this.tip + (seat ? hz * .06 / NECK : 0), -this.look - (G.turn || 0) * (behind ? 0 : 1), 0)));
     cam.rotation.setFromQuaternion(cam.quaternion, 'YXZ'); cam.rotation.z = cam.rotation.z * .6 - (seat && !still ? this.bend.at * .012 - hx * .1 / NECK : 0); this.lens(cam, lerp(G.lens[0], G.lens[1], fast), dt);
   }
 }

@@ -8,6 +8,7 @@ export class Tiles {
     this.have = new Map(); this.asked = new Set(); this.waiting = new Map(); this.n = 0; this.keep = 90; this.version = 0; this.density = density(); this.base = new URL(base, document.baseURI).href; this.ready = new Promise(r => this.go = r);
     const w = this.worker = new Worker(new URL('./map-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.hear(e.data); w.onerror = e => console.error('map worker', e.message || e);
     const S = streets, more = k => { try { return sp?.get(k)?.slice(); } catch { return undefined; } }, name = Int32Array.from(S.name), graph = { at: S.pts.at.slice(), xy: S.pts.xy.slice(), a: Int32Array.from(S.a), b: Int32Array.from(S.b), rank: Uint8Array.from(S.rank), one: Uint8Array.from(S.one), w: Float32Array.from(S.w), name, names: S.names, bikeinfo: more('bikeinfo'), nobike: more('nobike') };
+    if (S.parking) graph.only = Int8Array.from(S.a, (_, e) => S.parking.tight(e) ? 2 : S.parking.only(e));
     w.postMessage({ do: 'start', base: this.base, graph, density: this.density, hoods: S.hoods });
   }
   /** Follows the screen: on another density the lines get another width, so all tiles are drawn anew. Returns the density. */

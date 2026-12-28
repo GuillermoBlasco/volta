@@ -11,7 +11,7 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `deeds.js`, `heat.js` | Points of the city, and the stars of the Guardia Urbana |
 | `patrol.js`, `roadblock.js`, `patrolhud.js` | The pursuit: motorbikes behind her, cars and officers ahead of her, and what of it is on the screen. See The pursuit below |
 | `runs.js`, `dares.js`, `gaps.js` | Runs and dares count through `Play.count(what, n, max)` |
-| `lesson.js`, `walk.js` | First lessons for bike, pigeon, car and walking. Skip with the × button or Enter. Each mode remembers its own lesson. |
+| `lesson.js`, `walk.js` | First lessons for bike, pigeon, car and walking. The [driving lesson](DRIVE.md) covers the pedals, steering, boost, radio, Self-drive and taking back control. Skip with the × button or Enter. Each mode remembers its own lesson. |
 | `missions.js`, `missions.css` | Five missions per mode, in any order. The list on the left keeps completed missions between visits. Click a mission for a hint or the heading to fold the list. |
 | `../moment.js` | Time of day, weather and graphics at the top right. It shows `saved.clock`, `saved.rain` and `saved.quality`, including changes from the Ride menu |
 | `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |

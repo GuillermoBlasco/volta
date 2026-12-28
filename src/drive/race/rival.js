@@ -12,7 +12,7 @@ export class Rival {
   constructor(who, index, { traffic, streets, obstacles, line }) {
     Object.assign(this, { who, index, traffic, streets, obstacles }); const ti = Math.max(0, traffic.types.findIndex(t => t.id === who.car)), T = traffic.types[ti];
     this.body = new CarBody({ ...OWN, hl: T.L / 2, hw: T.w, track: T.w * 1.72, front: T.L * .3, back: T.L * .31 }); this.pilot = new Pilot(line, who.skill, index + 1); this.under = new Under(streets); this.held = true;
-    this.item = { ...traffic.fresh(ti, 0, 0, 1, { x: 0, z: 0, dx: 0, dz: -1 }), color: who.color, loose: this.body, racer: true, dirt: .05 }; this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: T.L / 2, hw: T.w, v: 0, drive: true, body: this.body };
+    this.item = { ...traffic.fresh(ti, 0, 0, 1, { x: 0, z: 0, dx: 0, dz: -1 }), color: who.color, kit: who.kit, loose: this.body, racer: true, dirt: .05 }; this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: T.L / 2, hw: T.w, v: 0, drive: true, body: this.body };
   }
   get m() { return this.pilot.m; }
   place(p) { this.body.place(p.x, p.z, p.yaw); this.pilot.start(p.at); this.tell(0); }

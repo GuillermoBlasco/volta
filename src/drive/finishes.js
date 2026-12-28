@@ -19,6 +19,9 @@ export const FINISHES = {
   leather: { c: [.032, .033, .035], r: .5, s: .8, scan: 'leather', bump: .7 }, fabric: { c: [.07, .072, .076], r: .92, s: .3, scan: 'cloth', bump: .9, kind: 'weave' }, headliner: { c: [.36, .355, .34], r: 1, s: .15, scan: 'cloth', bump: .5, kind: 'pile' }, carpet: { c: [.022, .022, .023], r: 1, s: .1, scan: 'cloth', bump: 1.2, kind: 'pile' },
   dash_soft: { c: [.026, .026, .027], r: .6, s: .7, scan: 'leather', bump: .5 }, dash_hard: { c: [.018, .018, .0185], r: .48, s: .7, scan: 'plastic', bump: .4, fine: .1 }, wood: { c: [.19, .115, .062], r: .42, scan: 'wood', bump: .25 },
   screen: { c: [.006, .0065, .007], r: .1 }, mirror: { c: [.0125, .0125, .013], r: .34, dust: .3 }, mirror_glass_l: { c: [.62, .66, .7], r: .02, m: 1 }, mirror_glass_r: { c: [.62, .66, .7], r: .02, m: 1 }, mirror_glass_in: { c: [.5, .53, .56], r: .02, m: 1 },
+  caliper_red: { c: [.62, .014, .009], r: .31, m: .26, fine: .3, dust: .75 },
+  carbon: { c: [.032, .034, .036], r: .24, m: .38, fine: .1, kind: 'weave' },
+  amber: { c: [.7, .103, .002], r: .2, m: .24, kind: 'ribs' },
 };
 /** The number under which a finish stands in the table is its place in this list; the packed car files hold that number, so add new ones at the end. */
 export const FINISH_NAMES = Object.keys(FINISHES);
