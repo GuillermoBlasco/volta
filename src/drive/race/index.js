@@ -26,13 +26,13 @@ export class Races {
   get store() { const S = this.saved(); return S.races ??= { money: 0, best: {}, won: [] }; }
 
   /** The start one stands at in the car, slow enough to mean it. */
-  here() { const D = this.drive, c = D.body; if (!D.on || this.on || c.speed > SLOW || D.chase?.state) return null; return this.places.find(p => Math.hypot(p.x - c.x, p.z - c.z) < NEAR)?.race || null; }
+  here() { const D = this.drive, c = D.body; if (!D.on || D.taxi.on || this.on || c.speed > SLOW || D.chase?.state) return null; return this.places.find(p => Math.hypot(p.x - c.x, p.z - c.z) < NEAR)?.race || null; }
   /** Enter: starts the race one stands at, or the same one again. True if there was one. */
   enter() { if (this.on || this.dare.take()) return true; if (this.state === 'done' && this.race.id === 'dare') { this.close(); return true; } const id = this.state === 'done' ? this.race.id : this.here()?.id; if (!id) return false; this.begin(id); return true; }
 
   /** From anywhere: into the car, onto the grid, and ten seconds of red light. */
   async begin(id) {
-    const race = RACES.find(r => r.id === id), D = this.drive; if (!race || this.on) return; if (D.chase?.on) return D.ui.toast('Not now', 'First lose the police.', '', 2200); this.close(); this.dare.drop(); this.meet.clear(); this.state = 'coming'; this.race = race;
+    const race = RACES.find(r => r.id === id), D = this.drive; if (!race || this.on) return; if (D.taxi.on) return D.ui.toast('Taxi mode', 'Press X to go off duty first.', '', 2200); if (D.chase?.on) return D.ui.toast('Not now', 'First lose the police.', '', 2200); this.close(); this.dare.drop(); this.meet.clear(); this.state = 'coming'; this.race = race;
     try {
       const G = D.gps(); await G.tiles.ready; const route = await layRoute(race, (...a) => G.tiles.ask(...a)); if (!await D.seated()) { this.state = null; return; }
       this.way = route.way; this.way.seconds = this.way.len / 27; this.gates = route.gates; const q = route.way.pts, yaw = Math.atan2(q[4] - q[0], q[1] - q[5]); D.stand(q[0], q[1], yaw); await this.arrive(q[0], q[1]); D.traffic.clear(); this.line = racingLine(route.way, D.streets);

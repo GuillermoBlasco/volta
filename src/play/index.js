@@ -43,7 +43,7 @@ export class Play {
     if (!this.day.on || this.walk?.gps?.()?.inside?.on) return null;
     if (mode === 'ride') return this.lesson.on ? this.lesson : null;
     if (mode === 'foot') return this.walk?.at >= 0 && !this.walk.seat && !this.walk.foot.ask.open ? this.walk : null;
-    if (mode === 'drive' && (this.drive.races.state || this.drive.chase.state)) return null;
+    if (mode === 'drive' && (this.drive.races.state || this.drive.chase.state || this.drive.taxi.on)) return null;
     return this.practice[mode]?.on ? this.practice[mode] : null;
   }
   skipLesson() {
@@ -79,7 +79,7 @@ export class Play {
   write() {
     const H = this.hud, mode = this.mode(), riding = mode === 'ride', L = this.tutorial(mode)?.show(), R = riding && this.runs.now, Z = riding && this.snatch?.run.on;
     this.missions.check(mode);
-    const busy = R || Z || this.left > 0 || this.drive.races.state || this.drive.chase.state || this.walk.foot.ask.open;
+    const busy = R || Z || this.left > 0 || this.drive.races.state || this.drive.chase.state || this.drive.taxi.on || this.walk.foot.ask.open;
     this.missions.show(this.day.on && !busy ? mode : null);
     H.teach(L); H.heat(this.heat.stars); H.timer(R ? R.t : Z ? Z.t : null, R ? num(this.runs.points) + ' points' : Z ? (Z.t > 0 ? `€${num(Z.cash)} sold` : 'Lose them!') : ''); H.todo(R ? this.runs.board() : Z ? this.snatch.run.board() : L || !riding ? null : this.dares.board()); const m = riding && !R && !Z && !L && !this.left && this.runs.at(); if (m && !this.hinted) { this.hinted = true; this.ui.hint(`${this.keys.cap('enter')} Run: ${m.name}. Two minutes, ten goals`); } else if (!m && this.hinted) { this.hinted = false; if (/Run: /.test(this.ui.h0 || '')) this.ui.hint(''); }
   }
