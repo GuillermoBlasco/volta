@@ -37,7 +37,7 @@ import { Horizon } from './horizon.js'; import { FarGround } from './far-ground.
 import { Pace } from './pace.js'; import { Press } from './squeeze.js'; import { rooms } from './facade/shops.js'; import { LOGO } from './facade/brands.js'; import { pic } from './green/forest.js';
 import { shopDetail, wallSurface } from './facade/surface.js';
 import { settleDown, look as nearGround } from './settle.js';
-import { shedAll, sunMap } from './lean.js'; import { Dots } from './screen.js';
+import { shedAll } from './lean.js'; import { Dots } from './screen.js';
 import { loadArt } from './art/library.js';
 import { loadLand, asleep, lies, lift, lower, strike } from './land.js';
 import { Seen } from './seen.js';
@@ -88,7 +88,7 @@ function quality(k, self) {
   const out = Math.min(1, (small ? d : q.out) * w / cw), [W, H] = [cw, ch].map(n => Math.max(2, Math.round(n * out))), share = !finish.remembers ? 1 : native ? 1 : q.share * d * w / W;
   camera.aspect = w / h; camera.updateProjectionMatrix(); shopDetail.value = level === 'high' && !FILM; finish.ao = q.ao; finish.level = { low: 0, medium: 1, high: 2 }[level];
   finish.resize(Math.max(2, Math.round(W * share)), Math.max(2, Math.round(H * share)), q.ms, W, H);
-  const s = sky.sun.shadow, sh = q.sh; if (s.mapSize.x !== sh || !s.map) { s.mapSize.set(sh, sh); s.map?.depthTexture?.dispose(); s.map?.dispose(); s.map = sunMap(sh); s.needsUpdate = renderer.shadowMap.needsUpdate = true; /* an empty shadow map must be drawn before anything is lit by it, whoever saves shadows in this frame: without it the whole city was missing for a frame */ } sky.res = sh; if (traffic) traffic.density = +ui.saved.city * q.cars; props?.clutter?.quality(finish.level); quality.k = k; }
+  const s = sky.sun.shadow, sh = q.sh; if (s.mapSize.x !== sh || !s.map) { if (!s.map || FILM) sky.far.resizeSun(sh); s.needsUpdate = renderer.shadowMap.needsUpdate = true; } sky.res = sh; if (traffic) traffic.density = +ui.saved.city * q.cars; props?.clutter?.quality(finish.level); quality.k = k; }
 function put(g, yaw) { // join the side of the road that traffic keeps to
   let dx = g.dx, dz = g.dz; const h = Math.atan2(dx, -dz); if (!streets.one[g.e] && yaw !== undefined && Math.cos(h - yaw * Math.PI / 180) < 0) { dx = -dx; dz = -dz; } const off = streets.parking ? streets.parking.lane(g.e, g.s, dx * g.dx + dz * g.dz < 0 ? -1 : 1) : streets.one[g.e] ? 0 : -SIDE * (streets.w[g.e] / 4 + .6); bike.place(g.x + dz * off, g.z - dx * off, Math.atan2(dx, -dz)); traffic.clear(); props.last = null; if (mode !== 'load') arrive(g.x, g.z); }
 /** A new place: if the town does not stand there yet, a curtain falls for the moment it takes to build what is close by. */
