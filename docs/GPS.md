@@ -10,7 +10,7 @@
 
 **Companies** show their logo, larger than other signs. On the small map those at one address stand side by side.
 
-**Your own goal.** A click or a tap on an empty spot of the big map, a long press, the middle button or the gamepad's A sets a goal there, called after its street (`BigMap.aim`). A tip on the big map says so until a card opens. While a way is followed, the next turn (`.gps-next`), the small map and what is left (`.gps-eta`, with an End button that clears the goal) are one card, as in a phone's navigation; the street plate moves above it. On a route the game sets itself, such as a race, there is no End button. On a phone held sideways there is no small map: the next turn is a blue banner under the mode buttons, with what is left in it, and the street name is a small pill at the very top.
+**Your own goal.** A click on an empty spot of the big map, a long press, the middle button or the gamepad's A sets a goal there, called after its street (`BigMap.aim`). A tip on the big map says so until a card opens. While a way is followed, the next turn (`.gps-next`), the small map and what is left (`.gps-eta`, with an End button that clears the goal) are one card, as in a phone's navigation; the street plate moves above it. On a route the game sets itself, such as a race, there is no End button.
 
 **Ways.** Each metre has a toll (`toll()`): bike lanes .74, big roads without a lane up to 1.6, against a one-way street 7, ring roads 5. Climbing one metre counts as nine metres of way. "Shortest" drops all but the ring roads. On foot both directions are open and quiet streets are liked a little better. By car one-way streets count, wide streets and ring roads are liked, and streets for walkers are left out.
 

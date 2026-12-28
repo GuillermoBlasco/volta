@@ -16,7 +16,7 @@ export class Card {
   }
   show(on) { this.box.classList.toggle('off', !on); if (!on) { this.crow.classList.add('off'); this.bite.classList.add('off'); this.helped.classList.add('off'); this.shown = 0; } }
   /** The three lines of keys, for ten seconds, where there are keys. They have their place beside the score, so that the big map covers them. */
-  help() { if (this.box.parentNode.classList.contains('touch')) return; this.helped.classList.remove('off'); clearTimeout(this.ht); this.ht = setTimeout(() => this.helped.classList.add('off'), 10000); }
+  help() { this.helped.classList.remove('off'); clearTimeout(this.ht); this.ht = setTimeout(() => this.helped.classList.add('off'), 10000); }
   /** One bold line in the upper middle, for a moment. */
   shout(a, b = '') { this.crow.children[0].textContent = a; this.crow.children[1].textContent = b; this.crow.classList.remove('off'); clearTimeout(this.tt); this.tt = setTimeout(() => this.crow.classList.add('off'), b ? 2600 : 1300); }
   /** Words that rise from a place in the street. */

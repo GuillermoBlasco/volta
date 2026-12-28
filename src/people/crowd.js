@@ -1,7 +1,6 @@
 // Draws every person in one go: all characters share one set of points, one stack of pictures and one shader. Bones live in a texture, one row a person.
 import * as THREE from 'three'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { U, hash } from '../data.js'; import { NB } from './pose.js'; import { H, lies, owns } from '../land.js';
-import { phone } from '../lean.js';
-const T = phone && !/[?&]film\b/.test(location.search) ? 256 : 512, W = NB * 3 + 14, PAL = NB * 3 + 2, LAST = NB * 3 + 13, b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+const T = 512, W = NB * 3 + 14, PAL = NB * 3 + 2, LAST = NB * 3 + 13, b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 const pixels = async (s, T, h) => { const bm = await createImageBitmap(new Blob([b64(s)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(T, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0, T, h); bm.close(); return g.getImageData(0, 0, T, h).data; };
 /** size: dots along the edge of the person's colours; fine: the same for the relief. All bodies of one crowd must have the same. */
 export async function loadBody(id, { size = T, fine = size } = {}) {

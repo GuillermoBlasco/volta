@@ -40,11 +40,11 @@ Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beac
 | Change view, change time of day, take a photo | `V` `T` `P` |
 | On foot, steal a car; in it, boost and slow motion | `E` `Shift` `C` |
 
-Gamepad and touch controls work too. See **Esc → Controls** or the [full key guide](docs/KEYS.md). Try [four bike hire schemes](docs/HIRE.md), [tricks and errands](docs/PLAY.md), [six street races](docs/RACES.md) or [a ride with other players](docs/TOGETHER.md).
+A gamepad works too. Click anywhere on the city map to set a goal: the small map then shows the next turn and the time left. See **Esc → Controls** or the [full key guide](docs/KEYS.md). Try [four bike hire schemes](docs/HIRE.md), [tricks and errands](docs/PLAY.md), [six street races](docs/RACES.md) or [a ride with other players](docs/TOGETHER.md).
 
 </details>
 
-**Phones** show a notice for now: an iPhone runs out of memory before the city is built ([why](docs/MEMORY.md#phones)). **On a tablet**, open the same link and hold it sideways. Put your left thumb on the left half and a stick comes to it: push up to go, to the side to steer, down to brake and all the way up to run or pedal faster. Round buttons under your right thumb hop, brake and ring the bell. Drag on the right to look around. Bike, walk, pigeon and car are at the top left, with the map button beside them, and the street name sits small at the very top; the menu at the top right holds the time of day and the weather, with the points beside it and the speed under it. Tap anywhere on the city map to set a goal: a blue banner under the mode buttons then shows the next turn, the distance and the time. Tap the yellow action by a dock, door or bus stop. Pinch the city map to zoom. You can add Volta to your home screen from the browser menu. You still need a connection.
+**Phones and tablets** get a page that says Volta is only available on desktop, with the link to copy: a phone runs out of memory before the city is built ([why](docs/MEMORY.md#phones)).
 
 ## How it works
 

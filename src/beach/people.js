@@ -1,5 +1,4 @@
 import { angleTo, clamp, damp, hash } from '../data.js';
-import { phone } from '../lean.js';
 import { solve, stride } from '../people/pose.js';
 import { palette } from '../people/cast.js';
 import { loadBody, Crowd } from '../people/crowd.js';
@@ -29,7 +28,7 @@ const staff = {
 const names = Object.keys(bathers),
   swimmers = ['julia', 'pau', 'amina', 'malik', 'mei', 'ravi'];
 const suits = [0x122644, 0x1a161e, 0xdd3726, 0x3f79c7, 0x117d77, 0xcb395c, 0xff9a34, 0x221f31, 0x075097, 0x623760, 0x66c5ce, 0xede6d7];
-const limit = phone ? 108 : 212,
+const limit = 212,
   PACE = 1.15;
 const pick = (list, u) => list[Math.floor(u * list.length)];
 
@@ -190,7 +189,7 @@ function animate(p, body, t, dt, bones) {
 export class BeachPeople {
   async load(scene) {
     const ids = [...names.map((n) => 'bath_' + n), ...Object.keys(staff).map((n) => 'beach_' + n)];
-    const resolution = phone ? { size: 256 } : { size: 1024, fine: 512 };
+    const resolution = { size: 1024, fine: 512 };
     const bodies = await Promise.all(ids.map((id) => loadBody(id, resolution)));
     this.bodies = Object.fromEntries(bodies.map((b) => [b.id, b]));
     const crowd = (this.crowd = new Crowd(bodies, stock(), limit));

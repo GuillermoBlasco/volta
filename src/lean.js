@@ -1,8 +1,6 @@
 // Shapes and pictures live on the graphics card. Once they are there, the game's own copy is let go, or London would sit in memory twice.
 import * as THREE from 'three'; import { keep } from './pigeon/keep.js';
-/** Phones and tablets: the largest pictures come in half size there, where the difference is too small to see. */
-export const phone = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || /[?&]phone\b/.test(location.search));
-export const artwork = (blob, phoneWidth) => createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: phone ? phoneWidth : undefined });
+export const artwork = blob => createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 /** A shadow map is read from its depth. The colour picture that must come with it is never looked at: keep it to one byte a dot. */
 export const plainColour = rt => { rt.texture.format = THREE.RedFormat; rt.texture.generateMipmaps = false; return rt; };
 export function sunMap(n) { const rt = plainColour(new THREE.WebGLRenderTarget(n, n)), d = rt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return rt; }

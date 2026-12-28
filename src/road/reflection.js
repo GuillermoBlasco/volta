@@ -4,7 +4,6 @@ import { L } from '../light/chunks.js';
 import { shake } from '../light/steady.js';
 import { Painter, pass, v } from '../light/pass.js';
 import { H, HEIGHT_KIND, kind, lift, lower, span } from '../land.js';
-import { phone } from '../lean.js';
 
 /** SHARE: size of the mirror picture for each level of quality, of the picture's width; 0 draws none. GUARD: how much wider than the picture the mirror sees, for ripples at the edge. DIP: metres under the water where the mirrored world is cut off. */
 const SHARE = [0, .34, .5], GUARD = 1.12, DIP = .04;
@@ -72,7 +71,7 @@ export class WaterMirror {
     this.town = []; this.mine = []; this.shown = []; this.wait = 0; this.at = new THREE.Vector3(1e9, 0, 0);
     this.turns = this.shots = 0; this.drawn = { y: NaN, turn: -9, at: new THREE.Vector3(), way: new THREE.Vector3() };
     this.way = new THREE.Vector3(); this.ball = new THREE.Sphere(); this.box = new THREE.Box3();
-    this.on = !phone && !/[?&]film/.test(location.search);
+    this.on = !/[?&]film/.test(location.search);
     this.sheet = null; this.k = 0; this.stats = { calls: 0, triangles: 0 };
     this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = this.cam.matrixWorldAutoUpdate = false; seen.twin = this.cam;
     this.plane = new THREE.Plane(); this.clip = new THREE.Vector4(); this.jit = new THREE.Vector2(); this.view = new THREE.Frustum(); this.m = new THREE.Matrix4(); this.turn = new THREE.Matrix4();
