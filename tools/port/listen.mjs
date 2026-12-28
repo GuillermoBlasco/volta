@@ -13,7 +13,7 @@ const PARTS = {
   sea: '^(waves|river)$',
   rig: '^halyards$',
   life: '^(gull|crowd|terrace|cutlery|clink|laugh|step|coo|blackbird|sparrow|parakeet|wings|leaves)',
-  town: '^(hum|petrol|van|bus|scooter|twostroke|moped|motorwhine|diesel|asphalt|horn|church|cathedral|siren|train|shipWhistle|bell)',
+  town: '^(hum|petrol|van|bus|scooter|twostroke|motorwhine|asphalt|horn|church|cathedral|siren|train|shipWhistle|bell)',
 };
 const args = process.argv.slice(2), at = args.indexOf('--cut');
 const [cut = 'waterfront'] = at < 0 ? [] : args.splice(at, 2).slice(1);

@@ -118,7 +118,7 @@ function join(kind, ids = []) {
 /** One frame a second (or `n` a second), numbered by its time, for looking at the whole film at once. */
 export function sheet(file, out, n = 1, cols = 6, from = 0, len = 0) { const w = 480; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(from ? ['-ss', String(from)] : []), ...(len ? ['-t', String(len)] : []), '-i', file, '-vf', `fps=${n},scale=${w}:-1,tile=${cols}x${Math.ceil((len || +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString()) * n / cols)}:padding=4`, '-frames:v', '1', '-update', '1', out], { stdio: 'inherit' }); console.log(path.relative(ROOT, out)); }
 
-if (cmd === 'all') { execFileSync('python3', ['tools/score.py'], { cwd: ROOT, stdio: 'inherit' }); await shoot(FINAL, 'final', A); join('final'); }
+if (cmd === 'all') { execFileSync('uv', ['run', '--with', 'numpy,scipy,numba,pillow', ...({ norrsken: ['tools/score3.py'], making: ['tools/film/making_score.py', 'work/film/making/score.wav'] }[CUT] || ['tools/score2.py'])], { cwd: ROOT, stdio: 'inherit' }); await shoot(FINAL, 'final', A); join('final'); }
 else if (cmd === 'preview' || cmd === 'final') { const o = cmd === 'final' ? FINAL : DRAFT; await shoot(o, cmd, A); const f = join(cmd, A); if (f && cmd === 'preview' && !A.length) sheet(f, path.join(DIR, 'sheet.png')); }
 else if (cmd === 'plates') await parts(A);
 else if (cmd === 'plan') { const k = A[0] || 'final'; console.log('still to film for the', k + ':', SHOTS.filter(s => stale(s, k === 'final' ? FINAL : DRAFT, k)).map(s => s.id).join(' ') || 'nothing'); }

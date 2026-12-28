@@ -18,7 +18,6 @@ import city
 DATA = Path(__file__).resolve().parents[1] / 'public/data'
 AREA = Polygon(json.load(open(DATA / 'outline.json'))['ring'])
 prepare(AREA)
-LONDON = ('k2', 'modern', 'edward', 'pub', 'cafe', 'florist', 'news', 'fruit', 'market', 'plaque')
 STREAM = {'waste': 0, 'glass': 1, 'glass_bottles': 1, 'paper': 2, 'paper_packaging': 2, 'magazines': 2, 'newspaper': 2, 'cartons': 2, 'cardboard': 2, 'plastic': 3, 'plastic_packaging': 3, 'plastic_bottles': 3, 'PET': 3, 'cans': 3, 'beverage_cartons': 3, 'organic': 4, 'green_waste': 4}
 SMALL = {'a', 'al', 'als', 'amb', 'at', 'de', 'del', 'dels', 'el', 'els', 'en', 'i', 'la', 'les', 'los', 'o', 'per', 'sa', 'y'}
 
@@ -244,7 +243,7 @@ def main(raw):
         brollador=[[x, z, round(max(w, d), 1), t.get('name') or ''] for t, x, z, w, d in F if t.get('amenity') == 'fountain'],
         **models,
     )
-    out = {**{k: [] for k in LONDON}, **{k: back(v) for k, v in lists.items()}}
+    out = {k: back(v) for k, v in lists.items()}
     json.dump(out, open(DATA / 'extras.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(v) for k, v in lists.items()})
     flat = lambda L, count: [v for q in L for v in (round(q[0]), round(q[1]), count(q))]
