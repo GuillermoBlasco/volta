@@ -60,6 +60,7 @@ jobs:
         run: git rev-parse 'HEAD^{tree}' > tested; echo "TREE=$(cat tested)" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         with:
           name: tested-${{ env.TREE }}
           path: tested
@@ -67,13 +68,12 @@ jobs:
           overwrite: true
       - run: mv dist dist-public
       - run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/wrangler.json --dry-run
-      - uses: actions/upload-artifact@v7
+      - name: Hand the site to the deploy job
+        uses: actions/cache/save@v5
         if: github.event_name == 'push'
         with:
-          name: site
           path: dist-public
-          if-no-files-found: error
-          retention-days: 1
+          key: site-${{ github.run_id }}
   deploy:
     name: Deploy Volta to Cloudflare
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'jcllobet/volta'
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          sparse-checkout: | # the Worker and what it imports; the site itself comes as an artifact
+          sparse-checkout: | # the Worker and what it imports; the site itself comes from the cache
             .nvmrc
             package.json
             deploy
@@ -96,10 +96,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v8
+      - uses: actions/cache/restore@v5
         with:
-          name: site
           path: dist-public
+          key: site-${{ github.run_id }}
+          fail-on-cache-miss: true
       - run: npm install --global "wrangler@$WRANGLER_VERSION"
       - name: Check that this commit is still the tip of main
         id: main
@@ -128,4 +129,4 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "site") | .id' | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches?key=site-$GITHUB_RUN_ID"
