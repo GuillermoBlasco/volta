@@ -107,7 +107,7 @@ function assemble(body, mid, cabin, materials, dents) {
 /** Called once, after the stand-in is on the road. Nothing is replaced until all three files and their shaders are ready. */
 export async function equip(look, G, prepare) {
   const files = await Promise.all(['body', 'body_mid', 'cabin'].map(open)), S = shared(), materials = finishes(S), around = new Surroundings(G);
-  const { m, mirrors, floor, lod, rims } = assemble(...files, materials, S.dents); materials.wear(4);
+  const { m, mirrors, floor, lod, rims } = assemble(...files, materials, S.dents); materials.wear(look.colour);
   await prepare(m); await around.ready();
   const { drive } = G, J = m.J; let blink = 0;
   const step = (dt, car, brake, night) => {

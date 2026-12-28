@@ -65,7 +65,7 @@ export class Drive {
   }
 
   /** What this car looks like, for the other players. */
-  get appearance() { const v = this.car; return packCar(v ? this.traffic.types[v.t].id : 'own', v?.color, this.body.damage?.dents); }
+  get appearance() { const v = this.car; return packCar(v ? this.traffic.types[v.t].id : 'own', v ? v.color : this.tesla?.coat.color.getHex(), this.body.damage?.dents); }
 
   // ---------- in and out
   /** Load the driveable car in time for the opening shader pass. */

@@ -51,7 +51,7 @@ body > .err { z-index: 100; position: fixed }
 @media (max-width: 640px) { .where { left: 12px; bottom: 74px; gap: 10px } .mini { width: 88px; height: 88px } .plate { width: 190px } .speed { right: 16px; bottom: 70px } .toast { top: 68px } .map > button { font-size: 12px; padding: 6px 7px 5px } .row > span { width: 100% } .card section { padding: 16px 18px 24px } }
 /* the cover: a picture of the game for each way to go, the logo with one panot, the menu (src/cover/cover.js) */
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-.load.cv{position:absolute;inset:0;display:block;padding:0;text-align:left;overflow:hidden;background:#141b2e;color:#fff;font-family:var(--font-sans);--u:min(1vw,1.78vh)}
+.load.cv{position:absolute;inset:0;display:block;padding:0;text-align:left;overflow:hidden;background:#141b2e;color:#fff;font-family:var(--font-sans);--u:min(1vw,1.48vh)}
 .cv{--at:62%}.cv .art{position:absolute;inset:-1px;background-size:cover;background-position:var(--at) var(--y,50%);transform-origin:50% 25%;opacity:0;transition:opacity .7s;animation:push 26s linear infinite alternate}
 .cv .art.on{opacity:1}@keyframes push{from{transform:translateX(var(--x,0)) scale(var(--z,1))}to{transform:translateX(var(--x,0)) scale(calc(var(--z,1)*1.06))}}
 .cv:after{content:"";position:absolute;inset:0;background:linear-gradient(96deg,rgba(9,13,30,.66),rgba(9,13,30,.34) 32%,rgba(9,13,30,0) 56%),linear-gradient(0deg,rgba(9,13,30,.55),rgba(9,13,30,0) 20%);pointer-events:none}
@@ -65,6 +65,16 @@ body > .err { z-index: 100; position: fixed }
 .schemes { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: calc(var(--u) * .3) 0 calc(var(--u) * .7) calc(var(--u) * 2.6) } .schemes.off { display: none }
 .schemes button { display: inline-flex; align-items: center; gap: 8px; height: max(34px, calc(var(--u) * 2.5)); padding: 0 15px 0 11px; border-radius: 30px; background: #14161ab0; color: #fff; font-weight: 600; font-size: max(15px, calc(var(--u) * 1.3)) } .schemes button:hover { background: #14161a }
 .schemes button:before { content: ""; width: .8em; height: .8em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #fff } .schemes button[aria-checked=true] { background: #fff; color: #14161a }
+.paintwork { pointer-events: auto; margin: 0 0 calc(var(--u) * .3) calc(var(--u) * 2.6); font-size: max(15px, calc(var(--u) * 1.35)); font-weight: 600; text-shadow: 0 1px 5px #0009 }
+.paintwork.off { display: none }
+.paintwork .model { display: flex; align-items: baseline; gap: .75em }
+.paintwork .model span { font-size: .92em; font-weight: 500 }
+.paintwork .round { margin: .15em 0 0 -.36em }
+.paintwork button { width: max(40px, 2.5em); height: max(42px, 2.5em); display: grid; place-items: center; font: inherit }
+.paintwork button:before { content: ''; pointer-events: none; width: 65%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, #fff5, transparent 55%, #0002), var(--c); box-shadow: inset 0 0 0 1px #fff6, 0 1px 5px #0005 }
+.paintwork button:hover:before { transform: scale(1.08) }
+.paintwork button[aria-checked=true]:before { box-shadow: 0 0 0 2px #141b2e, 0 0 0 5px #fff }
+.paintwork button:focus-visible { outline: 2px solid #fff; outline-offset: 1px }
 .foot{display:flex;justify-content:space-between;align-items:baseline;font-size:max(13px,calc(var(--u)*1.7));font-weight:600;margin-bottom:calc(var(--u)*-1.4)}
 .load.cv .bar2{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.5));background:rgba(255,255,255,.22);z-index:2}.load.cv .bar2 i{display:block;height:100%;width:0;margin:0;background:#e32826;position:absolute;left:0;top:0}
 .cv .art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at) var(--y,50%);opacity:0}
@@ -73,7 +83,21 @@ body > .err { z-index: 100; position: fixed }
 /* until the game begins nothing of it shows through the cover, nor can the keyboard reach it */
 #ui:has(> .load.cv:not(.off)) > :not(.load) { visibility: hidden }
 .foot .go { display: none; pointer-events: auto; margin-block: -14px } .ready .foot { justify-content: flex-start; align-items: center; gap: 1.1em } .ready .foot .pc { display: none } .ready .foot .go { display: inline-flex; height: max(42px, calc(var(--u) * 2.9)); border-radius: 40px; padding: 0 1.4em; font-size: max(17px, calc(var(--u) * 1.4)) } .ready.choosing .foot .go { visibility: hidden } 
-@media (max-aspect-ratio: 1/1) { .load.cv { --u: 1.75vw } .cv { --at: 64% } }
+@media (max-aspect-ratio: 1/1) {
+  .load.cv { --u: min(1.75vw, 1.08vh) } .cv { --at: 64% }
+  .cv .art[data-w=car] { --at: 67%; bottom: auto; height: min(105vw, 64%); mask-image: linear-gradient(#000 68%, transparent) }
+}
+@media (max-height: 560px) {
+  .load.cv { --u: 1.28vh }
+  .cv .in { padding-block: 3.5vh max(32px, 7vh) }
+  .cv .menu { margin-bottom: 20px }
+  .cv .menu label { font-size: clamp(17px, 4.7vh, 20px) }
+}
+@media (max-height: 450px) { .cv .tag { display: none } }
+@media (max-height: 375px) and (min-width: 520px) {
+  .cv .who { position: absolute; right: 5vw; top: 3.5vh; margin: 0 }
+  .cv .who + .menu { margin-top: auto }
+}
 @media (prefers-reduced-motion: reduce) { #ui > * , .load { transition: none } }
 /* who one is: on the cover over the menu, and as a page of the menu in the game (src/cover/chooser.js) */
 .who { pointer-events: auto; display: flex; align-items: center; gap: max(12px, calc(var(--u) * 1.2)); margin: auto 0 calc(var(--u) * 2.2) } .who + .menu { margin-top: 0 }

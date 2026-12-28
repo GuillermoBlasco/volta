@@ -1,6 +1,7 @@
 import { PEOPLE, CLOTHES, HELMETS } from '../together/people.js';
 import { LONGEST, allowed, madeUp } from '../together/names.js';
 import { me, change, shuffle } from '../together/me.js';
+import { COLOURS, DEFAULT_PAINT } from '../drive/colours.js';
 
 const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="1.100" fill="currentColor" stroke="none"/>`;
 const DICE = line(`<rect x="3.600" y="3.600" width="16.800" height="16.800" rx="4"/>${dot(8.4, 8.4)}${dot(15.6, 8.4)}${dot(12, 12)}${dot(8.4, 15.6)}${dot(15.6, 15.6)}`);
@@ -13,6 +14,48 @@ function round(name, list, now, pick) {
   const mark = () => all.forEach((b, i) => { const on = list[i][0] === now(); b.setAttribute('aria-checked', on); b.tabIndex = on || !list.some(q => q[0] === now()) && !i ? 0 : -1; });
   box.onkeydown = e => { const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return; e.preventDefault(); e.stopPropagation(); const i = (all.indexOf(document.activeElement) + step + all.length) % all.length; all[i].focus(); pick(list[i][0]); }; mark(); return { box, mark };
 }
+/** The Model 3 is already selected. The sheet has one crop of the cover per paint, in COLOURS order. */
+export function carChooser(canvas) {
+  const row = make('div', 'paintwork off'), model = make('div', 'model', 'Tesla Model 3'), name = make('span');
+  const sheet = new Image();
+  let colour = DEFAULT_PAINT;
+  try {
+    const saved = localStorage.getItem('volta-car-colour');
+    const i = COLOURS.findIndex(c => c.name === saved);
+    if (i >= 0 && !new URLSearchParams(location.search).has('film')) colour = i;
+  } catch {}
+  const draw = () => {
+    if (colour === DEFAULT_PAINT) { canvas.style.opacity = 0; return; }
+    if (!sheet.naturalWidth) return;
+    if (canvas.width !== 1920) { canvas.width = 1920; canvas.height = 1080; }
+    const w = sheet.naturalWidth, h = sheet.naturalHeight / COLOURS.length;
+    const ctx = canvas.getContext('2d');
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(sheet, 0, colour * h, w, h, 768, 384, w, h);
+    canvas.style.opacity = 1;
+  };
+  sheet.onload = draw;
+  const swatches = round('Tesla Model 3 colour', COLOURS.map((c, i) => [i, c.name, '--c:' + c.swatch]), () => colour, i => {
+    colour = i;
+    name.textContent = COLOURS[i].name;
+    swatches.mark();
+    draw();
+    try { localStorage.setItem('volta-car-colour', name.textContent); } catch {}
+  });
+  name.textContent = COLOURS[colour].name;
+  model.append(name);
+  row.append(model, swatches.box);
+  return {
+    row,
+    get colour() { return colour; },
+    show(on) {
+      row.classList.toggle('off', !on);
+      if (on) sheet.src ||= './cover/car-paints.webp';
+    },
+    release() { sheet.removeAttribute('src'); },
+  };
+}
+
 /** The name, to be typed over. What may not be shown gives way to a made-up one. */
 export function nameField() {
   const f = make('input', 'nick'); f.type = 'text'; f.maxLength = LONGEST; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('autocapitalize', 'words'); f.setAttribute('enterkeyhint', 'done'); f.setAttribute('aria-label', 'Your name'); f.name = 'nickname'; const fill = () => { if (document.activeElement !== f) f.value = me.name; }, wide = () => { f.style.width = `${Math.max(4, [...f.value].length) + 1.5}ch`; };
@@ -53,6 +96,6 @@ export function coverChooser(host, before, line) {
   const open = on => { host.classList.toggle('choosing', on); face.setAttribute('aria-expanded', on); change_.setAttribute('aria-expanded', on); if (on) setTimeout(() => all.box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true }), 50); else if (host.contains(document.activeElement)) { setTimeout(() => (go ? begin : change_).focus({ preventScroll: true }), 50); } };
   const mark = () => { face.style.cssText = portrait(me.person); name.mark(); all.mark(); }; mark(); addEventListener('me', mark); face.onclick = change_.onclick = () => open(!host.classList.contains('choosing')); done.onclick = () => go ? start() : open(false); begin.onclick = start; name.box.addEventListener('keydown', e => { if (e.key === 'Enter' && go) begin.focus({ preventScroll: true }); }); host.addEventListener('keydown', e => { if (e.key === 'Escape' && host.classList.contains('choosing')) open(false); });
   document.addEventListener('pointerdown', e => { if (host.classList.contains('choosing') && !sheet.contains(e.target) && !who.contains(e.target)) open(false); });
-  const busy = () => host.classList.contains('choosing') || document.activeElement === name.box;
+  const busy = () => host.classList.contains('choosing') || document.activeElement === name.box || !!before.querySelector('input[value="car"]:checked');
   return { get busy() { return busy(); }, verb(text) { say = text; words(); }, free: () => busy() ? new Promise(f => { go = f; host.classList.add('ready'); words(); }) : Promise.resolve() };
 }

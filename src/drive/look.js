@@ -4,6 +4,7 @@ import { model } from '../world.js';
 import { single } from '../kit.js';
 import { whole, rise } from '../land.js';
 import { Under } from './under.js';
+import { COLOURS, DEFAULT_PAINT } from './colours.js';
 
 const WHEELS = /^(rim|tyre|front|back|hub)/, LAMP = { distance: 75, angle: .46, penumbra: .75, decay: 1.05, from: [0, .72, -2.2], to: [0, -.35, -16], power: 170 };
 
@@ -17,9 +18,21 @@ export class CarLook {
     let c = await model('car_own', 0, false);
     if (!c || c === 'later') c = await model('car_electric', 0, false);
     if (!c || c === 'later') throw new Error('The electric car did not load');
-    const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
+    const m = this.model = single(c);
+    const body = m.meshes[c.list.findIndex(p => p.slot === 'car')];
+    const shared = body.material;
+    this.coat = body.material = shared.clone();
+    this.coat.onBeforeCompile = shared.onBeforeCompile;
+    this.coat.customProgramCacheKey = () => shared.customProgramCacheKey();
+    this.paint(DEFAULT_PAINT);
+    for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
     m.add(this.shell); this.fit(m); this.root.add(m);
     return this;
+  }
+  paint(index = DEFAULT_PAINT) {
+    this.colour = index;
+    this.coat.color.setRGB(...COLOURS[index].base);
+    this.own?.materials.wear(index);
   }
   /** Keeps the current car on the road until the detailed body and cabin can replace it. */
   async equip(prepare) {
