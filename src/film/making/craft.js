@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { L } from '../../light/chunks.js';
 
-/** The parts of the light that this film switches on one after another: 1 is the game as it is, 0 is without. water: all that water mirrors but the sky. even: the same light on every face, which stands in for a part that has not come yet. */
-const WHOLE = { sun: 1, sky: 1, bounce: 1, mirrors: 1, haze: 1, rays: 1, water: 1, even: 0 };
+/** The parts of the light that this film switches on one after another: 1 is the game as it is, 0 is without. water: all that water mirrors but the sky. glow: sunlight that comes through leaves (leaves.js). even: the same light on every face, which stands in for a part that has not come yet. */
+const WHOLE = { sun: 1, sky: 1, bounce: 1, mirrors: 1, haze: 1, rays: 1, water: 1, glow: 1, even: 0 };
+export const GLOW = { value: 1 };
 const first = { value: new THREE.Vector4(1, 1, 1, 1) }, second = { value: new THREE.Vector4(1, 0, 1, 1) }, stir = { value: 0 };
 
 const C = THREE.ShaderChunk;
@@ -23,7 +24,7 @@ clearcoatSpecularDirect *= uCraft.x * uCraft.w; clearcoatSpecularIndirect *= uCr
 swap('fog_fragment', 'float hm = hazeDepth(hv, cameraPosition.y, 1., max(lAir.x, 1.))', 'float hm = uCraftB.x * hazeDepth(hv, cameraPosition.y, 1., max(lAir.x, 1.))');
 
 /** Sets some of the parts; those that are not named become whole. */
-export function craft(parts = {}) { const q = { ...WHOLE, ...parts }; first.value.set(q.sun, q.sky, q.bounce, q.mirrors); second.value.set(q.haze, q.even, q.rays, q.water); }
+export function craft(parts = {}) { const q = { ...WHOLE, ...parts }; first.value.set(q.sun, q.sky, q.bounce, q.mirrors); second.value.set(q.haze, q.even, q.rays, q.water); GLOW.value = q.glow; }
 /** The number of the sliver of time that is drawn next. The scatter in soft shadows, corner shade, mirrors and sunbeams is another one in each, so that it evens out in their sum. */
 export function scatter(finish, sliver) { finish.sliver = sliver % 32; stir.value = 5.588238 * finish.sliver; }
 /** The finishing pass takes part: corner shade belongs to the light of the sky, contact shadows to the sun, reflections found in the picture to the mirrors. */

@@ -1,5 +1,5 @@
 """The soundtrack of the film about the making: every part of the light brings a player of its own, and every place its own air.
-node tools/film/game_sounds.mjs work/film/making/game rain patter drip0 drip1 drip2 drip3 brolly leaves waves wings parakeet0 parakeet1 parakeet2 gull0 gull1 gull2 blackbird0 blackbird1 blackbird2 blackbird3 halyards terrace shutter0 step0 step1 step2 cutlery0 clink0
+node tools/film/game_sounds.mjs work/film/making/game rain patter drip0 drip1 drip2 drip3 brolly leaves waves wings parakeet0 parakeet1 parakeet2 gull0 gull1 gull2 blackbird0 blackbird1 blackbird2 blackbird3 sparrow halyards terrace shutter0 step0 step1 step2 cutlery0 clink0
 uv run --with numpy,scipy,numba,pillow python tools/film/making_score.py work/film/making/score.wav
 Lengths and cues come from tools/making.cut.json, the players from tools/score2_band.py and score3_band.py, rain, birds, waves and shutters from the game itself (src/sound/cook.js). Everything is worked out by code: there is no recording in it."""
 import json
@@ -103,10 +103,10 @@ def city():
 
 
 def light():
-    """Only colours: one dry plucked string. Then sun, sky, bounced light, glass and air each bring somebody."""
-    a, L, glass, air = START['street'], CUE['street'], CUE['glass']['mirrors'], CUE['air']['haze']
+    """Only colours: one dry plucked string. Then sun, sky, bounced light, glowing leaves and air each bring somebody."""
+    a, L, glow, air = START['street'], CUE['street'], CUE['leaves']['glow'], CUE['air']['haze']
     sun, sky, bounce, end = L['sun'][1] - .1, L['sky'][1] - .1, L['bounce'][1] - .1, END['air']
-    bars = ((a, (50, 57, 62, 57)), (a + 2.4, (50, 57, 62, 66)), (a + 4.8, (47, 54, 62, 66)), (a + 7.2, (43, 50, 59, 66)), (START['glass'] + 1.2, (45, 52, 61, 64)), (START['air'] + 1.2, (43, 50, 62, 66)))
+    bars = ((a, (50, 57, 62, 57)), (a + 2.4, (50, 57, 62, 66)), (a + 4.8, (47, 54, 62, 66)), (a + 7.2, (43, 50, 59, 66)), (START['leaves'] + 1.2, (45, 52, 61, 64)), (START['air'] + 1.2, (43, 50, 62, 66)))
     for (t, notes), nxt in zip(bars, [b[0] for b in bars[1:]] + [end]):
         pattern('dry' if t < sun else 'plucked', pizz, notes, t, nxt, .3, .7, wide_=.1 if t < sun else .5)
     crossing(L['sun'], (74, 78, 81))
@@ -117,12 +117,12 @@ def light():
     strings((78, 83), sky, bounce + .3, .3, attack=.9, swell=bloom, players=5)
     desk.put('choir', choir((66, 71, 74), bounce - sky + .4, .5, 'oo', 6, rise=.5, fall=.5, swell=bloom), sky)
     crossing(L['bounce'], (74, 79, 83))
-    strings((43, 50, 55, 59, 62, 67), bounce, glass[1], .62, attack=.3, swell=rise)
-    pattern('plucked', harp, (55, 62, 67, 71, 74, 71, 67, 62), bounce, glass[0], .15, .6)
-    crossing(glass, (81, 85, 88, 93), .9)
+    strings((43, 50, 55, 59, 62, 67), bounce, glow[1], .62, attack=.3, swell=rise)
+    pattern('plucked', harp, (55, 62, 67, 71, 74, 71, 67, 62), bounce, glow[0], .15, .6)
+    crossing(glow, (81, 85, 88, 93), .9)
     for i, m in enumerate((69, 73, 76, 81, 85, 88, 85, 81, 76, 81, 85, 88)):
-        desk.put('bells', glock(m, .5), glass[1] - .1 + i * .15, .6, pan=float(np.sin(i * 1.1) * .7))
-    strings((45, 52, 57, 61, 64), glass[1], START['air'] + .1, .5, attack=.2, swell=fall)
+        desk.put('bells', glock(m, .5), glow[1] - .1 + i * .15, .6, pan=float(np.sin(i * 1.1) * .7))
+    strings((45, 52, 57, 61, 64), glow[1], START['air'] + .1, .5, attack=.2, swell=fall)
     strings((55, 62, 69, 74), START['air'], air[1], .34, attack=.4, players=6)
     crossing(air, (74, 79, 86))
     desk.put('choir', choir((55, 62, 67, 71, 74), end - air[1] + .5, .6, 'oo', 8, rise=.6, fall=.7, swell=bloom), air[1] - .2)
@@ -280,14 +280,14 @@ def places():
     """What one hears where the camera stands."""
     L, wet = CUE, START['rain']
     street, air, day_ = L['street'], L['air']['haze'], START['day']
-    for a, b, v in ((L['city']['colour'][0], END['city'] - .4, .8), (street['sun'][0], END['glass'], .5), (START['air'], day_ + 4.5, .7), (START['parakeets'], END['cat'], .5), (START['end'], START['end'] + 4, .8)):
+    for a, b, v in ((L['city']['colour'][0], END['city'] - .4, .8), (street['sun'][0], END['leaves'], .5), (START['air'], day_ + 4.5, .7), (START['parakeets'], END['cat'], .5), (START['end'], START['end'] + 4, .8)):
         desk.bed('motors', motors(b - a), a, v, soft=.4)
     desk.bed('birds', swifts(END['city'] - L['city']['colour'][0] - .3, .5), L['city']['colour'][0], .8, soft=.4)
     desk.bed('birds', swifts(4.0, .5), day_ + 1.0, 1, soft=.6)
     desk.bed('birds', swifts(3.4, .5), START['end'], .9, soft=.6)
     for name, t, pan in (('blackbird0', day_ + .1, -.5), ('blackbird2', day_ + 1.1, .4), ('blackbird1', START['woods'] + .3, -.6), ('blackbird3', START['woods'] + 1.5, .5), ('blackbird2', START['woods'] + 2.5, -.2), ('blackbird0', END['bark'] - 1.0, .6)):
         desk.put('birds', game(name), t, .8, pan=pan)
-    desk.bed('people', game('terrace', END['glass'] - street['sun'][0]), street['sun'][0], .8, soft=.6)
+    desk.bed('people', game('terrace', END['leaves'] - street['sun'][0]), street['sun'][0], .8, soft=.6)
     desk.bed('people', game('terrace', 2.4, 3), START['cat'], .8, soft=.2)
     desk.bed('wind', wind(L['street']['bounce'][0] - street['sky'][0] + .6, lambda u: .15 + .3 * np.sin(np.pi * u), .25), street['sky'][0], .7, soft=.6)
     desk.bed('wind', wind(END['air'] - air[0], lambda u: .2 + .35 * u, .3), air[0], 1, soft=.5)
@@ -311,12 +311,19 @@ def places():
         desk.put('birds', game(name), t, .8, pan=pan)
 
 
-for play in (city, light, day, weather, surfaces, nave, woods, water, small, finale, places):
+def crown():
+    """The plane tree over the street. It comes last, for every noise of its own would otherwise change the dice of all that follow."""
+    desk.bed('rustle', game('leaves', END['leaves'] - START['leaves'] + .3, 4), START['leaves'] - .1, 1, soft=.35)
+    desk.put('rustle', game('sparrow'), START['leaves'] + .35, .5, pan=-.5)
+    desk.put('rustle', game('sparrow'), START['leaves'] + 1.9, .4, pan=.6)
+
+
+for play in (city, light, day, weather, surfaces, nave, woods, water, small, finale, places, crown):
     play()
 
 ROOMS = dict(stage=hall((34, 24, 15), (2.4, 2.1, 1.6, .8), seed=3), church=hall((90, 45, 45), (6.5, 5.8, 3.6, 1.3), wall=.86, seed=7, tail=1.4), yard=hall((14, 11, 5), (.7, .6, .5, .3), seed=5))
-LEVEL = dict(strings=-21, plucked=-23, dry=-23, bells=-28, drums=-23, choir=-25.5, church=-19, keys=-23, band=-15.5, touch=-20, air=-31, birds=-33, motors=-34, people=-34, wind=-33, rain=-20.5, leaves=-30, sea=-25)
-WET = dict(strings=('stage', .5), plucked=('stage', .4), bells=('stage', .6), drums=('stage', .45), choir=('stage', .8), church=('church', .62), keys=('stage', .45), band=('yard', .22), touch=('yard', .2), air=('stage', .4), birds=('stage', .15))
+LEVEL = dict(strings=-21, plucked=-23, dry=-23, bells=-28, drums=-23, choir=-25.5, church=-19, keys=-23, band=-15.5, touch=-20, air=-31, birds=-33, motors=-34, people=-34, wind=-33, rain=-20.5, leaves=-30, sea=-25, rustle=-29)
+WET = dict(strings=('stage', .5), plucked=('stage', .4), bells=('stage', .6), drums=('stage', .45), choir=('stage', .8), church=('church', .62), keys=('stage', .45), band=('yard', .22), touch=('yard', .2), air=('stage', .4), birds=('stage', .15), rustle=('stage', .15))
 clock, mix = desk.clock, np.zeros((2, desk.size))
 for name, track in desk.tracks.items():
     x = settle(track, LEVEL[name])

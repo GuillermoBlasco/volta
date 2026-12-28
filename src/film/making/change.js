@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { pass, v, Painter } from '../../light/pass.js';
 import { smoother } from '../track.js';
 import { craft, finishing, scatter } from './craft.js';
+import { glowing } from './leaves.js';
 import { rays } from './rays.js';
 import { mirrorWater } from './water.js';
 import { softRain } from './weather.js';
@@ -17,7 +18,7 @@ const over = () => pass({ tA: v(null), tB: v(null), line: v(0), way: v(0) }, `un
  *  `craft` of a shot: { start: the parts as in craft.js, steps: [{ t: [from, to], to: the parts that change }, ...], water: 1 for a true mirror on the largest water in sight, weather: 1 if it rains }. */
 export class Change {
   constructor(L, o) { this.L = L; this.o = o; this.painter = new Painter(L.renderer); this.mix = over(); this.copy = pass({ t: v(null) }, 'uniform sampler2D t; void main() { gl_FragColor = texture2D(t, u); }'); }
-  async load() { finishing(this.L.finish); rays(this.L); if (this.o.weather) this.dry = softRain(this.L.film); return this; }
+  async load() { finishing(this.L.finish); rays(this.L); if ('glow' in (this.o.start || {})) glowing(this.L); if (this.o.weather) this.dry = softRain(this.L.film); return this; }
   /** Puts the parts where they are at second t. */
   set(t, sliver) {
     scatter(this.L.finish, sliver); const { start = {}, steps = [] } = this.o; this.step = null; this.parts = start;

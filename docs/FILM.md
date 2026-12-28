@@ -36,8 +36,9 @@ ffmpeg -i preview.mp4 -i score-b.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b
 
 | File | What it does |
 |---|---|
-| `craft.js` | switches for the parts of the light: `sun`, `sky`, `bounce`, `mirrors`, `haze`, `rays`, `water`. Changes the text blocks of the lit shaders before the first one is built, only with `cut=making` |
+| `craft.js` | switches for the parts of the light: `sun`, `sky`, `bounce`, `mirrors`, `haze`, `rays`, `water`, `glow`. Changes the text blocks of the lit shaders before the first one is built, only with `cut=making` |
 | `change.js` | `craft` on a page: draws a picture without the new part and one with it, and lays them together along a line that crosses the frame |
+| `leaves.js` | for a view into a crown (`glow` in `craft`): the sunlight that comes through leaves, sprays that fade out softly when seen edge-on, bark without seams at 4K |
 | `rays.js`, `water.js`, `weather.js` | the sun in the air, the mirror of the water and the first rain, which the film otherwise leaves out |
 | `best.js` | the highest quality level. Without it a browser may choose Low, which has no reflections and no sun in the air |
 | `strata.js`, `front.js`, `clay.js`, `ground.js`, `scan.js` | the first shot: contours, streets, plans of houses by year, points of the laser scan, shapes, light, colour |
