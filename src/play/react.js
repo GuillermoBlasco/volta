@@ -26,7 +26,7 @@ export class Street {
   /** Those about you, in the order in which you would notice them: before you first, then near. */
   near(r, wide = true) { const B = this.B, L = []; for (const p of this.people.p) { if (p.gone || p.fallen) continue; const dx = p.x - B.x, dz = p.z - B.z, d = Math.hypot(dx, dz); if (d < r) { const f = (dx * this.bf[0] + dz * this.bf[1]) / (d || 1); if (wide || f > 0) L.push([p, d - f * 9 + this.dice() * 3]); } } return L.sort((a, b) => a[1] - b[1]).map(q => q[0]); }
   /** One of L says something, unless a shout of more weight is waiting. */
-  speak(when, L, chance = 1) { const J = this.thieves.job, V = this.voices; if (V.kept || V.hold > this.thieves.t || (J && J.step === 'down') || this.dice() > chance) return null; const p = V.say(when, J ? L.filter(q => q !== J.t && q !== J.who && q !== J.cop) : L); if (p?.C) this.bodies.look(p, 2.5); return p; }
+  speak(when, L, chance = 1) { const J = this.thieves.job, V = this.voices; if (V.kept || V.hold > this.thieves.t || (J && J.step === 'down') || this.dice() > chance) return null; const p = V.say(when, J ? L.filter(q => q !== J.t && q !== J.who && q !== J.cop && !J.crew?.blockers.has(q)) : L); if (p?.C) this.bodies.look(p, 2.5); return p; }
   /** On paving meant for feet: pavements, squares, streets without a kerb. A bike lane is no such place, whoever else walks on it. */
   walkers(x, z) { for (const [ax, az, bx, bz, w] of this.lanes.near(x, z, 2)) { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < w) return false; } const S = this.streets, k = S.surface(x, z); if (k === 1) return true; if (k !== 0 || !this.flush) return false; const q = S.nearest(x, z, 12, 9); return !!q && !!this.flush[q.e] && q.d < S.w[q.e] / 2 + .3; }
 
@@ -49,18 +49,18 @@ export class Street {
     const t0 = performance.now(), B = this.B = this.bike.pos, bf = this.bf = this.bike.fwd(), bv = this.bv = Math.abs(this.bike.v); this.t += dt; this.clock = clock; for (const o of [this.honk, this.thieves]) { o.B = B; o.bf = bf; o.bv = bv; } this.voices.update(dt); this.bodies.update(dt, this.t);
     if (live) this.ride(dt, clock, B, bf, bv);
     if (live || walking) this.worksites.greet();
-    this.honk.update(dt, B, bf, bv, live); this.thieves.update(dt, B, bf, bv, live); this.ms = performance.now() - t0;
+    this.honk.update(dt, B, bf, bv, live); this.thieves.update(dt, B, bf, bv, live, walking); this.ms = performance.now() - t0;
   }
   ride(dt, clock, B, bf, bv) {
     const Z = this.voices, slow = this.tick = ((this.tick || 0) + 1) % 6;
     if (slow === 0) { const w = this.walkers(B.x, B.z); if (w !== this.zone) { if ((this.turn = (this.turn || 0) + 1) > 2) { this.zone = w; this.turn = 0; emit('walkzone', { on: w }); } } else this.turn = 0; } if (slow === 2) this.lights(clock); if (slow === 4) { this.birds(); this.dogs(); }
     const cross = this.zone && bv > 1.6; this.heat = clamp(this.heat + (cross ? dt * bv / 4 * .055 : -dt * .12), 0, 1); const hot = this.heat; let angry = null;
     for (const p of this.people.p) {
-      const dx = p.x - B.x, dz = p.z - B.z, d2 = dx * dx + dz * dz; if (d2 > 260 || p.gone) continue; const f = dx * bf[0] + dz * bf[1], s = dz * bf[0] - dx * bf[1], a = Math.abs(s), m = this.of(p);
+      const dx = p.x - B.x, dz = p.z - B.z, d2 = dx * dx + dz * dz; if (d2 > 260 || p.gone || this.thieves.job?.crew?.has(p)) continue; const f = dx * bf[0] + dz * bf[1], s = dz * bf[0] - dx * bf[1], a = Math.abs(s), m = this.of(p);
       // struck: the bike with its front wheel reaches a metre and a bit ahead
       if (!p.fallen && !p.sit && f > -.4 && f < 1.2 && a < .5 && bv > 2.2) { if (this.thieves.struck(p, bv, bf, this.bike.pitch > .2)) { this.bump(bv); continue; } if (bv > FAST && p.mode !== 'cross' ? this.t > (m.hit || 0) : false) { m.hit = this.t + 20; if (this.bodies.knock(p, ...bf, bv, { lie: .5, sit: 1.1, then: q => this.bodies.gest(q, 'fist', 2.6) })) { this.bump(bv); this.bike.v *= .55; emit('innocent', { x: p.x, z: p.z }); this.heat = Math.min(1, this.heat + .35); this.speak('near', this.near(12)); continue; } } }
       // out of the way! The nearer the wheel, the wider the jump; waiters save the tray
-      if (!p.ctl && !p.fallen && !p.sit && bv > 2.4 && f > 0 && a < .95) { const eta = f / bv; if (eta < (p.id === 'waiter' ? 1.1 : .62) && hash(p.n, 12) < .93) this.bodies.start(p, s < 0 ? -1 : 1, bf); }
+      if (!p.ctl && !p.fallen && !p.sit && bv > 2.4 && f > 0 && a < .95 && p !== this.thieves.play?.snatch.target) { const eta = f / bv; if (eta < (p.id === 'waiter' ? 1.1 : .62) && hash(p.n, 12) < .93) this.bodies.start(p, s < 0 ? -1 : 1, bf); }
       if (m.f > 0 && f <= 0 && a < ARM && a > .3 && bv > 2.6 && this.t - m.by > 10 && !p.fallen) { m.by = this.t; emit('nearmiss', { what: 'person', d: +a.toFixed(2), x: p.x, z: p.z }); this.bodies.look(p, 2); if (this.dice() < .5) this.bodies.gest(p, this.dice() < .5 ? 'up' : 'fist', 1.6); this.speak('near', [p, ...this.near(7)], .55); } m.f = f;
       if (!cross || p.ctl || p.fallen || this.t < m.again || d2 > 190) continue; if (this.dice() > dt * (.1 + 1.5 * hot) * clamp(bv / 4, .5, 2) * (f > 0 ? 1.4 : .6)) continue;
       m.again = this.t + 7 + this.dice() * 8; this.bodies.look(p, 2.6); const r = this.dice(); if (r < .3 + .45 * hot) { this.bodies.gest(p, this.dice() < .62 ? 'fist' : 'up', 1.7 + this.dice()); if (r < .5 * hot) this.bodies.face(p, 2); if (f > -4) angry = p; }
@@ -70,7 +70,7 @@ export class Street {
   }
   bump(v) { this.sound.m?.shot('thump', { gain: clamp(.18 + v * .05, .2, .6), send: .15 }); }
   /** What may soon be said, and by whom. */
-  guess(cross) { const L = this.near(26), J = this.thieves.job, W = []; if (J) W.push(['robbed', J.who], ['thief', J.t], ['thanks', J.who]); for (const p of L.slice(0, 3)) { if (cross) W.push(['walk', p]); W.push(['near', p]); } const v = this.honk.close(14)[0]; if (v) W.push(['driver', this.honk.driver(v)]); if (L[0]) W.push(['red', L[0]], ['trick', L[0]], ['fall', L[0]], ['finger', L[0]]); return W; }
+  guess(cross) { const L = this.near(26), J = this.thieves.job, W = []; if (J) W.push(['thief', J.t]); if (J?.who) W.push(['robbed', J.who], ['thanks', J.who]); for (const p of L.slice(0, 3)) { if (cross) W.push(['walk', p]); W.push(['near', p]); } const v = this.honk.close(14)[0]; if (v) W.push(['driver', this.honk.driver(v)]); if (L[0]) W.push(['red', L[0]], ['trick', L[0]], ['fall', L[0]], ['finger', L[0]]); return W; }
   /** Words over heads: after the camera has moved. */
   draw() { this.voices.draw(); this.thieves.draw(); }
 }

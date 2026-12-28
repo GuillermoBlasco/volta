@@ -3,7 +3,6 @@
 //   enter(door)     in through 'nativity' or 'passion'     leave(door)   out into the street at that door     visit()   there and in from anywhere
 //   on              true while one is inside, on foot or as the pigeon: then only this scene is drawn
 import { U } from '../data.js'; import { H } from '../land.js'; import { LOOK } from '../light/finish.js'; import { levelOf } from '../footing.js'; import { bird, parts } from '../pigeon/bird.js'; import { emit } from '../play/bus.js'; import { Floors } from '../transit/floor.js'; import { breath, hurry } from '../transit/kit/breath.js'; import { meta } from '../models/sagrada_familia.js';
-import { EntranceQueue } from './queue.js';
 import { DOORS, FRAME, doorInside, doorOutside, floorOf, free, toOwn, toWorld, turned } from './plan.js'; import { Stage } from './stage.js'; import { Plan2d } from './map.js'; import { Cover, streetAt } from './cover.js';
 const NEAR = 110, FAR = 420; // metres from the middle of the temple: the room is built, is let go
 const GUARD = ['Amb la bici no pot ser, perdoni.', 'Not with the bike. Leave it here, I will keep an eye on it.'];
@@ -14,7 +13,7 @@ export class Inside {
   constructor(below) {
     const G = this.G = below.G; this.b = below; this.foot = G.foot; this.ui = G.ui; this.y = H(FRAME.x, FRAME.z) + levelOf(meta); this.stage = new Stage(below); this.scene = this.stage.scene; this.room = null; this.parts = []; this.saved = G.ui.saved.inside ||= { visits: 0, signs: [], at: null }; this.exposure = EXPOSURE; this.develop = { ...DEVELOP }; this.t = 0; this.plan2d = new Plan2d(this); this.cover = new Cover();
     this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b0a08;opacity:0;pointer-events:none;transition:opacity .16s'; G.renderer.domElement.after(this.veil);
-    this.queue = G.traffic.people.queue = new EntranceQueue(G);
+    this.queue = G.traffic.people.queue;
     this.foot.more.push({ key: k => this.key(k), hint: () => this.hint(), landing: p => this.before(p) && 'Sagrada Família' }); this.foot.before.add(dt => { if (this.on && !bird.on) this.step(dt); }); parts.push({ update: dt => { if (this.on) for (const p of this.parts) p.step?.(dt); } }); this.guard(); this.marks(); if (this.saved.at) this.recall();
   }
   get on() { const R = this.room; return !!R && (this.foot.floor === R.floors || !!this.flying && bird.on); }

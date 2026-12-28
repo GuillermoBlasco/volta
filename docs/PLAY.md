@@ -32,7 +32,13 @@ Tap Space (A on a pad) early enough for the front tyre to clear the stone, or sl
 
 As a pigeon, press `C` to aim. The bird slows and flies level while you move the sight with `WASD` or drag. `Space` drops, `C` cancels, and `G` switches the sight off for extra points. A gold sight leads a moving target. `V` switches to the bird’s eyes. Press `E` over a red run ring or a walking activity to land in the right mode before it starts.
 
-**The seventh bird** is one mission with three dispatches. `J` starts or leaves it. The gold envelopes on the map explain each stop. The current contact has a column of gold rings. Fly low and press `E` to meet them. While carrying a message, `Q` locks a lookout within 42 m, and `F` dives with claws. Finish a delivery to save the next starting point.
+Press `B` or choose **Eat ∞** to eat pocket seeds, even in flight. You never run out of seeds. The count beside the button shows how many drops you have left. A full belly gives 14.
+
+**The Crumb Society** has five cases. Fly through the gold rings at Plaça de Catalunya to meet Mercè. Each pickup or delivery starts a conversation on entry. `E` or `Space` advances the dialogue. `J` tracks or leaves the case. Each delivery saves the next starting point. While carrying a dispatch, `Q` locks a lookout within 42 m and `F` dives with claws.
+
+Follow the smell through the rings at Port Olímpic and Bogatell before visiting Lola. The last case takes place at the Sagrada Família’s Nativity entrance. Aim at a visitor with a clean hat. The flock drops with you. Hit all eight visitors, then fly back through Mercè’s rings.
+
+`VOICE_CHARACTER_LIMIT=2300 node --env-file=.env tools/voices.mjs --post` generates missing ElevenLabs speech clips. It spends credits. Add a clip ID such as `post-1-send-1` to replace just that line. The paper notes are silent.
 
 Her bike is sunk below the street during a walk, not hidden: its lamp is one of the scene's lights, and one light less makes every material new (35 s).
 
@@ -66,12 +72,18 @@ Bicing, electric bike, flat rate since 16 January 2026 (bicing.barcelona/tarifes
 ## Phone snatching
 **Thief mode is off** until the button with the mask is pressed, and off again after a reload (`Snatch.toggle`, `Snatch.on`). While it is off there is no mark over anybody and E takes nothing. Starting Pispa! turns it on; turning it off ends Pispa!, but does not call off the police.
 
-In thief mode on the bike, at more than 2.4 m/s, ride past somebody with a phone in their hand (`R` is `phone` or `call`) and press E. A mark over the next one says what the phone is worth, and turns yellow when it is in reach (2.5 m). An early press waits for the phone to come in reach. Teenagers, old people, mums, dads and the guard are never robbed (`SPARED` in `phones.js`).
+Ride at more than 1 m/s in thief mode. Look for the price above somebody holding a phone. Press E or tap the prompt within 8 m. The mark turns yellow within reach (3.8 m), even just behind the bike. An early press waits up to one second. In free play as in Pispa!, people ahead take out their phones. Teenagers, old people, mums, dads and the guard are never robbed (`SPARED` in `phones.js`).
 
-- Somebody who looks at the bike at that moment (`p.heed` to `p.stop` of people.js: a bell, a near miss, riding on the pavement, a snatch close by) holds on to it. The mark says *Looking!*; trying costs 0.7 of a star.
+- Somebody who has been looking at the bike for more than 0.55 s (`p.heed` to `p.stop` of people.js: a bell, a near miss, riding on the pavement, a snatch close by) holds on to it. The mark says *Looking!*; trying costs 0.7 of a star.
 - Every snatch sets the heat to three stars (`Heat.steal`) and starts the pursuit. The phone goes into the bag. When there are no stars and nobody behind her any more, the bag is sold. Caught (`fined`), the phones go back. Getting off the bike during a pursuit leaves them in the basket (`abandoned`). `saved.play.snatch` keeps what was sold, phones, times caught, the best run.
 - The victim shouts a line of `phone` (or `spotted`) in lines.js. These lines have no recording yet: they are shown, not heard, until `tools/voices.mjs` speaks them.
 - **Pispa!** (menu, Tricks): 3:30 on the bike, where she is. Snatches within 17 s of each other are a streak: 2, 5, 8 and 12 give ×2 to ×5. Over 8 m/s a phone is worth a quarter more. Two people with a phone out are kept in clear view ahead: a walker takes one out, or somebody new stands at the kerb 40 to 72 m on; one in four of them looks up every few seconds, one in sixteen is an influencer live. Caught ends the run. When time is up with the police behind her, she has 30 s to lose them, or the bag is dropped. Getting off the bike ends it. The card gives a rank and tomorrow's front page.
+
+## Getting your phone back
+
+On La Rambla, a crew can take **your** phone while you ride without the mask or walk. The thief who takes it keeps it. Follow the red **Your phone** mark on screen and the moving thief on the map. Sprint with Shift and catch the marked thief by contact.
+
+Up to two accomplices run into your path and brace. Steer around them, or press E (R3 on a gamepad) or tap **Shove or dodge**. An early press applies to that blocker when you get close. Running into one without shoving slows you down. Shoving never recovers the phone or counts as hitting an innocent. The crew leaves when you recover the phone or the thief escapes. Elsewhere, lone thieves still rob passers-by (`thieves.js`, `crew.js`).
 
 ## The pursuit
 `Heat` counts the stars; at three it starts `Patrol`. `force` is 0 for bad riding (one motorbike, half tired already) and the number of phones in the bag for a theft: two motorbikes, three from the third phone on.

@@ -27,6 +27,7 @@ export class Post {
         <button data-key="KeyF"><kbd>F</kbd>Claw dive</button>
         <button data-key="KeyC"><kbd>C</kbd><span>Aim</span></button>
         <button data-key="Space"><kbd>Space</kbd><span>Drop</span></button>
+        <button data-key="KeyB" class="post-seeds" title="Unlimited pocket seeds · Refill all drops"><kbd>B</kbd>Eat ∞<span></span></button>
         <button data-key="KeyV"><kbd>V</kbd>View</button>
         <button data-key="KeyJ" class="post-toggle">${letter}<kbd>J</kbd><span></span></button>
       </div>
@@ -60,26 +61,27 @@ export class Post {
   }
 
   dialogue() {
-    const { scene, contact, carrying, dispatch, index } = this.c;
+    const { scene, contact, dispatch, index } = this.c;
     this.root.classList.toggle('post-scene', !!scene);
     if (!scene) return;
     const note = scene.line === scene.lines.length;
-    this.film.firstElementChild.textContent = `The seventh bird   /   ${index + 1} of ${dispatches.length}   /   ${dispatch.title}`;
+    this.film.firstElementChild.textContent = `Crumb Society   /   ${index + 1} of ${dispatches.length}   /   ${dispatch.title}`;
     const [speaker, text, next] = this.line.children;
     this.line.classList.toggle('post-paper', note);
     speaker.textContent = note ? `Private   /   ${contacts[index + 1].name}` : `${contact.name}   ·   ${contact.trade}`;
     text.textContent = note ? dispatch.note : scene.lines[scene.line];
-    const last = carrying && scene.line === scene.lines.length - 1;
-    next.textContent = `E   ${note ? 'Take flight' : last ? (index + 1 === dispatches.length ? 'Finish' : 'Next message') : 'Continue'}  ›`;
+    const last = scene.line === scene.lines.length - 1;
+    const action = note ? 'Take flight' : !last ? 'Continue' : scene.receiving ? (dispatch.queue ? 'Finish' : 'Next case') : dispatch.queue ? 'Lead the flock' : 'Read the note';
+    next.textContent = `E   ${action}  ›`;
   }
 
   shot(cam) {
     const { scene, contact, game } = this.c, p = contact.person;
     const close = scene.line % 2, t = reduced.matches ? 1 : 1 - Math.exp(-scene.t * .8);
-    const focus = new Vector3(p.x, p.y + (close ? 1.48 : .86), p.z);
-    const a = p.yaw + (close ? -.32 : .63) + t * .15;
-    const direction = new Vector3(Math.sin(a), close ? -.12 : .12, -Math.cos(a)).normalize();
-    const length = (close ? 1.65 : 3.2) - t * .34;
+    const focus = new Vector3(p.x, p.y + 1.18 * p.scale, p.z).lerp(bird.pos, .5);
+    const a = p.yaw + (close ? .22 : .8) + t * .15;
+    const direction = new Vector3(Math.sin(a), .15, -Math.cos(a)).normalize();
+    const length = (close ? 1.86 : 2.12) - t * .18;
     const hit = this.c.pigeon.solid.ray(focus, direction, length);
     cam.position.copy(focus).addScaledVector(direction, hit ? Math.max(.45, hit.t - .18) : length);
     cam.lookAt(focus);
@@ -127,10 +129,12 @@ export class Post {
     if (c.scene) return this.shot(cam);
     cam.updateMatrixWorld();
     this.aim(cam);
-    const [use, lock, claw, aim, drop] = this.actions.children;
-    const reach = contact && c.inReach(), ready = !!game.aimed?.who;
+    const [use, lock, claw, aim, drop, seeds] = this.actions.children;
+    const ready = !!game.aimed?.who;
+    label(seeds.lastElementChild, `${game.dropsLeft} ${game.dropsLeft === 1 ? 'drop' : 'drops'}`);
+    seeds.classList.toggle('lit', !game.dropsLeft);
     const food = game.want && (game.want.p ? 'Snatch' : 'Eat');
-    const action = reach ? carrying ? 'Deliver' : 'Take message' : c.nearby ? `Meet ${c.destination.name}` : pigeon.activity?.label || food;
+    const action = pigeon.activity?.label || food;
     use.hidden = !action;
     label(use.lastElementChild, action || '');
     lock.hidden = claw.hidden = !carrying;
@@ -142,20 +146,23 @@ export class Post {
     drop.classList.toggle('lit', ready);
     label(drop.lastElementChild, bird.mode === 'air' ? 'Drop' : 'Fly');
     if (!contact) return;
-    const d = Math.round(Math.hypot(contact.x - bird.pos.x, contact.z - bird.pos.z));
-    const turn = angleTo(bird.yaw, Math.atan2(contact.x - bird.pos.x, bird.pos.z - contact.z));
+    const dest = c.destination;
+    const d = Math.round(Math.hypot(dest.x - bird.pos.x, dest.z - bird.pos.z));
+    const turn = angleTo(bird.yaw, Math.atan2(dest.x - bird.pos.x, bird.pos.z - dest.z));
     const [head, goal, hint] = this.route.children;
     label(head.children[1], `${c.index + 1}/${dispatches.length}   ${c.dispatch.title}`);
     label(head.lastElementChild, carrying ? '♥'.repeat(intercept.lives) + '♡'.repeat(3 - intercept.lives) : '');
-    label(goal, `${contact.place} · ${d} m`);
-    let help = carrying ? `To ${contact.name} · Q lock, F claw dive` : `Fly low to ${contact.name} in the gold rings`;
-    if (ready && intercept.priority(game.aimed.who)) help = 'Gold sight · Drop now!';
-    if (d < 12) help = 'Brake with S and fly low';
-    if (reach) help = carrying ? 'Hand over the message' : 'Eat seeds and take the message';
+    label(goal, `${dest.place} · ${d} m`);
+    let help = `Fly through the rings to meet ${dest.name}`;
+    if (c.sample) help = `Follow the smell · Fly through ring ${c.sampleIndex + 1} of ${c.dispatch.samples.length}`;
+    else if (c.queue?.next) help = `${c.queue.count}/${c.dispatch.queue} hit · Aim at a clean hat and drop`;
+    else if (carrying) help = `Fly through the rings to deliver to ${contact.name}`;
+    if (ready && (intercept.priority(game.aimed.who) || c.queue?.clean(game.aimed.who))) help = 'Gold sight · Drop now!';
     label(hint, help);
     this.markers.length = 0;
     const direction = Math.abs(turn) > 2.45 ? '↶' : turn < -.38 ? '←' : turn > .38 ? '→' : '↓';
-    this.marker(this.pin, contact.person?.gone ? contact : contact.person || contact, reach ? `E · ${action}` : `${direction} ${contact.name}`, 2.6, cam);
+    const target = dest.person && !dest.person.gone ? dest.person : dest;
+    this.marker(this.pin, target, `${direction} ${dest.name}`, 2.6, cam);
     this.threats.forEach((el, i) => {
       const g = intercept.guards[i];
       el.hidden = !g?.visible || g.down;

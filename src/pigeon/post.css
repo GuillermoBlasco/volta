@@ -27,12 +27,14 @@
 .post-threat.firing { --gold: #bd302b; color: white; }
 .post-actions { position: absolute; right: 24px; bottom: 148px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: min(640px, 60%); }
 .post-actions button { white-space: nowrap; padding: 7px 10px; border-radius: 18px; background: #101c27ed; }
+.post-seeds span { margin-left: 8px; padding-left: 8px; border-left: 1px solid #ffffff50; color: var(--gold); font-variant-numeric: tabular-nums; }
+.post-seeds.lit span { color: inherit; border-color: #101c2760; }
 .post-actions button:first-child,.post-actions button.lit { background: var(--gold); color: var(--night); }
 .post-actions kbd { font: 700 13px var(--font-sans); margin-right: 5px; color: var(--sea); }
 .post-actions :is(.lit,button:first-child) kbd { color: inherit; }
 .post-film,.post-scene .post > :not(.post-film) { display: none; }
 .post-scene .post-film { display: block; position: absolute; inset: 0; background: linear-gradient(#09131e 0 9%,transparent 9% 55%,#09131e87 80%,#09131e 91%); pointer-events: auto; }
-.post-film header { position: absolute; top: 4.5%; left: 5%; transform: translateY(-50%); color: var(--sea); white-space: pre; }
+.post-film header { position: absolute; top: 4.5%; left: 5%; transform: translateY(-50%); color: var(--sea); white-space: pre-wrap; max-width: 82%; }
 .post-exit { position: absolute; right: 3%; top: 4.5%; transform: translateY(-50%); width: 44px; height: 44px; font-size: 28px; }
 .post-line { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); text-align: left; width: min(660px,90%); padding: 15px 24px; background: #101c27f5; box-shadow: 0 4px 30px #0004; }
 .post-line b { display: block; color: var(--sea); }
