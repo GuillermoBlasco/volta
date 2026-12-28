@@ -17,7 +17,7 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | B | bell | at a stop the next bus sooner; on board ask to get off | | |
 | C | skid | walking pace or jogging | | |
 | Q | look behind | | | |
-| Enter | start a run, end the lesson | | say it, go on | in the search: go to the first |
+| Enter | skip the lesson, otherwise start a run | skip the lesson | say it, go on | in the search: go to the first |
 | X | drop the errand | during a chase: report the theft instead, else drop the errand | | |
 | R | back to the street | back to the street | | |
 | V | view | view | | |
@@ -27,6 +27,8 @@ One table for the whole game. The menu (Esc, Keys) shows `PAGES` of `src/play/ke
 | T | time of day | the same; on a platform the next train sooner | | |
 | P H | camera, hide the display | the same | | |
 | Esc | menu | menu | leave | close |
+
+Enter skips the current lesson in all four modes. The Skip × button does the same.
 
 In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop backwards, A D steer, Space handbrake, Shift boost, C slow motion, V cycle through chase, driver’s seat, bonnet and wheel views, Q look behind, B horn, F flash the headlamps, E stop and get out, R back to the street, Enter at a golden ring or beside a rival at a red light: race, X gives the race up, N out again, Z on foot, Tab the pigeon. M, T, P, H, G and Esc as always. N on the bike or on foot calls the car; as the pigeon it is a dare.
 

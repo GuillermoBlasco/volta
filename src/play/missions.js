@@ -1,0 +1,128 @@
+import { project } from '../data.js';
+import { STARTS } from '../places.js';
+import { on } from './bus.js';
+import { RUNS } from './spots.js';
+import { onRambla } from './thieves.js';
+import './missions.css';
+
+const MACBA = RUNS.find(r => r.id === 'macba').at;
+const ESPANYA = project(...STARTS.find(([name]) => name === 'Plaça d’Espanya').slice(1, 3));
+const near = (p, [x, z], radius) => Math.hypot(p.x - x, p.z - z) < radius;
+
+const TITLES = { ride: 'Bike missions', foot: 'Walking missions', pigeon: 'Pigeon missions', drive: 'Car missions' };
+const MISSIONS = {
+  ride: [
+    ['hop', 'Land a bunny hop', 'Tap Space and land on both wheels.'],
+    ['wheelie', 'Wheelie for 10 m', 'Hold K while riding. Balance with W and S.'],
+    ['phone', 'Steal a phone', 'Turn on the mask. Ride past someone holding a phone and press E.'],
+    ['thief', 'Catch a thief', 'Watch for a robbery on La Rambla. Ride into the fleeing thief.'],
+    ['macba', 'Land a trick at MACBA', 'Find MACBA on the map. Try a hop off the steps in the square.'],
+  ],
+  foot: [
+    ['seat', 'Grab a seat', 'Press E beside an empty bench or café chair.'],
+    ['sprint', 'Sprint down La Rambla', 'Hold Shift and W on La Rambla, south of Plaça de Catalunya.'],
+    ['transit', 'Catch a bus or train', 'Walk through an open door at a stop or station.'],
+    ['interview', 'Finish a job interview', 'Press E at a company door. Stay for the verdict, hired or not.'],
+    ['basilica', 'Enter Sagrada Família', 'Join the queue at the Nativity or Passion entrance.'],
+  ],
+  pigeon: [
+    ['climb', 'Fly 60 m above ground', 'Hold W to climb. Try over a wide square.'],
+    ['drop', 'Leave a gift on La Rambla', 'Fly over La Rambla and press Space. Eat with E to refill.'],
+    ['snack', 'Steal a snack', 'Fly close to someone holding food and press E.'],
+    ['perch', 'Perch on a stranger', 'Brake with S just above someone’s head or shoulder.'],
+    ['hat', 'Hit a hat', 'Line up the aiming ring over a hat and press Space.'],
+  ],
+  drive: [
+    ['speed', 'Hit 100 km/h', 'Hold W and Shift on a long straight.'],
+    ['slide', 'Slide round a bend', 'At speed, steer and hold Space for the handbrake.'],
+    ['boost', 'Boost at Plaça d’Espanya', 'Use Shift with W at the roundabout by Montjuïc.'],
+    ['race', 'Finish a street race', 'Press Enter at a gold ring and cross the finish line.'],
+    ['escape', 'Lose the police', 'Take a car with a driver. Break line of sight and hide in a side street.'],
+  ],
+};
+
+export class Missions {
+  constructor(play) {
+    this.play = play;
+    this.done = play.saved.missions ||= {};
+    this.panel = document.createElement('section');
+    this.panel.className = 'missions off';
+    this.panel.innerHTML = '<button aria-expanded="true"><b></b><span aria-live="polite"></span></button><ol></ol>';
+    play.ui.root.append(this.panel);
+    const [heading, list] = this.panel.children;
+    heading.onclick = () => {
+      list.hidden = !list.hidden;
+      heading.setAttribute('aria-expanded', String(!list.hidden));
+    };
+    list.onclick = e => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      const open = button.getAttribute('aria-expanded') === 'true';
+      for (const b of list.querySelectorAll('button')) b.setAttribute('aria-expanded', String(b === button && !open));
+      if (!open) button.parentElement.scrollIntoView({ block: 'nearest' });
+    };
+    this.panel.addEventListener('click', e => { if (e.detail) play.walk.canvas.focus(); });
+    on('combo', ({ ids }) => {
+      if (ids.includes('hop') || ids.includes('high')) this.complete('ride', 'hop');
+      if (near(play.bike.pos, MACBA, 42)) this.complete('ride', 'macba');
+    });
+    on('wheeling', ({ dist }) => { if (dist >= 10) this.complete('ride', 'wheelie'); });
+    on('snatch', e => { if (e.value != null) this.complete('ride', 'phone'); });
+    on('thiefdown', () => this.complete('ride', 'thief'));
+    on('board', () => this.complete('foot', 'transit'));
+    on('inside', e => { if (e.on) this.complete('foot', 'basilica'); });
+    for (const result of ['hired', 'rejected']) on(result, () => this.complete('foot', 'interview'));
+    on('drop', ({ x, z }) => { if (onRambla(play.streets, x, z)) this.complete('pigeon', 'drop'); });
+    on('eat', e => { if (e.from === 'hand') this.complete('pigeon', 'snack'); });
+    on('landed', e => { if (e.what === 'head' || e.what === 'shoulder') this.complete('pigeon', 'perch'); });
+    on('splat', e => { if (e.own && e.on === 'hat') this.complete('pigeon', 'hat'); });
+    on('race', e => { if (e.state === 'done') this.complete('drive', 'race'); });
+    on('gotaway', () => this.complete('drive', 'escape'));
+  }
+  complete(mode, id) {
+    if (this.done[id] || !this.play.day.on || this.play.mode() !== mode) return;
+    this.done[id] = true;
+    this.play.ui.save();
+    this.changed = true;
+  }
+  check(mode) {
+    const { walk, drive, streets, I } = this.play;
+    if (mode === 'foot') {
+      const { foot } = walk;
+      if (walk.seat) this.complete(mode, 'seat');
+      if (!this.done.sprint && !foot.away && I.sprint && foot.v > 4 && onRambla(streets, foot.pos.x, foot.pos.z)) this.complete(mode, 'sprint');
+    } else if (mode === 'pigeon') {
+      const { bird } = walk.pigeon;
+      if (bird.mode === 'air' && bird.over >= 60) this.complete(mode, 'climb');
+    } else if (mode === 'drive') {
+      const c = drive.body;
+      if (c.speed * 3.6 >= 100) this.complete(mode, 'speed');
+      if (c.held && Math.abs(c.slide) > 2 && Math.abs(c.spin) > .3) this.complete(mode, 'slide');
+      if (drive.boost.on && near(c, ESPANYA, 100)) this.complete(mode, 'boost');
+    }
+  }
+  show(mode) {
+    const rows = MISSIONS[mode];
+    this.play.hud.show(this.panel, !!rows);
+    if (!rows || this.mode === mode && !this.changed) return;
+    const [heading, list] = this.panel.children;
+    if (mode !== this.mode) {
+      this.mode = mode;
+      heading.firstChild.textContent = TITLES[mode];
+      list.innerHTML = rows.map(([, title, hint]) => `<li><button aria-expanded="false">${title}</button><p>${hint}</p></li>`).join('');
+      list.scrollTop = 0;
+    }
+    let n = 0;
+    rows.forEach(([id, title], i) => {
+      if (!this.done[id]) return;
+      n++;
+      const item = list.children[i];
+      item.dataset.complete = '';
+      item.firstChild.setAttribute('aria-label', `${title}, complete`);
+      item.firstChild.setAttribute('aria-expanded', 'false');
+    });
+    heading.lastChild.textContent = `${n}/${rows.length}`;
+    this.panel.classList.toggle('complete', n === rows.length);
+    this.changed = false;
+  }
+}

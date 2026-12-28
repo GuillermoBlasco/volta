@@ -27,6 +27,8 @@ _Avoid_: pursuit
 
 **Hideout**: A side street where the police stop looking sooner and the car is mended.
 
+**Mission**: A goal for one mode of travel with no time limit and a check mark that stays between visits.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Entrance queue**: The visitors waiting outside the Nativity or Passion door of the Sagrada Família.
@@ -39,5 +41,6 @@ _Avoid_: pursuit
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
+- The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
 - The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.
 - Visitors protest if the player tries to enter from the street before their turn in the **entrance queue**.

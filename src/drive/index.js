@@ -24,7 +24,6 @@ import { Races } from './race/index.js';
 import { Battered } from './dents.js';
 
 const FASTEST = OWN.top * 1.25, NEAR = 3.4, PLUG = 3.2, HOT_VIEWS = ['behind', 'bonnet'], ELSEWHERE = 150, LOOKED = 1.5;
-const KEYS = '<kbd>W</kbd> <kbd>S</kbd> go and brake, <kbd>A</kbd> <kbd>D</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>V</kbd> view, <kbd>E</kbd> get out';
 
 /** Driving as a fourth way to be in the city, beside bike, walk and pigeon. While one drives, bike.pos is where the car is, so that maps, cells and traffic follow it, as they do on foot. */
 export class Drive {
@@ -33,7 +32,7 @@ export class Drive {
     Object.assign(this, o); this.on = false; /** The player's own car: `out` while it stands somewhere. */ this.mine = new CarBody(OWN); this.mine.player = true; this.tesla = null; this.out = false; /** The stolen vehicle one sits in, or null; `body` and `looks` are those of the car one drives. */ this.car = null; this.body = this.mine; this.looks = null; this.view = new CarView(this.bike.feel, this.ui.saved);
     this.obstacles = new Obstacles(o); this.leap = new Leap({ people: this.traffic.people, bodies: this.street.bodies, streets: this.streets }); this.hud = new DriveHud(this.ui, this); this.motor = new Motor(this.sound);
     this.under = new Under(this.streets);
-    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.told = false; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
+    this.outline = { x: 0, z: 0, fx: 0, fz: -1, hl: OWN.hl, hw: OWN.hw, v: 0 }; this.limit = OWN.top; this.knock = 0; this.held = false; this.walk.drive = this; this.races = new Races(this, o); this.extras = extras(this, o); this.hook();
     this.shots = new Shots(this); this.traffic.battered = new Battered(this.scene, this.prepare); this.theft = new Theft(this); this.boost = new Boost(this); this.chase = new Chase(this, o); this.back = 0;
   }
   hook() {
@@ -108,7 +107,7 @@ export class Drive {
   seat() {
     this.wrecked = false; this.on = true; this.sink(); this.looks.takeLamp(this.bike.lampL);
     { const k = this.saved().carView; this.view.choose(this.car && !HOT_VIEWS.includes(k) ? 'behind' : k); } this.hud.inside(this.view.inside);
-    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(KEYS, 9000); setTimeout(() => this.on && !this.races.on && !this.chase.state && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
+    this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true });
   }
   /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
   async seated() { if (!this.on) this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }

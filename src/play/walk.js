@@ -87,7 +87,8 @@ export class Walk {
     const F = this.foot, c = this.canvas, mine = () => this.mode() === 'ride' && F.active && !this.drive?.on && !this.busy(); let down = null;
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || this.mode() !== 'ride') return;
-      if (e.code === 'KeyZ') { e.preventDefault(); return this.go(this.way === 'walk' && this.free ? 'bike' : 'walk'); } if (!mine()) return; if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); this.turn(); } if (e.code === 'KeyC') this.pace(!this.brisk); if (e.code === 'Enter' && this.at >= 0) this.learnt();
+      if (e.code === 'Enter' && e.target.tagName !== 'BUTTON' && !this.busy() && this.play.skipLesson()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === 'KeyZ') { e.preventDefault(); return this.go(this.way === 'walk' && this.free ? 'bike' : 'walk'); } if (!mine()) return; if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); this.turn(); } if (e.code === 'KeyC') this.pace(!this.brisk);
     }, true);
     c.addEventListener('pointerdown', e => { down = mine() && !e.button && e.pointerType === 'mouse' && !this.locked ? [e.clientX, e.clientY] : null; }); c.addEventListener('pointerup', e => { if (down && mine() && !F.ask.open && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) try { c.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser does not want to: dragging still turns her */ } down = null; });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === c; if (this.locked) { this.head = this.bike.camYaw + this.bike.look; this.bike.look = 0; } });
@@ -144,7 +145,7 @@ export class Walk {
   steps() { const c = this.c, u = (...L) => L.reduce((a, x) => a + Math.min(1, x || 0), 0) / L.length, K = k => `<kbd>${k}</kbd>`; return [
     { title: 'Walk', text: `Hold ${K('W')}, turn with ${K('A')}${K('D')}`, small: 'Or click into the picture and turn with the mouse', k: u(c.m / 6, c.turn / .4) }, { title: 'Run and jump', text: `Hold ${K('Shift')} with ${K('W')}, jump with ${K('Space')}`, small: 'C changes between walking and jogging', k: u(c.run / 1.2, c.jump) },
     { title: 'Look about', text: `Through your own eyes with ${K('V')}. Drag to look round`, k: u(c.view, c.look / .4) }, { title: 'Where to', text: `${K('E')} sits down, takes a bike, opens doors. ${K('M')} is the map`, small: 'It shows every metro entrance and bus stop, and finds the way there', k: u(c.t / 7) }]; }
-  show() { if (this.at < 0 || this.seat) return null; if (this.at > 3) return { title: 'Bon passeig!', text: `<kbd>Z</kbd> brings a bike, <kbd>Tab</kbd> makes you the pigeon`, done: true }; const s = this.steps()[this.at]; return this.hold > 0 ? { ...s, k: 1, done: true } : { ...s, title: `${this.at + 1}/4 ${s.title}`, small: `${s.small ? s.small + '<br>' : ''}Enter ends the lesson` }; }
+  show() { if (this.at < 0 || this.seat) return null; if (this.at > 3) return { title: 'Bon passeig!', text: `<kbd>Z</kbd> brings a bike, <kbd>Tab</kbd> makes you the pigeon`, done: true }; const s = this.steps()[this.at]; return this.hold > 0 ? { ...s, k: 1, done: true } : { ...s, title: `${this.at + 1}/4 ${s.title}` }; }
   learnt() { this.at = -1; this.hold = 0; this.play.saved.strolled = true; this.ui.save(); }
 }
 /** Does E already mean something else here: her bike, one at a dock, a door, the police? */
