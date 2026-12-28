@@ -1,4 +1,5 @@
 // The street answers: who looks round, steps back, shakes a fist, films or shouts when you ride by. Joins voices, horns and thieves to the game, and tells the points (bus.js) what happened.
+import { Tourists } from '../people/tourists.js';
 import { clamp, hash } from '../data.js'; import { Grid, lightState } from '../streets.js';
 import { on, emit } from './bus.js'; import { Voices, voiceOf } from './voices.js'; import { Honk } from './honk.js'; import { Thieves } from './thieves.js'; import { Bodies } from './body.js'; import { cookStreet } from './noise.js';
 const ARM = 1.15, FAST = 4.4; // an arm's length; faster than this somebody you hit goes down
@@ -7,7 +8,9 @@ export class Street {
   /** o: { scene, sp (the packed streets), streets, traffic, life, sound, bike, camera, ui, props } */
   constructor(o) {
     Object.assign(this, o); this.people = o.traffic.people; this.t = 0; this.k = 1; this.heat = 0; this.zone = false; this.next = 0; this.mark = new WeakMap(); this.ms = 0; this.coo = { n: 0 };
-    this.voices = new Voices({ sound: o.sound, streets: o.streets, camera: o.camera, root: o.ui.root }); this.bodies = new Bodies(this.people, o.streets); this.honk = new Honk({ scene: o.scene, traffic: o.traffic, voices: this.voices, sound: o.sound }); this.thieves = new Thieves({ scene: o.scene, people: this.people, streets: o.streets, props: o.props, bodies: this.bodies, voices: this.voices, ui: o.ui });
+    this.voices = new Voices({ sound: o.sound, streets: o.streets, camera: o.camera, root: o.ui.root }); this.bodies = new Bodies(this.people, o.streets);
+    this.people.tourists = new Tourists(this.people, this.bodies);
+    this.honk = new Honk({ scene: o.scene, traffic: o.traffic, voices: this.voices, sound: o.sound }); this.thieves = new Thieves({ scene: o.scene, people: this.people, streets: o.streets, props: o.props, bodies: this.bodies, voices: this.voices, ui: o.ui });
     this.flush = o.sp.head.sections.flush ? o.sp.get('flush') : null; this.lanes = new Grid(24); if (o.sp.head.sections['bike.at']) { const L = o.sp.lines('bike'), I = o.sp.get('bikeinfo'); for (let i = 0; i < L.n; i++) { const p = L.of(i), w = I[i * 5 + 3] / 20 + .35; for (let k = 0; k + 3 < p.length; k += 2) this.lanes.add([p[k], p[k + 1], p[k + 2], p[k + 3], w], p[k], p[k + 1], p[k + 2], p[k + 3]); } }
     // a jump to another part of town empties the street: whoever was in the middle of something is gone
     const T = o.traffic, P = this.people, clear = P.clear.bind(P), empty = T.clear.bind(T); P.clear = () => { for (const p of P.p) p.gone = 1; clear(); this.voices.hush(); this.bodies.clear(); this.thieves.drop(); }; T.clear = () => { for (const v of T.v) v.gone = 1; empty(); };
