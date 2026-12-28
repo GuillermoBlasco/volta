@@ -30,6 +30,30 @@ ffmpeg -i preview.mp4 -i score-b.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b
 
 `preview.mp4` is A (rumba). B (beach house) reuses the same frames. Each shot starts in a fresh browser. Check the per-shot output for failed links, page errors and camera or actor collisions. A failed render must not join an older shot. Preview files, scores and recordings stay in `work/`. Final rendering and distribution are separate decisions.
 
+## The making — light, weather and surfaces
+
+`CUT=making` selects a film of 73.2 s. The city comes together once, from lines to colour. Then every shot adds or changes one part of the light, the weather or a surface, while the camera moves. `tools/making.cut.json` holds the length of each shot and the seconds of each change; picture, words and sound follow it. Pages: `src/film/making/`.
+
+| File | What it does |
+|---|---|
+| `craft.js` | switches for the parts of the light: `sun`, `sky`, `bounce`, `mirrors`, `haze`, `rays`, `water`. Changes the text blocks of the lit shaders before the first one is built, only with `cut=making` |
+| `change.js` | `craft` on a page: draws a picture without the new part and one with it, and lays them together along a line that crosses the frame |
+| `rays.js`, `water.js`, `weather.js` | the sun in the air, the mirror of the water and the first rain, which the film otherwise leaves out |
+| `best.js` | the highest quality level. Without it a browser may choose Low, which has no reflections and no sun in the air |
+| `strata.js`, `front.js`, `clay.js`, `ground.js`, `scan.js` | the first shot: contours, streets, plans of houses by year, points of the laser scan, shapes, light, colour |
+| `props.js` | `footprints`, `full` (the beach at midday), `moored` (all boats with their rails and ropes), `without` (leaves out things by the name of their material) |
+
+`craft` on a page: `{ start: { mirrors: 0 }, steps: [{ t: [.6, 1.6], to: { mirrors: 1 } }] }`. Parts that are not named are whole. `water: 1` gives the largest water in sight a true mirror, `weather: 1` lets it begin to rain without a jump in the sky.
+
+    uv run --with "laspy[lazrs]",numpy,scipy,pyproj python tools/film/scan_points.py folder/with/laz work/film/making/scan.bin
+    node tools/film/game_sounds.mjs work/film/making/game <names>      the list stands at the top of making_score.py
+    uv run --with numpy,scipy,numba,pillow python tools/film/making_score.py work/film/making/score.wav
+    CUT=making node tools/film.mjs final --jobs 1
+
+- The scan needs the tiles 429581 to 432585 of the ICGC's LiDAR Territorial (about 320 MB each). It was flown from 2021 to 2023, so the tower of Jesus is not finished in it.
+- The closing card is shared by all films of the game and is not in this repository. Put it at `work/film/making/card-4k.png`: 3840 x 2160, transparent.
+- The words must stay true. The game follows no rays through the scene, so no text about it may say that it does.
+
 ## Make it again
 
     node tools/film.mjs final [ids]      3840x2160, 60 fps, 12 slivers of time a frame -> work/film/film.mp4 (--hd: 1920x1080)
@@ -58,6 +82,7 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 |---|---|
 | `beats`, `take`, `warm`, `clock` | length; a number that picks other traffic and people; unseen seconds of town life before the first frame |
 | `time: [[0, 'gold'], [3, 'dusk']]` | hours, blended smoothly: dawn, two, afternoon, late, gold, sunset, dusk, blue, dark, lit, wish. `sun: { az, el }` moves the sun |
+| `steady: 1` | sets the light anew at every step. For a slow change of the hour, which flickers at its ends without it |
 | `wet`, `ev`, `haze`, `warmth`, `fade` | rain, exposure in stops, air, colour; a number or `[[t, value], ...]` |
 | `cam.keys: { t, p, look, mm, on }` | place, target and lens. `on: 'lead'` or `'bars'` counts `[right, up, ahead]` from the bike; `lk: 1` stands still and looks at the rider. Any key on `'bars'` is seen through the rider's eyes, with gloves and sleeves |
 | `cam.snap: [[t, mm, seconds], ...]` | **snap zoom**: at t the lens jumps to mm in so many seconds (.18), swings a little past it and rests |
