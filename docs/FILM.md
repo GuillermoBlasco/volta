@@ -58,7 +58,9 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 |---|---|
 | `beats`, `take`, `warm`, `clock` | length; a number that picks other traffic and people; unseen seconds of town life before the first frame |
 | `time: [[0, 'gold'], [3, 'dusk']]` | hours, blended smoothly: dawn, two, afternoon, late, gold, sunset, dusk, blue, dark, lit, wish. `sun: { az, el }` moves the sun |
-| `wet`, `ev`, `haze`, `warmth`, `fade` | rain, exposure in stops, air, colour; a number or `[[t, value], ...]` |
+| `wet`, `ev`, `warmth`, `fade` | rain, exposure in stops, colour; a number or `[[t, value], ...]` |
+| `haze` | one number: how thick the air is, 1 (left out) as in the game. Below 1 it also thins the blue that the game lays over distant buildings |
+| `far` | that blue by itself, 0 to 1, where it shall not follow `haze`: `sagrada` keeps all of it, for it makes the name white |
 | `cam.keys: { t, p, look, mm, on }` | place, target and lens. `on: 'lead'` or `'bars'` counts `[right, up, ahead]` from the bike; `lk: 1` stands still and looks at the rider. Any key on `'bars'` is seen through the rider's eyes, with gloves and sleeves |
 | `cam.snap: [[t, mm, seconds], ...]` | **snap zoom**: at t the lens jumps to mm in so many seconds (.18), swings a little past it and rests |
 | `cam.f`, `cam.fine`, `cam.close` | depth of field (0: everything sharp); so many times more slivers, for a wide open lens close up (4); nearest thing drawn, in metres |
@@ -166,10 +168,10 @@ Invented faces of the fine grade, whose bodies still play: `film-marta2`, `film-
 
 ## The new pieces of the cut
 
-- **Display.** `hud` lays the game's display over a shot (`src/film/hud.js`): meter, points, trick, map, ways to go, speed. All of it is a function of the shot's time; the map is the game's own. A test checks that the points go on from shot to shot.
-- **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`.
+- **Display.** `hud` lays the game's display over a shot (`src/film/hud.js`): meter, points, trick, map, ways to go, speed. All of it is a function of the shot's time; the map is the game's own. What the game draws (display, spoken lines, answers, MISSION PASSED) stands in the type of the game, `SANS`; what the film says (the name, Walk, Ride, Fly, the last picture) stays in Cabin. A test checks that the points go on from shot to shot.
+- **Plates.** `set: 'plates'` (`src/film/plates.js`) lays finished pictures side by side or shows one folder: `way`, `offices`, `eyes`. `node tools/film.mjs plates way_walk` films a part into `work/plates`; the parts stand in `PARTS` in `index.js`. For a film in 4K add `--size 3840x2160 --ss 1`: every picture of `way`, and the first and last of `offices`, fill the whole screen at some moment.
 - **The last shot (`turn`).** `tools/film/turn/make.sh` draws keyboard, table and pigeon into `work/plates/turn`; `src/film/cafe.js` lays them together. `taps` in the cut table are the beats of the four keys: beak, light and note all follow them (`story.mjs`, `score2.py`). The keyboard is the Spanish one.
-- **The girl (`eyes`).** She looks up, knows him, looks at her sleeping grandmother and beams; the grown-ups round her see only their phones. Drawn in Blender Cycles, 216 pictures, 60 a second, some 12 s each:
+- **The girl (`eyes`).** She looks up, knows him, looks at her sleeping grandmother and beams; the grown-ups round her see only their phones. Drawn in Blender Cycles, 216 pictures, 60 a second, some 12 s each, or 25 s at `--size 3840x2160 --samples 40`, which a film in 4K needs:
 
       blender -b --factory-startup -P tools/blender/girl.py -- eyes work/plates/eyes [--frames 1-216/2,2-216/2] [--size 1920x1080] [--samples 96]
       blender -b --factory-startup -P tools/blender/girl.py -- still out.png --smile .2      one picture to judge the face

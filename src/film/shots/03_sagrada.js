@@ -4,7 +4,7 @@ import cut from '../../../tools/score2.cut.json' with { type: 'json' };
 import { MORNING } from './02_sea.js';
 const me = cut.shots.find(s => s.id === 'sagrada'), turn = me.cues.turn * .6;
 export default {
-  id: 'sagrada', file: '03_sagrada', beats: me.beats, time: [[0, 'morning']], sun: { ...MORNING, az: 98.01, pg: [1.45, 1.15, 1.25] }, ev: .28, take: 2, warmth: .45, haze: .25, sea: 1, cells: { reach: 3600, max: 150 },
+  id: 'sagrada', file: '03_sagrada', beats: me.beats, time: [[0, 'morning']], sun: { ...MORNING, az: 98.01, pg: [1.45, 1.15, 1.25] }, ev: .28, take: 2, warmth: .45, haze: .25, far: 1, sea: 1, cells: { reach: 3600, max: 150 },
   build: [['grade', { con: 1.55, sat: 1.25, cool: 1.2, warm: .4, bloom: .06, key: [[0, .47], [1.7, .51]] }], ['letters', { at: [177, 226, -1534], faces: 33, h: 94, deep: 26, turn, tint: [1.55, 1.72, 2.05] }]],
   words: [{ kind: 'title', t: 1.5, len: 1.8, text: 'All of Barcelona, playable in your browser', y: .9, size: .042 }],
   cam: { f: 0, fine: 2, hand: .1, keys: [

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../data.js';
 import { smooth, smoother } from './track.js';
 import { LETTERS, OAT, WIDE, badge } from './tile.js';
+import { SANS } from '../type.js';
 const DIR = './work/plates/turn/', FOV = 30, FAR = 5.4 / Math.tan(FOV * Math.PI / 360), SKY = -6, FPS = 60, RIDE = 30, v = value => ({ value }), ROUND = "Cabin, 'Gill Sans', Optima, sans-serif";
 /** A place of the settled picture on the stage; at depth z it is moved so that it still stands there when the camera has settled. */
 const at = (x, y, z = 0) => { const k = (FAR - z) / FAR / 100; return [(x - 960) * k, (540 - y) * k, z]; };
@@ -24,7 +25,7 @@ function bar(address) {
   });
 }
 /** The four keys she has struck, as the game draws its keys. */
-const typed = () => canvas(1152, 664, g => { g.font = `700 150px ${ROUND}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'PLAY'].forEach((c, i) => { const x = 392 + i * 186; g.shadowColor = 'rgba(8, 8, 28, .55)'; g.shadowBlur = 34; g.shadowOffsetY = 8; g.fillStyle = '#f7f3ea'; g.beginPath(); g.roundRect(x - 80, 196, 160, 172, 26); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#171a22'; g.fillText(c, x, 290); }); });
+const typed = () => canvas(2304, 1328, g => { g.scale(2, 2); g.font = `700 132px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'PLAY'].forEach((c, i) => { const x = 392 + i * 186; g.shadowColor = 'rgba(8, 8, 28, .55)'; g.shadowBlur = 34; g.shadowOffsetY = 8; g.fillStyle = '#f7f3ea'; g.beginPath(); g.roundRect(x - 80, 196, 160, 172, 26); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#171a22'; g.fillText(c, x, 290); }); });
 /** The laptop's screen, seen as it leans: corners are [x, y, distance from the lens] in the settled picture. */
 function screen(corners, top, uniforms) {
   const P = [], Q = [], cx = corners.reduce((a, c) => a + c[0] / 4, 0), cy = corners.reduce((a, c) => a + c[1] / 4, 0); corners.forEach(([x, y, d], i) => { P.push(...at(cx + (x - cx) * 1.004, cy + (y - cy) * 1.004)); Q.push([0, 1, 1, 0][i] / d, [0, 0, 1, 1][i] / d, 1 / d); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex([0, 3, 1, 1, 3, 2]);
@@ -41,26 +42,39 @@ function title(o, r) {
   return { G, set(t) { const s = t - o.t; for (const [m, from] of parts) { const k = smooth((s - from) / .18); m.material.uniforms.k.value = k; m.position.y = -.16 * (1 - smoother((s - from) / .34)); m.visible = k > 0; } const k = smooth(s / .18), u = clamp(s / 1.7, 0, 1); for (const m of M) m.uniforms.k.value = k; tile.visible = k > 0; tile.rotation.y = Math.PI * 2 * (1 - (1 - u) ** 3.2); } };
 }
 
+/** Pictures of which only those on show are kept in memory: together they would not fit at the size of a 4K film. */
+class Reel {
+  constructor(load) { this.load = load; this.tex = new Map(); }
+  async show(list) { const need = new Set(list); await Promise.all([...need].filter(n => !this.tex.has(n)).map(async n => this.tex.set(n, await this.load(n)))); for (const [n, t] of this.tex) if (!need.has(n)) { t.dispose(); this.tex.delete(n); } }
+  at(n) { const t = this.tex.get(n); if (!t) throw new Error(`film: picture ${n} of the last shot is not ready`); return t; }
+  clear() { for (const t of this.tex.values()) t.dispose(); this.tex.clear(); }
+}
+
 /** S.play: { address, say, typed, play, title } the last three in seconds of the shot: the last key is struck, the game starts, the name appears. */
 export async function cafe(L, S) {
   const o = S.play, r = L.renderer, fine = L.film.print.fine, G = new THREE.Group(), scene = new THREE.Scene(), made = []; scene.background = new THREE.Color(0); fine.add(G);
-  const load = async (f, mip = true) => { const q = await fetch(DIR + f); if (!q.ok) throw new Error(`film: ${DIR + f} is missing; tools/film/turn/make.sh draws it`); const im = await createImageBitmap(await q.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; r.initTexture(t); im.close(); made.push(t); return t; };
-  const all = async (n, f) => { const T = []; for (let i = 0; i < n; i += 12) T.push(...await Promise.all(Array.from({ length: Math.min(12, n - i) }, (_, j) => f(i + j)))); return T; };
-  const [places, story] = await Promise.all(['places.json', 'bird.json'].map(f => fetch(DIR + f).then(q => q.json()))); await Promise.all(['600 40px Cabin', '700 40px Cabin'].map(f => document.fonts.load(f))); const [city, room, glow] = await Promise.all(['city.webp', 'room.webp', 'glow.webp'].map(f => load(f))), near = new Set(story.frames.filter(f => f[1]).map(f => f[0])), birds = await all(story.poses, i => load(`${near.has(i) ? 'near' : 'bird'}/${i}.webp`, !near.has(i))), ride = await all(story.ride, i => load(`ride/${i}.webp`));
+  const load = async (f, mip = true) => { const q = await fetch(DIR + f); if (!q.ok) throw new Error(`film: ${DIR + f} is missing; tools/film/turn/make.sh draws it`); const im = await createImageBitmap(await q.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; r.initTexture(t); im.close(); return t; };
+  const [places, story] = await Promise.all(['places.json', 'bird.json'].map(f => fetch(DIR + f).then(q => q.json()))); await Promise.all(['600 40px Cabin', '700 40px Cabin'].map(f => document.fonts.load(f))); const [city, room, glow] = await Promise.all(['city.webp', 'room.webp', 'glow.webp'].map(f => load(f))), near = new Set(story.frames.filter(f => f[1]).map(f => f[0]));
+  const birds = new Reel(i => load(`${near.has(i) ? 'near' : 'bird'}/${i}.webp`, !near.has(i))), ride = new Reel(i => load(`ride/${i}.webp`));
+  const poseAt = t => story.frames[clamp(Math.floor(t * FPS + 1e-6), 0, story.frames.length - 1)], rideAt = t => clamp(Math.floor((t - o.play) * RIDE + 1e-6), 0, story.ride - 1);
+  await birds.show([poseAt(0)[0]]); await ride.show([0]);
+  made.push(city, room, glow);
   const picture = (map, soft = [0, 0, 0, 0]) => layer({ map: v(map), soft: v(new THREE.Vector4(...soft)), k: v(1) }, PICTURE), add = m => { G.add(m); return m; };
   add(sheet(960 - 1056, 433 - 594, 960 + 1056, 433 + 594, picture(city), 0, SKY));
   const shade = layer({ k: v(0) }, 'varying vec2 u; uniform float k; void main() { vec2 q = (u - .5) * 2.; float a = k * exp(-dot(q, q) * 2.4) * smoothstep(1., .75, abs(q.x)) * smoothstep(1., .75, abs(q.y)); gl_FragColor = vec4(vec3(.006, .007, .028) * a, a); }'); add(sheet(-240, -120, 1280, 660, shade, 1, SKY));
-  const shown = v(ride[0]), top = new THREE.CanvasTexture(bar(o.address)); top.flipY = false; top.colorSpace = THREE.NoColorSpace; top.anisotropy = 16; made.push(top); const word = new THREE.CanvasTexture(typed()), said = v(0); word.flipY = false; word.colorSpace = THREE.NoColorSpace; word.premultiplyAlpha = false; word.anisotropy = 8; made.push(word); add(screen(places.screen, top, { map: shown, word: v(word), said })); add(sheet(0, 0, 1920, 1080, picture(room), 12)); const bird = add(sheet(...places.bird, picture(birds[0], [.05, .05, .05, 0]), 14));
+  const shown = v(ride.at(0)), top = new THREE.CanvasTexture(bar(o.address)); top.flipY = false; top.colorSpace = THREE.NoColorSpace; top.anisotropy = 16; made.push(top); const word = new THREE.CanvasTexture(typed()), said = v(0); word.flipY = false; word.colorSpace = THREE.NoColorSpace; word.premultiplyAlpha = false; word.anisotropy = 8; made.push(word); add(screen(places.screen, top, { map: shown, word: v(word), said })); add(sheet(0, 0, 1920, 1080, picture(room), 12)); const bird = add(sheet(...places.bird, picture(birds.at(poseAt(0)[0]), [.05, .05, .05, 0]), 14));
   const shine = add(sheet(0, 0, 1920, 1080, layer({ map: v(glow), k: v(1) }, 'varying vec2 u; uniform sampler2D map; uniform float k; void main() { gl_FragColor = vec4(pow(texture2D(map, u).rgb, vec3(2.2)) * k, 0.); }'), 20)), steam = layer({ t: v(0) }, `varying vec2 u; uniform float t; float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
     void main() { float y = 1. - u.y, x = (u.x - .5) * 2. + (n(vec2(3., y * 2.4 - t * .55)) - .5) * 1.3 * y, w = .22 + .5 * y, s = n(vec2(x * 2.6, y * 3.2 - t * .8)) * n(vec2(x * 5. + 9., y * 5. - t * 1.2)); gl_FragColor = vec4(vec3(.62, .60, .62) * exp(-x * x / w / w) * smoothstep(.06, .5, s) * smoothstep(0., .18, y) * smoothstep(1., .35, y) * .15, 0.); }`); add(sheet(272, 452, 408, 560, steam, 21));
-  const keys = add(sheet(0, 0, 1920, 1080, picture(birds[0]), 50)); const T = title({ t: o.title, x: 522, wide: 820, top: 96, say: o.say, sayAt: 340, saySize: 50, address: o.address, addressAt: 424, addressSize: 63 }, r); G.add(T.G);
+  const keys = add(sheet(0, 0, 1920, 1080, picture(birds.at(poseAt(0)[0])), 50)); const T = title({ t: o.title, x: 522, wide: 820, top: 96, say: o.say, sayAt: 338, saySize: 50, address: o.address, addressAt: 446, addressSize: 102 }, r); G.add(T.G);
   /** Where the picture is held: slowly closer to the keys until the last one is struck; then near the pigeon and the running game, and drawn back until the sky has room for the words. */
   const view = t => { if (t < o.play) return [960, 540, 1.005 + .055 * smooth(t / o.typed)]; const u = smoother((t - o.play) / (o.title - o.play - .05)), z = Math.exp(Math.log(1.33) * (1 - u)), k = (1 - 1 / z) / (1 - 1 / 1.33); return [lerp(960, 1140, k), lerp(540, 672, k), z]; };
   return {
-    scene, dispose() { fine.remove(G); G.traverse(q => { q.geometry?.dispose(); for (const m of [q.material].flat()) m?.dispose(); }); for (const t of made) t.dispose(); },
+    scene, dispose() { fine.remove(G); G.traverse(q => { q.geometry?.dispose(); for (const m of [q.material].flat()) m?.dispose(); }); for (const t of made) t.dispose(); birds.clear(); ride.clear(); },
+    /** Loads the pictures that the frame at second t shows, and lets go of all others. */
+    async ready(t, fps = FPS) { const T = [0, .25, .5].map(a => t + a / fps); await Promise.all([birds.show(T.map(u => poseAt(u)[0])), ride.show(T.map(rideAt))]); },
     arrange(t, C) {
       const [x, y, z] = view(t); C.fov = FOV; C.position.set((x - 960) / 100, (540 - y) / 100, FAR / z); C.quaternion.identity(); C.updateProjectionMatrix(); C.updateMatrixWorld(true);
-      const f = clamp(Math.floor(t * FPS + 1e-6), 0, story.frames.length - 1); const [n, near] = story.frames[f]; keys.visible = near > 0; bird.visible = !near; (near ? keys : bird).material.uniforms.map.value = birds[n]; said.value = smooth((t - o.play) / .06) * (1 - smooth((t - o.play - .62) / .3)); shown.value = ride[clamp(Math.floor((t - o.play) * RIDE + 1e-6), 0, ride.length - 1)]; shine.material.uniforms.k.value = 1 + .05 * Math.sin(t * 7.3) * Math.sin(t * 11.9 + 1) ; steam.uniforms.t.value = t; shade.uniforms.k.value = .5 * smooth((t - o.title + .5) / .7);
+      const [n, near] = poseAt(t); keys.visible = near > 0; bird.visible = !near; (near ? keys : bird).material.uniforms.map.value = birds.at(n); said.value = smooth((t - o.play) / .06) * (1 - smooth((t - o.play - .62) / .3)); shown.value = ride.at(rideAt(t)); shine.material.uniforms.k.value = 1 + .05 * Math.sin(t * 7.3) * Math.sin(t * 11.9 + 1) ; steam.uniforms.t.value = t; shade.uniforms.k.value = .5 * smooth((t - o.title + .5) / .7);
       T.set(t);
     },
   };

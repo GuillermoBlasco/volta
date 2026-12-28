@@ -417,7 +417,7 @@ def glint(sc, G):
 def renderer(sc, size, samples):
     r = sc.render; r.engine = 'CYCLES'; cy = sc.cycles; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'METAL'; pr.get_devices()
     for d in pr.devices: d.use = d.type == 'METAL'
-    cy.device = 'GPU'; cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .016; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 10; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 1.6; cy.sample_clamp_direct = 6; cy.caustics_refractive = cy.caustics_reflective = False; sc.cycles_curves.shape = 'RIBBONS'; r.resolution_x, r.resolution_y = size; r.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+    cy.device = 'GPU'; cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .016; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_use_gpu = True; cy.max_bounces = 10; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 1.6; cy.sample_clamp_direct = 6; cy.caustics_refractive = cy.caustics_reflective = False; sc.cycles_curves.shape = 'RIBBONS'; r.resolution_x, r.resolution_y = size; r.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 def crop(sc, box): r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = box
 def lamps(sc, G):
     """Warm window light from the left, a soft fill, an edge of light on hair and wool, and the glint in her eyes. Returns the lamp of the window."""

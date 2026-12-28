@@ -7,7 +7,7 @@ const me = cut.shots.find(s => s.id === 'way'), RIDE = me.cues.ride * cut.beat, 
 const OUT = 1.13, one = t => mix(mix(OUT, .52, land(t, RIDE - .06)), .335, land(t, FLY - .06)) - .50 * ease(t, WIDE - .04, .5), two = t => mix(mix(OUT + .5, OUT, land(t, RIDE - .06)), .665, land(t, FLY - .06)) - .86 * ease(t, WIDE - .04, .5);
 const wide = t => ease(t, WIDE - .04, .5);
 /** A word at the foot of a picture, on the middle of what is seen of it down there. */
-const say = (word, at, t0) => ({ say: word, size: .032, at: t => [at(t) - .21 * .41, .915], k: t => ease(t, t0, .16) * (1 - ease(t, WIDE - .06, .16)) });
+const say = (word, at, t0) => ({ say: word, size: .032, at: t => [at(t) - .21 * .33, .83], k: t => ease(t, t0, .16) * (1 - ease(t, WIDE - .06, .16)) });
 export default {
   id: 'way', file: '08_way', beats: me.beats, set: 'plates', time: [[0, 'gold']],
   hud: { on: { meter: -1, points: -1, map: 99, ways: -1, speed: 99 }, way: [[-1, 'bike'], [0, 'walk'], [RIDE, 'bike'], [FLY, 'pigeon']], time: [15, 18], from: 5346 },
