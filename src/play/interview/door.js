@@ -48,8 +48,8 @@ export class Door {
   view(D) { if (D.house) return { x: D.x + D.nx * .9, z: D.z + D.nz * .9, yaw: D.yaw }; const S = this.streets; const f = D.side || 1; for (const [k0, n, t0] of [[-2.3, 1.7, .3], [-1.9, 1.4, .3], [2, 1.7, -1.4], [-2.3, 2.3, .3], [1.6, 1.4, -1.4]]) { const k = k0 * f, to = t0 * f; const x = D.wx - D.nz * k + D.nx * n, z = D.wz + D.nx * k + D.nz * n, free = (a, b) => { const q = { x: a, z: b }; return !S.resolve(q, .35) && !S.bumpPosts(q, .35); }, dx = D.wx - D.nz * to + D.nx * .6 - x, dz = D.wz + D.nx * to + D.nz * .6 - z, l = Math.hypot(dx, dz); if (free(x, z) && free(x - dx / l, z - dz / l) && S.clear(D.x, D.z, x, z) && this.seen(D, x, z)) return { x, z, yaw: Math.atan2(dx, -dz) }; } const x = D.x + D.nx * .8, z = D.z + D.nz * .8; return this.seen(D, x, z) ? { x, z, yaw: D.yaw } : { x: D.x, z: D.z, yaw: Math.atan2(D.wx - D.x, D.z - D.wz) }; }
 
   // ---- signs and bells round her
-  step(dt) {
-    this.quiet -= dt; this.bells.night(this.night()); if ((this.t += dt) < .4) return; this.t = 0; const F = this.firms, p = this.bike.pos; if (!F || this.inside) return;
+  step(dt, p = this.bike.pos) {
+    this.quiet -= dt; this.bells.night(this.night()); if ((this.t += dt) < .4) return; this.t = 0; const F = this.firms; if (!F || this.inside) return;
     if (this.at && !this.at.sure && isReady(this.at.c.x, this.at.c.z)) { this.at = this.door(this.at.c); if (this.foot.active) this.sign(); }
     let next = null, nd = SEEN; for (const c of F.values()) { const d = Math.hypot(c.x - p.x, c.z - p.z), up = this.bells.has(c.id); if (up && d > GONE) this.bells.drop(c.id); else if (!up && d < nd && isReady(c.x, c.z)) { nd = d; next = c; } } if (next) {
       const door = this.door(next);
@@ -60,12 +60,15 @@ export class Door {
       } else this.bells.put(door);
     }
     // riding past somebody who is looking for people: said once each, and not all the time
-    if (this.quiet < 0 && !this.foot.active && Math.abs(this.bike.v) < 7.5 && !this.gps()?.goal) for (const D of this.all.values()) if (D.sure && D.c.roles?.length && !this.told.has(D.id) && Math.hypot(D.x - p.x, D.z - p.z) < 22) { this.told.add(D.id); this.quiet = 75; this.ui.toast(`${D.name} is hiring`, `${many(D.c.roles.length)}. Stop, get off with E and ring the bell.`, '', 4200); break; }
+    if (p === this.bike.pos && this.quiet < 0 && !this.foot.active && Math.abs(this.bike.v) < 7.5 && !this.gps()?.goal) for (const D of this.all.values()) if (D.sure && D.c.roles?.length && !this.told.has(D.id) && Math.hypot(D.x - p.x, D.z - p.z) < 22) { this.told.add(D.id); this.quiet = 75; this.ui.toast(`${D.name} is hiring`, `${many(D.c.roles.length)}. Stop, get off with E and ring the bell.`, '', 4200); break; }
   }
   /** Nearby doors, nearest first. At a shared intercom all the keys are in reach, in panel order. */
   get reach() {
-    if (this.inside || !this.foot.active) return [];
-    const p = this.foot.pos, distance = d => Math.hypot(d.x - p.x, d.z - p.z);
+    return this.foot.active ? this.nearby(this.foot.pos) : [];
+  }
+  nearby(p) {
+    if (this.inside) return [];
+    const distance = d => Math.hypot(d.x - p.x, d.z - p.z);
     const near = [...this.all.values()].filter(d => d.sure && distance(d) < REACH && !(d.house && atEntrance(p)));
     near.sort((a, b) => distance(a) - distance(b));
     return near[0]?.house && this.houseDoors ? this.houseDoors : near;

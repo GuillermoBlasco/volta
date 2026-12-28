@@ -28,7 +28,7 @@ export class Pigeon {
 
   // ---------- hands
   keys() {
-    const riding = () => this.mode() === 'ride' && !this.busy?.(), typing = e => e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey; addEventListener('keydown', e => { if (typing(e)) return; if (e.code === 'Tab' && riding()) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.turn(); return; } if (!bird.on || !riding() || !MINE.has(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); this.sound.start(); held[e.code] = true; if (e.repeat) return; this.press(e.code); }, true);
+    const riding = () => this.mode() === 'ride' && !this.busy?.(), typing = e => e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey; addEventListener('keydown', e => { if (typing(e)) return; if (e.code === 'Tab' && riding()) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.turn(); return; } if (!bird.on || !riding() || !(MINE.has(e.code) || e.code === 'Enter' && this.activity?.run)) return; e.preventDefault(); e.stopImmediatePropagation(); this.sound.start(); held[e.code] = true; if (e.repeat) return; this.press(e.code); }, true);
     addEventListener('keyup', e => { if (held[e.code]) { held[e.code] = false; } }, true); addEventListener('blur', () => { for (const k in held) held[k] = false; });
     // the mouse is a stick while a button is down: away from where it went down. The right button looks about
     const c = this.canvas; let at = null; c.addEventListener('pointerdown', e => { if (!bird.on || !riding()) return; e.stopImmediatePropagation(); this.sound.start(); c.setPointerCapture(e.pointerId); if (at) return; at = { id: e.pointerId, x: e.clientX, y: e.clientY, reach: e.pointerType === 'touch' ? 76 : 170, look: e.button === 2 };  this.view.look.on = at.look; }, true);
@@ -41,6 +41,7 @@ export class Pigeon {
       if (code === 'Space' || code === 'KeyE') return;
     }
     if (this.courier?.key(code)) return;
+    if (this.activity && (code === 'KeyE' || code === 'Enter' && this.activity.run)) return this.landFor(this.activity);
     if (code === 'KeyV') this.turnView();
     if (code === 'KeyR') this.flight.crashHome?.();
     press(code);
@@ -57,7 +58,7 @@ export class Pigeon {
   leave() {
     this.sound.bell(); this.traffic.people.bell(this.bike.pos.x, this.bike.pos.z); this.bike.hero?.bell(); bird.on = true; bird.t = 0; this.stood = null; this.wait = 0; bird.view = 0; this.swap.set(true); this.onTray(); const f = this.flight; f.rest = 0; this.model.watch = [Math.PI * .8, .5]; this.wait = .34; this.fly = { t: 0, d: OVER, from: this.cam0() }; this.view.reset(); this.view.a = bird.yaw; emit('pigeon', { on: true }); for (const p of parts) p.turn?.(true); this.solid.look(bird.pos.x, bird.pos.z);
   }
-  back(quick = false) { this.splatCamera.stop(); this.courier.stop(); this.arrive?.(this.bike.pos.x, this.bike.pos.z); bird.on = false; this.swap.set(false); for (const k in held) held[k] = false; stick.x = stick.y = 0; this.fly = quick ? null : { t: 0, d: Math.min(2.6, OVER + this.camera.position.distanceTo(this.bike.pos) / 160), from: this.cam0(), home: true }; this.traffic.people.B0 = null; emit('pigeon', { on: false }); for (const p of parts) p.turn?.(false); }
+  back(quick = false) { this.activity = null; this.splatCamera.stop(); this.courier.stop(); this.arrive?.(this.bike.pos.x, this.bike.pos.z); bird.on = false; this.swap.set(false); for (const k in held) held[k] = false; stick.x = stick.y = 0; this.fly = quick ? null : { t: 0, d: Math.min(2.6, OVER + this.camera.position.distanceTo(this.bike.pos) / 160), from: this.cam0(), home: true }; this.traffic.people.B0 = null; emit('pigeon', { on: false }); for (const p of parts) p.turn?.(false); }
   /** The bike rolls to the nearest street under the bird, and one is on it again. */
   call() { const g = this.streets.nearest(bird.pos.x, bird.pos.z, 260, 6); if (!g) return this.ui.toast('No street down there', 'The bike cannot find you. Fly on a little.', '', 2400); this.put(g); this.back(); }
   /** The bird sits on the tray. */

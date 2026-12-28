@@ -25,7 +25,7 @@ From the GTFS files of TMB, AMB and FGC and from OpenStreetMap; packed as the ot
 ## Two worlds: `src/transit/below.js`
 Under the street a second scene, `below.scene`, stands in **true height** (metres above the sea) and in the same x and z. Materials there are `aloof` (`docs/LAND.md`). While the eye is under the ground only this scene is drawn, with the same renderer and `Finish`: the street costs nothing then, and 60 frames hold. On open tracks and viaducts the trains stay in this scene too, and `src/transit/country.js` lays the land, the sky and the light of the hour round them.
 - `below.enter(entrance)`, `below.leave(entrance)`, `below.on`, `below.need(stationId)` (loads and builds beside the game, resolves when it can be walked), `below.drop(id)`. At most three stations and the tunnels between them stand at once.
-- No black screen, no loading screen: she walks down real steps from the pavement, and light and sound change on the way.
+- Press `E` or tap the prompt at the top of the stairs. The game waits for the station, then guides the first descent. Walking past does not enter. The hall is Floor -1. Platforms use lower numbers by depth. The small map switches to the station floor or tunnel. Gold stripes show the stairs and red dots mark exits and tunnel access. Walk up the stairs to return to Floor 0.
 
 ## Floors: `src/transit/floor.js`
 `Foot` (`src/play/foot.js`) asks a **floor** what is underfoot instead of the streets while she is not in the street:
@@ -37,6 +37,7 @@ How it is done (CORE):
 - `below.use({ update(dt), frame(dt, camera) })`: `update` runs before she moves. Put your matrices there, or she trembles in a moving train; `frame` comes once before each picture.
 - A carrier goes into `foot.cars` while it is near and comes out afterwards. Its frame: -z forwards, +x its right, y 0 its floor. `matrix` in true height for trains, in the flat town with `flat: true` for buses. `floor` is a `Floors` without a frame, whose walls leave a gap at each door; `doors`: x at the wall, z the middle, w the width, side 1 right or -1 left, `open` 0..1: from .6 she can pass, below it the gap is shut. `seats`: y above the floor, yaw in the carrier's frame, `taken`. She gets on and off by walking; `emit('board' | 'alight', { car })`.
 - The rim of a platform is a wall with `{ edge: true }`: it lets her through only before an open door. The gap between rim and train may be up to 1 m; there she keeps her height.
+- At the end of a metro platform, `E` starts a tunnel walk to the adjacent station. The walkway follows the line beside the track. Press `E` at the far end to climb to the platform or use it on the way to return.
 - `foot.more.push({ key(k), hint() })`: keys and hints of others while she is on foot.
 - A tie between two pieces of floor goes to the one that slopes.
 

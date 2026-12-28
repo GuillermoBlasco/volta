@@ -2,7 +2,7 @@
 // It reads the bird and asks `place` (mischief.js, which asks world.js) what is solid. Everybody else hears of it through src/play/bus.js.
 import * as THREE from 'three'; import { clamp, damp, hash, angleTo, project } from '../data.js'; import { KINDS } from '../traffic.js'; import { POSTS } from '../life.js'; import { HOLD, GRIP } from '../people/pose.js'; import { palette } from '../people/cast.js';
 import { on, emit } from '../play/bus.js'; import { voiceOf } from '../play/voices.js'; import { onRambla } from '../play/thieves.js';
-import { merge } from '../shapes.js'; import { fall, aim, leadDrop, part, Marks, Falling, Ring, proud } from './drop.js'; import { worth, spared } from './points.js'; import { HELD, bite } from './held.js'; import { Food, FEEDERS } from './food.js'; import { Foes } from './foes.js'; import { Flock } from './flock.js'; import { Card } from './card.js'; import { Dares } from './dares.js'; import { cookMischief } from './noises.js';
+import { merge } from '../shapes.js'; import { fall, aim, release, leadDrop, part, Marks, Falling, Ring, proud } from './drop.js'; import { worth, spared } from './points.js'; import { HELD, bite } from './held.js'; import { Food, FEEDERS } from './food.js'; import { Foes } from './foes.js'; import { Flock } from './flock.js'; import { Card } from './card.js'; import { Dares } from './dares.js'; import { cookMischief } from './noises.js';
 const COST = 7, REACH = 1.75, HATS = new Set(['old_man', 'tourist_man', 'tourist_woman', 'beach_woman', 'builder', 'sweeper', 'skater', 'guardia', 'hijab_woman']), HEAD = 5, SHOULDER = [7, 11], BUSY = new Set(['push', 'pull', 'umbrella', 'tray', 'stick']), SKULL = [.094, .1, .115], DOME = .124, SKULLZ = .006, MILK = new THREE.Color(0xf6f4ec), UP = new THREE.Vector3(0, 1, 0);
 export const COLOM = project(41.3758, 2.17777), WED = [[41.38382, 2.18201], [41.38395, 2.17595]].map(q => project(...q));
 // roofs and windscreens, from the tail to the nose: [share of the length, height]; glass: which stretch of it is the windscreen
@@ -15,7 +15,7 @@ const ON_HEAD = /cap!|warm|calva|hair|peluquer/i, ON_COAT = /jaqueta/i, FOOD = {
 const suits = on => l => on === 'shoulder' ? !ON_HEAD.test(l.text) : !ON_COAT.test(l.text), tastes = id => { const r = HELD[id].ice ? FOOD.ice : FOOD[id]; return l => !ANY.test(l.text) || !!r?.test(l.text); };
 
 export class Mischief {
-  /** o: { scene, camera, street, streets, traffic, life, props, sound, ui, bike, bird, place }. place: { floor(x, z, y): height of the highest thing under y, cover(x, y, z): is there a roof or a tree over it, cut(a, b): the first solid thing between two places, { x, y, z, n (its normal), what } or null, hurt(why, dx, dz, soft), glance(angle, dt): the view leans down, eyes(): where the bird's eyes are }. */
+  /** o: { scene, camera, street, streets, traffic, life, props, sound, ui, bike, bird, place }. place: { floor(x, z, y): height of the highest thing under y, cover(x, y, z): is there a roof or a tree over it, cut(a, b): the first solid thing between two places, { x, y, z, n (its normal), what } or null, hurt(why, dx, dz, soft), glance(point): keep the landing point in view, eyes(): where the bird's eyes are }. */
   constructor(o) {
     Object.assign(this, o); this.people = o.traffic.people; this.bodies = o.street.bodies; this.voices = o.street.voices; this.on = false; this.t = 0; this.k = 1; this.row = 0; this.heat = 0; this.mix = 0; this.hue = new THREE.Color(0xf6f4ec); this.air = []; this.later = []; this.queue = []; this.log = []; this.mouth = null; this.M = new THREE.Matrix4(); this.B = new THREE.Matrix4(); this.V = new THREE.Vector3(); this.wet = new Map(); this.spot = {};
     const S = o.ui.saved; S.pigeon = Object.assign({ best: 0, total: 0, hits: 0, eaten: 0, row: 0, dares: {}, heads: [], ring: true }, S.pigeon); this.saved = S.pigeon; this.score = 0; this.places = {};
@@ -28,9 +28,17 @@ export class Mischief {
   dice() { return hash(this.k++, 9091); }
   noise(n, x, z, gain = .5, more = {}) { this.sound.ears?.once('pigeon-' + n, x, z, { gain, ref: 5, far: 90, rate: .94 + this.dice() * .12, see: false, ...more }); }
   after(sec, fn) { this.later.push([this.t + sec, fn]); }
-  turn(on) { if (this.on === on) return; this.on = on; this.card.show(on); if (on) { this.score = 0; this.row = 0; } else { this.air = []; this.flock.clear(); this.foes.clear(); this.dares.stop(); this.ring.show(null, 0, 0, 1); this.mouth = null; for (const id in this.bit) this.bit[id].visible = false; this.food.clear(); this.keep(); } }
+  turn(on) { if (this.on === on) return; this.on = on; this.card.show(on); if (on) { this.score = 0; this.row = 0; } else { this.air = []; this.flock.clear(); this.foes.clear(); this.dares.stop(); this.bird.sight = this.aimed = null; this.place.glance(null); this.ring.show(null, 0, 0, 1); this.mouth = null; for (const id in this.bit) this.bit[id].visible = false; this.food.clear(); this.keep(); } }
   keep() { const S = this.saved; S.best = Math.max(S.best, this.score); this.ui.save(); }
-  key(code) { if (code === 'Space') return this.bird.mode === 'air' ? this.drop() : null; if (code === 'KeyE') return this.bird.mode === 'air' ? this.peck() : null; /* on its feet the bird pecks first, and says so */ if (code === 'KeyN') return this.dares.next(); if (code === 'KeyG') { this.saved.ring = !this.saved.ring; this.card.shout(this.saved.ring ? 'Ring on' : 'No ring', this.saved.ring ? '' : 'Half as many points again'); } }
+  key(code) {
+    if (code === 'KeyC') {
+      if (this.bird.mode !== 'air') return this.card.shout('Take off first', 'Press Space to fly');
+      if (this.bird.belly < COST) return this.card.shout('Empty', 'Eat with E first');
+      this.saved.ring = true;
+      this.bird.sight = this.bird.sight ? null : { x: 0, forward: 0 };
+      return;
+    }
+    if (code === 'Space') return this.bird.mode === 'air' ? this.drop() : null; if (code === 'KeyE') return this.bird.mode === 'air' ? this.peck() : null; /* on its feet the bird pecks first, and says so */ if (code === 'KeyN') return this.dares.next(); if (code === 'KeyG') { this.bird.sight = this.aimed = null; this.saved.ring = !this.saved.ring; this.card.shout(this.saved.ring ? 'Ring on' : 'No ring', this.saved.ring ? '' : 'Half as many points again'); } }
   sat(what) { this.row = 0; this.dares.landed(what); }
   hurt(why, dx = 0, dz = 0, soft = false) { const p = this.bird.pos; this.row = 0; this.mouth = null; this.place.hurt(why, dx, dz, soft); }
 
@@ -66,13 +74,14 @@ export class Mischief {
   // ---- the drop
   drop(own = true, from = this.bird, size = 1) {
     const B = this.bird, P = from.pos || from; if (own) { if (this.t - (this.last ?? -9) < .22) return false; if (B.belly < COST) { if (this.t - (this.dry ?? -9) > 2) { this.dry = this.t; this.card.shout('Empty', 'Eat something first'); this.noise('peck', P.x, P.z, .3); } return false; } this.last = this.t; B.belly -= COST; }
-    const vx = own ? B.vel.x : from.vx, vz = own ? B.vel.z : from.vz, vy = own ? B.vel.y : from.vy;
-    const drop = { x: P.x, y: P.y - .1, z: P.z, vx, vy: vy - .6, vz, y0: P.y, v0: B.vel.length(), hex: this.hue.getHex(), size, own, blind: !this.saved.ring };
+    const start = own ? release(B) : { x: P.x, y: P.y - .1, z: P.z, vx: from.vx, vy: from.vy - .6, vz: from.vz };
+    const drop = { ...start, y0: P.y, v0: B.vel.length(), hex: this.hue.getHex(), size, own, blind: !this.saved.ring };
     const p = own && !drop.blind && this.aimed?.who;
     if (p && !p.gone && !p.fallen) {
-      const item = p.has.find(h => /^(icecream|phone|camera)/.test(h));
-      leadDrop(drop, p, item ? this.hand(p, item.endsWith('L')) : p);
+      drop.vx = this.aimed.vx;
+      drop.vz = this.aimed.vz;
     }
+    if (own) B.sight = null;
     this.air.push(drop);
     if (own) { this.noise('plip', P.x, P.z, .3); emit('drop', { x: P.x, y: P.y, z: P.z }); if (this.mix > 0 && --this.mix <= 0) this.hue.copy(MILK); else this.hue.lerp(MILK, .12); this.flock.list.forEach((q, i) => this.after(.08 + hash(i, this.k) * .45, () => this.on && this.flock.list.includes(q) && this.drop(false, q, .75))); } return true;
   }
@@ -139,35 +148,35 @@ export class Mischief {
     if (this.mouth) { const m = this.mouth; m.t += dt; if (m.t > 1.6) { this.mouth = null; this.fill(m.f); this.noise('gulp', P.x, P.z, .4); } }
     this.want = this.within();
     this.aimed = null;
-    if (this.saved.ring && B.mode === 'air' && B.belly >= COST) {
-      const q = aim({ x: P.x, y: P.y - .1, z: P.z, vx: B.vel.x, vy: B.vel.y - .6, vz: B.vel.z }, this.place.cut, this.goal ||= {});
-      if (P.y - q.y > 1.6) this.aimed = this.target(q, P, dt);
-    }
-    this.ring.show(this.aimed, P.y - (this.aimed?.y || 0), this.aimed?.hot, dt);
+    if (this.saved.ring && B.mode === 'air' && B.belly >= COST && !this.courier?.flight.strike) {
+      const start = release(B), q = aim(start, this.place.cut, this.goal ||= {});
+      if (P.y - q.y > .45) this.aimed = this.target(q, P, start);
+    } else B.sight = null;
+    this.place.glance(this.aimed);
+    this.ring.show(this.aimed, P.y - (this.aimed?.y || 0), this.aimed?.who, dt);
     if ((this.said = (this.said || 0) + dt) > 20) { this.said = 0; this.ui.save(); }
   }
-  target(q, P, dt) {
-    q.who = null;
-    q.x = q.hx;
-    q.z = q.hz;
-    let near = false, best = Infinity;
+  target(q, P, start) {
+    let who = null, best = Infinity;
     const lock = this.courier?.intercept.lock?.person;
     for (const p of this.people.p) {
       if (p.gone || p.fallen || spared(p) || p === this.courier?.contact?.person || (lock && lock !== p)) continue;
       const x = p.x + Math.sin(p.yaw) * p.v * q.ht, z = p.z - Math.cos(p.yaw) * p.v * q.ht;
       const d = Math.hypot(x - q.hx, z - q.hz);
       if (d > 8 || q.y > p.y + .6 || P.y < p.y + 2) continue;
-      near = true;
       const priority = this.courier?.intercept.priority(p) || 0;
-      const radius = Math.min(1.95 + 2 * priority, .65 + q.ht * (3 + priority * 2));
-      if (d > radius || d - priority * 8 >= best) continue;
-      best = d - priority * 8;
-      q.who = p;
-      q.x = x;
-      q.z = z;
+      const radius = Math.min(2.5 + 2 * priority, .85 + q.ht * (3 + priority * 2));
+      const score = d - priority * 8 - (p === q.who ? .6 : 0);
+      if (d > radius || score >= best) continue;
+      best = score;
+      who = p;
     }
-    q.hot = !!q.who;
-    if (near) this.place.glance(Math.min(.65, Math.max(0, Math.atan2(P.y - q.y, Math.hypot(q.x - P.x, q.z - P.z)) - .42)), dt);
+    q.who = null;
+    if (who) {
+      const item = who.has.find(h => /^(icecream|phone|camera)/.test(h));
+      const hit = leadDrop(start, who, item ? this.hand(who, item.endsWith('L')) : who);
+      if (hit && !this.place.cut(P, hit)) Object.assign(q, hit, { who, vx: start.vx, vz: start.vz });
+    }
     return q;
   }
   crowns() { const q = this.pate, M = this.M, C = new THREE.Matrix4(); q.count = 0; for (const p of this.people.p) { if (!p.bald || p.d > 45 || q.count > 5) continue; const J = p.body.J[HEAD]; this.bone(p, HEAD, M).multiply(C.makeScale(...SKULL).setPosition(J[0], p.body.H - DOME, J[2] + SKULLZ)); q.setMatrixAt(q.count++, M); } if (q.count) q.instanceMatrix.needsUpdate = true; }

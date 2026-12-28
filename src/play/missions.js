@@ -1,4 +1,5 @@
 import { project } from '../data.js';
+import { contacts, dispatches } from '../pigeon/dispatches.js';
 import { STARTS } from '../places.js';
 import { on } from './bus.js';
 import { RUNS } from './spots.js';
@@ -21,18 +22,20 @@ const MISSIONS = {
   foot: [
     ['seat', 'Grab a seat', 'Press E beside an empty bench or café chair.'],
     ['sprint', 'Sprint down La Rambla', 'Hold Shift and W on La Rambla, south of Plaça de Catalunya.'],
-    ['transit', 'Catch a bus or train', 'Walk through an open door at a stop or station.'],
+    ['transit', 'Catch a bus or train', 'Press E at metro stairs to go down. Walk through an open train or bus door.'],
     ['interview', 'Finish a job interview', 'Press E at a company door. Stay for the verdict, hired or not.'],
     ['basilica', 'Visit Sagrada Família', 'Join the queue at the Nativity or Passion entrance and walk inside.'],
     ['row', 'Row on the Ciutadella lake', 'Press E at the west jetty in Parc de la Ciutadella, then W to row.'],
     ['zoo', 'Visit Zoo Barcelona', 'Walk into the zoo and press E at an enclosure to watch an animal.'],
   ],
   pigeon: [
+    ['dispatch', 'Secret missions · J', ''],
+    ['claws', 'Claw dive a lookout · F', 'Carry a secret message. Fly within 42 m of a lookout. Q locks on and F dives with claws. No drop needed.'],
     ['climb', 'Fly 60 m above ground', 'Hold W to climb. Try over a wide square.'],
     ['drop', 'Leave a gift on La Rambla', 'Fly over La Rambla and press Space. Eat with E to refill.'],
     ['snack', 'Steal a snack', 'Fly close to someone holding food and press E.'],
     ['perch', 'Perch on a stranger', 'Brake with S just above someone’s head or shoulder.'],
-    ['hat', 'Hit a hat', 'Line up the aiming ring over a hat and press Space.'],
+    ['hat', 'Hit a hat', 'Press C to aim. Move the sight with WASD or drag. Press Space when it turns gold.'],
   ],
   drive: [
     ['speed', 'Hit 100 km/h', 'Hold W and Shift on a long straight.'],
@@ -59,8 +62,10 @@ export class Missions {
     list.onclick = e => {
       const button = e.target.closest('button');
       if (!button) return;
+      if (button.dataset.track) return play.walk.pigeon.courier.start();
+      if (button.dataset.locate) return play.walk.pigeon.courier.post.beacon.locate();
       const open = button.getAttribute('aria-expanded') === 'true';
-      for (const b of list.querySelectorAll('button')) b.setAttribute('aria-expanded', String(b === button && !open));
+      for (const b of list.querySelectorAll('li > button')) b.setAttribute('aria-expanded', String(b === button && !open));
       if (!open) button.parentElement.scrollIntoView({ block: 'nearest' });
     };
     this.panel.addEventListener('click', e => { if (e.detail) play.walk.canvas.focus(); });
@@ -77,7 +82,12 @@ export class Missions {
     on('watchedanimal', () => this.complete('foot', 'zoo'));
     for (const result of ['hired', 'rejected']) on(result, () => this.complete('foot', 'interview'));
     on('drop', ({ x, z }) => { if (onRambla(play.streets, x, z)) this.complete('pigeon', 'drop'); });
-    on('eat', e => { if (e.from === 'hand') this.complete('pigeon', 'snack'); });
+    on('eat', e => { if (e.from === 'hand' && !e.contact) this.complete('pigeon', 'snack'); });
+    on('clawDive', () => this.complete('pigeon', 'claws'));
+    on('dispatchDelivered', ({ index }) => {
+      if (index + 1 === dispatches.length) this.complete('pigeon', 'dispatch');
+      this.changed = true;
+    });
     on('landed', e => { if (e.what === 'head' || e.what === 'shoulder') this.complete('pigeon', 'perch'); });
     on('splat', e => { if (e.own && e.on === 'hat') this.complete('pigeon', 'hat'); });
     on('race', e => { if (e.state === 'done') this.complete('drive', 'race'); });
@@ -115,6 +125,11 @@ export class Missions {
       heading.firstChild.textContent = TITLES[mode];
       list.innerHTML = rows.map(([, title, hint]) => `<li><button aria-expanded="false">${title}</button><p>${hint}</p></li>`).join('');
       list.scrollTop = 0;
+    }
+    if (mode === 'pigeon') {
+      const index = this.play.walk.pigeon.courier.game.saved.dispatch || 0;
+      const from = contacts[index], to = contacts[index + 1];
+      list.firstChild.lastChild.innerHTML = `<b>The seventh bird · ${index + 1}/${dispatches.length}</b><br>Meet ${from.name} in the gold rings at ${from.place}. Press E to take the message to ${to.name} at ${to.place}.<span><button data-track="start">${index ? 'Resume' : 'Start'}</button><button data-locate="map">Show on map</button></span>`;
     }
     let n = 0;
     rows.forEach(([id, title], i) => {

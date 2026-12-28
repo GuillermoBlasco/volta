@@ -3,6 +3,7 @@ import { bird } from './bird.js';
 import { contacts, dispatches } from './dispatches.js';
 import { angleTo, clamp } from '../data.js';
 import { H, under } from '../land.js';
+import { Beacon } from './beacon.js';
 import './post.css';
 
 const letter = `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="28" height="19" rx="2"/><path d="m5 10 13 10 13-10M5 27l10-9m16 9-10-9"/><circle cx="18" cy="19" r="3" fill="currentColor"/></svg>`;
@@ -13,19 +14,22 @@ export class Post {
   constructor(courier) {
     this.c = courier;
     this.markers = [];
-    const { swap, ui } = courier.pigeon;
-    this.root = ui.root;
-    const toggle = this.toggle = document.createElement('button');
-    toggle.className = 'post-toggle';
-    toggle.innerHTML = letter;
-    toggle.title = 'The seventh bird (J)';
-    toggle.setAttribute('aria-label', toggle.title);
-    swap.el.append(toggle);
+    this.root = courier.pigeon.ui.root;
+    this.beacon = new Beacon(courier);
     const box = this.box = document.createElement('div');
     box.className = 'post';
     box.innerHTML = `<div class="post-route"><div>${letter}<b></b><small></small></div><strong></strong><span></span></div>
       <div class="post-pin"></div><div class="post-threat"></div><div class="post-threat"></div><div class="post-threat"></div>
-      <div class="post-actions"><button data-key="KeyE"><kbd>E</kbd><span></span></button><button data-key="KeyQ"><kbd>Q</kbd><span>Lock</span></button><button data-key="KeyF"><kbd>F</kbd>Claws</button><button data-key="Space"><kbd>Space</kbd><span>Drop</span></button><button data-key="KeyV"><kbd>V</kbd>View</button></div>
+      <div class="drop-sight"><i></i><span></span></div>
+      <div class="post-actions">
+        <button data-key="KeyE"><kbd>E</kbd><span></span></button>
+        <button data-key="KeyQ"><kbd>Q</kbd><span>Lock</span></button>
+        <button data-key="KeyF"><kbd>F</kbd>Claw dive</button>
+        <button data-key="KeyC"><kbd>C</kbd><span>Aim</span></button>
+        <button data-key="Space"><kbd>Space</kbd><span>Drop</span></button>
+        <button data-key="KeyV"><kbd>V</kbd>View</button>
+        <button data-key="KeyJ" class="post-toggle">${letter}<kbd>J</kbd><span></span></button>
+      </div>
       <section class="post-film"><header></header><button class="post-exit" data-key="KeyJ" aria-label="Leave the network">×</button><button class="post-line" data-key="KeyE"><b></b><span></span><small></small></button></section>`;
     this.root.append(box);
     this.route = box.querySelector('.post-route');
@@ -34,12 +38,14 @@ export class Post {
     this.film = box.querySelector('.post-film');
     this.line = box.querySelector('.post-line');
     this.actions = box.querySelector('.post-actions');
+    this.toggle = box.querySelector('.post-toggle');
+    this.sight = box.querySelector('.drop-sight');
+    this.point = new Vector3();
     const press = code => {
       if (courier.pigeon.mode() !== 'ride' || courier.pigeon.busy?.() || !bird.on) return;
       courier.pigeon.press(code);
       courier.pigeon.canvas.focus();
     };
-    toggle.onclick = () => press('KeyJ');
     for (const b of box.querySelectorAll('button')) b.onclick = () => press(b.dataset.key);
     this.show(false);
   }
@@ -47,7 +53,10 @@ export class Post {
   show(on) {
     this.root.classList.toggle('posting', on);
     this.toggle.setAttribute('aria-pressed', on);
-    this.box.hidden = !on;
+    label(this.toggle.lastElementChild, on ? 'Leave mission' : 'Secret missions');
+    this.box.hidden = !bird.on;
+    this.route.hidden = this.pin.hidden = !on;
+    if (!on) for (const el of this.threats) el.hidden = true;
   }
 
   dialogue() {
@@ -94,39 +103,59 @@ export class Post {
     label(el, text);
   }
 
+  aim(cam) {
+    const { aimed: q } = this.c.game, el = this.sight;
+    el.hidden = !q || bird.view !== 1 && !bird.sight && !q.who;
+    if (el.hidden) return;
+    const v = this.point.set(q.x, q.y + .05 + H(q.x, q.z) - under(cam), q.z).project(cam);
+    const x = (1 + v.x) * innerWidth / 2, y = (1 - v.y) * innerHeight / 2;
+    el.hidden = v.z > 1 || v.z < -1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1;
+    if (el.hidden) return;
+    el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+    el.classList.toggle('locked', !!q.who);
+    label(el.lastElementChild, q.who ? 'Drop now' : bird.sight ? `${q.t.toFixed(1)} s` : '');
+  }
+
   draw() {
     const c = this.c, { game, contact, carrying, intercept, pigeon } = c;
-    if (!contact) return;
-    const live = pigeon.mode() === 'ride' && !pigeon.busy?.();
+    const live = bird.on && pigeon.mode() === 'ride' && !pigeon.busy?.();
     this.box.hidden = !live;
+    this.beacon.update(live && !c.scene && !pigeon.gps.inside?.on);
+    this.root.classList.toggle('aiming', live && !!bird.sight);
     if (!live) return;
     const cam = game.camera;
     if (c.scene) return this.shot(cam);
     cam.updateMatrixWorld();
+    this.aim(cam);
+    const [use, lock, claw, aim, drop] = this.actions.children;
+    const reach = contact && c.inReach(), ready = !!game.aimed?.who;
+    const food = game.want && (game.want.p ? 'Snatch' : 'Eat');
+    const action = reach ? carrying ? 'Deliver' : 'Take message' : c.nearby ? `Meet ${c.destination.name}` : pigeon.activity?.label || food;
+    use.hidden = !action;
+    label(use.lastElementChild, action || '');
+    lock.hidden = claw.hidden = !carrying;
+    label(lock.lastElementChild, intercept.lock ? 'Unlock' : 'Lock');
+    lock.classList.toggle('lit', !!intercept.lock);
+    aim.hidden = bird.mode !== 'air';
+    aim.classList.toggle('lit', !!bird.sight);
+    label(aim.lastElementChild, bird.sight ? 'Cancel aim' : 'Aim');
+    drop.classList.toggle('lit', ready);
+    label(drop.lastElementChild, bird.mode === 'air' ? 'Drop' : 'Fly');
+    if (!contact) return;
     const d = Math.round(Math.hypot(contact.x - bird.pos.x, contact.z - bird.pos.z));
     const turn = angleTo(bird.yaw, Math.atan2(contact.x - bird.pos.x, bird.pos.z - contact.z));
     const [head, goal, hint] = this.route.children;
     label(head.children[1], `${c.index + 1}/${dispatches.length}   ${c.dispatch.title}`);
     label(head.lastElementChild, carrying ? '♥'.repeat(intercept.lives) + '♡'.repeat(3 - intercept.lives) : '');
-    const reach = c.inReach(), ready = game.aimed?.who && intercept.priority(game.aimed.who);
-    const action = carrying ? 'Deliver' : 'Eat seeds';
-    label(goal, `${carrying ? 'Deliver to' : 'Find'} ${contact.name} · ${d} m`);
-    let help = carrying ? 'Dodge or knock out the lookouts' : `Fly low to ${contact.name}`;
-    if (ready) help = 'Gold ring · Drop now!';
+    label(goal, `${contact.place} · ${d} m`);
+    let help = carrying ? `To ${contact.name} · Q lock, F claw dive` : `Fly low to ${contact.name} in the gold rings`;
+    if (ready && intercept.priority(game.aimed.who)) help = 'Gold sight · Drop now!';
     if (d < 12) help = 'Brake with S and fly low';
     if (reach) help = carrying ? 'Hand over the message' : 'Eat seeds and take the message';
     label(hint, help);
     this.markers.length = 0;
     const direction = Math.abs(turn) > 2.45 ? '↶' : turn < -.38 ? '←' : turn > .38 ? '→' : '↓';
     this.marker(this.pin, contact.person?.gone ? contact : contact.person || contact, reach ? `E · ${action}` : `${direction} ${contact.name}`, 2.6, cam);
-    const [use, lock, claw, drop] = this.actions.children;
-    use.hidden = !reach;
-    label(use.lastElementChild, action);
-    lock.hidden = claw.hidden = !carrying;
-    label(lock.lastElementChild, intercept.lock ? 'Unlock' : 'Lock');
-    lock.classList.toggle('lit', !!intercept.lock);
-    drop.classList.toggle('lit', !!ready);
-    label(drop.lastElementChild, bird.mode === 'air' ? 'Drop' : 'Fly');
     this.threats.forEach((el, i) => {
       const g = intercept.guards[i];
       el.hidden = !g?.visible || g.down;
@@ -135,7 +164,7 @@ export class Post {
       el.classList.toggle('locked', locked);
       el.classList.toggle('firing', !!g.aim || !!g.shot);
       const warning = g.weapon === 'dart' ? 'Dart!' : 'Stone!';
-      const status = g.shot ? 'Dodge!' : g.aim ? warning : locked ? 'F · Claws' : 'Q · Lock';
+      const status = g.shot ? 'Dodge!' : g.aim ? warning : locked ? 'F · Claw dive' : 'Q · Lock';
       this.marker(el, g.person, `${status}  ${Math.round(g.distance)}m`, 2.1, cam);
     });
   }

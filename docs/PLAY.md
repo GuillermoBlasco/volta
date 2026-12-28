@@ -12,7 +12,7 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `patrol.js`, `roadblock.js`, `patrolhud.js` | The pursuit: motorbikes behind her, cars and officers ahead of her, and what of it is on the screen. See The pursuit below |
 | `runs.js`, `dares.js`, `gaps.js` | Runs and dares count through `Play.count(what, n, max)` |
 | `lesson.js`, `walk.js` | First lessons for bike, pigeon, car and walking. The [driving lesson](DRIVE.md) covers the pedals, steering, boost, radio, Self-drive and taking back control. Skip with the × button or Enter. Each mode remembers its own lesson. |
-| `missions.js`, `missions.css` | Five missions per mode, in any order. The list on the left keeps completed missions between visits. Click a mission for a hint or the heading to fold the list. |
+| `missions.js`, `missions.css` | Missions for each mode, in any order. The list on the left keeps completed missions between visits. Click a mission for a hint or the heading to fold the list. |
 | `../moment.js` | Time of day, weather and graphics at the top right. It shows `saved.clock`, `saved.rain` and `saved.quality`, including changes from the Ride menu |
 | `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |
 | `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. How one light goes over into the next: `docs/LIGHT.md`. `DAY.speed`: only for the hire and its meter 1 second is 30 |
@@ -29,6 +29,10 @@ Tap Space (A on a pad) early enough for the front tyre to clear the stone, or sl
 | `trip.js` | Metro, FGC and bus on the maps, and the guide along a journey. The journey itself is worked out by `src/transit/journey.js` (rounds over the real timetable, a few milliseconds at a time) |
 | `edge.js`, `expand.js` | The card at the edge of what is built, and the prompt for the next square: `docs/EXPAND.md` |
 | `spawn.js`, `spawn-places.js` | Where to start: twelve places with pictures from the game, a search, any point of the map |
+
+As a pigeon, press `C` to aim. The bird slows and flies level while you move the sight with `WASD` or drag. `Space` drops, `C` cancels, and `G` switches the sight off for extra points. A gold sight leads a moving target. `V` switches to the bird’s eyes. Press `E` over a red run ring or a walking activity to land in the right mode before it starts.
+
+**The seventh bird** is one mission with three dispatches. `J` starts or leaves it. The gold envelopes on the map explain each stop. The current contact has a column of gold rings. Fly low and press `E` to meet them. While carrying a message, `Q` locks a lookout within 42 m, and `F` dives with claws. Finish a delivery to save the next starting point.
 
 Her bike is sunk below the street during a walk, not hidden: its lamp is one of the scene's lights, and one light less makes every material new (35 s).
 

@@ -34,7 +34,7 @@ const PRACTICE = {
     { title: 'Take flight', text: 'Hold <kbd>W</kbd> to flap and climb', small: 'From the ground, flap to take off again', check: ({ walk }) => walk.pigeon.flight.up && walk.pigeon.bird.mode === 'air' },
     { title: 'Bank', text: 'Turn in the air with <kbd>A</kbd> or <kbd>D</kbd>', check: ({ walk }) => Math.abs(walk.pigeon.flight.x) > .3 && walk.pigeon.bird.mode === 'air' },
     { title: 'Dive', text: 'Hold <kbd>Shift</kbd> to fold your wings', small: 'Let go and flap to pull up', check: ({ walk }) => walk.pigeon.flight.dive && walk.pigeon.bird.mode === 'air' },
-    { title: 'Touch down', text: 'Hold <kbd>S</kbd> to brake and land', small: 'Near food, press E to eat. In flight, Space drops a present.', check: ({ walk }) => walk.pigeon.flight.down },
+    { title: 'Touch down', text: 'Hold <kbd>S</kbd> to brake and land', small: 'E eats. In flight, C aims and Space drops. J starts secret missions.', check: ({ walk }) => walk.pigeon.flight.down },
     { title: 'Barcelona from above', text: '<kbd>N</kbd> deals a dare. <kbd>Tab</kbd> takes you back.' },
   ],
   drive: [

@@ -93,7 +93,7 @@ export class Foot {
     if (name === 'sit') { this.seat = o.high ?? .42; this.v = 0; return new Promise(ok => { this.act = { name, len: Infinity, t: 0, pose: t => { if (t > len && ok) { ok(name); ok = null; } return sit(this.t, clamp(t / len, 0, 1), this.seat); }, end() {} }; }); }
     if (name === 'rise') { this.act = null; return this.start(name, len, { pose: t => sit(this.t, 1 - t / len, this.seat ?? .42) }); } return Promise.resolve(null);
   }
-  tick(dt) { const A = this.act; if (!A) return; A.t += dt; A.move?.(A.t, dt); this.draw(A.pose(Math.min(A.t, A.len)), A.bike); this.set(); if (A.t >= A.len) { this.act = null; A.end(); } }
+  tick(dt) { const A = this.act; if (!A) return; A.t += dt; A.move?.(A.t, dt); if (A.pose) { this.draw(A.pose(Math.min(A.t, A.len)), A.bike); this.set(); } else this.stand(dt); if (A.t >= A.len) { this.act = null; A.end(); } }
   /** Forwards by d metres, round whatever stands there. How far she really got. */
   push(d) {
     const dx = Math.sin(this.yaw) * d, dz = -Math.cos(this.yaw) * d;

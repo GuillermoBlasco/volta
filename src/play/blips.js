@@ -14,6 +14,7 @@ export const ICONS = {
   police: { c: '#1b3f94', top: 60, name: 'Police', d: 'M0-9 7.5-6V0C7.5 5 4 7.5 0 9.5-4 7.5-7.5 5-7.5 0V-6ZM-3.5 0-1 3 4-3' },
   thief: { c: '#ff1f2e', top: 95, name: 'Thief', d: 'M-8-3H8L6 2H1.5L0 0-1.5 2H-6ZM-5-6C-3-9 3-9 5-6M-4 6C-2 8 2 8 4 6', pulse: true },
   bike: { c: '#ffffff', ink: '#d4001a', top: 80, name: 'Your bike', d: 'M-5 3.5m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0M5 3.5m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0M-5 3.5-2-3.5H3.5L5 3.5M-2-3.5 0 3.5 3.5-3.5M2.5-6.5H5' },
+  dispatch: { c: '#ffe369', ink: '#101c27', top: 84, name: 'Secret pigeon missions', d: 'M-8-6H8V6H-8ZM-8-5 0 1 8-5M-8 6-3-1M8 6 3-1' },
   challenge: { c: '#ff7a00', top: 45, name: 'Challenges', d: 'M-5-8H5V-3C5 1 3 3 0 3S-5 1-5-3ZM5-6H8C8-2 7-1 4.5-1M-5-6H-8C-8-2-7-1-4.5-1M0 3V7M-4 8H4' },
   race: { c: '#14161a', ink: '#ffc21a', top: 47, name: 'Races, by car', d: 'M-6 9.500V-9M-6-8.500H7.500V1.500H-6M-6-3.500H7.500M-1.500-8.500V1.500M3-8.500V1.500' },
   trap: { c: '#e01919', top: 48, name: 'Traps for the police', d: 'M0-8 9 7.500H-9ZM0-2.500V2M0 4.800V5' },

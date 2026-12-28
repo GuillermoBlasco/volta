@@ -2,6 +2,7 @@
 //   street   the eye is above the ground. Where stairs lead down near by, the pavement is cut open with a stencil and the real steps show through it
 //   mouth    the eye is under the ground but may look up through the opening: first the street, then this world over it, which covers everything but the opening
 //   below    only this world is drawn
+import { MetroPlan } from './map.js';
 import * as THREE from 'three'; import { U, clamp, lerp } from '../data.js'; import { L } from '../light/chunks.js'; import { LOOK } from '../light/finish.js'; import { H } from '../land.js'; import { sunMap } from '../lean.js';
 import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath } from './kit/shape.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js';
 
@@ -9,20 +10,46 @@ import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'
 export const EXPOSURE = 1.3, INSIDE = { con: 1.5, sat: .98, cool: .3, warm: .1, bloom: .05, key: .43, open: 1 };
 const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+function platformLevels(floors) {
+  const heights = new Map(), levels = new Map();
+  for (const q of floors.pieces) if (/^p\d+$/.test(q.zone) && q.y0 === q.y1) heights.set(q.zone, q.y0);
+  let last = Infinity, level = 1;
+  for (const [zone, y] of [...heights].sort((a, b) => b[1] - a[1])) {
+    if (last - y > 2) { last = y; level++; }
+    levels.set(zone, level);
+  }
+  return levels;
+}
+
 export class Below {
   /** G: window.LDN, everything the game is made of. */
   constructor(G) {
     this.G = G; this.foot = G.foot; this.hero = G.bike.hero.root; this.street = G.scene; this.scene = new THREE.Scene(); this.scene.background = null; this.scene.fog = new THREE.FogExp2(0x050505, .0008); this.mode = 'street'; this.depth = 0; this.stations = new Map(); this.parts = []; this.mouths = []; this.above = new Above(G, this.scene); this.light();
+    if (G.gps) G.gps.metro = this;
     this.here = new Set(); this.foot.before.add(dt => { for (const p of this.parts) p.update?.(dt); for (const S of this.here) for (const f of S.ticks) f(dt); }); this.cars = this.foot.cars; this.doors = this.use(new Entrances(this)); for (const [q, S] of [[this.doors.lid, this.street], [this.doors.pit, this.street], [this.back.children[0], this.back]]) this.above.shaders(q, S);
   }
   /** True while only this world is drawn: the street may rest. */
   get on() { return this.mode === 'below'; }
+  get plan2d() {
+    const { floor, car } = this.foot;
+    if (!floor || car) { this.plan = null; return null; }
+    if (this.plan?.floor === floor && this.plan.zone === floor.now) return this.plan;
+    const station = [...this.here].find(s => s.floors === floor);
+    if (!station && this.tunnelWalk?.walk?.floor !== floor) return null;
+    this.plan = new MetroPlan(floor, station, this.tunnelWalk);
+    return this.plan;
+  }
   /** Where she is, for the plate that names the street above ground: the station and its lines, or the train and its next stop. Null in the street. */
   get place() {
     if (this.norrsken?.on) return this.norrsken.place;
     if (this.temple?.on) return this.temple.place;
+    if (this.tunnelWalk?.place) return this.tunnelWalk.place;
     const F = this.foot, r = F.car?.train?.run; if (r) { const n = r.next?.[0]?.stop; return { street: `${r.line.id} ${r.headsign || ''}`.trim(), hood: n?.name ? 'Next: ' + n.name : 'Metro', cross: '', two: true }; }
-    const S = F.floor && [...this.here].find(q => q.floors === F.floor); return S ? { street: S.facts.name, hood: [...new Set((S.facts.parts || []).flatMap(q => q.line.split('/')))].join(' · '), cross: '', two: true } : null;
+    const S = F.floor && [...this.here].find(q => q.floors === F.floor);
+    if (!S) return null;
+    const lines = new Set((S.facts.parts || []).flatMap(q => q.line.split('/')));
+    const level = S.platformLevels.get(F.floor.now) ?? 1;
+    return { street: S.facts.name, hood: [`Floor -${level}`, ...lines].join(' · '), cross: '', two: true };
   }
   /** TRAINS, BUSES and others: { update(dt) before she moves, frame(dt, camera) before a picture }. */
   use(part) { this.parts.push(part); return part; }
@@ -31,7 +58,7 @@ export class Below {
   // ---- stations
   /** Loads and builds a station beside the game; resolves with { id, floors, group, mouths } when it can be walked. */
   need(id) { let s = this.stations.get(id); if (!s) { this.stations.set(id, s = this.build(id)); s.catch(e => { console.error('station ' + id, e); this.stations.delete(id); }); } return s; }
-  async build(id) { const kit = await import('./kit/index.js'), S = await kit.build(id, this); S.group.updateMatrixWorld(true); await this.ship(S); await this.ready(S.group); this.scene.add(S.group); this.mouths.push(...S.mouths || []); S.live = true; S.cars = this.cars; this.here.add(S); if (S.lifts?.length) this.lifts?.add(S); S.enter?.(); emit('station', { id, on: true }); return S; }
+  async build(id) { const kit = await import('./kit/index.js'), S = await kit.build(id, this); S.group.updateMatrixWorld(true); await this.ship(S); await this.ready(S.group); this.scene.add(S.group); S.platformLevels = platformLevels(S.floors); this.mouths.push(...S.mouths || []); S.live = true; S.cars = this.cars; this.here.add(S); if (S.lifts?.length) this.lifts?.add(S); S.enter?.(); emit('station', { id, on: true }); return S; }
   drop(id) { const s = this.stations.get(id); if (!s) return; this.stations.delete(id); s.then(S => { S.live = false; this.here.delete(S); this.lifts?.drop(S); S.exit?.(); this.scene.remove(S.group); this.mouths = this.mouths.filter(m => !S.mouths?.includes(m)); S.dispose(); emit('station', { id, on: false }); }); }
   /** Before anything is seen it is drawn once in secret: src/transit/above.js. */
   ready(o) { return this.above.ready(this.scene, o, breath); }

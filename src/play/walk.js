@@ -12,6 +12,7 @@ export class Walk {
   /** o: { foot, pigeon, bike, game, streets, people, street, sound, ui, canvas, I, K, A, ground, gps(), play, put(g, yaw), glide(seconds), mode(), busy() } */
   constructor(o) {
     Object.assign(this, o); this.free = false; this.home = 'bike'; this.head = 0; this.brisk = false; this.locked = false; this.seat = null; this.side = 1; this.jam = 0; this.t = 0; this.met = 8; this.at = -1; this.c = {}; this.root = this.ui.root; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
+    this.pigeon.landFor = activity => this.landFor(activity);
     this.pigeon.swap.go = k => this.go(k); this.pigeon.turn = () => this.turn(); this.hook(); this.hear(); this.mark(); this.A.somewhere = () => this.somewhere();
   }
   hook() {
@@ -51,7 +52,52 @@ export class Walk {
   /** On her own feet at this very spot, from wherever she is. */
   async set(x, z, yaw, quiet) { if (bird.on) this.pigeon.go('bike'); if (!this.free) this.begin(true); const far = Math.hypot(x - this.foot.pos.x, z - this.foot.pos.z) > 150, there = this.A.to(x, z, yaw, quiet); if (far) this.glide(0); await there; this.stand(x, z, yaw); const F = this.foot, p = { x, z }; this.streets.resolve(p, .28); this.streets.bumpPosts(p, .28); F.pos.set(p.x, 0, p.z); F.stand(); F.tell(); /* not a better place nearby: this one */ if (this.at >= 0) { this.kept = Math.min(3, this.at); this.at = -1; } /* the lesson waits for the next walk */ this.mark(); }
   /** Once a step of the world, on whichever way. The edge of the city and the choice of places come once the ride runs. */
-  step(dt) { this.edge?.step(dt); this.trip?.step(dt); if (this.asked || (this.age = (this.age || 0) + dt) < 4) return; this.asked = true; this.rest(); }
+  step(dt) {
+    if (bird.on) this.pigeon.activity = this.activity(dt);
+    if (this.landing && this.mode() === 'ride' && !this.busy()) {
+      const { run, use, x, z } = this.landing;
+      this.landing = null;
+      if (Math.hypot(this.bike.pos.x - x, this.bike.pos.z - z) < 3) {
+        if (run && this.way === 'bike') this.play.runs.start(run.id, true);
+        else if (use && this.way === 'walk') use();
+      }
+    }
+    this.edge?.step(dt); this.trip?.step(dt); if (this.asked || (this.age = (this.age || 0) + dt) < 4) return; this.asked = true; this.rest();
+  }
+  activity(dt) {
+    const p = bird.pos, { courier } = this.pigeon;
+    const free = !courier.contact && !this.gps()?.inside?.on && !this.play.snatch?.run.on;
+    const run = this.play.runs.markers(dt, p, free);
+    if (!free || this.busy() || bird.mode === 'hit' || p.y > 15 || courier.nearby) return;
+    if (run) return { label: `Bike run · ${run.name}`, run, x: run.x, z: run.z };
+    if (p.y > 8 || courier.game.want || this.pigeon.solid.water(p.x, p.z)) return;
+    const { x, z } = p, door = this.foot.door;
+    const bell = door?.nearby(p)[0];
+    if (bell) return { label: `Walk · Ring at ${bell.name}`, x: bell.x, z: bell.z, use: () => door.key('use') };
+    for (const part of this.foot.more) {
+      const label = part.landing?.(p);
+      if (label) return { label: `Walk · ${label}`, x, z, use: () => part.key('use') };
+    }
+    if (this.bench(p)) return { label: 'Walk · Sit down', x, z, use: () => this.foot.key('use') };
+  }
+  landFor(activity) {
+    if (this.busy() || this.mode() !== 'ride' || !bird.on) return;
+    const { run, x, z } = activity, yaw = run ? run.at[2] : bird.yaw;
+    this.landing = activity;
+    this.home = run ? 'bike' : 'walk';
+    this.A.to(x, z, yaw);
+    this.pigeon.back(true);
+    if (!run) {
+      this.begin(true);
+      const f = this.foot;
+      f.blend = null;
+      f.pos.set(x, 0, z);
+      this.streets.resolve(f.pos, .28);
+      this.streets.bumpPosts(f.pos, .28);
+      f.stand(); f.tell();
+    }
+    this.mark();
+  }
   async rest() { const [{ Edge }, { Trip }] = await Promise.all([import('./edge.js'), import('./trip.js')]);  this.edge = new Edge({ walk: this, foot: this.foot, bike: this.bike, ground: this.ground, ui: this.ui, A: this.A, mode: this.mode }); this.trip = new Trip(this); }
   /** The menu's "Start somewhere else". */
   async somewhere() { const { Spawn } = await import('./spawn.js'); (this.spawner ||= new Spawn(this)).show(null); }
@@ -135,7 +181,7 @@ export class Walk {
 
   // ---------- seats
   /** A free place on a bench or at a table of a terrace, an arm's length away. */
-  bench() { if (!this.above) return null; const p = this.foot.pos; let b = null, bd = 1.5; for (const s of this.people.spots.near(p.x, p.z, 2)) { if (s.how !== 'sit') continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd && !this.people.p.some(q => q.spot === s.id || Math.hypot(q.x - s.x, q.z - s.z) < .35)) { bd = d; b = s; } } return b; }
+  bench(p = this.foot.pos) { if (!this.above) return null; let b = null, bd = 1.5; for (const s of this.people.spots.near(p.x, p.z, 2)) { if (s.how !== 'sit') continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd && !this.people.p.some(q => q.spot === s.id || Math.hypot(q.x - s.x, q.z - s.z) < .35)) { bd = d; b = s; } } return b; }
   sit(s) { const F = this.foot; this.people.taken.add(s.id); this.seat = s; this.was = [F.pos.x, F.pos.z]; F.glide(); F.pos.set(s.x + Math.sin(s.yaw) * .2, 0, s.z - Math.cos(s.yaw) * .2); this.head = s.yaw; F.play('sit', { high: s.seat, face: s.yaw }); this.c.sat = 1; this.ui.hint('<kbd class="tap">E</kbd> Stand up'); }
   rise() { const F = this.foot, s = this.seat; if (!s) return; this.seat = null; this.ui.hint(''); F.play('rise').then(() => { if (!F.on) return; F.glide(); const [x, z] = this.was; F.pos.set(x, 0, z); }); }
   word() { return this.foot.active && !this.seat && this.bench() ? '<kbd class="tap">E</kbd> Sit down' : ''; }

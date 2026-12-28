@@ -15,7 +15,16 @@ export class Flight {
   }
   /** What the hands want: from keys, mouse, pad or finger. */
   read(dt) {
-    const k = held, x = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + stick.x, -1, 1); this.x = damp(this.x || 0, x, 9, dt); this.y = stick.y; this.up = !!(k.KeyW || k.ArrowUp || stick.flap); this.down = !!(k.KeyS || k.ArrowDown || stick.brake); this.dive = !!(k.ShiftLeft || k.ShiftRight || stick.dive);
+    const k = held, x = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + stick.x, -1, 1);
+    this.up = !!(k.KeyW || k.ArrowUp || stick.flap); this.down = !!(k.KeyS || k.ArrowDown || stick.brake); this.dive = !!(k.ShiftLeft || k.ShiftRight || stick.dive);
+    if (bird.mode !== 'air' || this.dive) bird.sight = null;
+    const sight = bird.sight;
+    if (sight) {
+      sight.x = clamp(sight.x + x * dt * 8, -6, 6);
+      sight.forward = clamp(sight.forward + (this.up - this.down + stick.y) * dt * 8, -Math.min(4, this.v * .65), 7);
+      this.up = this.down = false;
+    }
+    this.x = damp(this.x || 0, sight ? 0 : x, 9, dt); this.y = sight ? 0 : stick.y;
   }
   update(dt) {
     this.t += dt; bird.t += dt; this.read(dt); const m = bird.mode; if (m === 'air') this.air(dt); else if (m === 'hit') this.tumble(dt); else this.stand(dt); bird.speed = bird.vel.length(); if (this.t > (this.look || 0)) { this.look = this.t + .1; bird.over = bird.pos.y - FEET - this.w.floor(bird.pos.x, bird.pos.y, bird.pos.z).y; }
@@ -27,6 +36,7 @@ export class Flight {
     if (this.aim) return this.settle(dt);
     // the way it wants to go, up or down
     let want = v > EASY + 1 ? -.03 : -.075; if (this.up && !sprint) want = v > 13 ? .8 : .62 * clamp((v - 3) / 4, .5, 1) * heavy; if (sprint) want = .02; if (fold) want = -1.02; const high = clamp((b.over - 2.5) / 5, 0, 1); if (this.down) want = lerp(-.12 - .3 * clamp((5 - v) / 3, 0, 1), -.72, high); /* from high up it comes down steeply on spread wings */ if (this.y) want = clamp(want * (1 - Math.abs(this.y)) + this.y * (this.y > 0 ? .8 : 1.1), -1.15, .9);
+    if (b.sight) { want = 0; v = damp(v, 5, 3, dt); }
     if (p.y > CEILING - 25) want = Math.min(want, (CEILING - p.y) / 25 * .5);
     // help: over the road and the roofs the air is a cushion, and the bird sees walls coming
     const over = b.over; const deep = 1.2 + v * v * (1 - Math.cos(this.gamma)) / 20; /* the height it takes to pull out */ if (!this.down && over < deep + 1.5 && want < 0) { const k = clamp((over - .5 - (fold ? deep * .75 : 0)) / deep, 0, 1); want = lerp(over < .6 ? .12 : .012, want, k); } this.sense(dt, v); if (this.riseHelp > 0) want = Math.max(want, this.riseHelp);

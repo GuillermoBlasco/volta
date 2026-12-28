@@ -1,6 +1,14 @@
-.swap .post-toggle { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; }
-#ui.flying .swap .post-toggle { display: grid; }
-.swap .post-toggle[aria-pressed=true] { background: #ffe369; color: #101c27; }
+.post [hidden], .post[hidden] { display: none; }
+.post-toggle svg { width: 21px; vertical-align: middle; margin-right: 5px; }
+.post-toggle[aria-pressed=false] { color: var(--gold); }
+.drop-sight { position: absolute; left: 0; top: 0; width: 32px; height: 32px; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 3px #101c27, inset 0 0 3px #101c27; pointer-events: none; }
+.drop-sight.locked { color: var(--gold); background: #ffd23a29; }
+.drop-sight i { position: absolute; inset: 12px; background: currentColor; border-radius: 50%; box-shadow: 0 0 3px #101c27; }
+.drop-sight::before,.drop-sight::after { content: ''; position: absolute; inset: 13px -7px; border-inline: 9px solid; filter: drop-shadow(0 1px 1px #101c27); }
+.drop-sight::after { transform: rotate(90deg); }
+.drop-sight span:not(:empty) { position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%); white-space: nowrap; background: var(--night); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+#ui.aiming.flying .post-actions::before { content: 'WASD or drag to move the sight'; position: absolute; bottom: calc(100% + 6px); right: 0; white-space: nowrap; padding: 4px 10px; background: var(--night); border-radius: 4px; }
+#ui.aiming.flying :is(.tut,.missions,.crow) { visibility: hidden; }
 #ui.posting :is(.missions,.tut,.hint), #ui.post-scene > :is(.beak,.where,.top,.swap,.speed,.crow,.rise,.bite) { visibility: hidden; }
 .post { --sea: #9ce5df; --gold: #ffe369; --night: #101c27; position: absolute; inset: 0; z-index: 4; color: #f5f8ee; font: 600 15px/1.3 var(--font-sans); }
 .post button { pointer-events: auto; }
@@ -17,8 +25,8 @@
 .post-threat { --gold: #ff896c; }
 .post-threat.locked { outline: 2px solid white; outline-offset: 3px; }
 .post-threat.firing { --gold: #bd302b; color: white; }
-.post-actions { position: absolute; right: 24px; bottom: 160px; display: flex; gap: 6px; }
-.post-actions button { padding: 7px 10px; border-radius: 18px; background: #101c27ed; }
+.post-actions { position: absolute; right: 24px; bottom: 148px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: min(640px, 60%); }
+.post-actions button { white-space: nowrap; padding: 7px 10px; border-radius: 18px; background: #101c27ed; }
 .post-actions button:first-child,.post-actions button.lit { background: var(--gold); color: var(--night); }
 .post-actions kbd { font: 700 13px var(--font-sans); margin-right: 5px; color: var(--sea); }
 .post-actions :is(.lit,button:first-child) kbd { color: inherit; }
@@ -34,18 +42,27 @@
 .post-paper::before { content: ''; display: block; position: absolute; inset: 0 0 auto; height: 6px; background: repeating-linear-gradient(-55deg,#bb392d 0 12px,transparent 12px 24px,#254a78 24px 36px,transparent 36px 48px); }
 .post-paper :is(b,small) { color: #a33426; }
 @media (max-width: 760px), (max-height: 560px) {
-  .swap .post-toggle { left: auto; right: 120px; }
+  .post-toggle svg { display: none; }
   #ui.posting :is(.beak,.top,.where) { display: none; }
   .post-route { top: 10px; left: 10px; padding: 5px 10px; }
   .post-route strong { font-size: 16px; margin: 0; }
   .post-route :is(div,span),.post-film header { font-size: 12px; }
-  .post-actions { bottom: 134px; right: 12px; flex-wrap: wrap; justify-content: flex-end; max-width: 95%; }
+  .post-actions { bottom: 142px; right: 12px; max-width: calc(100% - 24px); }
   .post-actions button { font-size: 14px; padding: 9px; }
   .post-line { padding: 10px 14px; }
   .post-line span { font-size: 16px; }
 }
+@media (max-width: 580px) and (min-height: 561px) {
+  .post-actions { max-width: max(136px, calc(100% - 224px)); }
+  .post-actions button { max-width: 100%; white-space: normal; }
+  #ui.aiming.flying .post-actions::before { max-width: 100%; white-space: normal; }
+}
 @media (max-height: 560px) {
   .post-actions { bottom: 72px; right: 8px; max-width: 200px; }
+  .post-actions button { max-width: 100%; white-space: normal; }
   .post-film header { left: 2%; }
 }
-@media (pointer: coarse) { .post-actions kbd { display: none; } }
+@media (pointer: coarse) {
+  .post-actions kbd { display: none; }
+  #ui.aiming.flying .post-actions::before { content: 'Drag to move the sight'; }
+}

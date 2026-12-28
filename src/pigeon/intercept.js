@@ -70,6 +70,7 @@ export class Intercept {
     if (!this.lock) this.select();
     if (!this.lock) return;
     if (bird.mode !== 'air') return game.card.shout('Take off first');
+    bird.sight = null;
     flight.aim = null;
     flight.strike = this.lock;
     this.diveTime = 0;
@@ -99,7 +100,7 @@ export class Intercept {
     bird.vel.copy(dir).multiplyScalar(bird.speed);
     flight.move(Math.min(dt, distance / bird.speed));
     if (bird.mode !== 'air' || bird.pos.distanceTo(target) > .55) return true;
-    this.knock(g.person);
+    if (this.knock(g.person)) emit('clawDive');
     flight.strike = null;
     view.shake = .55;
     flight.gamma = bird.pitch = .8;

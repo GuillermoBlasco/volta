@@ -9,6 +9,7 @@ export { on, emit };
 export const bird = {
   on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, speed: 0,
   mode: 'perch', // 'air' | 'ground' (walks) | 'perch' (sits on something small) | 'hit' (tumbles after a crash)
+  sight: null,
   belly: 50, // 0..100; the mischief fills it and empties it
   what: '', ref: null, // what it stands on, and the person, car or thing itself
   over: 1, // metres of air below the feet

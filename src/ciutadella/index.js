@@ -21,12 +21,14 @@ export class Ciutadella {
       if (this.watch && (foot.shot !== this.watch || foot.I.go || foot.I.brake || foot.I.steer || foot.I.hop)) this.leave();
     });
   }
+  landing(p) {
+    if (this.lake?.near(p)) return 'Row on the lake';
+    const place = this.zoo?.near(p);
+    return place ? 'Watch · ' + place.english : '';
+  }
   hint() {
-    const f = this.foot;
-    if (f.away) return '';
-    if (this.lake?.near()) return use + 'Row on the lake';
-    const place = this.zoo?.near(f.pos);
-    return place ? use + 'Watch · ' + place.english : '';
+    const label = !this.foot.away && this.landing(this.foot.pos);
+    return label ? use + label : '';
   }
   key(k) {
     if (k !== 'use') return false;

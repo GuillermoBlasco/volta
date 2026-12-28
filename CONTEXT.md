@@ -62,7 +62,7 @@ _Avoid_: pursuit
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
 - The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
-- Unlike **missions**, **dispatches** follow a story in order. The pigeon can evade the **lookouts** or knock them down.
+- The seventh bird is a pigeon **mission** with three **dispatches** in story order. The pigeon can evade **lookouts** or knock them down with a drop or a claw dive.
 - The player boards a **rowing boat** on foot and returns to the same jetty. Rowing does not count towards a public transport **mission**.
 - The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.
 - Visitors protest if the player tries to enter from the street before their turn in the **entrance queue**.
