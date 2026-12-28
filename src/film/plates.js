@@ -16,11 +16,15 @@ const VS = 'varying vec2 u; void main() { u = position.xy * .5 + .5; gl_Position
 /** The pictures of one folder: finds, loads and forgets them. */
 class Roll {
   constructor(src, renderer) { this.src = src; this.r = renderer; this.tex = new Map(); this.there = new Map(); }
-  async blob(n) { if (n < 1 || this.there.get(n) === false) return null; const r = await fetch(`./work/plates/${this.src}/${String(n).padStart(4, '0')}.png`), ok = r.ok && /^image/.test(r.headers.get('content-type') || ''); this.there.set(n, ok); return ok ? r.blob() : null; }
+  /** Picture n, or null where there is none. Not read as a Blob: the browser keeps only some 2 GB of those and refuses all after them, which is less than one shot in 4K takes. */
+  async picture(n) {
+    if (n < 1 || this.there.get(n) === false) return null; const r = await fetch(`./work/plates/${this.src}/${String(n).padStart(4, '0')}.png`), ok = r.ok && /^image/.test(r.headers.get('content-type') || ''); this.there.set(n, ok); if (!ok) return null;
+    const plain = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, file = new ImageDecoder({ data: await r.arrayBuffer(), type: 'image/png', ...plain }), { image } = await file.decode(), b = await createImageBitmap(image, plain); image.close(); file.close(); return b;
+  }
   /** Loads the picture for number n, or its nearest neighbour, unless it is here already. */
   async load(n) {
-    if (this.tex.has(n)) return; let b = null; for (let d = 0; d < FAR && !b; d++) b = await this.blob(n - d) || (d ? await this.blob(n + d) : null); if (!b) throw new Error(`film: no pictures in work/plates/${this.src}; film them with node tools/film.mjs plates ${this.src}`);
-    const t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; this.r.initTexture(t); if (this.tex.has(n)) return this.free(n, t, false); this.tex.set(n, t);
+    if (this.tex.has(n)) return; let b = null; for (let d = 0; d < FAR && !b; d++) b = await this.picture(n - d) || (d ? await this.picture(n + d) : null); if (!b) throw new Error(`film: no pictures in work/plates/${this.src}; film them with node tools/film.mjs plates ${this.src}`);
+    const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; this.r.initTexture(t); if (this.tex.has(n)) return this.free(n, t, false); this.tex.set(n, t);
   }
   /** Forgets every picture that is not in the list. */
   keep(list) { for (const [k, t] of [...this.tex]) if (!list.has(k)) this.free(k, t); }
