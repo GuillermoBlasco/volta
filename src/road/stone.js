@@ -3,9 +3,8 @@
 // Two stacks of pictures: tStone is colour with the joint depth in alpha, tStoneN is slope (r, g), roughness (b) and a number per stone (a).
 import * as THREE from 'three';
 import { R } from './map.js';
-export const LAYER = { slab: 0, hex: 1, plank: 2, sett: 3, granite: 4, dirt: 5, stone: 6, mastic: 7, smooth: 8, panot: 9 }, TILE = [2.4, 2.25, 2.4, 3.2, 1.6, 4, 2.4, 1.6, 1.6, 1.6]; // metres each picture covers; hex is 2.25 by 2.165
-/** Rows of the panot picture, eight tiles wide: 0 to 2 the flower, 3 four rings, 4 and 5 four pads, 6 nine pads, 7 circles. */
-export const PANOT = { flower: [0, 3], rings: [3, 1], four: [4, 2], nine: [6, 1], circles: [7, 1] };
+export const LAYER = { slab: 0, hex: 1, plank: 2, sett: 3, granite: 4, dirt: 5, stone: 6, mastic: 7, smooth: 8, panot: 9 }, TILE = [2.4, 2.25, 2.4, 3.2, 1.6, 4, 2.4, 1.6, 1.6, 1.6];
+export const PANOT = { flower: 0, rings: 2, four: 3, nine: 4, circles: 5, calavera: 6, diagonal: 7 };
 
 /** Small helpers for every shader here: a steady hash and value noise that repeats every `per` cells. */
 export const HASH = `float hs(vec2 p) { uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334677u, 3812015801u); uint n = (q.x ^ q.y) * 1597334677u; n ^= n >> 15u; n *= 2246822519u; n ^= n >> 13u; return float(n & 0xffffffu) / 16777216.; }
@@ -19,23 +18,66 @@ const FRAG = `precision highp float; varying vec2 u; uniform float mode, part; $
     { rh = 3.2 / 28.; bl = .2; float w = (vn(vec2(p.x * 5., p.y * 1.25), 16.) - .5) * .022; p.y = mod(p.y + w, T); row = floor(p.y / rh); off = mod(row, 2.) * .1 + hs1(row, 9.) * .05; }
     float y = mod(p.y, rh), x = mod(p.x + off, T), i = floor(x / bl), nx = T / bl, a = x - i * bl; if (mode > 2.5) { float j0 = (hs1(i, row + 40.) - .5) * .05, j1 = (hs1(mod(i + 1., nx), row + 40.) - .5) * .05; if (a < j0) { i = mod(i - 1. + nx, nx); a = j0 - a; a = min(a, bl); } else if (a > bl + j1) { a = a - bl - j1; i = mod(i + 1., nx); } else a = min(a - j0, bl + j1 - a); } else a = min(a, bl - a);
     c = vec2(i, row); return vec2(min(a, min(y, rh - y)), hs(c + 7. + mode * 31.)); }
+  float segment(vec2 p, vec2 a, vec2 b) {
+    vec2 v = b - a;
+    return length(p - a - v * clamp(dot(p - a, v) / dot(v, v), 0., 1.));
+  }
+  float leaf(vec2 p) {
+    const vec2 outline[25] = vec2[25](
+      vec2(23,0), vec2(21,5), vec2(44,12), vec2(16,25), vec2(10,21), vec2(0,24),
+      vec2(0,77), vec2(5,91), vec2(18,76), vec2(37,61), vec2(25,100),
+      vec2(42,100), vec2(35,93), vec2(58,93), vec2(68,100), vec2(77,100),
+      vec2(73,77), vec2(77,45), vec2(100,67), vec2(100,25), vec2(92,26), vec2(83,40), vec2(52,42), vec2(65,22), vec2(45,0));
+    float d = 100.; bool inside = false;
+    vec2 a = outline[24];
+    for (int i = 0; i < 25; i++) {
+      vec2 b = outline[i];
+      if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y)) inside = !inside;
+      d = min(d, segment(p, a, b)); a = b;
+    }
+    return smoothstep(-1., 1., inside ? -d : d);
+  }
+  float poblenou(vec2 o, float turn) {
+    float a = floor(turn * 6.) * 1.047198;
+    vec2 p = mat2(cos(a), sin(a), -sin(a), cos(a)) * o * 1000.;
+    const vec2 inner[6] = vec2[6](vec2(0,63), vec2(-45,46), vec2(-61,-35), vec2(9,-78), vec2(80,-45), vec2(94,38));
+    float d = 150.;
+    for (int i = 0; i < 6; i++) {
+      float angle = float(i) * 1.047198;
+      vec2 v = inner[i], corner = vec2(-sin(angle), cos(angle)) * 144.338;
+      d = min(d, min(segment(p, v, corner), segment(p, v, inner[(i + 1) % 6])));
+    }
+    return 1. - smoothstep(0., 6., d);
+  }
   float H; vec3 A; float Ro, Id;
   void surf(vec2 p) { vec2 c; float T = size(); vec2 t = p / T; float big = fb(t * 6., 6.), mid = fb(t * 28. + 3., 28.), fine = vn(t * 420., 420.), grit = hs(floor(t * 1024.)), g2 = hs(floor(t * 512.) + 91.);
     if (mode > 8.5) { // panot, after the Escofet drawing: V grooves 16.6 mm wide and 3.6 deep. The surface stands 12 mm over the bottom of the joint, so that alpha tells joint from groove
       vec2 g = t * 8., ti = mod(floor(g), 8.), o = (fract(g) - .5) * 200., q = abs(o); float w = hs(ti + 200.), w2 = hs(ti + 231.), r = length(o), d, half_ = 8.3; w = mix(w, w2, .4);
-      if (ti.y < 2.5) { float c = abs(r - 32.4), f = abs(length(q - 32.5) - 29.3); d = r > 32.4 ? min(c, f) : c; }
-      else if (ti.y < 3.5) { float k = length(q - 50.); d = min(min(q.x, q.y), min(abs(k - 33.), abs(k - 13.))); half_ = 6.5; }
-      else if (ti.y < 5.5) d = min(q.x, q.y);
-      else if (ti.y < 6.5) d = min(abs(q.x - 33.3), abs(q.y - 33.3));
-      else d = min(min(abs(r - 18.), abs(r - 43.)), min(abs(r - 68.), abs(length(q - 100.) - 26.)));
+      if (ti.y < ${PANOT.rings}.) { float c = abs(r - 32.4), f = abs(length(q - 32.5) - 29.3); d = r > 32.4 ? min(c, f) : c; }
+      else if (ti.y == ${PANOT.rings}.) { d = min(min(q.x, q.y), abs(length(q - 50.) - 32.)); half_ = 6.5; }
+      else if (ti.y == ${PANOT.four}.) d = min(q.x, q.y);
+      else if (ti.y == ${PANOT.nine}.) d = min(abs(q.x - 33.3), abs(q.y - 33.3));
+      else if (ti.y == ${PANOT.circles}.) d = min(min(abs(r - 24.), abs(r - 46.)), abs(r - 68.));
+      else if (ti.y == ${PANOT.calavera}.) {
+        float k = length(q - 44.);
+        d = abs(k - 21.);
+        if (max(q.x, q.y) <= 44.) d = min(d, max(45. - k, 18. - r));
+        half_ = 5.;
+      } else d = half_ * (1. - leaf(50. + o * .5));
       float gr = clamp(1. - d / half_, 0., 1.), e = 100. - max(q.x, q.y), jag = (mid - .5) * 5. + (fb(t * 90. + 7., 90.) - .5) * 5., bev = clamp(1. - (e + jag * .5) / (3. + 3. * w), 0., 1.), jo = smoothstep(2.4, 1.2, e + jag * .35), chip = 0.;
       for (int k = 0; k < 2; k++) { float a = (hs(ti + 260. + float(k) * 9.) - .5) * 180., b = hs(ti + 280. + float(k) * 9.), rr = 4. + 13. * hs(ti + 300. + float(k) * 9.); vec2 cc = b < .25 ? vec2(a, 100.) : b < .5 ? vec2(a, -100.) : b < .75 ? vec2(100., a) : vec2(-100., a); if (hs(ti + 320. + float(k) * 9.) < .5) chip = max(chip, clamp(1.1 - length(o - cc) / rr + jag * .05, 0., 1.)); }
       H = .012 - .0036 * (1. - .55 * w) * (.72 * gr + .28 * gr * gr) - .0026 * pow(bev, 1.6) - .0028 * chip + mid * .0004 + (fine - .5) * .00022 + (grit - .5) * .00012; H = mix(H, .0045, jo);
       float v = .262 + (big - .5) * .03 + (mid - .5) * .045 + (fine - .5) * .035 + (grit - .5) * .05; A = vec3(v) * vec3(1.025, 1., .945); if (g2 > .975) A *= .62; A *= 1. - gr * gr * .34 * (.5 + mid); A *= 1. + .10 * smoothstep(12., 9., d) * (1. - gr) * w; A = mix(A, A * vec3(1.12, 1.08, 1.0), chip * .8); A = mix(A, vec3(.055, .050, .042), jo * .86);
       Ro = mix(.86 - .07 * w, .95, max(jo, gr * .6)); Id = 0.; return; }
-    if (mode > .5 && mode < 1.5) { // the hexagon of Passeig de Gracia: every tile is the same, and three of them round a corner make up an ammonite, a starfish or an octopus, with weed at the other corners
-      const float W = .25, h = .216506, RR = .144338; vec2 q = vec2(p.x, t.y * h * 10.); float bd = 9.; vec2 C = vec2(0.), ax = vec2(0.); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { float rw = floor(q.y / h) + float(j), cl = floor(q.x / W - .5 * rw) + float(i); vec2 c = vec2((cl + .5 * rw) * W, rw * h); float d = distance(q, c); if (d < bd) { bd = d; C = c; ax = vec2(cl, rw); } }
-      vec2 o = q - C; float e = W * .5 - max(abs(o.x), max(abs(dot(o, vec2(.5, .866025))), abs(dot(o, vec2(-.5, .866025))))), jag = (fb(t * 90. + 7., 90.) - .5) * .004, jo = smoothstep(.0020, .0010, e + jag * .3), bev = clamp(1. - (e + jag) / .004, 0., 1.); vec2 id = vec2(mod(C.x / W * 2. + .5, 18.), mod(ax.y, 10.));
+    if (mode > .5 && mode < 1.5) {
+      const float W = .25, h = .216506, RR = .144338; vec2 q = vec2(p.x, (mod(t.y * 14., 7.) - .5) * h); float bd = 9.; vec2 C = vec2(0.), ax = vec2(0.); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { float rw = floor(q.y / h) + float(j), cl = floor(q.x / W - .5 * rw) + float(i); vec2 c = vec2((cl + .5 * rw) * W, rw * h); float d = distance(q, c); if (d < bd) { bd = d; C = c; ax = vec2(cl, rw); } }
+      vec2 o = q - C; float e = W * .5 - max(abs(o.x), max(abs(dot(o, vec2(.5, .866025))), abs(dot(o, vec2(-.5, .866025))))), jag = (fb(t * 90. + 7., 90.) - .5) * .004, jo = smoothstep(.0020, .0010, e + jag * .3), bev = clamp(1. - (e + jag) / .004, 0., 1.); vec2 id = vec2(mod(C.x / W * 2. + .5, 18.), mod(ax.y, 6.));
+      if (t.y >= .5) {
+        float cut = poblenou(o, hs(id + 19.));
+        H = mix(.012 - .003 * cut - .002 * bev + mid * .0004 + fine * .0002, .0045, jo);
+        A = vec3(.24, .235, .22) * (.8 + .2 * mid + .2 * grit - .32 * cut - .65 * jo);
+        Ro = .8 + .13 * cut; Id = hs(id); return;
+      }
       vec2 V = vec2(0., RR), v1 = o - V, v2 = o - vec2(-W * .5, -RR * .5), v3 = o - vec2(W * .5, -RR * .5), l; float k = ax.x - ax.y; if (dot(v1, v1) < min(dot(v2, v2), dot(v3, v3))) l = v1; else if (dot(v2, v2) < dot(v3, v3)) { l = v2; k += 1.; } else { l = v3; k += 2.; } // the hexagons below left and below right, whose top corners these are
       k = mod(k, 3.); float r = length(l), a = atan(l.y, l.x), R = 0.;
       if (k < .5) { float s = fract(log(max(r, .002) / .1) * 1.05 - a / 6.28319), rib = .5 + .5 * sin(a * 26. + r * 60.); R = (smoothstep(.0, .22, s) * smoothstep(1., .62, s)) * (.78 + .22 * rib) * smoothstep(.092, .084, r); }
@@ -66,8 +108,22 @@ const FRAG = `precision highp float; varying vec2 u; uniform float mode, part; $
     { vec2 g = q * 31.; vec2 c = mod(floor(g), 31.), o = .25 + .5 * vec2(hs(c + 21.), hs(c + 22.)); float r = .06 + .24 * pow(hs(c + 23.), 3.); drip = smoothstep(r, r * .35, length(fract(g) - o)) * step(.4, hs(c + 24.)); }
     { vec2 g = q * 90.; vec2 c = mod(floor(g), 90.), o = .3 + .4 * vec2(hs(c + 41.), hs(c + 42.)); vec2 d = fract(g) - o; float an = hs(c + 43.) * 6.28; d = mat2(cos(an), sin(an), -sin(an), cos(an)) * d; gr = smoothstep(.2, .1, length(d * vec2(1., 1. + 2. * hs(c + 44.)))) * step(.8, hs(c + 45.)) * (.4 + .6 * hs(c + 46.)); }
     return vec4(cr, gum, drip, gr); }
+  float firstDrop(vec2 uv) {
+    vec2 p = uv * 96.;
+    float first = 1.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 offset = vec2(i, j), id = mod(floor(p) + offset, 96.);
+      vec2 hit = offset + vec2(hs(id), hs(id + 117.));
+      float start = hs(id + 231.);
+      first = min(first, start + distance(fract(p), hit) * (1. + hs(id + 359.)));
+    }
+    return first;
+  }
   void main() { float T = size(); vec2 p = u * T;
-    if (mode > 4.5 && mode < 5.5) { vec4 d = dirt(p); gl_FragColor = part < .5 ? vec4(d.rgb, d.a) : vec4(.5, .5, 1., 0.); return; }
+    if (mode == ${LAYER.dirt}.) {
+      gl_FragColor = part < .5 ? dirt(p) : vec4(.5, .5, 1., firstDrop(u));
+      return;
+    }
     if (part < .5) { surf(p); gl_FragColor = vec4(A, clamp(H * 40., 0., 1.)); } else { float e = T / 1024.; surf(p + vec2(e, 0.)); float x1 = H; surf(p - vec2(e, 0.)); float x0 = H; surf(p + vec2(0., e)); float y1 = H; surf(p - vec2(0., e)); float y0 = H; surf(p); vec3 n = normalize(vec3(x0 - x1, y0 - y1, 2. * e)); gl_FragColor = vec4(n.xy * .5 + .5, Ro, Id); } }`;
 
 export function bakeStone(renderer) {

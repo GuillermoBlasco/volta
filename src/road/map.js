@@ -8,18 +8,31 @@ import { district } from './where.js';
 
 export const SN = 1024, SM = .5, WN = 1024, WM = .25, REACH = 9, KR = 2.5, FIELD = 4.5; // sizes; how far a street's own paving reaches; how far a kerb is felt
 /** Uniforms shared by the road, the pavements, the kerbs, the paint, the decals and the water. */
-export const R = { tStreet: { value: null }, tWear: { value: null }, uAt: { value: new THREE.Vector2(1e6, 1e6) }, tStone: { value: null }, tStoneN: { value: null }, tN: { value: null }, uFine: { value: 1 }, tPrev: { value: null }, tPrevD: { value: null }, uPV: { value: new THREE.Matrix4() }, uLens: { value: new THREE.Vector3(0, .1, 9000) }, uTime: U.uTime, uWet: U.uWet, uNight: U.uNight };
+export const R = { tStreet: { value: null }, tWear: { value: null }, uAt: { value: new THREE.Vector2(1e6, 1e6) }, tStone: { value: null }, tStoneN: { value: null }, tN: { value: null }, uFine: { value: 1 }, tPrev: { value: null }, tPrevD: { value: null }, uPV: { value: new THREE.Matrix4() }, uLens: { value: new THREE.Vector3(0, .1, 9000) }, uTime: U.uTime, uWet: U.uWet, uPavingWet: U.uPavingWet, uNight: U.uNight };
 /** What lies underfoot. stone: big slabs of a square; panot: the 20 cm cement tile; hex: Gaudi's tile of Passeig de Gracia; plank: granite in courses, as in the old town; wave: the Rambla; slab: pressed concrete. At most 8 kinds of paving and 4 of road fit into the packed number below. */
 export const PAVE = { stone: 0, panot: 1, hex: 2, tar: 3, plank: 4, sett: 5, wave: 6, slab: 7 }, ROAD = { tar: 0, sett: 1, slab: 2 };
 
 const OLD = new Set(['gotic', 'raval', 'born']), GRID = new Set(['eixample_dreta', 'eixample_esquerra', 'passeig', 'santantoni', 'sagrada', 'fortpienc']), NEW = new Set(['portvell', 'vilaolimpica', 'glories']);
-const RAMBLA = /^(La )?Rambla( de Canaletes| dels? Estudis| de Sant Josep| de les Flors| dels Caputxins| de Santa M[oò]nica)?$|^Les Rambles$/i, GRACIA = /^Passeig de Gr[aà]cia$/i, FLAGGED = /Portal de l'[AÀ]ngel|Carrer (de |del |dels |d')?(Ferran|Bisbe|Portaferrissa|Montcada|Argenteria|Pi|Petritxol|Princesa|Jaume I|Avinyó|Boqueria|Llibreteria|Canuda|Santa Anna|Cucurulla)$|Passeig del Born/i;
-export function styles(S) { // what each street is made of, the same on every visit
+const RAMBLA = /^(La )?Rambla( de Canaletes| dels? Estudis| de Sant Josep| de les Flors| dels Caputxins| de Santa M[oò]nica)?$|^Les Rambles$/i, GRACIA = /^Passeig de Gr[aà]cia(?: \(lateral .+\))?$/i, DIAGONAL = /^Avinguda Diagonal(?: \(lateral .+\))?$/i, FLAGGED = /Portal de l'[AÀ]ngel|Carrer (de |del |dels |d')?(Ferran|Bisbe|Portaferrissa|Montcada|Argenteria|Pi|Petritxol|Princesa|Jaume I|Avinyó|Boqueria|Llibreteria|Canuda|Santa Anna|Cucurulla)$|Passeig del Born/i;
+export const PANOT_TONE = { flower: 0, four: 14, rings: 24, nine: 28, diagonal: 31 };
+
+function panotTone(name, x, grid, choice, g) {
+  if (DIAGONAL.test(name) && x > -2110 && x < -865) return PANOT_TONE.diagonal;
+  if (name === 'Carrer de Fontanella') return PANOT_TONE.flower;
+  const { four, rings, nine, diagonal } = PANOT_TONE;
+  if (choice < (grid ? .68 : .29)) return Math.floor(g * four);
+  if (choice < .91) return four + Math.floor(g * (rings - four));
+  if (choice < .98) return rings + Math.floor(g * (nine - rings));
+  return nine + Math.floor(g * (diagonal - nine));
+}
+
+export function styles(S) {
   const n = S.n, out = { pave: new Uint8Array(n), road: new Uint8Array(n), tone: new Uint8Array(n), district: new Array(n) };
   for (let e = 0; e < n; e++) {
     const o = S.at(e, S.len[e] / 2), nm = S.names[S.name[e] - 1] || '', id = S.name[e] || 5000 + e, h = hash(id, 311), g = hash(id, 312), rank = S.rank[e], w = S.w[e], d = out.district[e] = district(o.x, o.z), lane = rank > 3 && w < 7.6;
     let pave = PAVE.panot, road = ROAD.tar;
     if (RAMBLA.test(nm)) pave = PAVE.wave; else if (GRACIA.test(nm)) pave = PAVE.hex;
+    else if (nm === 'Carrer de Fontanella') pave = PAVE.panot;
     else if (FLAGGED.test(nm)) { pave = PAVE.plank; road = ROAD.slab; }
     else if (OLD.has(d)) { if (lane) { pave = h < .12 ? PAVE.sett : PAVE.plank; road = h < .12 || h > .86 ? ROAD.sett : h < .72 ? ROAD.slab : ROAD.tar; } else pave = h < .45 ? PAVE.plank : PAVE.panot; }
     else if (d === 'gracia') { if (lane && h < .5) { pave = PAVE.plank; road = ROAD.slab; } }
@@ -28,8 +41,8 @@ export function styles(S) { // what each street is made of, the same on every vi
     else if (d === 'poblenou') { if (h < .22) pave = PAVE.slab; }
     else if (d === 'montjuic' || d === 'ciutadella') pave = h < .4 ? PAVE.tar : h < .7 ? PAVE.slab : PAVE.panot;
     out.pave[e] = pave; out.road[e] = road;
-    // 5 bits: they tell streets apart, and for panot also which of the five patterns lies there (see PANOT in shade.js): below 22 the flower
-    out.tone[e] = GRID.has(d) && hash(id, 314) < .7 ? Math.floor(g * 22) : Math.floor(g * 32);
+    const grid = GRID.has(d), choice = hash(id, 314);
+    out.tone[e] = pave === PAVE.panot ? panotTone(nm, o.x, grid, choice, g) : Math.floor(g * (grid && choice < .7 ? 22 : 32));
   } return out;
 }
 

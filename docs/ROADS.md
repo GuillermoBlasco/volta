@@ -23,6 +23,27 @@ Try Carrer del Doctor Dou (41.3827, 2.1684) and Carrer dels Àngels nearby. The 
 
 Slabs are not in the pictures of `stone.js`: `flag()` in `shade.js` lays them one by one, and each takes its own piece of bare rock and its own shade (`shade1()`), so nothing repeats. Change course heights and stone lengths there.
 
+## Barcelona panots
+
+A panot is a patterned cement paving tile. These coordinates point to **game pavement**, not surveyed individual tiles. The sources identify a street, corner or project. The exact patches are approximations. The [nine designs in Panot](https://panot.albertglosada.com/) include five historic square patterns, two hexagons, the Diagonal leaf and tactile ribs.
+
+| Where to look | Pattern | Game latitude, longitude |
+| --- | --- | --- |
+| [Aribau at Diputació](https://totbarcelona.cat/societat/unic-punt-barcelona-ajunten-quatre-panots-diferents-2-244310/) | Flower, four pads, four circles and concentric rings together | 41.386559, 2.161607 |
+| [Dos de Maig between Indústria and Còrsega](https://rocaalbino.cat/Barcelona/Panots.html) | Calavera (four circles around a curved diamond) | 41.410924, 2.176791 |
+| [Independència at Còrsega](https://rocaalbino.cat/Barcelona/Panots.html) | Concentric rings | 41.411122, 2.179134 |
+| Fontanella | Flower, a historical placement from the reference | 41.387630, 2.171925 |
+| [Passeig de Gràcia](https://www.escofet.com/producto/gaudi/), including its side lanes | Gaudí marine hexagons | 41.391907, 2.164931 |
+| [Diagonal between Francesc Macià and Passeig de Gràcia](https://www.bimsa.cat/actuacio/obres-de-reforma-de-lavinguda-diagonal-tram-francesc-macia-pg-de-gracia/) | [Plane leaves](https://www.bimsa.cat/noticia/installacio-del-nou-panot-a-lavinguda-diagonal/) across adjacent tiles | 41.392925, 2.145598 |
+| [Glòries shopping centre](https://www.escofet.com/producto/poblenou/), Plaça de l’Óssa Menor | Poblenou hexagons, not the whole neighbourhood | 41.405206, 2.191102 |
+| Wide pavements at crossings | Tactile ribs leading to the dropped kerb | Set by the crossing layout |
+
+Elsewhere `styles()` in `src/road/map.js` estimates the pattern by street and district. It favours flowers in the Eixample and [four pads elsewhere](https://beteve.cat/societat/el-panot-de-flor-laposta-de-lajuntament-per-a-la-ciutat/). These weights are not census data. `src/road/shade.js` selects local patches by tile centre. `src/road/stone.js` bakes the square designs in eight rows. The two hexagons share one texture layer, each with six rows and a half-row margin on each side.
+
+Switch from Dry to Rain while moving. The shower reaches groups of tiles at different times. Grooves and low tiles collect water first. Paving under trees stays less shiny. Patches stay fixed to the street, not the camera. The rain builds up over about seven seconds and the paving dries over eighteen. Drop ripples stop with the rain. `Sky.set` sets both states immediately for loading and fixed shots.
+
+`firstDrop()` in `src/road/stone.js` bakes the arrival time of overlapping drops into the unused alpha channel of the dirt normal layer. During soaking and drying, `src/road/shade.js` samples it once near the camera. It combines that time with the existing world noise, tile height and tree cover. No tile state needs to travel with the rider.
+
 ## Add one kind of decal
 
 1. Make one file, `src/road/decals/<id>.js`, which exports `kind` (or `kinds`, a list).

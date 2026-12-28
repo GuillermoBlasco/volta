@@ -63,6 +63,7 @@ export class Sky {
   shown(c) { this.town.shown(c); if (c.halo) c.halo.visible = U.uNight.value > .5; }
   /** The light of TIMES[key] with this much rain, at once. */
   set(key, wet = this.wetTo) {
+    U.uPavingWet.value = wet;
     this.aim(key, wet); this.way = null; this.done = this.goal; this.u.over.value = 0; this.put(this.goal.T, wet); this.town?.sun(this.dir); this.bend = this.due = null; if (this.kept) this.kept.stale = true;
     const p = this.pics.get(this.id); if (p?.isTexture) this.hang(p, 1); else { this.worn = this.id; this.turned(hanging(this.goal.T, wet)); this.u.pic.value = this.show = this.at = 0; this.tint(); this.light(); if (this.live) this.load(); }
   }
@@ -120,6 +121,8 @@ export class Sky {
   }
   /** A frame of the change. A newer wish waits until this one is through, which then hurries. A sun that has only moved on a little keeps its place until all the rest is done. The shade of the town is worked out beside it and changes at once, just when the sun is out. */
   step(dt) {
+    const paving = U.uPavingWet;
+    paving.value += clamp(this.wet - paving.value, -dt / 18, dt / 7);
     if (!this.way) { if (this.goal === this.done || this.show > 0 && this.show < 1) return; const t = this.pics.get(this.goal.id), ready = t?.isTexture; if (!ready && !(performance.now() - this.asking > LATE)) return; if (!this.show) { if (ready) { this.done = this.goal; this.put(this.goal.T, this.goal.wet); this.town?.sun(this.dir); this.hang(t, 0); } return; } return this.start(ready ? t : null); }
     const W = this.way, u = this.u; W.t = Math.min(1, W.t + dt / SOFT * (W.want === this.goal ? 1 : 2.5)); if (W.leap && W.t >= .5) { if (this.kept.ready) { this.kept.swap(false); W.leap = false; } else W.t = .499; } const k = smooth(W.t); if (!W.shade && W.t > .16) { W.shade = true; if (!this.due) this.town?.sun(this.stand(new THREE.Vector3(), W.goal.T)); } if (W.shade) this.town?.hurry((W.t - .16) / .34); u.over.value = k; this.put(between(W.from.T, W.goal.T, k), lerp(W.from.wet, W.goal.wet, k)); this.around.blend(W.t === 1 ? 1 : (k - W.k) / (1 - W.k)); W.k = k; if (W.t < 1) return;
     this.wear('P', u.tQ.value); this.turned({ turn: u.turnQ.value, pg: u.pgQ.value, eg: u.egQ.value }); u.over.value = 0; this.way = null; this.done = W.goal; this.worn = W.goal.id; if (W.goal.bare) this.asking = Infinity; this.spare(); this.tint();
