@@ -1,12 +1,12 @@
 # Interviews for every company
 
-`src/play/interview/make.js` puts an interview together for any company and any of its jobs. The ten written by hand (`src/play/interview/scripts/`, format in `docs/INTERVIEW.md`) stay as they are.
+`src/play/interview/make.js` puts an interview together for any company and any of its jobs. The interviews written by hand (`src/play/interview/scripts/`, format in `docs/INTERVIEW.md`) stay as they are.
 
     hello (firm) > advert, or why you rang (common) > case (firm) > question (kit) > task (kit) > pressure (kit) > doubt (firm) > pay (common) > your questions (firm) > yes or no (firm)
 
 | File | What it holds |
 |---|---|
-| `public/data/interviews/<id>.json` | the firm: two invented people, its own scenes, its open jobs |
+| `public/data/interviews/<id>.json` | the firm: two interviewers, its own scenes, its open jobs. A named portrait uses `person`; other interviewers are fictional. |
 | `src/play/interview/kit/<family>.js` | one kind of work: 3 questions, 3 tasks, 2 moments of pressure |
 | `src/play/interview/kit/common.js` | the advert, ringing without an advert, pay |
 

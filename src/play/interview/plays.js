@@ -1,2 +1,2 @@
 // Written by tools/catalogue.mjs. Do not edit.
-export const PLAYS = ["amenitiz","enginy","factorial","happy-scribe","perk","preply","qida","remotely","sateliot","seqera","titan-os"];
+export const PLAYS = ["amenitiz","didit","enginy","factorial","happy-scribe","melso","perk","preply","qida","remotely","sateliot","seqera","titan-os"];

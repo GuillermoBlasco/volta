@@ -59,6 +59,20 @@ function alvarez(x, y, z, width) {
   ];
 }
 
+function salgueda(x, y, z, width) {
+  const front = soft(65, 5, z), cheek = bell(y + 28, 24) * front, jaw = bell(y + 84, 34) * front;
+  const crown = soft(55, 110, y) * soft(158, 36, z), nose = bell(width, 16) * bell(y + 35, 20) * front;
+  const wave = 3 * Math.sin(x * .24 + z * .15) + 2 * Math.cos(x * .19 - z * .24);
+  return [x * (.16 * crown + .03 * cheek - .03 * jaw - .09 * nose), (17 + wave) * crown + 5 * jaw + 2 * nose, -(15 + wave) * crown - 2 * cheek - 2 * jaw + 2 * nose];
+}
+
+function rosas(x, y, z, width) {
+  const front = soft(59, 2, z), side = soft(41, 71, width), jaw = bell(y + 86, 35) * front;
+  const crown = soft(64, 109, y) * soft(139, 34, z), brow = bell(y - 17, 9) * front;
+  const bridge = bell(width, 15) * bell(y + 27, 24) * front, cheek = bell(y + 28, 20) * side * front;
+  return [x * (-.045 * side - .065 * jaw - .10 * bridge) + 4 * crown, 4 * crown - 4 * jaw + brow, -6 * crown - 2 * brow - 2 * cheek + 2 * bridge - 3 * jaw];
+}
+
 const byte = value => Math.max(0, Math.min(255, Math.round(value)));
 function blond(data, i, amount) {
   const light = .3 * data[i] + .59 * data[i + 1] + .11 * data[i + 2];
@@ -174,6 +188,16 @@ const quiff = [
   [5, [54, 91, -3], [68, 105, 5], [76, 98, 27], [78, 70, 53]],
   [5, [-51, 82, 2], [-64, 98, 10], [-77, 89, 39], [-77, 63, 51]]
 ];
+
+const darkCards = pic => strands(pic, [34, 26, 23]);
+const shortSweep = quiff.slice(0, 11).map(([size, ...path]) => [size, ...path.map(([x, y, z]) => [x * .92, 63 + (y - 63) * .78, z + 6])]);
+const ringlets = Array.from({ length: 108 }, (_, i) => {
+  const row = Math.floor(i / 18), x = (i % 18 - 8.5) * 7 + 4 * Math.cos(i), y = 74 + row * 10 - .008 * x * x + 6 * Math.sin(i * 5), z = -34 + row * 10 + .008 * x * x;
+  const curl = (i % 2 ? 1 : -1) * (14 + 9 * Math.sin(i));
+  return [19, [x, y - 18, z + 30], [x - curl, y + 26, z], [x + curl, y + 21, z - 14], [x + 3, y - 4, z - 15]];
+});
+export const albert = { shape: person => sculpt(person, salgueda), skin: darkSkin, cards: darkCards, locks: ringlets, beard: ['Police_Male_07', .82] };
+export const rosasTwins = { shape: person => sculpt(person, rosas), cards: darkCards, locks: shortSweep };
 
 export const m06r = { shape: person => sculpt(person, gosvig), skin: fairSkin, cards: lightCurls, locks: curls, beard: ['Police_Male_07', .24], bareSkin: hairline };
 export const sm4r = { shape: person => sculpt(person, alvarez), skin: darkSkin, cards: pic => strands(pic, [72, 67, 63]), locks: quiff, beard: ['Police_Male_07', .99] };

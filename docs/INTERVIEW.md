@@ -98,7 +98,9 @@ The engine sets flags too: `lift` or `stairs` (how the player came up; neither o
 
 `all --tries 8` takes in the interviews put together from adverts: the first try of every job first, then what only comes up when somebody rings again. `LEAVE` is the number of credits it stops at; run it again and it makes only what is missing. `eleven_v4` speaks the plays (.44 credits a letter), `eleven_v4_turbo` all others (.22).
 
-Spoken are the eleven plays and the first try of all 292 advertised jobs. Still silent: about one interviewer's line in ten from the second try on, and all interviews without an advert (131 companies, `Open application`), which the tool does not take in yet.
+Voice coverage varies by company and attempt. The Melso and Didit interviews use subtitles for new dialogue and reuse recorded lines where available. Open applications have no recorded dialogue.
+
+Melso’s [tax adviser listing](https://es.linkedin.com/jobs/view/asesor-fiscal-at-melso-yc-w27-4505984457) gives Barcelona but no street. Its game door near Plaça de Catalunya is approximate. Didit’s [Barcelona site](https://didit.me/docs/ISO27001-Didit.pdf) is on the first floor at Nàpols 227. Its [Product Engineer](https://didit.jobs.personio.com/job/2923935) and [Growth Lead](https://didit.jobs.personio.com/job/2923941) roles both offer Barcelona. The cases, dialogue and decisions are fictional.
 
 The public build has other words where a founder is spoken of, so the tool voices both texts. Only files the public build may ask for go into the public bucket.
 
