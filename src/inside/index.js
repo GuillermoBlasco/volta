@@ -3,6 +3,7 @@
 //   enter(door)     in through 'nativity' or 'passion'     leave(door)   out into the street at that door     visit()   there and in from anywhere
 //   on              true while one is inside, on foot or as the pigeon: then only this scene is drawn
 import { U } from '../data.js'; import { H } from '../land.js'; import { LOOK } from '../light/finish.js'; import { levelOf } from '../footing.js'; import { bird, parts } from '../pigeon/bird.js'; import { emit } from '../play/bus.js'; import { Floors } from '../transit/floor.js'; import { breath, hurry } from '../transit/kit/breath.js'; import { meta } from '../models/sagrada_familia.js';
+import { EntranceQueue } from './queue.js';
 import { DOORS, FRAME, doorInside, doorOutside, floorOf, free, toOwn, toWorld, turned } from './plan.js'; import { Stage } from './stage.js'; import { Plan2d } from './map.js'; import { Cover, streetAt } from './cover.js';
 const NEAR = 110, FAR = 420; // metres from the middle of the temple: the room is built, is let go
 const GUARD = ['Amb la bici no pot ser, perdoni.', 'Not with the bike. Leave it here, I will keep an eye on it.'];
@@ -13,6 +14,7 @@ export class Inside {
   constructor(below) {
     const G = this.G = below.G; this.b = below; this.foot = G.foot; this.ui = G.ui; this.y = H(FRAME.x, FRAME.z) + levelOf(meta); this.stage = new Stage(below); this.scene = this.stage.scene; this.room = null; this.parts = []; this.saved = G.ui.saved.inside ||= { visits: 0, signs: [], at: null }; this.exposure = EXPOSURE; this.develop = { ...DEVELOP }; this.t = 0; this.plan2d = new Plan2d(this); this.cover = new Cover();
     this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b0a08;opacity:0;pointer-events:none;transition:opacity .16s'; G.renderer.domElement.after(this.veil);
+    this.queue = G.traffic.people.queue = new EntranceQueue(G);
     this.foot.more.push({ key: k => this.key(k), hint: () => this.hint() }); this.foot.before.add(dt => { if (this.on && !bird.on) this.step(dt); }); parts.push({ update: dt => { if (this.on) for (const p of this.parts) p.step?.(dt); } }); this.guard(); this.marks(); if (this.saved.at) this.recall();
   }
   get on() { const R = this.room; return !!R && (this.foot.floor === R.floors || !!this.flying && bird.on); }
@@ -38,7 +40,7 @@ export class Inside {
   /** covered: a picture lies over everything already. */
   enter(id = 'nativity', covered = false) {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (this.on || this.busy) return null;
-    const work = async () => { await this.need(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.known = true; this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); this.entered = d; for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); }; return covered ? work() : this.shade(work);
+    const work = async () => { await this.need(); this.queue.clear(); if (!F.on) { F.leave('drop'); F.act = F.shot = null; } this.stand(d.in.x, d.in.z, d.yaw); this.b.mode = 'below'; /* the street rests from this moment on */ this.known = true; this.saved.visits++; this.saved.at = d.id; this.ui.save(); F.loss.stop(); this.entered = d; for (const p of this.parts) p.enter?.(d); this.G.sound.one('knock', .16, { rate: .5, send: .4 }); emit('inside', { on: true, door: d.id }); }; return covered ? work() : this.shade(work);
   }
   leave(id) {
     const d = DOORS.find(q => q.id === id) || DOORS[0], F = this.foot; if (!this.on || this.busy || bird.on) return null;
@@ -62,11 +64,27 @@ export class Inside {
 
   // ---- hands
   key(k) {
-    if (this.busy) return true; const F = this.foot; if (k !== 'use') return false; if (!this.on) { const d = this.before(); if (d && !F.away) { this.enter(d.id); return true; } return false; }
+    if (this.busy) return true;
+    if (k !== 'use') return false;
+    if (!this.on) {
+      if (this.foot.away) return false;
+      const d = this.before();
+      if (this.queue.use(d)) return true;
+      if (!d) return false;
+      this.enter(d.id);
+      return true;
+    }
     for (const p of this.parts) if (p.key?.(k)) return true; const d = doorInside(...this.own()); if (d) this.leave(d.id); return true;
   }
   hint() {
-    if (this.busy) return ''; const E = '<kbd class="tap">E</kbd> '; if (!this.on) return this.before() && !this.foot.away ? E + 'Go into the Sagrada Família' : ''; const d = doorInside(...this.own()); if (d) return E + `Out by the ${d.name}`; for (const p of this.parts) { const h = p.hint?.(); if (h) return h; } return '';
+    if (this.busy) return '';
+    const E = '<kbd class="tap">E</kbd> ';
+    if (!this.on) {
+      if (this.foot.away) return '';
+      const d = this.before();
+      return this.queue.hint(d, E) || (d ? E + 'Go into the Sagrada Família' : '');
+    }
+    const d = doorInside(...this.own()); if (d) return E + `Out by the ${d.name}`; for (const p of this.parts) { const h = p.hint?.(); if (h) return h; } return '';
   }
   /** The open door she stands before in the street, or null. */
   before() { const p = this.foot.pos; return Math.abs(p.x - FRAME.x) + Math.abs(p.z - FRAME.z) > 90 ? null : doorOutside(...toOwn(p.x, p.z)); }

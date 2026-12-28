@@ -1,17 +1,15 @@
-// Londoners on foot: who is about, where they are going, what they stop for. Bodies are drawn by people/crowd.js, posed by people/pose.js, and listed in people/cast.js.
 import { approaching } from './together/give-way.js';
+import { crowdAt } from './people/tourists.js';
 import { BUILT } from './transit/doors.js'; import { U, hash, clamp, damp, angleTo, project } from './data.js'; import { SIDE } from './city.js';
 import { KERB } from './ground.js'; import { L as LIGHT } from './light/chunks.js';
 import { Grid, greenGroup } from './streets.js';
 import { Crowd, loadBody } from './people/crowd.js'; import { solve, stride } from './people/pose.js'; import { things } from './people/things.js'; import { CAST, palette, IDS, AREAS, MIX, looks } from './people/cast.js';
 const MAX = 220, SEE = 95, GONE = 118, TAU = Math.PI * 2; let made = null; // the bodies are shared with the album
 export const bodies = () => made ||= Promise.all(IDS.map(id => loadBody(id).catch(e => { console.error(e); return null; }))).then(L => L.filter(Boolean));
-// where it is busy and where it is quiet: metres east and south, radius, how full the pavement is (1 is an ordinary street)
-const BUSY = [[51.5136, -.1318, 420, 2.1], [51.5118, -.1235, 330, 2.4], [51.5152, -.1415, 520, 2.5], [51.5105, -.1320, 260, 2.5], [51.5100, -.1345, 200, 2.4], [51.5165, -.1310, 240, 2.1], [51.5080, -.1275, 260, 2], [51.5133, -.0890, 330, 1.8], [51.5055, -.0905, 260, 2], [51.5030, -.1132, 300, 1.8], [51.5308, -.1238, 300, 1.9], [51.4965, -.1440, 300, 1.8], [51.5007, -.1246, 260, 2], [51.5014, -.1419, 220, 1.6], [51.5110, -.1385, 260, 1.8], [51.4975, -.1530, 480, .42], [51.5102, -.1500, 380, .6], [51.4930, -.1450, 480, .6], [51.4995, -.1300, 200, .7], [51.5230, -.1500, 400, .7], [51.4950, -.1600, 400, .5], [51.4885, -.1665, 450, 1.7], [51.4923, -.1580, 180, 1.8], [51.4943, -.1738, 260, 2], [51.4970, -.1745, 280, 2], [51.4997, -.1625, 240, 2.1], [51.4890, -.1400, 420, .7], [51.4835, -.1700, 260, .7], [51.4925, -.1780, 360, .7]];
 
 export class People {
   constructor(scene, streets) {
-    this.scene = scene; this.s = streets; this.p = []; this.np = MAX; this.k = 1; this.density = 1; this.touch = null; this.walkingOver = []; this.cells = new Map(); this.taken = new Set(); this.cam = null; this.ring = 0; this.t = 0; this.busy = BUSY.map(([a, b, r, k]) => { const [x, z] = project(a, b); return [x, z, r, k]; }); this.areas = AREAS.map(([a, b, r, k]) => [...project(a, b), r, k]); this.sites = new Grid(48); this.spots = new Grid(48); this.cross = new Grid(24); this.used = new Map(); this.blocks = new Map(); this.free = Array.from({ length: 240 }, (_, i) => 239 - i);
+    this.scene = scene; this.s = streets; this.p = []; this.np = MAX; this.k = 1; this.density = 1; this.touch = null; this.walkingOver = []; this.cells = new Map(); this.taken = new Set(); this.cam = null; this.ring = 0; this.t = 0; this.areas = AREAS.map(([a, b, r, k]) => [...project(a, b), r, k]); this.sites = new Grid(48); this.spots = new Grid(48); this.cross = new Grid(24); this.used = new Map(); this.blocks = new Map(); this.free = Array.from({ length: 240 }, (_, i) => 239 - i);
     // the album looks for passers-by by these four names; everyone counts as one of them
     this.walkers = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'].map(id => ({ id, size: 1.75, a: { items: [], meshes: [] }, get list() { return this.a.items; }, place() {}, draw() {} })); this.kind = Object.fromEntries(this.walkers.map(w => [w.id, w]));
   }
@@ -28,8 +26,8 @@ export class People {
   }
   *remove(c) { for (const [g, o, x, z] of c.people || []) g.take(o, x, z, x, z); c.people = null; }
   rnd() { return hash(this.k++, 991); }
-  clear() { for (const p of this.p) this.free.push(p.row); this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
-  crowdAt(x, z) { let k = 1; for (const [a, b, r, q] of this.busy) { const d = Math.hypot(x - a, z - b); if (d < r) { const t = Math.min(1, (r - d) / (r * .35)); k = q > 1 ? Math.max(k, 1 + (q - 1) * t) : Math.min(k, 1 + (q - 1) * t); } } return k; }
+  clear() { this.queue?.clear(); for (const p of this.p) this.free.push(p.row); this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
+  crowdAt(x, z) { return crowdAt(x, z); }
   /** How likely each of the cast is in this place: suits in the City, students in Bloomsbury (cast.js). Kept for each square of 40 m. */
   mix(x, z) { const k = Math.round(x / 40) * 7919 + Math.round(z / 40), M = this.mixes ||= new Map(); let m = M.get(k); if (m) return m; if (M.size > 400) M.clear(); m = {}; for (const id of this.ids) m[id] = CAST[id].rare ?? 1; for (const [a, b, r, kind] of this.areas) { const t = Math.min(1, (r - Math.hypot(x - a, z - b)) / (r * .3)); if (t > 0) for (const id in MIX[kind]) if (m[id]) m[id] *= 1 + (MIX[kind][id] - 1) * t; } M.set(k, m); return m; }
   /** Picks somebody who suits the place and does not look like anyone near. want: a tag from the cast. */
@@ -89,7 +87,11 @@ export class People {
   bell(x, z) { for (const p of this.p) { const d = Math.hypot(p.x - x, p.z - z); if (d < 22) { p.heed = this.t + .12 + d * .02 + hash(p.n, 5) * .25; p.stop = p.heed + 1.4 + hash(p.n, 6) * 1.4; } } }
   update(dt, B, t, on, cars) {
     const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on || this.hush) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
-    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t); this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < want; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
+    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t);
+    this.queue?.update(B, want);
+    this.tourists?.update(B, want, cold);
+    const street = want - (this.tourists?.reserve || 0);
+    this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < street; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
     const cells = this.cells = new Map(); for (const p of L) { const k = Math.floor(p.x / 2) * 7919 + Math.floor(p.z / 2); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(p); }
     for (const p of L) if (p.at) p.at.wait = 0; for (const p of L) if (p.mode === 'cross' && !p.over) p.at.wait += 1 + (p.team ? p.team.filter(q => q !== p && !q.gone && q.lead === p).length : 0);
     if (this.riders) for (const r of this.riders) {
