@@ -26,25 +26,30 @@ export const DUSK = {
   },
   note(g, q, t, _, X) {
     const [x, y] = q.at, k = settle(t, .25);
-    const size = fitText(g, q.text, X(q.size), X(q.lamp ? .262 : .286), 500, -.02);
+    const size = fitText(g, q.text, X(q.size), X(.286), 500, -.02);
     g.globalAlpha *= k;
-    if (q.lamp) {
-      const h = X(.5625), shade = g.createLinearGradient(0, h * .74, 0, h);
-      shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      shade.addColorStop(1, 'rgba(0, 0, 0, .75)');
-      g.fillStyle = shade;
-      g.fillRect(0, h * .74, X(1), h * .26);
-    }
     ink(g, size);
-    g.translate(X(x), X(.5625 * y) + (1 - k) * size * .15);
-    g.fillText(q.text, 0, 0);
-    if (q.lamp) {
-      const on = t >= q.lamp;
-      g.fillStyle = on ? '#5dffae' : 'rgba(255, 255, 255, .4)';
-      g.beginPath();
-      g.arc(-g.measureText(q.text).width / 2 - size * .65, -size * .33, size * .19, 0, 2 * Math.PI);
-      g.fill();
-    }
+    g.fillText(q.text, X(x), X(.5625 * y) + (1 - k) * size * .15);
+  },
+  /** Where to play, the largest words of the film: q.say, and the address q.text beneath it, over a shade that rises from the foot of the picture. The lamp before the address turns green q.lamp seconds in. */
+  invite(g, q, t, _, X) {
+    const [x, y] = q.at, h = X(.5625), k = settle(t, .3), top = h * (y - .34);
+    const shade = g.createLinearGradient(0, top, 0, h);
+    for (const [at, dark] of [[0, 0], [.35, .3], [.62, .7], [1, .86]]) shade.addColorStop(at, `rgba(6, 5, 16, ${dark})`);
+    g.globalAlpha *= k;
+    g.fillStyle = shade;
+    g.fillRect(0, top, X(1), h - top);
+    g.translate(X(x), h * y);
+    const size = fitText(g, q.text, X(q.size), X(.8), 700, -.015), rise = (1 - k) * size * .13;
+    ink(g, size);
+    g.fillText(q.text, 0, rise);
+    const left = -g.measureText(q.text).width / 2;
+    fitText(g, q.say, size * .45, X(.8), 500, -.02);
+    g.fillText(q.say, 0, rise - size * 1.08);
+    g.fillStyle = t >= q.lamp ? '#5dffae' : 'rgba(255, 255, 255, .4)';
+    g.beginPath();
+    g.arc(left - size * .42, rise - size * .26, size * .13, 0, 2 * Math.PI);
+    g.fill();
   },
   place(g, q, t, _, X) {
     const [x, y] = typeof q.at === 'function' ? q.at(q.t + t) : q.at;
