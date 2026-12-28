@@ -26,9 +26,9 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `hud.js` | The speed limit beside the speed, buttons for fingers |
 | `motor.js`, `gauge.js`, `synth.js`, `speaker.js`, `worklet.js` | `gauge.js` reads the wheels, springs and pedals. `speaker.js` runs the same `synth.js` on the audio thread or, on plain HTTP without AudioWorklet, in a worker. `motor.js` connects it to the mixer and holds `CHARACTER`: `calm`, `sport` or `race` |
 
-**The player's car.** The Drive chooser offers five 2024 US cars: Model 3 Performance, Model S Plaid, Model X Plaid, Model Y Performance (before the refresh) and Cybertruck Cyberbeast. The Model 3 is the default. The detailed bodies, wheels and cabins come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
+**The player's car.** The Drive chooser offers four 2024 US cars: Model 3 Performance, Model S Plaid, Model Y Performance (before the refresh) and Cybertruck Cyberbeast. The Model 3 is the default. The detailed bodies, wheels and cabins come from `tools/cars/own/`. The simpler `car_own` stands in while they load and for other players. Rebuild that version with `node tools/cars/bake.mjs car_own`.
 
-**Doors.** In the preview, use the four door buttons. In the city, stop your own car or stand beside it on foot. Select Doors or press U, then select a door or press 1–4 (front left, front right, rear left, rear right). The Model X rear doors lift at the roof and fold at a second hinge. A drive or reverse command closes the doors before the car moves. Borrowed cars and races do not have door controls.
+**Doors.** In the preview, use the four door buttons. In the city, stop your own car or stand beside it on foot. Select Doors or press U, then select a door or press 1–4 (front left, front right, rear left, rear right). A drive or reverse command closes the doors before the car moves. Borrowed cars and races do not have door controls.
 
 **Self-drive.** In your own car, open the map with M, choose a point or place and select **Self-drive**. **Drive there** keeps you in control. J opens the map without a goal. With a goal, J or the button below the small map starts Self-drive or gives you back control. Steering, accelerating, braking, using the handbrake or boosting also gives you back control. G clears the goal. The car stops on the nearest reachable street, not inside a building. If the car cannot find a route, face along a wider road and try again. If a street stays blocked, take over, drive past the obstruction and press J again. Races, chases and borrowed cars use manual driving.
 
@@ -62,15 +62,15 @@ blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/cabin.py -- 
 node tools/cars/own/pack.mjs work/car/body.glb work/car/mid.glb work/car/cabin.glb
 ```
 
-**Build another model.** Use `plaid_s.py` for `s`, `plaid_x.py` for `x`, `performance_y.py` for `y` or `cyberbeast.py` for `cyberbeast`. For example:
+**Build another model.** Use `plaid_s.py` for `s`, `performance_y.py` for `y` or `cyberbeast.py` for `cyberbeast`. For example:
 
 ```sh
-mkdir -p work/car/x
-blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/plaid_x.py -- work/car/x
-node tools/cars/own/pack.mjs work/car/x/body.glb work/car/x/mid.glb work/car/x/cabin.glb public/data/m/tesla/x
+mkdir -p work/car/s
+blender -b --factory-startup --python-exit-code 1 -P tools/cars/own/plaid_s.py -- work/car/s
+node tools/cars/own/pack.mjs work/car/s/body.glb work/car/s/mid.glb work/car/s/cabin.glb public/data/m/tesla/s
 ```
 
-The 4.5 MB limit applies to the three packed files together, per model. The garage loads the body and cabin only. The street also uses the middle-distance shell. `door_fl`, `door_fr`, `door_rl` and `door_rr` are local to the hinges. On the Model X, `wing_rl` and `wing_rr` carry the rear hinges. The game and preview share `car-mesh.js` and `doors.js`.
+The 4.5 MB limit applies to the three packed files together, per model. The garage loads the body and cabin only. The street also uses the middle-distance shell. `door_fl`, `door_fr`, `door_rl` and `door_rr` are local to the hinges. The game and preview share `car-mesh.js` and `doors.js`.
 
 **A corner that only just catches** (45 cm, or 80 cm at a thin post) slips past and scrapes; everything else stops the car.
 

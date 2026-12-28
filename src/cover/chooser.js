@@ -2,6 +2,7 @@ import { PEOPLE, CLOTHES, HELMETS } from '../together/people.js';
 import { LONGEST, allowed, madeUp } from '../together/names.js';
 import { me, change, shuffle } from '../together/me.js';
 import { COLOURS, DEFAULT_PAINT } from '../drive/colours.js';
+import { TESLAS } from '../drive/teslas.js';
 
 const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="1.100" fill="currentColor" stroke="none"/>`;
 const DICE = line(`<rect x="3.600" y="3.600" width="16.800" height="16.800" rx="4"/>${dot(8.4, 8.4)}${dot(15.6, 8.4)}${dot(12, 12)}${dot(8.4, 15.6)}${dot(15.6, 15.6)}`);
@@ -15,7 +16,7 @@ function round(name, list, now, pick) {
   box.onkeydown = e => { const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return; e.preventDefault(); e.stopPropagation(); const i = (all.indexOf(document.activeElement) + step + all.length) % all.length; all[i].focus(); pick(list[i][0]); }; mark(); return { box, mark };
 }
 export function carChooser(foot) {
-  const ids = ['3', 's', 'x', 'y', 'cyberbeast'], label = id => id === 'cyberbeast' ? 'Cyberbeast' : id.toUpperCase();
+  const ids = Object.keys(TESLAS), label = id => id === 'cyberbeast' ? 'Cyberbeast' : id.toUpperCase();
   const row = make('div', 'paintwork off'), paint = make('div', 'paints'), name = make('span'), stage = make('section', 'studio');
   const message = make('div', 'notice'), status = make('span'), retry = make('button', 'pill', 'Retry');
   let colour = DEFAULT_PAINT, model = '3', load, studio, shown = false, request = 0;

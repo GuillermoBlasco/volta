@@ -21,16 +21,6 @@ export const TESLAS = {
       suspension: { high: .46, hub: 48, spring: [40500, 45500], in: [2500, 2750], out: [4200, 4700], bar: [22000, 15000], anti: .32, pitch: 1.7, lean: .4 }
     }
   },
-  x: {
-    id: 'x', name: 'Model X Plaid', mph60: 2.5, eye: [-.395, 1.296, .036], seatTip: .17,
-    spec: {
-      mass: 2380, hl: 2.5285, hw: .9995, track: 1.705, rearTrack: 1.71, front: 1.512, back: 1.453,
-      radius: .37215, rearRadius: .37915, wheelInertia: 2.6, cd: .24, frontalArea: 2.85,
-      push: 11, power: 300, powerFade: .08, top: 163 * MPH, reverse: 9, rearShare: .68,
-      brake: 10.3, regen: 2, regenPower: 44, grip: 1.12, sideRatio: .89, lock: .595,
-      suspension: { high: .59, hub: 56, spring: [37500, 42500], in: [2450, 2700], out: [4200, 4600], bar: [24000, 14000], anti: .28, pitch: 1.8, lean: .48, bump: .085, droop: .125 }
-    }
-  },
   y: {
     id: 'y', name: 'Model Y Performance', mph60: 3.5, eye: [-.37, 1.30, .16],
     spec: {
