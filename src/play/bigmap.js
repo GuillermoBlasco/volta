@@ -9,66 +9,92 @@ const KIND = { street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing
 export class BigMap {
   constructor(gps) {
     this.gps = gps; this.on = false; this.x = 0; this.z = 0; this.k = .6; this.to = null; this.names = []; this.hits = []; this.v = [0, 0]; this.ptr = new Map(); this.query = 0;
-    const e = this.el = el('div', 'gps-map keep off', '<canvas tabindex="0" aria-label="Map of Barcelona"></canvas><div class="gps-find"><input type="search" placeholder="Street, shop, station, building, statue" aria-label="Search the map" autocomplete="off" spellcheck="false"><ul role="listbox"></ul></div><div class="gps-card off"></div><div class="gps-foot"><button class="gps-out" aria-label="Zoom out">−</button><button class="gps-in" aria-label="Zoom in">+</button><button class="gps-me">Where am I?</button><button class="gps-line"></button><button class="gps-mode"></button><p>Click sets your goal. Drag to move, scroll to come closer. <kbd>G</kbd> clears the goal, <kbd>M</kbd> goes back.</p></div><button class="gps-back">Ride on</button>', gps.root);
+    const e = this.el = el('div', 'gps-map keep off', '<canvas tabindex="0" aria-label="Map of Barcelona"></canvas><div class="gps-find"><input type="search" placeholder="Street, shop, station, building, statue" aria-label="Search the map" autocomplete="off" spellcheck="false"><ul role="listbox"></ul></div><div class="gps-card off"></div><div class="gps-foot"><button class="gps-out" aria-label="Zoom out">−</button><button class="gps-in" aria-label="Zoom in">+</button><button class="gps-me" aria-label="Where am I?" title="Where am I?"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M1 9 19 1 11 19 9 11Z"/></svg><span>Where am I?</span></button><button class="gps-line"></button><button class="gps-mode"></button><p>Click sets your goal. Drag to move, scroll to come closer. <kbd>G</kbd> clears the goal, <kbd>M</kbd> goes back.</p></div><button class="gps-back">Ride on</button>', gps.root);
     el('p', 'gps-tip', 'Click anywhere on the map to set a goal', e);
     this.c = e.querySelector('canvas'); this.g = this.c.getContext('2d', { alpha: false }); this.input = e.querySelector('input'); this.list = e.querySelector('ul'); this.card = e.querySelector('.gps-card');
     e.querySelector('.gps-back').onclick = () => this.leave(); e.querySelector('.gps-me').onclick = () => { this.glide(gps.p.x, gps.p.z, Math.max(this.k, 1.2)); }; e.querySelector('.gps-in').onclick = () => this.zoom(1.7); e.querySelector('.gps-out').onclick = () => this.zoom(1 / 1.7);
     const mode = e.querySelector('.gps-mode'), line = e.querySelector('.gps-line'), say = () => { mode.textContent = gps.saved.mode === 'obey' ? 'Way: bike lanes, one-way kept' : 'Way: shortest'; line.textContent = gps.saved.line ? 'Line on the road: on' : 'Line on the road: off'; }; say(); mode.onclick = () => { gps.saved.mode = gps.saved.mode === 'obey' ? 'shortest' : 'obey'; gps.save(); say(); gps.route(); }; line.onclick = () => { gps.saved.line = !gps.saved.line; gps.save(); say(); };
     this.work = new Work(this);
-    this.layerMenu();
+    this.mapMenus();
+    this.mapStyle();
     this.hear(); addEventListener('keydown', k => this.key(k));
   }
 
-  layerMenu() {
-    const { el: map, gps } = this;
-    const button = el('button', 'gps-legend', '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6 10 2 19 6 10 10Z M1 10 10 14 19 10 M1 14 10 18 19 14"/></svg>Layers', map);
+  mapMenus() {
+    const map = this.el, menus = el('div', 'gps-menus', '', map);
+    const legend = el('button', 'gps-legend', '<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="3" cy="4" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="3" cy="16" r="2"/><path d="M8 3h11v2H8zm0 6h11v2H8zm0 6h8v2H8z"/></svg>Legend', menus);
+    const layers = el('button', 'gps-3d', '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6 10 2 19 6 10 10Z M1 10 10 14 19 10 M1 14 10 18 19 14"/></svg>3D layers', menus);
+    this.kinds = el('div', 'gps-layer-panel gps-kinds', '', menus);
     const panel = el('div', 'gps-layer-panel', `
-      <button class="gps-making" aria-haspopup="dialog">How is this made?<span aria-hidden="true">›</span></button>
-      <h3>Explore in 3D</h3><div class="gps-topics" role="group" aria-label="Explore in 3D"></div>
-      <label>Map style<select><option value="navigation">Navigation</option><option value="classic">Classic</option></select></label>
-      <h3>Show on map</h3><div class="gps-kinds" role="group" aria-label="Show on map"></div>`, map);
-    this.kinds = panel.querySelector('.gps-kinds');
-    panel.id = 'city-layers';
-    button.setAttribute('aria-controls', panel.id);
-    const show = open => {
-      panel.hidden = !open;
-      button.setAttribute('aria-expanded', open);
-      if (open) panel.scrollTop = 0;
-    };
-    show(false);
+      <button class="gps-making" aria-haspopup="dialog">
+        <svg width="54" height="54" viewBox="0 0 54 54" stroke="#172432" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+          <path fill="#d2a35a" d="M2 39 27 28 52 39 27 51Z"/><path fill="#87c895" d="M2 28 27 17 52 28 27 40Z"/>
+          <path fill="#f7f5ee" d="M2 17 27 6 52 17 27 29Z"/><path fill="#8bb8d1" d="M15 16V9l7-3 7 3v7l-7 3zM31 19v-7l5-2 5 2v7l-5 2z"/><path fill="none" d="m15 9 7 3 7-3m-7 3v7m9-7 5 2 5-2m-5 2v7"/>
+        </svg><span>City model<small>Pull apart the layers of this block</small></span>
+      </button>
+      <h3>Citywide maps</h3><div class="gps-topics" role="group" aria-label="Citywide maps"></div>`, menus);
     const topics = panel.querySelector('.gps-topics');
-    button.onclick = async () => {
-      show(panel.hidden);
-      if (panel.hidden || topics.childElementCount) return;
+    let active;
+    const close = () => {
+      if (!active) return;
+      active.panel.hidden = true;
+      active.button.setAttribute('aria-expanded', 'false');
+      active = null;
+    };
+    this.closeLayers = close;
+    const attach = (button, panel, id) => {
+      panel.id = id; panel.hidden = true;
+      panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', button.textContent);
+      button.setAttribute('aria-controls', id); button.setAttribute('aria-expanded', 'false');
+      button.onclick = () => {
+        const opening = panel.hidden;
+        close();
+        if (!opening) return;
+        active = { button, panel };
+        panel.hidden = false; panel.scrollTop = 0;
+        button.setAttribute('aria-expanded', 'true');
+        if (button === layers) loadTopics();
+      };
+    };
+    attach(legend, this.kinds, 'city-legend');
+    attach(layers, panel, 'city-layers');
+    const loadTopics = async () => {
+      if (topics.childElementCount) return;
       topics.textContent = 'Loading…';
       try {
         const { topicButtons, showAtlas } = await import('./atlas.js');
         if (topics.childElementCount) return;
         topics.replaceChildren();
         topicButtons(topics, key => {
-          show(false); button.focus();
+          close(); layers.focus();
           this.making = showAtlas(this, key);
         });
       } catch {
-        topics.textContent = '3D views unavailable. Reopen Layers to retry.';
+        topics.textContent = '3D views unavailable. Reopen 3D layers to retry.';
       }
     };
     panel.querySelector('.gps-making').onclick = async () => {
-      show(false); button.focus();
       const { showMaking } = await import('./map-making.js');
-      if (this.on && !this.making) this.making = showMaking(this);
+      if (active?.button !== layers || this.making) return;
+      close(); layers.focus();
+      this.making = showMaking(this);
     };
     map.addEventListener('pointerdown', event => {
-      if (panel.hidden || button.contains(event.target) || panel.contains(event.target)) return;
-      show(false);
+      if (!active || menus.contains(event.target)) return;
+      close();
       if (event.target === this.c) event.stopPropagation();
     }, true);
     map.addEventListener('keydown', event => {
-      if (panel.hidden || event.key !== 'Escape') return;
-      event.stopPropagation(); show(false); button.focus();
+      if (!active || event.key !== 'Escape') return;
+      event.stopPropagation(); active.button.focus(); close();
     });
-    this.closeLayers = () => show(false);
-    const style = panel.querySelector('select');
+  }
+
+  mapStyle() {
+    const { gps } = this;
+    const label = el('label', 'gps-style', 'Map style<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1 6 6 11 1" stroke="currentColor" stroke-width="2" fill="none"/></svg><select aria-label="Map style"><option value="navigation">Navigation</option><option value="classic">Classic</option></select>');
+    this.el.querySelector('.gps-me').after(label);
+    const style = label.querySelector('select');
     style.value = gps.saved.style === 'classic' ? 'classic' : 'navigation';
     gps.tiles.navigation = style.value === 'navigation';
     style.onkeydown = event => { if (event.key !== 'Escape') event.stopPropagation(); };
@@ -170,6 +196,7 @@ export class BigMap {
     g.setTransform(d, 0, 0, d, X(G.p.x), Y(G.p.z)); g.fillStyle = '#c8102e33'; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fill(); g.rotate(G.yaw || 0); g.fillStyle = G.foot ? '#1a6fd6' : '#c8102e'; g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4.5); g.lineTo(-9, 9); g.closePath(); g.stroke(); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0);
     if (this.padded) { g.strokeStyle = '#c8102e'; g.lineWidth = 2 * d; g.beginPath(); g.arc(w * d / 2, h * d / 2, 9 * d, 0, 7); g.moveTo(w * d / 2, h * d / 2 - 16 * d); g.lineTo(w * d / 2, h * d / 2 + 16 * d); g.moveTo(w * d / 2 - 16 * d, h * d / 2); g.lineTo(w * d / 2 + 16 * d, h * d / 2); g.stroke(); }
     // the scale
-    const m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(v => v * k > 60) || 5000; g.fillStyle = night ? '#fff' : '#14161a'; g.fillRect((w - 24 - m * k) * d, (h - 26) * d, m * k * d, 3 * d); g.font = `700 ${12 * d}px ${SANS}`; g.textAlign = 'right'; g.fillText(m < 1000 ? `${m} m` : `${m / 1000} km`, (w - 24) * d, (h - 36) * d);
+    const scaleWidth = w < 360 ? 18 : w < 470 || w > 760 && w <= 980 ? 30 : 60;
+    const m = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(v => v * k > scaleWidth) || 5000; g.fillStyle = night ? '#fff' : '#14161a'; g.fillRect((w - 24 - m * k) * d, (h - 26) * d, m * k * d, 3 * d); g.font = `700 ${12 * d}px ${SANS}`; g.textAlign = 'right'; g.fillText(m < 1000 ? `${m} m` : `${m / 1000} km`, (w - 24) * d, (h - 36) * d);
   }
 }
