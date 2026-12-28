@@ -20,6 +20,8 @@ _Avoid_: health
 
 **Self-drive**: A mode in which the player's own car follows a road route to a map goal and stops there. The player can take over at any time.
 
+**Tesla Summon**: After a wreck, a different Tesla drives itself to a stop near the player.
+
 **Race gathering**: The rivals’ cars and the people around them at a flagged race start.
 
 **Dare**: A rival’s invitation to race from a red light.
@@ -43,7 +45,7 @@ _Avoid_: pursuit
 
 - A **race gathering** clears when the cars line up on the grid. A **dare** starts at the light instead.
 - Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
-- Every blow leaves **dents**; a hard one also adds **wear**. A car with full **wear** is wrecked.
+- A fresh player car takes three hard hits as **dents** alone. Later hits add **wear**. At full **wear**, the car catches fire and the driver must leave.
 - Both the road and the pavement can be laid with **setts**.
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
 - A **dropped kerb** is part of the street, not a trick ramp.

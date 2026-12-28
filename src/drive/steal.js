@@ -90,8 +90,9 @@ export class Theft {
   /** Behind the wheel of v. wires: it still has to be started without a key. */
   take(v, wires) {
     const D = this.drive, T = D.traffic, K = T.types[v.t], was = v.loose, i = T.loose.indexOf(v); if (i >= 0) T.loose.splice(i, 1);
-    const b = new CarBody({ ...OWN, frontalArea: K.w * 2.6, ...CARS[K.id], hl: K.L / 2, hw: K.w, track: K.w * 1.72, front: K.L * .3, back: K.L * .31 }); b.place(was.x, was.z, was.yaw); if (was.damage) { b.damage = was.damage; b.damage.feel(b); }
-    b.vehicle = v; b.player = true; Object.assign(v, { loose: b, racer: true, keep: 0, wired: true, v: 0 }); v.state.empty = 0; v.state.siren = 0; T.hot = [v]; D.board(v, b); if (wires) { this.left = WIRES; D.held = true; }
+    const b = new CarBody({ ...OWN, frontalArea: K.w * 2.6, ...CARS[K.id], hl: K.L / 2, hw: K.w, track: K.w * 1.72, front: K.L * .3, back: K.L * .31 }); b.place(was.x, was.z, was.yaw); b.player = true;
+    if (was.damage) { b.damage = was.damage; b.damage.nextImpact = 0; b.damage.feel(b); }
+    b.vehicle = v; Object.assign(v, { loose: b, racer: true, keep: 0, wired: true, v: 0 }); v.state.empty = 0; v.state.siren = 0; T.hot = [v]; D.board(v, b); if (wires) { this.left = WIRES; D.held = true; }
   }
   /** Out of a stolen car again: it stays in the street, and whoever wants can get in. */
   drop(v) {

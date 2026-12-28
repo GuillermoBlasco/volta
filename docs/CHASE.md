@@ -8,12 +8,16 @@ How cars break, how one gets hold of somebody else's, and what the Guàrdia Urba
 
 Every body that can be hit has a `damage` (`src/drive/damage.js`): eight **dents**, one for each place round the car, and one number for its **wear**, 0 to 1. `Obstacles.settle` hurts both sides of every blow.
 
+A fresh car driven by the player takes three hard hits without losing performance. Light scrapes do not count. Contacts within the same crash count once, at the strongest impact. Dents affect the bodywork, not the wheels.
+
 | Wear | What happens |
 |---|---|
-| .3 | The motor weakens, and dents in front pull the steering to one side |
+| Above 0 | Acceleration, top speed and grip fall. Uneven damage can pull the steering to one side |
 | .45 | Steam and smoke from under the bonnet |
 | .8 | Black smoke and sparks |
-| 1 | The car is wrecked. `E` gets out, `N` brings another one |
+| 1 | The car catches fire, stops and forces the driver out. Nobody can drive the wreck |
+
+After a wreck, take another car with `E` or use **Tesla Summon** (`N` or the car button). A different Tesla approaches in a clear lane from about 25 metres away. Walk up and press `E` to get in.
 
 `frail` says how much of a blow goes to the motor: 1 in the street, .7 in a chase, .15 in a race. A police car has two: .22 for its own accidents and `tender` for when the player strikes it.
 

@@ -9,6 +9,8 @@ const FIELD = `
 float dentAt(vec3 p, vec4 dA, vec4 dB, vec2 dHull) { float w = clamp(-p.z / dHull.x, -1.1, 1.1), u = clamp(p.x / dHull.y, -1.1, 1.1), l = smoothstep(0., .8, -u), r = smoothstep(0., .8, u), m = max(0., 1. - l - r); return clamp((dA.x * l + dA.y * m + dA.z * r) * smoothstep(.2, .8, w) + (dB.z * l + dB.y * m + dB.x * r) * smoothstep(.2, .8, -w) + (dA.w * r + dB.w * l) * (1. - w * w), 0., 1.) * smoothstep(.06, .13, p.y); }
 vec3 dentMove(vec3 p, vec4 dA, vec4 dB, vec2 dHull) {
   float w = clamp(-p.z / dHull.x, -1.1, 1.1), u = clamp(p.x / dHull.y, -1.1, 1.1), l = smoothstep(0., .8, -u), r = smoothstep(0., .8, u), m = max(0., 1. - l - r), F = dA.x * l + dA.y * m + dA.z * r, R = dB.z * l + dB.y * m + dB.x * r, nose = smoothstep(.22, 1., w), tail = smoothstep(.22, 1., -w), holds = (1. - .8 * smoothstep(.95, 1.45, p.y)) * smoothstep(.06, .13, p.y);
+  float arch = smoothstep(.5, .78, abs(u)) * (1. - smoothstep(.14, .29, abs(abs(w) - .61))) * (1. - smoothstep(.72, 1., p.y));
+  holds *= 1. - .94 * arch;
   float fold = sin(p.x * 8.3 + p.y * 7.1) * .5 + sin(p.z * 13.7 + p.x * 4.3 + p.y * 3.) * .5, crease = sin(p.x * 21. + p.z * 17. + p.y * 25.);
   vec3 d = vec3(0.); d.z += F * nose * (.56 + .11 * fold + .02 * crease) - R * tail * (.5 + .1 * fold + .02 * crease);
   float high = smoothstep(.55, .85, p.y), hood = smoothstep(.2, .55, w) * smoothstep(1.02, .7, w), boot = smoothstep(.35, .6, -w) * smoothstep(1.02, .8, -w);

@@ -138,7 +138,7 @@ export class Chase {
   /** In a hideout: they do not look there, and a mechanic does. */
   shelter(dt, c) {
     const D = this.drive, at = D.on && this.hideouts.find(h => Math.hypot(h.x - c.x, h.z - c.z) < INSIDE); if (!!at !== !!this.hidden) { this.hidden = at || null; if (at) this.board.flash(at.name, this.state === 'search' ? 'They do not look here' : this.on ? 'Shake them off first' : 'Stop for the mechanic'); }
-    const d = D.body.damage; this.mending = at && !this.on && d && (d.wear > .02 || d.marked || d.flat) && c.speed < 1 ? (this.mending || 0) + dt : 0; if (this.mending > 1.6) { this.mending = 0; d.mend(D.body); this.ui.toast('As good as new', 'The mechanic has seen nothing.', '', 2600); for (const [i, r] of [.9, 1.1, 1.3].entries()) this.sound.one('gear', .3, { rate: r, at: i * .16 }); }
+    const d = D.body.damage; this.mending = at && !this.on && d && !d.dead && (d.wear > .02 || d.marked || d.flat) && c.speed < 1 ? (this.mending || 0) + dt : 0; if (this.mending > 1.6) { this.mending = 0; d.mend(D.body); this.ui.toast('As good as new', 'The mechanic has seen nothing.', '', 2600); for (const [i, r] of [.9, 1.1, 1.3].entries()) this.sound.one('gear', .3, { rate: r, at: i * .16 }); }
   }
   marks(dt) { const D = this.drive; this.ringA ??= new Marks(D.scene, D.streets, BLUE); if (!this.placed) { this.placed = true; for (const h of this.hideouts) { const q = D.streets.nearest(h.x, h.z, 90, 5); if (q) { h.x = q.x; h.z = q.z; } } this.signs(); } this.ringA.update(dt, D.bike.pos, D.on ? this.hideouts : []); this.traps.point(this.on && this.state !== 'called', this.age = (this.age || 0) + dt); }
   /** The nearest hideout stays on the rim of the small map during a chase. */
