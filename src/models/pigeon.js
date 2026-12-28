@@ -1,4 +1,4 @@
-// London feral pigeon. One painted sheet (two coats: blue-bar and chequer) and one material for the whole bird.
+// Feral pigeon. One painted sheet (two coats: blue-bar and chequer) and one material for the whole bird.
 // State: fly 0..1 (0 walks and pecks, 1 flaps). Optional: walk 0..1 (else worked out from how the bird really moves), morph 0..4 to choose the coat.
 import { birdLight } from '../pigeon/light.js';
 export const meta = {

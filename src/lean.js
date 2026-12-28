@@ -1,4 +1,4 @@
-// Shapes and pictures live on the graphics card. Once they are there, the game's own copy is let go, or London would sit in memory twice.
+// Shapes and pictures live on the graphics card. Once they are there, the game's own copy is let go, or the city would sit in memory twice.
 import * as THREE from 'three'; import { keep } from './pigeon/keep.js';
 export const artwork = blob => createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 /** A shadow map is read from its depth. The colour picture that must come with it is never looked at: keep it to one byte a dot. */

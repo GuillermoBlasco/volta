@@ -1,7 +1,7 @@
 // Treasure: a golden bicycle bell on a stub of handlebar, held in a walnut stand. The thumb lever ends in a royal crown, and it goes ding ding.
 export const meta = {
   id: 'golden_bell', name: 'Golden bicycle bell',
-  about: 'Ding ding! On London buses, two rings of the bell were the conductor\'s signal to the driver to set off.',
+  about: 'Ding ding! The law asks for a bell on every bicycle. It does not ask for a golden one.',
   kind: 'treasure',
   demo: {},
 };

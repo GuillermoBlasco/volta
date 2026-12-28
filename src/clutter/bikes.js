@@ -22,7 +22,7 @@ export function some(k, far, i) {
   if (i % 9 === 6) p.matte(k.box(.36, .24, .3, 0x4a5054, 0, .87, .6), k.box(.34, .02, .28, 0x24282a, 0, .985, .6), rod([-.05, .73, .22], [-.06, .74, .74], .008, 0x2a2c2e, .008, 5), rod([.05, .73, .22], [.06, .74, .74], .008, 0x2a2c2e, .008, 5));
   return join(b, p.out());
 }
-export const wall_bike = { id: 'wall_bike', n: 9, place: { at: 'wall', chance: .085, order: 64, max: 12000, streets: ['high', 'side', 'mews', 'lane'], districts: { soho: 1.3, east: 1.8, south: 1.4, legal: 1.2, '*': .8 }, size: [1.75, .5], tall: 1.05, walk: 1.05, face: 'along', turn: .06, apart: 4, near: 15, far: 85 }, build(k, far, v) { return { parts: gather(k, [[some(k, far, v * 2 + 1), [0, 0, 0], [0, 0, v % 2 ? .1 : -.1]]]) }; } };
+export const wall_bike = { id: 'wall_bike', n: 9, place: { at: 'wall', chance: .068, order: 64, max: 12000, streets: ['high', 'side', 'lane'], size: [1.75, .5], tall: 1.05, walk: 1.05, face: 'along', turn: .06, apart: 4, near: 15, far: 85 }, build(k, far, v) { return { parts: gather(k, [[some(k, far, v * 2 + 1), [0, 0, 0], [0, 0, v % 2 ? .1 : -.1]]]) }; } };
 /** What it is locked with, round the seat tube and the steel beside it on the right: a shackle, a cable or a chain. */
 function lock(k, v) {
   const p = slots(), z = .15, x = .135, loop = (w, h, r, hex, n = 26) => p.matte(k.tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 6.2832; return [x + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .7 * w, .755 + Math.sin(a) * h, z + Math.sin(a * 2) * .012]; }), r, hex, n, 6)), body = (hex, w = .11) => p.matte(k.rbox(w, .034, .038, .012, hex, x, .755 - .066, z));

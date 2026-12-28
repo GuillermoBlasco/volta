@@ -1,8 +1,8 @@
-// A Londoner on a hire bike: upright, bag of shopping on the hip, flowers in the tray. Front faces -z.
+// Somebody on a hire bike: upright, bag of shopping on the hip, flowers in the tray. Front faces -z.
 // The feet are fixed to the pedals: hip, knee and pedal are solved as a two-bone chain from s.crank, so nothing slides.
 export const meta = {
   id: 'hire_cyclist', name: 'Hire bike rider',
-  about: 'London hire bikes were made for riding upright in ordinary clothes: mudguards, a covered chain and no need for cycling kit.',
+  about: 'Hire bikes are made for riding upright in ordinary clothes: mudguards, a covered chain and no need for cycling kit.',
   kind: 'vehicle', demo: { roll: .4, crank: .55, speed: 0 },
 };
 const BLUE = 0x15418a, BLUE2 = 0x12387a, RED = 0xc01a24, BLK = 0x17191b, SIL = 0xb4b9bc, STL = 0x8d9396, TYRE = 0x1a1b1c;

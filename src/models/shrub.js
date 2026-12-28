@@ -1,6 +1,6 @@
 // Garden shrubs as they really grow behind square railings: loose, uneven, a few leaning out. 0: laurel; 1: small-leaved evergreen; 2: hydrangea in flower; 3: low spreading cover.
 import { Green, stand } from '../green/grow.js';
-export const meta = { id: 'shrub', name: 'Garden shrub', about: 'Laurel stood up to coal smoke, so the Victorians planted it all over London.', kind: 'street' };
+export const meta = { id: 'shrub', name: 'Garden shrub', about: 'Small, thick, waxy leaves lose little water. That is how an evergreen shrub gets through a dry summer.', kind: 'street' };
 const KINDS = [{ h: 2.1, r: 1.05, n: 120, size: .5, tiles: ['laurel'], tint: [1.05, 1.05, 1] }, { h: 1.5, r: .85, n: 130, size: .36, tiles: ['box', 'cherry'], tint: [.95, .98, .85] }, { h: 1.25, r: .85, n: 95, size: .42, tiles: ['lime', 'chestnut'], tint: [1.1, 1.1, .95], bloom: [[.95, .62, .8], [.62, .66, 1.1], [1.15, 1.12, 1.05]] }, { h: .7, r: .8, n: 85, size: .34, tiles: ['ivy', 'box'], tint: [1, 1, .9] }];
 const make = v => { const K = KINDS[v], b = new Green(131 + v), C = [[0, 0, 1], [.48, .2, .72], [-.42, .34, .78], [.1, -.5, .66]];
   for (let i = 0; i < 6; i++) { const a = i * 1.05, r = K.r * .55; b.tube([[Math.cos(a) * .08, -.05, Math.sin(a) * .08], [Math.cos(a) * r * .5, K.h * .35, Math.sin(a) * r * .5], [Math.cos(a) * r, K.h * .7, Math.sin(a) * r]], [.025, .018, .006], { seg: 3, bark: 'ridged', tile: .5, tint: () => [.6, .6, .55, .3] }); }

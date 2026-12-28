@@ -2,7 +2,7 @@
 export const meta = {
   id: 'skip', name: 'Skip', kind: 'street',
   about: 'Put an empty skip outside your house at night and by morning it holds a stranger\'s mattress. Nobody has ever seen it happen.',
-  place: { at: 'bay', chance: .055, districts: { '*': 1 }, size: [3.5, 1.75], tall: 1.5, apart: 110, max: 60, near: 20, far: 130, maxNear: 2, maxFar: 6 },
+  place: { at: 'bay', chance: .055, size: [3.5, 1.75], tall: 1.5, apart: 110, max: 60, near: 20, far: 130, maxNear: 2, maxFar: 6 },
 };
 export function build(k, detail) {
   const far = !!detail, { hash, box, rod } = k, Y = 0xc4941c, paint = [], matte = [], glow = [];

@@ -1,6 +1,6 @@
 // A royal park bed: raked dark soil, a low box edge, and blocks of bedding plants, taller in the middle. 0: red and white; 1: pink and purple; 2: yellow and orange.
 import { Green, stand } from '../green/grow.js';
-export const meta = { id: 'flower_bed', name: 'Flower bed', about: 'The royal parks bed out hundreds of thousands of plants a year; the reds outside Buckingham Palace match the Guards.', kind: 'street' };
+export const meta = { id: 'flower_bed', name: 'Flower bed', about: 'The city gardeners replant the beds with the seasons: what flowers in May is compost by autumn.', kind: 'street' };
 const COL = [[[1.25, .1, .08], [1.15, 1.1, 1.02], [1.1, .16, .2]], [[1.2, .42, .72], [.5, .24, .9], [1.05, .75, 1]], [[1.3, .9, .12], [1.25, .42, .05], [1.2, 1.05, .5]]];
 const make = v => { const b = new Green(161 + v), L = 4.4, W = 1.9, C = COL[v], ring = []; const seg = 22; for (let i = 0; i <= seg; i++) { const y = i / seg; ring.push(y); }
   b.turn([[1, .015], [.96, .06], [.7, .11], [.001, .14]].map(([r, y]) => [r * W / 2 * .97, y]).map(p => p), 0, 0, 0, [.05, .032, .02], { seg: 18, foot: 1 }); for (const s of [-1, 1]) b.turn([[W / 2 * .97, .015], [W / 2 * .93, .06], [W * .34, .11], [.001, .14]], s * (L - W) / 2, 0, 0, [.05, .032, .02], { seg: 18, foot: 1 }); b.box(L - W, .1, W * .8, 0, 0, 0, [.05, .032, .02], { foot: 1 }).box(L - W, .035, W * .97, 0, 0, 0, [.05, .032, .02], { foot: 1 });

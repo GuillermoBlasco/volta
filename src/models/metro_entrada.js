@@ -1,5 +1,5 @@
 // Stairs down to the metro: low granite kerb, glass panels between steel posts, round steel rails, the name of the station and a tall red sign with a white diamond.
-// Steps lead down from -z towards +z. As in tube_entrance.js the stairwell is one flat card whose shader follows each line of sight down to the steps and lit passage.
+// Steps lead down from -z towards +z. The stairwell is one flat card whose shader follows each line of sight down to the steps and lit passage.
 import { project } from '../city.js'; import { Vector4 } from 'three';
 /** x, z, radius, on: the well whose real steps are shown instead of the painted card (src/transit/entrance.js). */
 export const GONE = { value: new Vector4() };
