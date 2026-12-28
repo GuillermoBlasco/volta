@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tools/play/check.mjs && node --test tools/drive/body.test.mjs tools/drive/view.test.mjs tools/play/shadows.test.mjs tools/together/car.test.mjs tools/together/names.test.mjs tools/together/outfits.test.mjs tools/together/riders.test.mjs tools/together/starts.test.mjs tools/together/track.test.mjs",
+    "test:all": "node tools/play/check.mjs && node --test \"tools/**/*.test.mjs\""
   },
   "dependencies": {
     "three": "^0.188.0"

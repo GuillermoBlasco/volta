@@ -83,7 +83,7 @@ Open [localhost:5199](http://localhost:5199/). The local game runs solo by defau
 - **Change how it feels to ride.** The [trick system](src/play/tricks.js) handles everything from a wheelie to a grind along a kerb.
 - **Extend Barcelona.** Cross the edge of the playable city. Volta gives you instructions for that exact square. [Build the next 1,024 × 1,024 metres](docs/EXPAND.md) in one pull request.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Run `npm run build && node tools/smoke.mjs` with Chrome installed. For gameplay changes, run the relevant suites in [tools/test.mjs](tools/test.mjs) on a machine with a GPU.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Run `npm test` for a quick check or choose the [checks for your change](CONTRIBUTING.md#checks).
 
 <details>
 <summary><strong>Build and publish a public copy</strong></summary>
@@ -97,9 +97,7 @@ node tools/open-check.mjs dist
 
 Publish `dist/` as a static site only after the check passes. The check covers the built site, not the repository or its history.
 
-The [CI workflow](.github/workflows/ci.yml) builds and checks the public site, starts it in Chrome and runs a Wrangler dry run. Pull requests do not deploy. If a merge has the exact file tree already tested in a pull request, `main` skips the second Chrome run.
-
-In the upstream repo, a passing push to `main` deploys the site and the `volta` Cloudflare Worker to https://tourbarcelona.live, then checks that the new version answers there. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. Deployment uses the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. To retry, rerun the latest `main` workflow. Rerun all jobs if the site is no longer in the Actions cache, where it waits for the deploy job and is removed after publishing. The films on https://tourbarcelona.live/films/ are not in the repo: the page is `public/films/`, the videos lie in the same bucket under `films/`, and `deploy/films.js` hands them out. The [visitor counter](.github/workflows/counter.yml) has its own workflow.
+After a merge to `main`, upstream maintainers [deploy the site and the `volta` Worker](AGENTS.md#deploy-after-merging) to https://tourbarcelona.live. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. The films on https://tourbarcelona.live/films/ are not in the repo: the page is `public/films/`, the videos lie in the same bucket under `films/`, and `deploy/films.js` hands them out. The [visitor counter](counter/README.md) runs separately.
 
 </details>
 
