@@ -68,6 +68,11 @@ export class Drive {
   get appearance() { const v = this.car; return packCar(v ? this.traffic.types[v.t].id : 'own', v?.color, this.body.damage?.dents); }
 
   // ---------- in and out
+  /** Load the driveable car in time for the opening shader pass. */
+  async load() {
+    try { this.tesla = await new CarLook(this.scene, this.streets).load(); }
+    catch (e) { console.warn(e); }
+  }
   /** What E does beside a charging point or beside one's own car. */
   offer(now) {
     if (this.on || this.foot.away || !this.foot.active || this.foot.busy) return now ? false : '';
@@ -82,20 +87,20 @@ export class Drive {
     for (const c of this.cells.live.values()) for (const q of c.L?.things?.carregador || []) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; this.found = q; } }
     return this.found;
   }
-  /** Behind the wheel, from whatever one was. at: the charging point the car stands at. key: the car was called with N, so a wreck close by is not meant. */
-  async enter(at, key = false) {
-    if (this.on || this.coming) return; const from = this.walk.way;
+  /** at: a charging point. summon: the car button or N puts the driver on the road at once and replaces a nearby wreck. */
+  enter(at, summon = false) {
+    if (this.on || this.mode() !== 'ride') return; const from = this.walk.way;
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast('Up in the street first', 'There is no driving down here.', '', 2400);
-    if (key && this.chase.on && !(this.out && Math.hypot(this.mine.x - this.bike.pos.x, this.mine.z - this.bike.pos.z) < NEAR)) return this.ui.toast('Nobody brings you a car now', 'The police are looking. Steal one, or hide.', '', 2600);
-    this.coming = true; const wait = !this.tesla && setTimeout(() => this.ui.toast('Your car is on its way', '', '', 1600), 250);
-    try { this.tesla ??= await new CarLook(this.scene, this.streets).load(this.prepare); for (const q of [...this.extras, this.races]) await q.ready?.(); } catch (e) { console.error(e); this.ui.toast('The car did not come', 'Check your connection, then try again.', '', 3200); return; } finally { this.coming = false; clearTimeout(wait); }
-    if (this.mode() !== 'ride' || this.on) return;
-    const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : this.walk.way === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR && !(key && this.mine.damage?.dead);
+    if (summon && this.chase.on && !(this.out && Math.hypot(this.mine.x - this.bike.pos.x, this.mine.z - this.bike.pos.z) < NEAR)) return this.ui.toast('Nobody brings you a car now', 'The police are looking. Steal one, or hide.', '', 2600);
+    if (!this.tesla) return this.ui.toast('The car could not load', 'Check your connection and reload the game.', '', 3200);
+    const p = bird.on ? bird.pos : this.bike.pos, yaw = bird.on ? bird.yaw : from === 'walk' ? this.foot.yaw : this.bike.yaw, own = this.out && !bird.on && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR && !(summon && this.mine.damage?.dead);
     if (own && this.mine.damage?.dead) return this.ui.toast('This car is wrecked', 'N brings another one.', '', 2400);
-    const g = own ? this.mine : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
-    if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(); } this.walk.begin(true); if (!this.walk.free) return;
-    if (from !== 'pigeon') this.glide(own ? .7 : 1.1);
+    const inPlace = own && (!summon || this.streets.surface(this.mine.x, this.mine.z) === 0);
+    const g = inPlace ? this.mine : this.spot(at?.x ?? p.x, at?.z ?? p.z, yaw, !!at); if (!g) return this.ui.toast('No street near', 'A car cannot reach you here.', '', 2600);
+    if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(summon); } this.walk.begin(true); if (!this.walk.free) return;
+    if (!summon && from !== 'pigeon') this.glide(own ? .7 : 1.1);
     if (!own) this.mine.damage?.mend(this.mine); this.car = null; this.body = this.mine; this.looks = this.tesla; this.out = false; this.stand(g.x, g.z, g.yaw); this.seat();
+    this.details ??= Promise.all([this.tesla.equip(this.prepare), this.races.ready(), ...this.extras.map(q => q.ready?.())]).catch(e => console.error(e));
   }
   /** Behind the wheel of somebody else's car. v: the vehicle of the traffic; body: how it drives. */
   board(v, body) { this.hot ??= new HotLook(this.scene, this.streets); this.car = v; this.body = body; this.looks = this.hot; this.glide(.7); this.stand(body.x, body.z, body.yaw); this.seat(); }
@@ -106,7 +111,7 @@ export class Drive {
     this.hud.show(true); this.walk.unlock(); this.walk.mark(); this.motor.start(); emit('driving', { on: true }); if (!this.told) { this.told = true; this.ui.hint(KEYS, 9000); setTimeout(() => this.on && !this.races.on && !this.chase.state && this.ui.hint('Races begin at the golden rings, and at red lights. <kbd>M</kbd> shows where', 8000), 11000); }
   }
   /** Resolves when one sits in the car and the camera has arrived; false if that is not possible here. */
-  async seated() { if (!this.on) await this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }
+  async seated() { if (!this.on) this.enter(); for (let i = 0; i < 60 && this.on && this.busy(); i++) await new Promise(r => setTimeout(r, 50)); return this.on; }
   /** Out of the car. The car stays where it is; one steps out on the side with room. quick: something else follows at once, so the camera does not travel. */
   leave(quick = false) {
     if (!this.on) return true; const c = this.body, F = this.foot, hot = this.car; this.on = false; if (!hot) this.out = true; c.place(c.x, c.z, c.yaw); this.looks.giveLamp(); this.looks.park(c); this.hud.show(false); this.motor.stop(); this.traffic.riders[0] = this.traffic.bike; if (hot) { this.theft.drop(hot); this.car = null; this.body = this.mine; this.looks = this.tesla; }

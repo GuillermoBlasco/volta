@@ -13,15 +13,20 @@ export class CarLook {
     this.streets = streets; this.root = whole(new THREE.Group()); this.root.name = 'own-car'; this.root.rotation.order = 'YXZ'; this.root.position.y = -80; this.root.userData.climb = 0; scene.add(this.root);
     this.shell = new THREE.Group(); this.under = new Under(streets); this.way = 0; this.lamp = null;
   }
-  async load(prepare) {
-    const c = await model('car_own', 0, false); if (!c || c === 'later') throw new Error('the model car_own did not load');
+  async load() {
+    let c = await model('car_own', 0, false);
+    if (!c || c === 'later') c = await model('car_electric', 0, false);
+    if (!c || c === 'later') throw new Error('The electric car did not load');
     const m = this.model = single(c); for (const o of [...m.children]) if (!WHEELS.test(Object.keys(m.J || {}).find(k => m.J[k] === o) || o.name)) this.shell.add(o);
-    m.add(this.shell); this.fit(m); await prepare?.(m); this.root.add(m);
+    m.add(this.shell); this.fit(m); this.root.add(m);
+    return this;
+  }
+  /** Keeps the current car on the road until the detailed body and cabin can replace it. */
+  async equip(prepare) {
     try {
       const { equip } = await import('./car.js');
       await equip(this, window.LDN, prepare);
     } catch (e) { console.warn('Keeping the stand-in car', e); }
-    return this;
   }
   /** Finds what goes up and down with each wheel: `hub_fl` with `spin_fl` in it, or the rims and tyres of car_own with one shaft for both rear wheels. */
   fit(m) {
