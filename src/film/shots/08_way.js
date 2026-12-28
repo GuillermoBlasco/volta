@@ -10,7 +10,7 @@ const wide = t => ease(t, WIDE - .04, .5);
 const say = (word, at, t0) => ({ say: word, size: .032, at: t => [at(t) - .21 * .33, .83], k: t => ease(t, t0, .16) * (1 - ease(t, WIDE - .06, .16)) });
 export default {
   id: 'way', file: '08_way', beats: me.beats, set: 'plates', time: [[0, 'gold']],
-  hud: { on: { meter: -1, points: -1, map: 99, ways: -1, speed: 99 }, way: [[-1, 'bike'], [0, 'walk'], [RIDE, 'bike'], [FLY, 'pigeon']], time: [15, 18], from: 5346 },
+  hud: { gone: { meter: -1 }, on: { points: -1, map: 99, ways: -1, speed: 99 }, way: [[-1, 'bike'], [0, 'walk'], [RIDE, 'bike'], [FLY, 'pigeon']], from: 5346 },
   play: { slant: .21, line: .0042, plates: [
     { src: 'way_walk', mask: t => [-.3, one(t)], pan: t => [mix(0, middle(-.09, .335) + .08, land(t, RIDE - .06) * .55 + land(t, FLY - .06) * .45) - .1 * wide(t), 0, 1], text: say('Walk', t => mix(.18, middle(0, one(t)) + .5 + .06, land(t, RIDE - .06)), .10) },
     { src: 'way_ride', mask: t => [one(t), two(t)], pan: t => [middle(one(t), Math.min(two(t), OUT + .02)), 0, 1], text: say('Ride', t => middle(one(t), Math.min(two(t), OUT)) + .5, RIDE + .10) },

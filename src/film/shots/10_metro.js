@@ -7,7 +7,7 @@ const STOP = -39.5, CAR = STOP + 42.45, DOOR = CAR + 2.1; // where the front sta
 export default {
   id: 'metro', file: '10_metro', beats: me.beats, set: 'metro', time: [[0, 'gold']], warmth: .25, ev: [[0, .5], [GATE - .01, .5], [GATE, .25], [TRAIN - .01, .25], [TRAIN, -.05], [DOORS - .01, -.05], [DOORS, .15]],
   look: { con: 1.5, sat: 1.02, cool: .3, warm: .15, bloom: .06, key: .36 },
-  hud: { way: [[-1, 'pigeon'], [0, 'walk']], time: [27, 28], from: 6596, off: DOORS, plate: ['Urquinaona', 'L1 · L4'], at: t => t < GATE ? [28.1, -91.4 + 1 * t, 180, 1.3] : t < TRAIN ? [29.48, -82.5, 180, 0] : [4.22, 27.05, -90, 0] },
+  hud: { way: [[-1, 'pigeon'], [0, 'walk']], gone: { meter: -1 }, from: 6596, off: DOORS, plate: ['Urquinaona', 'L1 · L4'], at: t => t < GATE ? [28.1, -91.4 + 1 * t, 180, 1.3] : t < TRAIN ? [29.48, -82.5, 180, 0] : [4.22, 27.05, -90, 0] },
   play: {
     parts: [[0, 'steps'], [GATE, 'gate'], [TRAIN, 'platform'], [DOORS, 'doors']], tap: TAP, open: DOORS - .28, wind: TRAIN + .35,
     steps: { n: 7, T: .3 }, gate: { at: 1, x: 29.48, z: -82.50, from: [.36, 1.21, -.34], hand: [.41, 1.02, -.51], fingers: [[.05, .50, -.86], [-.05, .52, -.85]], palm: [[.75, -.55, -.35], [.42, -.76, -.48]], held: [15.2, 1.0, -2.0], light: [1.2, 2.4, -1.3], k: 3.0 },

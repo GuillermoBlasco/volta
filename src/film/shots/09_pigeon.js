@@ -18,7 +18,7 @@ export default {
       { ground: 1, air: [[0, up(3, -2.5, 10)], [.45, up(14.5, -1.4, 5.4)], [.9, up(25, -.7, 2.5)], [1.2, up(30, -.45, 1.50)], [SNAP, up(31.95, -.24, 1.31)], [1.52, up(32.2, -.72, 1.56)], [1.8, up(32.75, -2.1, 2.35)]] },
       { ground: 1, air: [[30, up(76, .2, 15)], [30.6, up(86, .0, 17)]] },
       { air: [[40, [645.8, 59.1, 1248.2]], [40.16, [647.9, 57.9, 1245.1]], [40.36, HEAD], [41.5, HEAD]], nose: [[40, 32], [40.2, 40], [40.34, 96], [41.5, 96]], tilt: [[40, -8], [40.16, 34], [40.3, 22], [40.4, 0]] }] },
-  hud: { way: [[0, 'pigeon']], time: [19, 23], from: 5346, won: [[SPLAT + .06, 250], [LAND + .14, 1000]], pops: [{ t: SPLAT + .06, len: .54, text: 'PLAF!', pts: 250, y: .72, hold: 1 }, { t: LAND + .1, len: .5, hold: 1, text: 'COLOM SOBRE COLOM', pts: 1000, y: .2 }] },
+  hud: { gone: { meter: -1 }, way: [[0, 'pigeon']], from: 5346, won: [[SPLAT + .06, 250], [LAND + .14, 1000]], pops: [{ t: SPLAT + .06, len: .54, text: 'PLAF!', pts: 250, y: .72, hold: 1 }, { t: LAND + .1, len: .5, hold: 1, text: 'COLOM SOBRE COLOM', pts: 1000, y: .2 }] },
   cam: { f: 0, close: .012, hand: .5, bank: .9, keys: [{ t: 0, on: 'bars', p: [0, .05, .02], look: [0, .02, 3], mm: 17 }, { t: SIDE, on: 'bars', p: [0, .05, .02], look: [0, .04, 3], mm: 17 }] },
   cuts: [
     { t: SIDE, cam: { f: 2.8, fine: 2, close: .05, hand: .6, keys: [{ t: 0, p: up(30.6, 1.1, 1.32), look: up(32.3, -.06, 1.42), mm: 34 }, { t: .6, p: up(30.5, 1.1, 1.32), look: up(32.4, -.12, 1.52), mm: 34 }] } },

@@ -2,6 +2,7 @@
 // Type, colours and shapes are those of src/play/hud.js, src/style.css, src/play/gps.css and src/pigeon/ui.js; the map is the game's own MiniMap. All of it is a plain function of the shot's time, drawn at the size of the picture.
 // A shot asks for it with hud: {
 //   on      { meter, points, map, ways, speed }: the second at which each springs up; left out, it is there from the first frame       off  the second from which it goes
+//   gone    { meter: 1.2 }: the second at which that piece goes for good, while the others stay; -1: it is not there at all. Where the meter was, the points move up
 //   way     [[t, 'bike' | 'walk' | 'pigeon'], ...]: the white mark jumps there; the first is where it stands when the shot begins
 //   time    [from, to]: minutes of the hire         from   points at the start
 //   won     [[t, points], ...]: the counter runs up      pops   [{ t, len, text, pts, x, y, hold: 1 }]: DE POC! +10; hold: it stays to the cut
@@ -51,10 +52,10 @@ export class Display {
   }
   /** Draws it into g for a picture w dots wide and h high. */
   draw(g, t, w, h) {
-    const o = this.o, P = SIZE * w / 1920, W = w / P, H = h / P, gone = o.off === undefined ? 1 : 1 - smooth((t - o.off) / .15); if (gone <= 0) return; const born = k => o.on ? t - (o.on[k] ?? 0) : 9; g.scale(P, P); g.lineJoin = 'round'; g.globalAlpha = gone;
+    const o = this.o, P = SIZE * w / 1920, W = w / P, H = h / P, gone = o.off === undefined ? 1 : 1 - smooth((t - o.off) / .15); if (gone <= 0) return; const born = k => o.on ? t - (o.on[k] ?? 0) : 9; g.scale(P, P); g.lineJoin = 'round'; g.globalAlpha = gone; const since = k => t - (o.gone?.[k] ?? 1e9), up = UP * smooth((since('meter') - .12) / .38);
     const shade = (c, blur, y = 2) => { g.shadowColor = c; g.shadowBlur = blur * P; g.shadowOffsetY = y * P; }, bare = () => { g.shadowColor = 'transparent'; };
     /** One piece of the display: springs up round x, y. */
-    const piece = (k, x, y, f) => { const u = born(k); if (u < 0) return; g.save(); const s = lerp(.55, 1, spring(u)); g.globalAlpha *= clamp(u / .08, 0, 1); g.translate(x, y); g.scale(s, s); g.translate(-x, -y); f(u); g.restore(); };
+    const piece = (k, x, y, f) => { const u = born(k), left = 1 - smooth(since(k) / .3); if (u < 0 || !left) return; g.save(); const s = lerp(.55, 1, spring(u)); g.globalAlpha *= clamp(u / .08, 0, 1) * left; g.translate(x, y); g.scale(s, s); g.translate(-x, -y); f(u); g.restore(); };
     /** Words with a soft shadow, as over the game: twice, so that they stand out from bright paving too. */
     const say = (s, x, y, size, colour, { weight = 700, align = 'left', soft = 8 } = {}) => { g.font = `${weight} ${size}px ${SANS}`; g.textAlign = align; g.fillStyle = colour; for (const [c, blur, down] of soft ? [['#000b', soft * 1.5, 2], ['#000', 3, 0]] : [['transparent', 0, 0]]) { shade(c, blur, down); g.fillText(s, x, y); } bare(); return g.measureText(s).width; };
 
@@ -62,7 +63,7 @@ export class Display {
     const min = lerp(...(o.time || [4, 4]), clamp(t / this.len, 0, 1)); piece('meter', 22, 20, () => { shade('#0007', 16, 4); g.fillStyle = '#2b2d31'; g.beginPath(); g.roundRect(22, 20, 186, 80, 8); g.fill(); bare(); g.fillStyle = '#0c0d0f'; g.beginPath(); g.roundRect(24, 22, 182, 76, 6); g.fill(); g.save(); g.shadowColor = '#ff8a0066'; g.shadowBlur = 10 * P; g.font = `700 36px ${SANS}`; g.letterSpacing = '-1.26px'; g.fillStyle = '#ffb21e'; g.fillText(fare(min).toFixed(2), 36, 62); g.restore(); say('€', 193, 62, 19, '#b98a3a', { align: 'right', soft: 0 }); say(hours(min) + ' h', 37, 86, 17, '#8fd6a4', { soft: 0 }); });
     // the points: they run up to what has been won
     let shown = o.from ?? 0, bump = 0; for (const [a, n] of o.won || []) if (t >= a) { const left = n * Math.exp(-10 * (t - a)); shown += left < 1 ? n : n - left; bump = Math.max(bump, Math.exp(-6 * (t - a))); }
-    piece('points', 26, 128, () => { const s = 1 + .16 * bump; g.translate(26, 138); g.scale(s, s); const k = say(num(shown), 0, 0, 32, bump > .12 ? '#ffd23a' : '#ffffff'); say('points', k + 9, 0, 19, '#ffffffd9'); });
+    piece('points', 26, 128 - up, () => { const s = 1 + .16 * bump; g.translate(26, 138 - up); g.scale(s, s); const k = say(num(shown), 0, 0, 32, bump > .12 ? '#ffd23a' : '#ffffff'); say('points', k + 9, 0, 19, '#ffffffd9'); });
 
     // the small map under its nameplate
     const my = H - 22 - 164; piece('map', 22, H - 22, () => {
@@ -79,8 +80,10 @@ export class Display {
     for (const q of o.pops || []) { const u = t - q.t, len = q.len ?? 1.2; if (u < 0 || u >= len) continue; const s = 1 + .5 * (1 - spring(u, .24)), size = 35, out = q.hold ? 0 : smooth((u - len + .2) / .2), y = H * (q.y ?? .60) - 14 * out; g.save(); g.globalAlpha *= clamp(u / .05, 0, 1) * (1 - out); g.translate(W * (q.x ?? .5), y); g.scale(s, s); g.font = `700 ${size}px ${SANS}`; const add = q.pts ? `+${num(q.pts)}` : '', a = g.measureText(q.text).width, b = add ? g.measureText(add).width + 11 : 0, x0 = -(a + b) / 2; say(q.text, x0, 0, size, '#ffffff'); if (add) say(add, x0 + a + 11, 0, size, '#ffd23a'); g.restore(); }
     const c = o.chain, u = c ? t - c.t : -1; if (!c || u < 0 || t >= c.t + (c.len ?? 99)) return; const names = c.text.filter(k => k[0] <= t + 1e-6).map(k => k[1]), sum = Math.round(track(c.sum)(t)), times = last(c.times, t, 1), paid = c.pay === undefined ? -1 : t - c.pay, x0 = W * (c.x ?? .5), y0 = H * (c.y ?? .80);
     if (paid < 0) { const fresh = Math.min(...c.text.filter(k => k[0] <= t + 1e-6).map(k => t - k[0])), s = 1 + .22 * (1 - spring(fresh, .24)); g.save(); g.globalAlpha *= clamp((u + (c.held ? 1 : 0)) / .06, 0, 1); g.translate(x0, y0); g.save(); g.scale(s, s); say(names.join(' + '), 0, 0, 28, '#ffffff', { align: 'center' }); g.restore(); const beat = c.times ? Math.max(0, 1 - spring(t - (c.times.findLast(k => k[0] <= t + 1e-6)?.[0] ?? -9), .24)) : 0, a = num(sum), b = times > 1 ? ` × ${times}` : ''; g.font = `700 44px ${SANS}`; const wa = g.measureText(a).width, wb = g.measureText(b).width, left = -(wa + wb) / 2; say(a, left, 45, 44, '#ffffff'); if (b) { g.translate(left + wa + wb / 2, 30); g.scale(1 + .5 * beat, 1 + .5 * beat); say(b, -wb / 2, 15, 44, '#ffb21e'); } g.restore(); }
-    else if (paid < PAID) { const k = smooth((paid - .20) / (PAID - .20)), s = (1 + .3 * (1 - spring(paid, .26))) * lerp(1, .5, k); g.save(); g.globalAlpha *= 1 - smooth((k - .75) / .25); g.translate(lerp(x0, 70, k), lerp(y0 + 40, 130, k) - 60 * Math.sin(Math.PI * k)); g.scale(s, s); say(`+${num(sum * times)}`, 0, 0, 60, '#ffd23a', { align: 'center' }); g.restore(); }
+    else if (paid < PAID) { const k = smooth((paid - .20) / (PAID - .20)), s = (1 + .3 * (1 - spring(paid, .26))) * lerp(1, .5, k); g.save(); g.globalAlpha *= 1 - smooth((k - .75) / .25); g.translate(lerp(x0, 70, k), lerp(y0 + 40, 130 - up, k) - 60 * Math.sin(Math.PI * k)); g.scale(s, s); say(`+${num(sum * times)}`, 0, 0, 60, '#ffd23a', { align: 'center' }); g.restore(); }
   }
 }
 /** So long after the pay the sum has reached the counter. */
 const PAID = .5;
+/** How far the points move up when the meter goes, in the game's pixels, so that they stand where it stood. */
+const UP = 90;
