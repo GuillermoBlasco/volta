@@ -32,9 +32,9 @@ function freshData() {
   return { name: 'fresh-data', apply: 'build', configResolved(c) { out = c.build.outDir; name = DATA(); }, renderChunk: swap,
     async closeBundle() { if (!existsSync(`${out}/data`)) return; /* the build has failed already: let its own error be seen */ renameSync(`${out}/data`, `${out}/${name}`); const [a, b] = await zip(`${out}/${name}`); console.log(`data: ${(a / 1e6).toFixed(1)} MB zipped to ${(b / 1e6).toFixed(1)} MB`); } };
 }
-function serveReferral(server) {
+function serveOpenSource(server) {
   server.middlewares.use((req, res, next) => {
-    req.url = req.url.replace(/^\/referral\/?(?=\?|$)/, '/referral/index.html');
+    req.url = req.url.replace(/^\/open-source\/?(?=\?|$)/, '/open-source.html');
     next();
   });
 }
@@ -44,5 +44,5 @@ export default defineConfig({
   // REPO_URL (such as https://github.com/you/barcelona) puts "Open the repository" on the card at the edge of the city; without it the line is left out.
   define: { __REPO_URL__: JSON.stringify((process.env.REPO_URL || '').trim().replace(/\/+$/, '')) },
   // Link previews need the full web address of the picture. Set SITE_URL (such as https://example.com) when building.
-  plugins: [{ name: 'referral-page', configureServer: serveReferral, configurePreviewServer: serveReferral }, publicCopy(), freshData(), { name: 'start', apply: 'build', transformIndexHtml: { order: 'post', handler: start } }, { name: 'cover', transformIndexHtml: { order: 'pre', handler: h => h.replace('/*COVER*/', () => { const js = `(() => {\n${plain('src/cover/cover.js')}\n})()`; new Function(js); return js.replaceAll('</', '<\\/'); }) } }, /* in the page itself: it is there before anything has loaded */ { name: 'plain-tags', enforce: 'post', transformIndexHtml: h => { const site = (process.env.SITE_URL || '').trim().replace(/\/+$/, ''); h = h.replace(/ crossorigin(?=[ >])/g, ''); return site ? h.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${site}/share.jpg"`).replace('</head>', `<meta property="og:url" content="${site}/">\n</head>`) : h; } }],
+  plugins: [{ name: 'open-source-page', configureServer: serveOpenSource, configurePreviewServer: serveOpenSource }, publicCopy(), freshData(), { name: 'start', apply: 'build', transformIndexHtml: { order: 'post', handler: start } }, { name: 'cover', transformIndexHtml: { order: 'pre', handler: h => h.replace('/*COVER*/', () => { const js = `(() => {\n${plain('src/cover/cover.js')}\n})()`; new Function(js); return js.replaceAll('</', '<\\/'); }) } }, /* in the page itself: it is there before anything has loaded */ { name: 'plain-tags', enforce: 'post', transformIndexHtml: h => { const site = (process.env.SITE_URL || '').trim().replace(/\/+$/, ''); h = h.replace(/ crossorigin(?=[ >])/g, ''); return site ? h.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${site}/share.jpg"`).replace('</head>', `<meta property="og:url" content="${site}/">\n</head>`) : h; } }],
 });
