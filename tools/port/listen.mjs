@@ -53,7 +53,7 @@ for (const shot of SHOTS) {
       const { ch } = await sound.tape(seconds, (dt, at) => { REEL.aim(Math.min(1, Math.max(0, (at - lead) / REEL.shot.length))); LDN.step(dt, dt); });
       const pack = samples => { const b = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
       return ch.map(pack);
-    }, [names, shot.seconds + LEAD + TAIL, LEAD]);
+    }, [names, shot.length + LEAD + TAIL, LEAD]);
     const channels = tape.map(text => { const b = Buffer.from(text, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); });
     save(path.join(out, `${shot.name}-${part}.wav`), channels, 48000);
     heard.push(`${part} ${loudness(channels).whole.toFixed(1)}`);

@@ -3,7 +3,7 @@ import { solve, stride } from '../people/pose.js';
 import { palette } from '../people/cast.js';
 import { loadBody, Crowd } from '../people/crowd.js';
 import { WATER, sandHeight } from '../road/sand.js';
-import { waveHeight, runUp, depthAt } from './waves.js';
+import { waveHeight, depthAt } from './waves.js';
 import { lay } from './pose.js';
 import { SIGHT } from './sight.js';
 import { stock } from './goods.js';
@@ -93,6 +93,22 @@ export function hawk(p, dt, customer) {
   p.leg += p.way;
 }
 
+/** The round of somebody who strolls along the water, after `metres` of it: 10 m one way, a half circle, and back. Whoever walks forwards all the way round never slides. Gives metres along the beach and inland of the middle of the round, and the heading: 0 looks out to sea, a quarter turn along the beach. */
+function stroll(metres) {
+  const straight = 10,
+    bend = 0.6,
+    half = straight + Math.PI * bend,
+    halves = Math.floor(metres / half),
+    side = halves % 2 ? -1 : 1,
+    done = metres - halves * half,
+    turn = Math.max(0, done - straight) / bend;
+  return {
+    along: side * (Math.min(done, straight) - straight / 2 + bend * Math.sin(turn)),
+    inland: side * bend * Math.cos(turn),
+    heading: (side * Math.PI) / 2 - turn,
+  };
+}
+
 /** Metres along the beach and inland from the waterline. The shore normal points inland. */
 export function move(p, t, dt) {
   const { origin, seed, water } = p;
@@ -112,22 +128,19 @@ export function move(p, t, dt) {
       p.phase += dt * (p.pose === 'crawl' ? 0.125 : 0.074);
     } else yaw += Math.PI + Math.sin(a + t * 0.23) * 0.55;
   } else if (water === 'dip') {
-    const run = runUp(x, z, t);
-    inland = 0.6 + 0.56 * Math.sin(a) + run * 0.28;
-    speed = Math.abs(inland - (p.lastDepth ?? inland)) / Math.max(dt, 0.001);
-    p.lastDepth = inland;
-    yaw += 0.3 * Math.sin(t * 0.22 + seed);
-    p.phase += dt * 0.55;
+    inland = 0.4 + 0.8 * hash(seed, 2);
+    yaw += 1.1 * (hash(seed, 14) - 0.5);
   } else {
-    inland = water === 'walk' ? 3.2 : -1.5 - hash(seed, 2) * 5;
-    along = 5 * Math.sin(a);
-    speed = Math.abs(Math.cos(a)) * (water === 'walk' ? 1.25 : 0.5);
-    yaw += Math.atan2(Math.cos(a), 0.14);
-    p.phase += dt * (water === 'walk' ? 0.25 : 0.1);
+    const way = stroll(p.phase + hash(seed, 0) * 24);
+    speed = water === 'walk' ? 1.05 : 0.42;
+    inland = way.inland + (water === 'walk' ? 3.2 : -1.5 - hash(seed, 2) * 5);
+    along = way.along;
+    yaw += way.heading;
+    p.phase += dt * speed;
   }
   p.x = x + nx * inland + nz * along;
   p.z = z + nz * inland - nx * along;
-  p.speed = Math.min(1.5, speed);
+  p.speed = speed;
   p.yaw = yaw;
   p.y = water === 'swim' ? WATER + waveHeight(-inland, p.x, p.z, t) : inland < 0 ? WATER - depthAt(-inland) : sandHeight(inland);
 }
@@ -148,6 +161,7 @@ function animate(p, body, t, dt, bones) {
     return;
   }
   const v = p.speed,
+    dips = p.water === 'dip',
     gait = 0.96 + 0.08 * hash(p.seed, 5),
     { hail } = p,
     call = hail ? clamp(Math.min((t - hail.from) / 0.3, (hail.till - t) / 0.4), 0, 1) : 0;
@@ -163,8 +177,8 @@ function animate(p, body, t, dt, bones) {
       scale: p.scale,
       ph: p.step,
       go: Math.min(1, v * 3),
-      look: 0.33 * Math.sin(t * 0.58 + seed) * (1 - call) + toward * call,
-      nod: p.water === 'dip' ? 0.51 : 0.03,
+      look: (dips ? 0.6 : 0.33) * Math.sin(t * 0.58 + seed) * (1 - call) + toward * call,
+      nod: dips ? 0.27 + 0.24 * Math.sin(t * 0.43 + seed * 3) : 0.03,
       L: p.role && p.role !== 'guard' ? 'bag' : null,
       R: call ? 'up' : null,
       own: call ? [undefined, call] : undefined,

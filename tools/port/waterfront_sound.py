@@ -17,7 +17,7 @@ from scipy.io import wavfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from score2_band import R, SR, both, bp, bump, celesta, ease, hall, hat, hiss, hp, lp, ring, shape, sweep
-from score3_band import Guitar, choir, pad, rhodes, round_bass, skin, wooden
+from score3_band import Guitar, box, pad, rhodes, round_bass, skin, wooden
 from score3_desk import Desk, curve, echo, master, save, settle
 
 FOLDER = Path(sys.argv[1])
@@ -116,7 +116,7 @@ def tapes(levels):
                 print(f"{shot['name']}: the game has no {part} here")
                 continue
             y, at = np.zeros((2, SIZE)), int((shot['at'] * BEAT - LEAD) * SR)
-            x = x[:, max(0, -at):]
+            x = x[:, int(shot['from'] * SR) + max(0, -at):]
             at = max(0, at)
             n = min(x.shape[1], SIZE - at)
             y[:, at:at + n] = x[:, :n]
@@ -155,7 +155,7 @@ def breaker(strength, travel):
 def surf(name, lufs, near=1.0):
     """The breakers of a beach shot, each heard when it is seen: the same sums as src/beach/waves.js at five places along the water's edge."""
     shot = BY[name]
-    begin, clock = shot['at'] * BEAT, shot.get('clock', 312)
+    begin, clock = shot['at'] * BEAT, shot.get('clock', 312) + shot['from']
     y = np.zeros((2, SIZE))
     ex, _, ez = shot['eye'][0]
     tx, _, tz = shot['target'][0]
@@ -304,7 +304,7 @@ def called(name, shot, calls_at, far, pan, lufs):
     t = np.linspace(0, 1, x.shape[1])
     x = np.tanh(x / np.abs(x).max() * 1.7) * (6 / np.interp(t, (0, 1), far))
     y = np.zeros((2, SIZE))
-    i = int((shot['at'] * BEAT + calls_at) * SR)
+    i = int((shot['at'] * BEAT + calls_at - shot['from']) * SR)
     a = (np.interp(t, (0, 1), pan) + 1) * np.pi / 4
     y[:, i:i + x.shape[1]] = np.stack([x[0] * np.cos(a), x[1] * np.sin(a)]) * 1.2
     y += ring(y, OPEN_AIR) * .22
@@ -343,29 +343,28 @@ def place():
     bed('night', crickets(long(BY['goodnight']), 9), BY['goodnight'], -32, .3)
     at = lambda name, s: BY[name]['at'] * BEAT + s
     for k, (second, cries, top, gain, pan) in enumerate((
-        (1.1, 5, 1180, .085, -.5), (at('open', 4.2), 3, 1350, .05, .6), (at('arrival', .9), 6, 1220, .07, .4), (at('arrival', 3.4), 3, 1050, .045, -.6), (at('surf', 1.5), 4, 1300, .06, -.6),
-        (at('towels', 2.0), 3, 1400, .035, .7), (at('breakers', .8), 4, 1150, .05, .5), (at('bogatell', 1.6), 5, 1280, .05, -.4),
-        (at('flagship', .9), 6, 1200, .09, -.5), (at('schooner', 2.6), 4, 1100, .075, .5), (at('palau', 1.2), 3, 1320, .05, -.6), (at('sterns', 1.9), 2, 1000, .02, .7))):
+        (.7, 4, 1180, .085, -.5), (at('arrival', .3), 5, 1220, .07, .4), (at('arrival', 2.0), 2, 1050, .04, -.6), (at('surf', .7), 3, 1300, .06, -.6),
+        (at('towels', .8), 3, 1400, .035, .7), (at('breakers', .4), 3, 1150, .05, .5), (at('bogatell', .7), 3, 1280, .05, -.4),
+        (at('flagship', .3), 4, 1200, .09, -.5), (at('schooner', .9), 3, 1100, .075, .5), (at('palau', .7), 2, 1320, .05, -.6), (at('sterns', .8), 2, 1000, .02, .7))):
         lay('gulls', gull(k + 1, cries, top), second, gain, pan)
-    for second, rate, gain, pan in ((at('towels', 1.2), 1.35, .035, -.3), (at('beer', .3), 1.25, .05, .5), (at('breakers', 2.1), 1.5, .05, .6), (at('food', 4.0), 1.1, .05, -.5), (at('palau', 2.2), .95, .04, .4)):
+    for second, rate, gain, pan in ((at('towels', .5), 1.35, .035, -.3), (at('breakers', .9), 1.5, .05, .6), (at('bogatell', .8), 1.25, .03, -.5), (at('palau', .7), .95, .04, .4)):
         lay('laughs', pitched(cooked('laugh'), rate), second, gain, pan)
-    for i, (second, gain, pan) in enumerate(((at('breakers', .5), .10, -.5), (at('breakers', 1.6), .07, -.2), (at('breakers', 2.8), .09, .3), (at('surf', 2.9), .05, .5))):
+    for i, (second, gain, pan) in enumerate(((at('breakers', .1), .10, -.6), (at('breakers', 1.2), .06, .3), (at('surf', 1.1), .05, .5))):
         lay('splashes', splash(i), second, gain, pan)
     for name, pace in (('beer', 1.75), ('food', 1.7)):
-        for i in range(int(BY[name]['seconds'] * pace)):
-            near = i / (BY[name]['seconds'] * pace)
-            lay('steps', tread(i), at(name, i / pace + .1), .05 + .10 * near, -.45 if name == 'beer' else .1)
-    for i, s in enumerate((.6, 1.75, 2.9, 4.05)):
-        lay('steps', pitched(cooked(f'clink{i % 3}'), .8), at('beer', s), .016 + .006 * i, -.45)
-    for i, s in enumerate((.4, 1.3, 2.4, 3.1)):
-        lay('table', cooked(f'cutlery{i % 2}'), at('palau', s), .045, (-.4, .3, -.1, .5)[i])
-    lay('table', cooked('clink1'), at('palau', 1.9), .03, .2)
-    for name, s, gain, pan, pitch in (('open', 2.6, .05, -.1, .9), ('schooner', .8, .10, .2, .8), ('schooner', 3.3, .08, .4, .95), ('flagship', 2.0, .05, .4, .75)):
-        lay('ropes', creak(.9 / pitch, pitch, int(s * 10)), at(name, s), gain, pan)
-    lay('bells', cooked('church'), at('palau', .5), .035, -.6)
-    lay('bells', cooked('church'), at('palau', 2.3), .028, -.6)
-    called('beer', BY['beer'], BY['beer']['vendors'][0]['calls'][0][0], (10.5, 7), (-.5, -.42), -17.5)
-    called('food', BY['food'], BY['food']['vendors'][0]['calls'][0][0], (12, 8), (.05, .12), -17.5)
+        steps = int(BY[name]['seconds'] * pace)
+        for i in range(steps):
+            lay('steps', tread(i), at(name, i / pace + .1), .05 + .10 * i / steps, -.45 if name == 'beer' else 0)
+    for i, second in enumerate((.5, 1.6, 2.7)):
+        lay('steps', pitched(cooked(f'clink{i % 3}'), .8), at('beer', second), .016 + .006 * i, -.45)
+    for i, second in enumerate((.2, .9, 1.4, 1.9)):
+        lay('table', cooked(f'cutlery{i % 2}'), at('palau', second), .045, (-.4, .3, -.1, .5)[i])
+    lay('table', cooked('clink1'), at('palau', 1.1), .03, .2)
+    for name, second, gain, pan, pitch in (('open', 1.6, .05, -.1, .9), ('flagship', 1.1, .05, .4, .75), ('schooner', .3, .10, .2, .8), ('schooner', 1.4, .08, .4, .95)):
+        lay('ropes', creak(.9 / pitch, pitch, int(second * 10)), at(name, second), gain, pan)
+    lay('bells', cooked('church'), at('palau', .2), .035, -.6)
+    called('beer', BY['beer'], BY['beer']['vendors'][0]['calls'][0][0], (12, 9), (-.55, -.35), -17.5)
+    called('food', BY['food'], BY['food']['vendors'][0]['calls'][0][0], (12.8, 10), (-.1, .1), -17.5)
     for name, lufs in dict(gulls=-28, laughs=-32, splashes=-29, steps=-34, table=-33, ropes=-37, bells=-34).items():
         DESK.track(name)[:] = settle(DESK.track(name), lufs)
     dry = sum(DESK.tracks[k] for k in ('gulls', 'laughs', 'splashes', 'bells', 'table', 'ropes') if k in DESK.tracks)
@@ -377,12 +376,17 @@ CHORDS = {
     'D': (38, (54, 57, 61, 64)), 'G': (43, (57, 59, 62, 66)), 'Em': (40, (55, 59, 62, 66)), 'A': (45, (55, 59, 61, 66)),
     'As': (45, (55, 59, 62, 64)), 'Bm': (47, (57, 61, 62, 66)), 'Fm': (42, (57, 61, 64, 69)), 'D9': (38, (54, 61, 64, 69)),
 }
-SONG = ((0, 'G'), (6, 'As'), (10, 'D'), (14, 'G'), (18, 'Em'), (22, 'A'), (26, 'D'), (30, 'Bm'), (34, 'Em'), (38, 'A'), (42, 'D'), (46, 'G'), (50, 'Fm'), (54, 'Bm'), (58, 'Em'), (61, 'As'), (64, 'D9'), (68, 'Bm'), (72, 'G'), (76, 'As'), (78, 'Em'), (81, 'As'), (84, 'D9'), (88, 'G'), (92, 'D9'))
-TUNE = (
-    (22, ((0, 73), (.5, 76), (1.5, 78), (2.5, 76))), (26, ((0, 78), (.5, 81), (1.5, 83), (2.5, 81), (3.5, 78))), (38, ((.5, 76), (1.5, 78), (2.5, 81))),
-    (42, ((0, 78), (.5, 81), (1.5, 85), (2.5, 83), (3.5, 81))), (46, ((0, 83), (.5, 81), (1.5, 78), (2.5, 74))), (58, ((0, 79), (1.5, 78), (2.5, 74))),
+SONG = (
+    (0, 'G'), (4, 'As'), (6, 'D'), (10, 'G'), (12, 'Em'), (14, 'A'), (16, 'D'), (18, 'Bm'), (20, 'G'), (24, 'A'), (26, 'D'), (30, 'G'), (32, 'As'), (34, 'Em'), (38, 'A'),
+    (40, 'D'), (42, 'Fm'), (44, 'Bm'), (46, 'G'), (48, 'Em'), (50, 'As'), (52, 'G'), (54, 'As'), (56, 'Em'), (58, 'As'), (60, 'D9'),
 )
-SLOW_TUNE = ((64, 78, 1.5), (65.5, 81, 1), (66.5, 85, 1.5), (68, 83, 2), (70.5, 81, 1.5), (72, 78, 2), (74.5, 76, 1.5), (76, 74, 2))
+TUNE = (
+    (12, ((0, 79), (.5, 81), (1, 83), (2, 81), (2.5, 78), (3, 76))), (16, ((0, 78), (.5, 81), (1.5, 83), (2, 81), (3, 78), (3.5, 76))),
+    (26, ((0, 78), (.5, 81), (1.5, 85), (2.5, 83), (3.5, 81))), (30, ((0, 83), (.5, 81), (1.5, 79), (2, 78), (3, 76), (3.5, 78))),
+    (40, ((0, 81), (.5, 85), (1.5, 88), (2.5, 85), (3.5, 81))), (44, ((0, 83), (.5, 81), (1.5, 78), (2, 79), (2.5, 78), (3.5, 74))),
+)
+SLOW_TUNE = ((48, 79, 1.5), (49.5, 78, .5), (50, 76, 2), (52, 81, 1.5), (53.5, 83, .5), (54, 85, 2), (56, 83, 1.5), (57.5, 81, .5), (58, 79, 1.5), (59.5, 76, .5), (60, 78, 3), (63, 81, 1), (64, 78, 5))
+GROOVE, DUSK, HOME = 6, 52, 60
 
 
 def chord(beat):
@@ -390,69 +394,90 @@ def chord(beat):
 
 
 def music():
-    """Guitar, soft skins and a bass for the day; keys for the evening. One chord is home, and the film ends on it."""
+    """Guitar, soft skins and a bass for the day; keys for the evening. The groove comes in with the arrival, thins out at dusk and stops on the closing card, where the last chord rings out by itself."""
     desk = Desk(BEATS, BEAT)
     guitar = Guitar(desk.seconds)
-    swing = .02
+    swing = .015
+    late = lambda step: swing if step % 2 else 0
+    cuts = {shot['at'] for shot in SHOTS}
     for k, m in enumerate((55, 62, 66, 69, 74, 69, 66, 62, 57, 62, 64, 69)):
-        guitar.pluck(k % 6, m, (.5 + k * .75) * BEAT + R.normal(0, .006), .36 + .02 * (k % 3), 1.4)
-    for bar in range(10, 64, 4):
-        light = .8 if bar >= 58 else 1
-        for half in (0, 2):
-            root, notes = chord(bar + half)
-            guitar.pluck(0 if root < 45 else 1, root + (12 if root < 40 else 0) + (7 if half else 0), (bar + half) * BEAT, .42 * light, .7)
-        for eighth in (0, 3, 6) if (bar // 4) % 2 else (1, 3, 6, 7):
-            beat = bar + eighth / 2
-            if beat < 64:
-                guitar.strum(chord(beat)[1], beat * BEAT + (swing if eighth % 2 else 0), (.40 if eighth in (0, 3) else .32) * light, bool(eighth % 2), .45, 4, .014)
-    for bar in range(64, 78, 2):
-        for k, m in enumerate(chord(bar)[1]):
-            guitar.pluck(2 + k % 4, m, (bar + k * .5) * BEAT + R.normal(0, .005), .34, 1.3)
+        guitar.pluck(k % 6, m, (.25 + k * .5) * BEAT + R.normal(0, .005), .36 + .02 * (k % 3), 1.4)
+    for k, lift in enumerate((.24, .28, .33, .38)):
+        guitar.strum(chord(5)[1], (5 + k * .25) * BEAT, lift, bool(k % 2), .3, 4, .012)
+    for cell in range(GROOVE, DUSK, 2):
+        root, notes = chord(cell)
+        guitar.pluck(0 if root < 45 else 1, root + (12 if root < 40 else 0), cell * BEAT, .46, .7)
+        for eighth in (0, 1, 3) if cell % 4 else (1, 2, 3):
+            guitar.strum(notes, (cell + eighth / 2) * BEAT + late(eighth), .44 if eighth in (0, 3) else .34, bool(eighth % 2), .4, 4, .012)
+        if cell in cuts:
+            guitar.strum(notes, cell * BEAT, .56, False, .9, 4, .016)
+    for cell in range(DUSK, HOME, 2):
+        root, notes = chord(cell)
+        for k, m in enumerate((root + 12, *notes[1:])):
+            guitar.pluck(1 + k, m, (cell + k * .5) * BEAT + R.normal(0, .004), .38, 1.0)
+    for k, m in enumerate((50, 57, 62, 66, 69, 76)):
+        guitar.pluck(k, m, HOME * BEAT + k * .022, .46, 2.2)
+    for k, (beat, m) in enumerate(((2, 69), (2.5, 74), (3, 78), (4, 50), (4.04, 62), (4.08, 69), (4.12, 76), (5, 81))):
+        guitar.pluck((3, 4, 5, 0, 2, 3, 4, 5)[k], m, (HOME + beat) * BEAT, .36, 2.4)
     desk.track('guitar')[:, :guitar.size] = guitar.sound()[:, :desk.size]
-    for beat in np.arange(10, 64, 2):
-        root = chord(beat)[0]
-        desk.put('bass', round_bass(root, .62, .5), beat)
-        if beat < 62:
-            desk.put('bass', round_bass(root + 7 if root < 43 else root - 5, .3, .38), beat + 1.5, late=swing)
-    for bar in range(10, 72, 4):
-        soft = .55 if bar >= 58 else 1
-        for step, (m, v, kind) in enumerate(((55, .30, 'tip'), (55, .16, 'tip'), (55, .42, 'slap'), (55, .16, 'tip'), (55, .28, 'tip'), (55, .15, 'tip'), (50, .40, 'open'), (50, .46, 'open'))):
-            if bar + step / 2 < 72:
-                desk.put('skins', skin(m, v * soft * R.uniform(.85, 1.1), kind), bar + step / 2, .8, .25, swing if step % 2 else 0)
-        for step in range(8):
-            if 14 <= bar + step / 2 < 64:
-                desk.put('shaker', hat(.20 if step % 2 else .11), bar + step / 2, soft, -.3, (swing if step % 2 else 0) + R.normal(0, .003))
+    for cell in range(GROOVE, HOME, 2):
+        root = chord(cell)[0]
+        fifth = root + 7 if root < 43 else root - 5
+        desk.put('bass', round_bass(root, .55, .55), cell)
+        if cell < DUSK:
+            desk.put('bass', round_bass(root, .16, .30), cell + 1)
+        desk.put('bass', round_bass(fifth, .26, .42), cell + 1.5, late=swing)
+    for beat, v in ((HOME, .55), (HOME + 4, .42)):
+        desk.put('bass', round_bass(38, 2.0, v), beat)
+    for cell in range(GROOVE, HOME, 4):
+        for step, (m, v, kind) in enumerate(((55, .34, 'tip'), (55, .16, 'tip'), (55, .46, 'slap'), (55, .20, 'tip'), (55, .30, 'tip'), (50, .30, 'open'), (50, .42, 'open'), (50, .50, 'open'))):
+            beat = cell + step / 2
+            if beat < HOME:
+                desk.put('skins', skin(m, v * (.6 if beat >= DUSK else 1) * R.uniform(.88, 1.1), kind), beat, .8, .25, late(step))
+    for step, v in enumerate((.26, .32, .40, .50)):
+        desk.put('skins', skin(50 + step, v, 'open'), GROOVE - 1 + step / 4, .8, .1)
+    for beat in range(GROOVE, DUSK):
+        if beat % 2 == 0:
+            desk.put('box', box(.55 if beat in cuts else .42), beat)
+        elif beat % 4 == 1:
+            desk.put('box', box(.30), beat + .5, late=swing)
+    desk.put('box', box(.5), HOME)
+    for step in range((HOME - GROOVE) * 4):
+        beat = GROOVE + step / 4
+        soft = .6 if beat >= DUSK else 1
+        desk.put('shaker', hat((.12, .07, .22, .08)[step % 4]), beat, soft, -.3, R.normal(0, .0025))
     for at, notes in TUNE:
         for beat, m in notes:
             desk.put('bars', wooden(m, .5), at + beat, 1, .2, R.normal(0, .004))
     for beat, m, d in SLOW_TUNE:
         desk.put('keys', rhodes(m, d * BEAT, .34), beat, 1, -.1)
-    for at, d in ((64, 4), (68, 4), (72, 4), (76, 2), (78, 3), (81, 3), (84, 4), (88, 4), (92, 7)):
+    for at, d in ((48, 2), (50, 2), (52, 2), (54, 2), (56, 2), (58, 2), (60, 4), (64, 5)):
         root, notes = chord(at)
         for k, m in enumerate((root + 12, *notes)):
-            desk.put('keys', rhodes(m, d * BEAT, .22), at, .9, -.3 + k * .15, k * .018)
-    for at, d, v in ((0, 6, .5), (6, 4, .5), (72, 6, .35), (78, 3, .55), (81, 3, .55), (84, 4, .7), (88, 4, .7), (92, 5, .8)):
+            desk.put('keys', rhodes(m, d * BEAT, .22), at, .9, -.3 + k * .15, k * .015)
+    for at, d, v in ((0, 4, .5), (4, 2, .5), (52, 2, .45), (54, 2, .5), (56, 2, .55), (58, 2, .6), (60, 5.5, .8)):
         root, notes = chord(at)
-        desk.put('pad', pad((root, *notes), d * BEAT, v, 760, .9, 1.5), at)
+        desk.put('pad', pad((root, *notes), d * BEAT, v, 760, .5 if at else .9, 1.4), at)
     for k, m in enumerate((74, 78, 81, 85, 90)):
-        desk.put('stars', celesta(m, .32), 91.6 + k * .25, .8, -.5 + k * .25)
-    levels = dict(guitar=-22, bass=-25, skins=-28, shaker=-35, bars=-25, keys=-25, pad=-27, stars=-31)
+        desk.put('stars', celesta(m, .32), HOME + k * .25, .8, -.5 + k * .25)
+    desk.put('stars', celesta(86, .28), HOME + 4.5, .8, .3)
+    levels = dict(guitar=-21.5, bass=-24.5, skins=-26.5, box=-29, shaker=-34, bars=-24.5, keys=-25, pad=-27, stars=-31)
     t = {name: settle(x, levels[name]) for name, x in desk.tracks.items()}
-    t['bars'] = t['bars'] + echo(t['bars'], BEAT * .75, .32, 3)
+    t['bars'] = t['bars'] + echo(t['bars'], BEAT * .75, .30, 3)
     wet = ring(t['guitar'] * .5 + t['skins'] * .4 + t['bars'] * .7 + t['keys'] * .8 + t['pad'] * .6 + t['stars'], ROOM) * .34
     return sum(t.values()) + wet
 
 
 def mix():
     around, tune = place(), music()
-    calls = [(BY[n]['at'] * BEAT + c[0], c[1]) for n in ('beer', 'food') for c in BY[n]['vendors'][0]['calls']]
+    calls = [(BY[n]['at'] * BEAT + c[0] - BY[n]['from'], c[1]) for n in ('beer', 'food') for c in BY[n]['vendors'][0]['calls']]
     duck = np.zeros(SIZE)
     for at, d in calls:
         duck = np.maximum(duck, ease((CLOCK - at + .35) / .35) * (1 - ease((CLOCK - at - d) / .8)))
     day, harbour, evening = (BY[name]['at'] * BEAT for name in ('arrival', 'flagship', 'sterns'))
-    tune = tune * 10 ** (-3 * duck / 20) * curve(CLOCK, [(0, -1), (day - .5, -1), (day + 1, -6), (harbour, -6), (harbour + 1, -4.5), (evening, -3.5), (evening + 2, -2.5), (END, -1)])
-    fade = ease(CLOCK / .5) * (1 - ease((CLOCK - END + 1.1) / 1.05))
-    return around * fade, tune * fade
+    tune = tune * 10 ** (-3 * duck / 20) * curve(CLOCK, [(0, -1.5), (day, -3), (harbour, -3), (evening, -3), (evening + 2, -2), (END, -1)])
+    begin, end = ease(CLOCK / .25), lambda seconds: 1 - ease((CLOCK - END + seconds) / (seconds - .03))
+    return around * begin * end(1.1), tune * begin * end(.6)
 
 
 if __name__ == '__main__':
