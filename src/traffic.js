@@ -2,6 +2,7 @@
 import { hash, clamp, damp, angleTo } from './data.js';
 import { SIDE } from './city.js';
 import { Fleet } from './world.js';
+import { riseOf } from './sticky.js';
 import { Tuners } from './drive/race/tuners.js';
 import { lightState } from './streets.js';
 import { yieldToRiders, closesOnRider, riderBox } from './together/give-way.js';
@@ -178,7 +179,14 @@ export class Traffic {
     this.tuners.clear();
     this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.meet, ...this.police, ...this.patrol, ...this.hot, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } if (v.kit) this.tuners.add(T, v, d); else T.items.push(v); } }
     this.tuners.draw(t);
-    for (const T of this.types) if (T.fleet) { if (on) this.battered?.draw(T, B.x, B.z, t); T.fleet.list = T.items; T.fleet.place(B.x, B.z, !on); T.fleet.draw(t); } if (on && !P.hush) P.draw(dt, B, t);
+    const rise = riseOf(P.cam?.position.y ?? 0);
+    for (const T of this.types) if (T.fleet) {
+      if (on) this.battered?.draw(T, B.x, B.z, t);
+      T.fleet.list = T.items;
+      T.fleet.place(B.x, B.z, rise, this.detail);
+      T.fleet.draw(t);
+    }
+    if (on && !P.hush) P.draw(dt, B, t, rise, this.detail);
   }
   hit(B, v) { for (const o of this.patrol.length ? [...this.v, ...this.patrol.filter(q => q.solid)] : this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
 }
