@@ -1,0 +1,21 @@
+{ "beat": 24, "end": 116, "card": [107, 1.0],
+  "shots": [
+    {"id": "hook1", "at": 0, "in": 0},
+    {"id": "hook2", "at": 3, "in": 0.15},
+    {"id": "hit", "at": 5, "mark": ["blow", 7]},
+    {"id": "map", "at": 8, "in": 0},
+    {"id": "grid", "at": 20, "in": 0},
+    {"id": "hub", "at": 24, "in": 0},
+    {"id": "lamps", "at": 26, "in": 0},
+    {"id": "go", "at": 28, "mark": ["go", 32]},
+    {"id": "chase1", "at": 38, "in": 0.1},
+    {"id": "turn", "at": 45, "in": 0.9},
+    {"id": "drone", "at": 52, "in": 0.3},
+    {"id": "seat", "at": 56, "in": 0.2},
+    {"id": "bonnet", "at": 60, "in": 0.1},
+    {"id": "round", "at": 67, "in": 1.0},
+    {"id": "slowx", "at": 72, "in": 0.1},
+    {"id": "boost", "at": 80, "in": 0},
+    {"id": "finish", "at": 88, "mark": ["done", 100]},
+    {"id": "water", "at": 106, "in": 0}
+  ] }

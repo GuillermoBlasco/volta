@@ -33,3 +33,20 @@ Six places on the map where one can race, and rivals who turn up at red lights. 
     node tools/drive/race.mjs <url> <id,id|all> [times] [skill]   # drives whole races by itself; ends with 1 if a car did not finish
 
 It also counts shader programs that do not link (`unlinked` must be 0).
+
+## The film
+
+`tools/drive/races/` films a race of 46 s, in 3840 x 2160 at 60 pictures a second, with sound. It needs FFmpeg, uv, a card that can draw 4K, and some 26 GB in `work/races`.
+
+    PUBLIC=1 npx vite build --outDir work/site
+    node tools/drive/races/film.mjs shoot full                    # 18 shots, half an hour on an M5 Pro; with ids after it only those. tiny and draft are for trying things out
+    node tools/drive/races/film.mjs join full                     # where each shot begins
+    node tools/drive/races/film.mjs cook
+    uv run --with numpy,scipy,numba,pillow tools/drive/races/music.py
+    uv run --with numpy,scipy,numba,pillow tools/drive/races/sound.py full
+    node tools/drive/races/film.mjs join full races.mp4 work/races/full/sound.wav card.png
+
+- **The clock stands still** (`clock.js`). Time, date, timers, chance and the motion of the page go on by a sixtieth of a second for each picture, however long it takes to draw. So a shot tried out in `tiny` comes out the same in `full`: of the 18, 17 did to the centimetre. The date also places the sun: in December it stands low behind the cars.
+- **The sound is the game's own.** The mixer plays into a tape that is held between two pictures, so motor, blows and signals fit to the picture. Music, winds and the engines on the grid are added by `music.py` and `sound.py`; nothing is a recording.
+- **A shot** is one line in `shots.js`, which explains its fields; `stage.js` plays it. `cut.json` is the order, in beats of 24 pictures.
+- The display of the game is photographed apart, with an empty background, and laid over the picture.
