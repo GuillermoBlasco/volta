@@ -88,7 +88,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Run `npm 
 <details>
 <summary><strong>Build and publish a public copy</strong></summary>
 
-**Never publish the default build.** Set `PUBLIC=1` to replace real founders in interviews with fictional characters. Set `SITE_URL` to your public URL so link previews point to the right image.
+**Never publish the default build.** Set `PUBLIC=1` to keep Sebastián Álvarez and Kristian Gosvig in the Remotely interview and replace all other real interviewers with fictional characters. Set `SITE_URL` to your public URL so link previews point to the right image.
 
 ```bash
 SITE_URL=https://example.com PUBLIC=1 npm run build

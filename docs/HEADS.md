@@ -21,7 +21,7 @@ h.dispose();
 
 **Parts** (`h.parts`): skin, mouth, body, hair (the cards), eyeLeft, eyeRight, lashes.
 
-**Who there is.** `src/people/head/looks.js`: sex, years, clothes, eyes, glasses, and from whom in the library. `likeness: true` is made for one founder in the private build: casting never picks it for anybody else and `tools/open.mjs` leaves its file out of the public copy.
+**Who there is.** `src/people/head/looks.js`: sex, years, clothes, eyes, glasses, and from whom in the library. `likeness: true` reserves a portrait for one person. Automatic casting never picks it. The public game keeps only the two Remotely portraits listed in `tools/open.mjs`. `tools/open-check.mjs` checks that both names and portraits are present and that the other real interviewers are absent.
 
 **Hair on the mouth's corner.** Some people have hair at the back of the head, or a necklace, on the same corner of the picture as the mouth. `sorted` in `mesh.js` gives it back to the skin when a file is read, and `without` in `looks.js` leaves a piece out, such as a hairpin.
 
