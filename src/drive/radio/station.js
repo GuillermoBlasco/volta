@@ -1,9 +1,9 @@
 const now = () => performance.now() / 1000;
-const interval = () => 2 + Math.floor(Math.random() * 3);
 
 export function stations({ stations, ads }) {
-  const valid = track => Number.isFinite(track.seconds) && track.seconds > 0;
-  if (!stations.length || stations.some(s => !s.tracks.length || !s.tracks.every(valid)) || !ads.every(valid)) throw new Error('Invalid radio schedule');
+  const valid = track => Number.isFinite(track?.seconds) && track.seconds > 0;
+  if (!stations.length || !ads.every(valid) || stations.some(s =>
+    !s.tracks.some(valid) || !s.tracks.every(t => t?.ad ? ads.length : valid(t)))) throw new Error('Invalid radio schedule');
   let bag = [], last;
   function spot() {
     if (!bag.length) bag = ads.slice();
@@ -12,38 +12,48 @@ export function stations({ stations, ads }) {
     [last] = bag.splice(i, 1);
     return last;
   }
-  return stations.map(s => new Station(s, ads.length ? spot : null));
+  return stations.map(s => new Station(s, spot));
 }
 
 class Station {
   constructor(station, spot) {
     Object.assign(this, station);
-    this.talk = this.tracks[0].file.startsWith('talk/');
     this.spot = spot;
-    this.untilBreak = interval();
-    this.select(Math.floor(Math.random() * this.tracks.length));
-    this.start -= Math.random() * this.track.seconds * .65;
+    this.music = this.tracks.some(t => t.artist);
+    this.schedule();
+    this.select(0, null);
   }
 
-  get track() { return this.ad || this.tracks[this.index]; }
+  schedule() {
+    this.tracks = this.tracks.map(t => t.ad ? this.spot() : t);
+    this.seconds = this.tracks.reduce((total, t) => total + t.seconds, 0);
+  }
+
+  get track() { return this.tracks[this.index]; }
 
   select(index, start = now()) {
-    this.index = (index + this.tracks.length) % this.tracks.length;
-    this.ad = null;
+    this.index = index;
+    this.offset = this.tracks.slice(0, index).reduce((total, t) => total + t.seconds, 0);
     this.start = start;
   }
 
-  advance(start = now()) {
-    if (!this.ad && this.spot && --this.untilBreak === 0) {
-      this.ad = this.spot();
-      this.untilBreak = interval();
-      this.start = start;
-    } else this.select(this.index + 1, start);
+  neighbour(step) {
+    const n = this.tracks.length;
+    let i = this.index;
+    do { i = (i + step + n) % n; } while (this.tracks[i].ad || this.music && !this.tracks[i].artist);
+    return i;
   }
 
+  advance(start = now()) {
+    const next = (this.index + 1) % this.tracks.length;
+    if (!next) this.schedule();
+    this.select(next, start);
+  }
+
+  /** Start on first tune. Once on air, keep the programme running between visits. */
   tune() {
     const time = now();
-    if (time - this.start > 3600) this.select(this.index + 1, time - Math.random() * this.track.seconds);
+    if (this.start === null || time - this.start > 3600) this.select(0, time);
     while (time >= this.start + this.track.seconds) this.advance(this.start + this.track.seconds);
     return time - this.start;
   }

@@ -20,6 +20,8 @@ _Avoid_: health
 
 **Self-drive**: A mode in which the player's own car follows a road route to a map goal and stops there. The player can take over at any time.
 
+**Radio programme**: One full run of a car radio station, including the songs or reports, presenters and adverts.
+
 **Tesla Summon**: After a wreck, a different Tesla drives itself to a stop near the player.
 
 **Race gathering**: The rivals’ cars and the people around them at a flagged race start.
