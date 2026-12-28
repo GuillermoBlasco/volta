@@ -9,7 +9,7 @@ What the game plays with is made in two places that do not know each other. **Ar
       sprites/<sheet>.py       Blender scripts; studio.py has the camera, light and sheet
       textures.mjs             fetches scans into work/art/scans and packs them
     tools/art/look.py          a picture of a kit, to judge it by
-    tools/art/check.mjs        does the art fit the manifest and the ride? Runs in the automatic checks
+    tools/art/check.mjs        does the art fit the manifest and the ride?
 
     public/data/art/models/<kit>.glb                             what the game loads
     public/data/art/textures/<surface>/{colour,normal,orm}.webp

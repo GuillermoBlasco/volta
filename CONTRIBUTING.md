@@ -3,11 +3,16 @@
 Pull requests are welcome.
 
 1. `npm install`, then `npm run dev`. See the [README](README.md) for how to find your way around, and `docs/` for how each part works.
-2. Before you open a pull request, run `npm run build && node tools/smoke.mjs`. It starts the game, goes everywhere once and fails if a shader does not build. It needs Chrome, but no graphics card.
-3. If you changed how the game plays, run the suites of `tools/test.mjs` that cover it and say which. They need a real graphics card, so the automatic checks do not run them.
-4. If it can be seen, add a picture.
+2. Try the change in the game. Run the relevant checks below and say which you ran.
+3. If it can be seen, add a picture.
 
-The automatic checks build the game, see that it starts, and test the visitor counter. The built site is attached to each run, to download and try.
+## Checks
+
+- `npm test` runs the fast checks for gameplay rules, driving, shadows and multiplayer without a browser or server.
+- For a single feature, run its file directly, for example `node --test tools/drive/sound.test.mjs`. `npm run test:all` runs the gameplay rules and all `*.test.mjs` files, including the [local multiplayer Worker](docs/TOGETHER.md) via Wrangler.
+- For startup or rendering changes, run `npm run build && node tools/smoke.mjs`. This checks the built game and its shaders in Chrome without a graphics card.
+- For gameplay changes, run `node tools/test.mjs <suite>` in Chrome with a graphics card. Run it without a suite to list the choices.
+- For art changes, run `node tools/art/check.mjs`. For [visitor counter](counter/README.md) changes, test against an empty test database.
 
 ## Build another square of the city
 
