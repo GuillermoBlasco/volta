@@ -1,6 +1,6 @@
 /** The film about how the game is made: CUT=making node tools/film.mjs preview; in a browser ?film&cut=making. Lengths and cues in tools/making.cut.json. */
 import city from './01_city.js';
-import { street, glass } from './02_street.js';
+import { street, leaves } from './02_street.js';
 import air from './03_air.js';
 import day from './04_day.js';
 import rain from './05_rain.js';
@@ -13,6 +13,6 @@ import { flower, parakeets, cat, umbrellas, open, shut } from './11_small.js';
 import end from './12_end.js';
 import { BEAT } from './table.js';
 export { BEAT };
-export const BPM = 60 / BEAT, KEYART = [], PARTS = [], SHOTS = [city, street, glass, air, day, rain, cobbles, paint, stone, tile, bark, nave, woods, harbour, beach, flower, parakeets, cat, umbrellas, open, shut, end];
+export const BPM = 60 / BEAT, KEYART = [], PARTS = [], SHOTS = [city, street, leaves, air, day, rain, cobbles, paint, stone, tile, bark, nave, woods, harbour, beach, flower, parakeets, cat, umbrellas, open, shut, end];
 let at = 0; for (const s of SHOTS) { s.at = at * BEAT; at += s.beats; }
 export const LENGTH = at * BEAT;
