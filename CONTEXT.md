@@ -53,6 +53,10 @@ _Avoid_: pursuit
 
 **Worksite**: The street scene for one active municipal project, with a sign, equipment where space permits, and a daytime crew.
 
+**Ghost picture**: The faint view of a landmark that stands in the album until the player photographs it.
+
+**Vantage point**: The place on foot from which a landmark’s ghost picture was taken.
+
 **Entrance queue**: The visitors waiting outside the Nativity or Passion door of the Sagrada Família.
 
 ## Relationships
