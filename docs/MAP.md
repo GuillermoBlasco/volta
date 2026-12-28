@@ -1,5 +1,23 @@
 # The map: the whole municipality
 
+## Roof survey
+
+Use [ICGC Territorial LiDAR](https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Elevations/Territorial-elevations/Territorial-LiDAR) tiles in ETRS89 / UTM zone 31N and the current `public/data/cells` and `land.json`. The survey is offline. It does not need Mapbox.
+
+```sh
+uv run --no-project --with 'laspy[lazrs]' --with numpy --with scipy --with pillow --with pyproj python tools/roof-survey.py work/monuments/laz > work/roofs.csv
+```
+
+Add `--layer public/data/roof-scan.json` only with the full tile collection. The optional [city map](GPS.md) layer samples one classified roof metre every 4 m. Each value is metres above the game terrain, rounded to the nearest metre. Zero means no usable sample. A gap does not prove a building is missing.
+
+The CSV ranks absolute differences. A positive gap means the scan is higher. The survey uses the highest class 6 return in each square metre, excludes a one-metre rim and courtyards, then requires at least 16 samples and 65% interior coverage. It compares the median roof elevation minus the median ground level around the footprint against the cell record. Spread is the 90th minus the 10th percentile. The survey does not measure custom landmark meshes. Check those, overhangs, changes since the flight, steep slopes and neighbouring roofs before accepting a correction. For thin structures such as Les Tres Xemeneies, inspect the original returns and city heritage positions instead.
+
+`tools/surveyed-roofs.mjs` lists reviewed corrections by mean outer-ring position, old height and new height, all in metres. A fifth field can set an interior spot check for a concave footprint. The cell and GPS map builders both use the corrections. Generate cells in a separate output directory and compare before replacing files: `tools/cells.mjs` clears its output cells and does not restore street detail from a world without baked street data.
+
+**Optional Mapbox comparison.** With Mapbox CLI 2.2 signed in, run `node tools/mapbox-check.mjs`. It makes up to nine read-only Tilequery calls: seven reviewed roofs, the middle chimney and the Sant Antoni market roof. The last two use landmark heights. It reports [Mapbox Streets v8](https://docs.mapbox.com/data/tilesets/reference/mapbox-streets-v8/#building) building heights, not Mapbox Standard landmark meshes. Multiple matches and missing heights do not produce a difference. Results are for inspection only. No Mapbox data or credentials go into the game.
+
+## Build the base map
+
     B=/path/to/data/raw      # OpenStreetMap extract, Cadastre, Open Data BCN
     python -I tools/extract.py   $B/cataluna-latest.osm.pbf work/osm.pkl        # 4 minutes
     python -I tools/cadastre.py  $B/cadastre_bu_08900.zip work/cadastre.pkl

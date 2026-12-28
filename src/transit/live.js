@@ -111,9 +111,14 @@ export class Live {
   get going() { return this.on && T.ready && !this.map.work.on; } /* not while the map shows the companies alone */
 
   // the part that lies still, drawn into the map between the city and the names
+  get navigation() { return this.map.gps.tiles.navigation && !this.whole && !this.card; }
+  lineWidth(k, d) { return (k < .13 ? 2.6 : k < .4 ? 3.4 : k < 1.2 ? 4.4 : 5.4) * d * (this.navigation ? .65 : 1); }
   under(g, w, h, d, night) {
-    if (!this.going) return; const M = this.map, k = M.k; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = night ? 'rgba(16,22,36,.38)' : 'rgba(250,248,242,.46)'; g.fillRect(0, 0, w * d, h * d);
-    const step = k < .13 ? 8 : k < .5 ? 3 : 1, wide = (k < .13 ? 2.6 : k < .4 ? 3.4 : k < 1.2 ? 4.4 : 5.4) * d, K = k * d, cx = w * d / 2, cy = h * d / 2, x0 = M.x - w / 2 / k - 60, x1 = M.x + w / 2 / k + 60, z0 = M.z - h / 2 / k - 60, z1 = M.z + h / 2 / k + 60; g.lineJoin = g.lineCap = 'round'; const paths = [];
+    if (!this.going) return;
+    const M = this.map, k = M.k;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (!this.navigation) { g.fillStyle = night ? 'rgba(16,22,36,.38)' : 'rgba(250,248,242,.46)'; g.fillRect(0, 0, w * d, h * d); }
+    const step = k < .13 ? 8 : k < .5 ? 3 : 1, wide = this.lineWidth(k, d), K = k * d, cx = w * d / 2, cy = h * d / 2, x0 = M.x - w / 2 / k - 60, x1 = M.x + w / 2 / k + 60, z0 = M.z - h / 2 / k - 60, z1 = M.z + h / 2 / k + 60; g.lineJoin = g.lineCap = 'round'; const paths = [];
     for (const q of drawn()) {
       const P = q.P, a = new Path2D(); let pen = false, some = false; for (let i = q.from; ; i = Math.min(q.to, i + step)) { const x = P.x[i], z = P.z[i], near = x > x0 && x < x1 && z > z0 && z < z1; if (near || pen) { const o = q.off[i] * wide * 1.08, X = (x - M.x) * K + cx - P.tz[i] * o, Y = (z - M.z) * K + cy + P.tx[i] * o; pen ? a.lineTo(X, Y) : a.moveTo(X, Y); some = true; } pen = near; if (i === q.to) break; } if (some) paths.push([q, a]);
     }
@@ -122,7 +127,7 @@ export class Live {
   }
   /** Stations and stops with their names, above the names of the streets. */
   over(g, w, h, d, night) {
-    this.spots = []; if (!this.going) return; const M = this.map, k = M.k, K = k * d, cx = w * d / 2, cy = h * d / 2; this.words.clear(); const wide = (k < .13 ? 2.6 : k < .4 ? 3.4 : k < 1.2 ? 4.4 : 5.4) * d;
+    this.spots = []; if (!this.going) return; const M = this.map, k = M.k, K = k * d, cx = w * d / 2, cy = h * d / 2; this.words.clear(); const wide = this.lineWidth(k, d);
     if (k > 1 && this.buses) for (const s of T.stops) { if (s.station || !s.at.length) continue; const x = (s.x - M.x) * K + cx, y = (s.z - M.z) * K + cy; if (x < 0 || y < 0 || x > w * d || y > h * d) continue; g.beginPath(); g.arc(x, y, 3.6 * d, 0, 7); g.fillStyle = night ? '#121926' : '#fff'; g.fill(); g.lineWidth = 1.6 * d; g.strokeStyle = '#d0312f'; g.stroke(); this.spots.push([{ live: 'stop', s, x: s.x, z: s.z, label: s.name }, x / d, y / d, 8]); }
     const W = this.whole && !this.whole.bus ? this.whole.id : null;
     for (const s of halts()) {
@@ -138,7 +143,7 @@ export class Live {
     const M = this.map, w = innerWidth, h = innerHeight, d = Math.min(3, M.gps.tiles.density), c = this.c, g = this.g, night = M.gps.night; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); this.top.classList.toggle('off', !this.going); if (!this.going) return;
     const clock = now(), k = M.k, K = k * d, cx = w * d / 2, cy = h * d / 2; this.fade = Math.min(1, this.fade + dt * 2.5); this.hits = []; this.tell(clock);
     if (this.follow) { const r = this.follow = runs(clock).find(q => q.id === this.follow.id) || null; if (r) { place(r, r.line.length / 2, this.p); const s = this.near ? 1 - Math.exp(-dt * 7) : 1 - Math.exp(-dt * 3.2); if (!this.near && Math.hypot(this.p.x - M.x, this.p.z - M.z) * k < 6) this.near = true; if (this.near) { M.x = this.p.x; M.z = this.p.z; } else { M.x += (this.p.x - M.x) * s; M.z += (this.p.z - M.z) * s; } M.dirty = true; } }
-    const x0 = M.x - w / 2 / k, x1 = M.x + w / 2 / k, z0 = M.z - h / 2 / k, z1 = M.z + h / 2 / k, pad = 100 + 30 / k, W = this.whole, L = [], B = []; this.room.clear(); const wide = (k < .13 ? 2.6 : k < .4 ? 3.4 : k < 1.2 ? 4.4 : 5.4) * d, p = this.p;
+    const x0 = M.x - w / 2 / k, x1 = M.x + w / 2 / k, z0 = M.z - h / 2 / k, z1 = M.z + h / 2 / k, pad = 100 + 30 / k, W = this.whole, L = [], B = []; this.room.clear(); const wide = this.lineWidth(k, d), p = this.p;
     for (const r of runs(clock)) {
       const bus = r.pattern.bus; if (bus && !this.buses && r !== this.card?.run) continue; if (W && (W.bus ? r.line !== W.line : (SAME[r.line.id] || r.line.id) !== W.id || bus)) continue; place(r, 0, p); if (p.x < x0 - pad || p.x > x1 + pad || p.z < z0 - pad || p.z > z1 + pad) continue; r.onMap ??= {}; r.onMap.sx = p.x; r.onMap.sz = p.z; r.onMap.yaw = p.yaw; if (bus) B.push(r); else { r.onMap.o = offAt(r, r.m) * wide * 1.08; L.push(r); }
     }

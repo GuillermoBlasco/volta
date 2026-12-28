@@ -9,15 +9,80 @@ const KIND = { street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing
 export class BigMap {
   constructor(gps) {
     this.gps = gps; this.on = false; this.x = 0; this.z = 0; this.k = .6; this.to = null; this.names = []; this.hits = []; this.v = [0, 0]; this.ptr = new Map(); this.query = 0;
-    const e = this.el = el('div', 'gps-map keep off', '<canvas tabindex="0" aria-label="Map of Barcelona"></canvas><div class="gps-find"><input type="search" placeholder="Street, shop, station, building, statue" aria-label="Search the map" autocomplete="off" spellcheck="false"><ul role="listbox"></ul></div><div class="gps-kinds" role="group" aria-label="What the map shows"></div><div class="gps-card off"></div><div class="gps-foot"><button class="gps-out" aria-label="Zoom out">−</button><button class="gps-in" aria-label="Zoom in">+</button><button class="gps-me">Where am I?</button><button class="gps-line"></button><button class="gps-mode"></button><p>Click sets your goal. Drag to move, scroll to come closer. <kbd>G</kbd> clears the goal, <kbd>M</kbd> goes back.</p></div><button class="gps-back">Ride on</button>', gps.root);
+    const e = this.el = el('div', 'gps-map keep off', '<canvas tabindex="0" aria-label="Map of Barcelona"></canvas><div class="gps-find"><input type="search" placeholder="Street, shop, station, building, statue" aria-label="Search the map" autocomplete="off" spellcheck="false"><ul role="listbox"></ul></div><div class="gps-card off"></div><div class="gps-foot"><button class="gps-out" aria-label="Zoom out">−</button><button class="gps-in" aria-label="Zoom in">+</button><button class="gps-me">Where am I?</button><button class="gps-line"></button><button class="gps-mode"></button><p>Click sets your goal. Drag to move, scroll to come closer. <kbd>G</kbd> clears the goal, <kbd>M</kbd> goes back.</p></div><button class="gps-back">Ride on</button>', gps.root);
     el('p', 'gps-tip', 'Click anywhere on the map to set a goal', e);
-    this.c = e.querySelector('canvas'); this.g = this.c.getContext('2d', { alpha: false }); this.input = e.querySelector('input'); this.list = e.querySelector('ul'); this.card = e.querySelector('.gps-card'); this.kinds = e.querySelector('.gps-kinds');
+    this.c = e.querySelector('canvas'); this.g = this.c.getContext('2d', { alpha: false }); this.input = e.querySelector('input'); this.list = e.querySelector('ul'); this.card = e.querySelector('.gps-card');
     e.querySelector('.gps-back').onclick = () => this.leave(); e.querySelector('.gps-me').onclick = () => { this.glide(gps.p.x, gps.p.z, Math.max(this.k, 1.2)); }; e.querySelector('.gps-in').onclick = () => this.zoom(1.7); e.querySelector('.gps-out').onclick = () => this.zoom(1 / 1.7);
     const mode = e.querySelector('.gps-mode'), line = e.querySelector('.gps-line'), say = () => { mode.textContent = gps.saved.mode === 'obey' ? 'Way: bike lanes, one-way kept' : 'Way: shortest'; line.textContent = gps.saved.line ? 'Line on the road: on' : 'Line on the road: off'; }; say(); mode.onclick = () => { gps.saved.mode = gps.saved.mode === 'obey' ? 'shortest' : 'obey'; gps.save(); say(); gps.route(); }; line.onclick = () => { gps.saved.line = !gps.saved.line; gps.save(); say(); };
-    this.work = new Work(this); this.hear(); addEventListener('keydown', k => this.key(k));
+    this.work = new Work(this);
+    this.layerMenu();
+    this.hear(); addEventListener('keydown', k => this.key(k));
+  }
+
+  layerMenu() {
+    const { el: map, gps } = this;
+    const button = el('button', 'gps-legend', '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6 10 2 19 6 10 10Z M1 10 10 14 19 10 M1 14 10 18 19 14"/></svg>Layers', map);
+    const panel = el('div', 'gps-layer-panel', `
+      <button class="gps-making" aria-haspopup="dialog">How is this made?<span aria-hidden="true">›</span></button>
+      <h3>Explore in 3D</h3><div class="gps-topics" role="group" aria-label="Explore in 3D"></div>
+      <label>Map style<select><option value="navigation">Navigation</option><option value="classic">Classic</option></select></label>
+      <h3>Show on map</h3><div class="gps-kinds" role="group" aria-label="Show on map"></div>`, map);
+    this.kinds = panel.querySelector('.gps-kinds');
+    panel.id = 'city-layers';
+    button.setAttribute('aria-controls', panel.id);
+    const show = open => {
+      panel.hidden = !open;
+      button.setAttribute('aria-expanded', open);
+      if (open) panel.scrollTop = 0;
+    };
+    show(false);
+    const topics = panel.querySelector('.gps-topics');
+    button.onclick = async () => {
+      show(panel.hidden);
+      if (panel.hidden || topics.childElementCount) return;
+      topics.textContent = 'Loading…';
+      try {
+        const { topicButtons, showAtlas } = await import('./atlas.js');
+        if (topics.childElementCount) return;
+        topics.replaceChildren();
+        topicButtons(topics, key => {
+          show(false); button.focus();
+          this.making = showAtlas(this, key);
+        });
+      } catch {
+        topics.textContent = '3D views unavailable. Reopen Layers to retry.';
+      }
+    };
+    panel.querySelector('.gps-making').onclick = async () => {
+      show(false); button.focus();
+      const { showMaking } = await import('./map-making.js');
+      if (this.on && !this.making) this.making = showMaking(this);
+    };
+    map.addEventListener('pointerdown', event => {
+      if (panel.hidden || button.contains(event.target) || panel.contains(event.target)) return;
+      show(false);
+      if (event.target === this.c) event.stopPropagation();
+    }, true);
+    map.addEventListener('keydown', event => {
+      if (panel.hidden || event.key !== 'Escape') return;
+      event.stopPropagation(); show(false); button.focus();
+    });
+    this.closeLayers = () => show(false);
+    const style = panel.querySelector('select');
+    style.value = gps.saved.style === 'classic' ? 'classic' : 'navigation';
+    gps.tiles.navigation = style.value === 'navigation';
+    style.onkeydown = event => { if (event.key !== 'Escape') event.stopPropagation(); };
+    style.onchange = () => {
+      gps.saved.style = style.value;
+      gps.tiles.navigation = style.value === 'navigation';
+      gps.tiles.version++;
+      this.nameKey = null;
+      gps.save();
+      this.dirty = true;
+    };
   }
   show() { if (this.on) return; this.on = true; this.living ??= import('../transit/live.js').then(m => { this.live = new m.Live(this); }).catch(e => console.error('live map', e)); const G = this.gps; G.tiles.keep = 170; G.learn(); this.layers ??= new Layers(this); this.el.classList.remove('off'); this.x = G.p.x; this.z = G.p.z; this.k = 1.1; this.to = { x: this.x, z: this.z, k: G.goal ? .32 : .55 }; if (G.goal) { this.to.x = (this.x + G.goal.x) / 2; this.to.z = (this.z + G.goal.z) / 2; this.to.k = Math.min(1.2, Math.max(this.least(), .62 * Math.min(innerWidth / (Math.abs(this.x - G.goal.x) + 200), innerHeight / (Math.abs(this.z - G.goal.z) + 200)))); } this.legend(); this.pick(G.goal ? { goal: true } : null); this.c.focus({ preventScroll: true }); this.t0 = performance.now(); this.dirty = true; const loop = t => { if (!this.on) return; this.frame(Math.max(0, Math.min(.05, (t - this.t0) / 1000))); /* the first picture may carry a time from before the opening */ this.t0 = t; requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
-  hide() { if (!this.on) return; this.on = false; this.el.classList.add('off'); this.gps.tiles.keep = 60; this.input.blur(); this.input.value = ''; this.list.innerHTML = ''; }
+  hide() { if (!this.on) return; this.making?.close(); this.closeLayers(); this.on = false; this.el.classList.add('off'); this.gps.tiles.keep = 60; this.input.blur(); this.input.value = ''; this.list.innerHTML = ''; }
   leave() { this.hide(); this.gps.A?.resume?.(); }
   /** The zoom at which the whole city is in view. */
   least() { const b = this.bounds ??= this.gps.bounds || [-9900, -9100, 5200, 8100]; const L = BigMap.LAND; return Math.max(innerWidth / (L[2] - L[0]), innerHeight / (L[3] - L[1]), Math.min(innerWidth / (b[2] - b[0]), innerHeight / (b[3] - b[1])) * .95); }
@@ -75,6 +140,7 @@ export class BigMap {
   land(x, z) { const G = this.gps, C = G.camera; this.hide(); if (C) { C.position.set(x, 520, z + 240); C.rotation.set(-1.1, 0, 0, 'YXZ'); } G.A?.land?.(x, z); }
 
   frame(dt) {
+    if (this.making) return;
     const G = this.gps, d = G.tiles.fit(), w = innerWidth, h = innerHeight, c = this.c; this.pad(dt); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); this.dirty = true; }
     const T = this.to; if (T) { const s = 1 - Math.exp(-dt * 11), done = Math.abs(Math.log(T.k / this.k)) < .002; this.k *= (T.k / this.k) ** s; if (T.x === undefined) { const [x, z, px, py] = this.pin; this.x = x - (px - w / 2) / this.k; this.z = z - (py - h / 2) / this.k; if (done) this.to = null; } else { this.x += (T.x - this.x) * s; this.z += (T.z - this.z) * s; if (done && Math.hypot(T.x - this.x, T.z - this.z) * this.k < .3) this.to = null; } this.dirty = true; }
     else if (!this.ptr.size && Math.hypot(...this.v) * this.k > 8) { this.x += this.v[0] * dt; this.z += this.v[1] * dt; const q = Math.exp(-dt * 5); this.v = [this.v[0] * q, this.v[1] * q]; this.dirty = true; } const b = BigMap.LAND, mx = w / 2 / this.k, mz = h / 2 / this.k; this.x = Math.max(b[0] + mx, Math.min(b[2] - mx, this.x)); this.z = Math.max(b[1] + mz, Math.min(b[3] - mz, this.z));
@@ -84,18 +150,18 @@ export class BigMap {
   }
   draw(g, w, h, d) {
     const G = this.gps, k = this.k, K = k * d, night = G.night, X = x => ((x - this.x) * k + w / 2) * d, Y = z => ((z - this.z) * k + h / 2) * d; g.setTransform(1, 0, 0, 1, 0, 0); G.tiles.draw(g, this.x, this.z, K, w * d / 2, h * d / 2, w * d, h * d, night); this.live?.under(g, w, h, d, night);
-    if (G.way) { g.setTransform(K, 0, 0, K, X(0), Y(0)); road(g, G.way, 0, 5.5 * d / K, G.color); g.setTransform(1, 0, 0, 1, 0, 0); }
+    if (G.way) { g.setTransform(K, 0, 0, K, X(0), Y(0)); road(g, G.way, 0, (G.tiles.navigation ? 7 : 5.5) * d / K, G.color); g.setTransform(1, 0, 0, 1, 0, 0); }
     G.trip?.draw(g, X, Y, d);
     // landmarks as pictures, under the names and the lines of the metro; where they crowd the better known stays
     const tall = k < .12 ? 22 : k < .4 ? 30 : 40, pics = []; for (const b of this.work.on ? [] : [...G.blips.all.values()].filter(b => b.mark && (G.shown(b) || b === this.chosen)).sort((p, q) => p.mark.rank - q.mark.rank)) { const s = [b, X(b.x) / d, Y(b.z) / d]; if (s[1] < -60 || s[2] < -20 || s[1] > w + 60 || s[2] > h + 80) continue; if (!pics.some(q => Math.abs(q[1] - s[1]) < tall * 1.1 && Math.abs(q[2] - s[2]) < tall * 1.2)) pics.push(s); }
     for (const [b, x, y] of pics.sort((p, q) => p[2] - q[2])) G.blips.stand(g, b, x * d, y * d, Math.round((b === this.chosen || b === this.hover ? tall * 1.25 : tall) * d), night);
     // names: chosen anew by the worker when the picture has moved
-    const key = `${Math.round(Math.log2(k) * 5)}/${Math.round(this.x * k / 160)}/${Math.round(this.z * k / 160)}`; if (key !== this.nameKey && !this.asking) { this.nameKey = key; this.asking = true; const mx = w / 2 / k * 1.25, mz = h / 2 / k * 1.25; G.tiles.ask('names', { box: [this.x - mx, this.z - mz, this.x + mx, this.z + mz], k: K, most: this.live?.going ? 26 : this.work.on ? 40 : 90 }).then(L => { this.names = L; this.nameK = k; this.asking = false; this.dirty = true; }); }
+    const key = `${G.tiles.navigation}/${Math.round(Math.log2(k) * 5)}/${Math.round(this.x * k / 160)}/${Math.round(this.z * k / 160)}`; if (key !== this.nameKey && !this.asking) { this.nameKey = key; this.asking = true; const mx = w / 2 / k * 1.25, mz = h / 2 / k * 1.25; G.tiles.ask('names', { box: [this.x - mx, this.z - mz, this.x + mx, this.z + mz], k: K, most: this.live?.going ? 26 : this.work.on ? 40 : G.tiles.navigation ? 48 : 90 }).then(L => { this.names = L; this.nameK = k; this.asking = false; this.dirty = true; }); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const grown = this.nameK ? k / this.nameK : 1; const live = this.live?.going, line = live && this.live.whole, only = this.work.on; if (grown > .55 && grown < 1.9) for (const n of this.names) { if (line && k < .5) break; const x = X(n.x), y = Y(n.z); if (x < -200 || y < -200 || x > w * d + 200 || y > h * d + 200) continue; g.setTransform(Math.cos(n.turn), Math.sin(n.turn), -Math.sin(n.turn), Math.cos(n.turn), x, y); g.font = `${n.area || n.big ? 700 : 600} ${n.size * d}px ${SANS}`; g.letterSpacing = n.area ? `${1.2 * d}px` : '0px'; g.strokeStyle = night ? 'rgba(16,22,34,.85)' : 'rgba(255,253,246,.88)'; g.lineWidth = 3.2 * d; g.strokeText(n.text, 0, 0); g.fillStyle = n.area ? night ? '#aebddb' : '#6a6252' : night ? '#dfe6f4' : '#37342d'; g.fillText(n.text, 0, 0); } g.letterSpacing = '0px'; g.setTransform(1, 0, 0, 1, 0, 0);
     this.live?.over(g, w, h, d, night);
     // signs, the weightier ones first so that the others make room as dots
     this.hits = []; const L = []; for (const b of G.blips.all.values()) { if (only ? !this.work.shows(b) : !G.shown(b) && b !== this.chosen) continue; if (!only && (b.kind === 'dock' && k < (live ? .9 : .22) || k < b.least || live && b.kind === 'bus') && b !== this.chosen) continue; const q = G.blips.at(b); if (!q) continue; const x = (q.x - this.x) * k + w / 2, y = (q.z - this.z) * k + h / 2; if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue; L.push([b, x, y]); } L.sort((p, q) => (q[0] === this.chosen) - (p[0] === this.chosen) || G.top(q[0]) - G.top(p[0]));
-    const R = only ? k < .25 ? 13 : 17 : k < .12 ? 8 : k < .4 ? 10 : 12, cell = new Set(), big = [], shown = [], S = R * (k < .12 ? 2.3 : 1.55); for (const s of L) { if (pics.some(q => q[0] === s[0])) { this.hits.push([s[0], s[1], s[2] - tall * .35]); if (s[0] === this.chosen || s[0] === this.hover || k > 1.5) shown.push(s); continue; } const i = Math.round(s[1] / S), j = Math.round(s[2] / S), q = i * 4096 + j; const main = s[0] === this.chosen || s[0] === this.hover || s[0].id === 'goal' || s[0].icon === 'race', work = (s[0].icon === 'hiring' && k >= .2 || s[0].kind === 'company' && s[0].logo && k >= .4) && !cell.has(q); if (live && !main && !work && (k < .3 || line)) continue; const small = (live ? k < .95 && !work : s[0].kind === 'dock' && k < .6) && !main; if (small || cell.has(q)) { const I = ICONS[s[0].icon]; g.fillStyle = live && night ? '#2c364b' : '#fff'; g.beginPath(); g.arc(s[1] * d, s[2] * d, (live ? 3.4 : 4) * d, 0, 7); g.fill(); g.fillStyle = I.c; g.beginPath(); g.arc(s[1] * d, s[2] * d, (live ? 2.4 : 3) * d, 0, 7); g.globalAlpha = live ? .55 : 1; g.fill(); g.globalAlpha = 1; } else { cell.add(q); big.push(s); } this.hits.push(s); }
+    const R = only ? k < .25 ? 13 : 17 : k < .12 ? 8 : k < .4 ? 10 : 12, cell = new Set(), big = [], shown = [], S = R * (G.tiles.navigation ? 3 : k < .12 ? 2.3 : 1.55); for (const s of L) { if (pics.some(q => q[0] === s[0])) { this.hits.push([s[0], s[1], s[2] - tall * .35]); if (s[0] === this.chosen || s[0] === this.hover || k > 1.5) shown.push(s); continue; } const i = Math.round(s[1] / S), j = Math.round(s[2] / S), q = i * 4096 + j; const main = s[0] === this.chosen || s[0] === this.hover || s[0].id === 'goal' || s[0].icon === 'race', work = (s[0].icon === 'hiring' && k >= .2 || s[0].kind === 'company' && s[0].logo && k >= .4) && !cell.has(q); if (G.tiles.navigation && !only && !main && cell.has(q)) continue; if (live && !main && !work && (k < .3 || line)) continue; const small = (live ? k < .95 && !work : s[0].kind === 'dock' && k < .6) && !main; if (small || cell.has(q)) { const I = ICONS[s[0].icon]; g.fillStyle = live && night ? '#2c364b' : '#fff'; g.beginPath(); g.arc(s[1] * d, s[2] * d, (live ? 3.4 : 4) * d, 0, 7); g.fill(); g.fillStyle = I.c; g.beginPath(); g.arc(s[1] * d, s[2] * d, (live ? 2.4 : 3) * d, 0, 7); g.globalAlpha = live ? .55 : 1; g.fill(); g.globalAlpha = 1; } else { cell.add(q); big.push(s); } this.hits.push(s); }
     if (!only && !line) this.layers?.draw(g, w, h, d, night, L);
     for (const [b, x, y] of big.reverse()) G.blips.draw(g, b, x * d, y * d, Math.round((b === this.chosen || b === this.hover ? R * 1.3 : R) * d), { night, t: this.t });
     const p = this.chosen; if (this.hover?.live && !this.hover.run) L.push([this.hover, (this.hover.x - this.x) * k + w / 2, (this.hover.z - this.z) * k + h / 2]); if (p?.found) G.blips.draw(g, { ...p, icon: p.kind }, X(p.x), Y(p.z), Math.round(R * 1.3 * d), { night });
