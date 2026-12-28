@@ -39,20 +39,21 @@ export class Beacon {
 
   update(visible) {
     const c = this.courier, { x, z } = c.destination;
-    this.group.visible = visible;
+    this.group.visible = visible && !c.queue?.next;
     if (this.x === x && this.z === z && this.active === !!c.contact && this.flying === bird.on) return;
     this.x = x; this.z = z; this.active = !!c.contact; this.flying = bird.on;
     this.group.position.set(x, c.game.streets.height(x, z) + .08, z);
     const gps = c.pigeon.gps;
     contacts.forEach((p, i) => {
       const current = i === c.stage;
-      const status = current ? c.carrying ? 'Deliver here' : 'Start here' : i < c.stage ? 'Visited' : 'Later in the story';
-      const help = current ? 'Fly low into the gold rings and press E.' : `Follow the gold rings to ${c.destination.name} first.`;
+      const goal = current ? c.destination : p;
+      const status = current ? c.sample ? 'Collect a sample' : c.queue?.next ? 'Clear the queue' : c.carrying ? 'Deliver here' : 'Start here' : i < c.stage ? 'Visited' : 'Later in the story';
+      const help = current ? c.queue?.next ? 'Aim at the tourists with clean hats.' : 'Fly through any gold ring to begin.' : `Follow the marker to ${c.destination.name} first.`;
       const pin = gps.add({
         id: 'dispatch ' + i, icon: 'dispatch', x: current ? x : p.x, z: current ? z : p.z,
-        edge: current && bird.on, label: `${p.name} · ${p.place}`,
+        edge: current && bird.on, label: `${goal.name} · ${goal.place}`,
         note: `Secret mission · Contact ${i + 1}/${contacts.length} · ${status}`,
-        data: { text: `${p.why} ${bird.on ? help : 'Switch to the pigeon and press J.'}`,
+        data: { text: `${goal.why || status} ${bird.on ? help : 'Switch to the pigeon and follow the gold rings.'}`,
           track: bird.on && current && !c.contact ? () => c.start() : null },
       });
       if (current) this.pin = pin;

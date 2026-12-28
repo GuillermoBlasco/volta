@@ -23,7 +23,7 @@ export class Voices {
   async load(home = HOME) { this.home = home; try { const r = await fetch(home + 'index.json'); if (r.ok) this.files = new Map((await r.json()).clips.map(c => [c.id, c])); } catch { /* no voices yet */ } return this; }
   dice() { const q = Math.sin(this.k++ * 91.17) * 43758.5453; return q - Math.floor(q); }
   /** May somebody start to speak? ahead: seconds from now. */
-  open(ahead = 0) { return !this.now && this.t + ahead >= this.free; }
+  open(ahead = 0) { return !this.dialogue && !this.now && this.t + ahead >= this.free; }
   /** Has this line been silent for long enough to be said again? */
   rested(l) { return this.t - (this.said.get(l.id) ?? -1e9) >= (l.again ?? AGAIN); }
   /** The line this person would say. thief: who the shout is about, if anybody. */

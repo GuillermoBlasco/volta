@@ -16,6 +16,7 @@ export class EntranceQueue {
   constructor(G) {
     this.G = G;
     this.people = G.traffic.people;
+    this.nativity = point(DOORS.find(d => d.id === 'nativity'), 0);
     this.line = [];
   }
 
@@ -30,10 +31,12 @@ export class EntranceQueue {
   }
 
   update(B, want) {
+    if (this.tourSize) want = Math.max(1, want);
     if (this.door && (!want || distance(B, this.gate) > 76)) this.clear();
     if (!want || distance(B, FRAME) > 120) return;
     if (!this.door) {
       for (const d of DOORS) {
+        if (this.tourSize && d.id !== 'nativity') continue;
         const gate = point(d, 0);
         if (distance(B, gate) < 64 && this.people.s.surface(gate.x, gate.z) > 0) {
           this.form(d, gate, want);
@@ -52,7 +55,7 @@ export class EntranceQueue {
   }
 
   form(door, gate, want) {
-    const P = this.people, size = Math.min(14, Math.ceil(want / 12));
+    const P = this.people, size = this.tourSize || Math.min(14, Math.ceil(want / 12));
     this.door = door;
     this.gate = gate;
     this.back = point(door, 15);
@@ -60,8 +63,17 @@ export class EntranceQueue {
       const place = 1 + i * 13 / Math.max(1, size - 1);
       const { x, z } = point(door, place, (hash(i, 41) - .5) * .55);
       const yaw = Math.atan2(gate.x - x, z - gate.z) + (hash(i, 42) - .5) * .6;
-      const p = P.make({ id: visitor(P, x, z), x, z, yaw, mode: 'stand', how: 'queue', home: [x, z, yaw] });
-      if (!p) break;
+      const id = this.tourSize ? (i % 2 ? 'tourist_man' : 'tourist_woman') : visitor(P, x, z);
+      const p = P.make({ id, x, z, yaw, mode: 'stand', how: 'queue', home: [x, z, yaw] });
+      if (!p) {
+        if (this.tourSize) this.clear();
+        break;
+      }
+      if (this.tourSize) {
+        p.fed = 2;
+        p.has = [];
+        p.R = p.L = p.s0.R = p.s0.L = null;
+      }
       this.line.push(p);
     }
   }

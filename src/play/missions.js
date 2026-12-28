@@ -15,8 +15,8 @@ const MISSIONS = {
   ride: [
     ['hop', 'Land a bunny hop', 'Tap Space and land on both wheels.'],
     ['wheelie', 'Wheelie for 10 m', 'Hold K while riding. Balance with W and S.'],
-    ['phone', 'Steal a phone', 'Turn on the mask. Ride past someone holding a phone and press E.'],
-    ['thief', 'Catch a thief', 'Watch for a robbery on La Rambla. Ride into the fleeing thief.'],
+    ['phone', 'Steal a phone', 'Turn on the mask. Press E near a marked phone.'],
+    ['thief', 'Catch a thief', 'On La Rambla, catch the marked thief with your phone. Dodge the others or press E to shove them aside.'],
     ['macba', 'Land a trick at MACBA', 'Find MACBA on the map. Try a hop off the steps in the square.'],
   ],
   foot: [
@@ -127,9 +127,9 @@ export class Missions {
       list.scrollTop = 0;
     }
     if (mode === 'pigeon') {
-      const index = this.play.walk.pigeon.courier.game.saved.dispatch || 0;
-      const from = contacts[index], to = contacts[index + 1];
-      list.firstChild.lastChild.innerHTML = `<b>The seventh bird · ${index + 1}/${dispatches.length}</b><br>Meet ${from.name} in the gold rings at ${from.place}. Press E to take the message to ${to.name} at ${to.place}.<span><button data-track="start">${index ? 'Resume' : 'Start'}</button><button data-locate="map">Show on map</button></span>`;
+      const index = this.play.walk.pigeon.courier.checkpoint;
+      const from = contacts[index];
+      list.firstChild.lastChild.innerHTML = `<b>${dispatches[index].title} · ${index + 1}/${dispatches.length}</b><br>Fly into the gold rings at ${from.place} to meet ${from.name}. ${from.why}<span><button data-track="start">${index ? 'Resume' : 'Start'}</button><button data-locate="map">Show on map</button></span>`;
     }
     let n = 0;
     rows.forEach(([id, title], i) => {

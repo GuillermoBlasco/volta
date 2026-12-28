@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { bird, emit } from './bird.js';
-import { contacts, dispatches } from './dispatches.js';
+import { contacts, dispatches, clipId } from './dispatches.js';
+import { Handoff } from './handoff.js';
+import { TourQueue } from './tour-queue.js';
 import { Intercept } from './intercept.js';
 import { Post } from './post.js';
 import { LYING } from './food.js';
@@ -15,32 +17,43 @@ export class Courier {
     this.flight = pigeon.flight;
     this.view = pigeon.view;
     this.intercept = new Intercept(this);
+    this.handoff = new Handoff(this);
     this.post = new Post(this);
     game.courier = this;
   }
 
   get dispatch() { return dispatches[this.index]; }
-  get stage() { return this.contact ? this.index + Number(this.carrying) : this.game.saved.dispatch || 0; }
-  get destination() { return this.contact || contacts[this.stage]; }
+  get checkpoint() { return this.game.saved.crumbCase || 0; }
+  get stage() { return this.contact ? this.index + Number(this.carrying) : this.checkpoint; }
+  get sample() { return this.carrying && this.dispatch.samples?.[this.sampleIndex]; }
+  get destination() { return this.sample || this.queue?.next || this.contact || contacts[this.stage]; }
 
   start() {
     if (this.contact) return;
+    this.ignore = null;
     this.index = this.stage;
     this.pickup();
     this.post.show(true);
   }
 
   get nearby() {
-    return !this.contact && bird.pos.y < 15 && distance(this.destination, bird.pos) < 10;
+    return !this.contact && !this.ignore && this.inside(this.destination);
   }
 
   stop() {
     if (!this.contact) return;
+    if (this.scene) {
+      this.endScene();
+      this.flight.takeoff();
+    }
+    if (this.inside(this.contact)) this.ignore = this.contact;
     if (this.contact.person) this.contact.person.gone = 1;
+    this.queue?.clear();
+    this.queue = null;
     this.contact = null;
     this.carrying = false;
     this.intercept.clear();
-    this.endScene();
+    this.handoff.letter.visible = false;
     this.post.show(false);
   }
 
@@ -50,18 +63,8 @@ export class Courier {
       else this.start();
       return true;
     }
-    if (code === 'KeyE' && this.nearby) {
-      this.start();
-      this.actor(this.contact);
-      if (this.inReach()) this.meet();
-      return true;
-    }
     if (this.scene) {
       if (code === 'KeyE' || code === 'Space') this.next();
-      return true;
-    }
-    if (code === 'KeyE' && this.contact && this.inReach()) {
-      this.meet();
       return true;
     }
     if (code !== 'KeyQ' && code !== 'KeyF') return false;
@@ -73,6 +76,7 @@ export class Courier {
 
   pickup() {
     this.carrying = false;
+    this.sampleIndex = 0;
     this.contact = { ...contacts[this.index] };
   }
 
@@ -114,66 +118,98 @@ export class Courier {
     return p;
   }
 
-  inReach() {
-    const p = this.contact.person;
-    if (!p || p.gone || p.fallen || bird.mode === 'hit' || this.flight.strike) return false;
-    return distance(p, bird.pos) < 7 && bird.pos.y < 6 && !this.game.place.cut(bird.pos, { x: p.x, y: p.y + 1.3, z: p.z });
+  inside(at) {
+    return bird.pos.y <= 97 && distance(at, bird.pos) < 5;
   }
 
   meet() {
-    const p = this.contact.person, { game, flight } = this;
+    const p = this.contact.person, { game } = this;
+    const receiving = !!(this.carrying || this.queue);
     this.intercept.clear();
-    this.scene = { line: 0, t: 0, view: bird.view, lines: this.carrying ? this.dispatch.receive : this.dispatch.send };
+    this.queue?.clear();
+    this.queue = null;
+    this.scene = { line: 0, t: 0, view: bird.view, receiving, lines: receiving ? this.dispatch.receive : this.dispatch.send };
     bird.sight = null;
     bird.view = 0;
+    this.pigeon.fly = null;
     p.yaw = bearing(p, bird.pos);
-    const x = p.x + Math.sin(p.yaw) * .75, z = p.z - Math.cos(p.yaw) * .75;
-    flight.land({ x, z, y: this.pigeon.solid.ground(x, z), what: 'ground' });
-    bird.yaw = p.yaw + Math.PI;
-    bird.pitch = bird.speed = flight.flap = flight.fold = 0;
-    game.bodies.gest(p, 'point', 1.4);
-    if (!this.carrying) {
-      game.food.toss('seeds', x + Math.sin(bird.yaw) * .2, z - Math.cos(bird.yaw) * .2);
+    this.handoff.perch(p);
+    const { x, z } = p;
+    game.voices.hush();
+    game.voices.dialogue = true;
+    if (!receiving) {
       game.fill(LYING.seeds);
       game.noise('peck', x, z);
       emit('eat', { food: LYING.seeds.name, from: 'hand', contact: true });
     } else {
-      game.saved.dispatch = (this.index + 1) % dispatches.length;
-      game.add(500 * (this.index + 1), 'Delivered', x, 2, z);
+      game.saved.crumbCase = (this.index + 1) % dispatches.length;
+      game.add(500 * (this.index + 1), 'Case closed', x, 2, z);
       emit('dispatchDelivered', { index: this.index });
       game.keep();
     }
+    this.speak();
+  }
+
+  async speak() {
+    const s = this.scene, line = s.line, { m } = this.game.sound;
+    s.t = 0;
+    s.source?.stop();
+    s.source = null;
+    s.ended = false;
+    this.handoff.pose();
     this.post.dialogue();
+    if (!m || line === s.lines.length) return;
+    const id = clipId(this.index, s.receiving ? 'receive' : 'send', line);
+    try {
+      const response = await fetch(`./data/voices/${id}.mp3`);
+      if (!response.ok) return;
+      const buffer = await m.c.decodeAudioData(await response.arrayBuffer());
+      if (this.scene !== s || line !== s.line) return;
+      const source = s.source = m.c.createBufferSource();
+      source.buffer = buffer;
+      source.connect(m.ui);
+      source.onended = () => { if (s.source === source) s.ended = true; };
+      source.start();
+    } catch {
+      return;
+    }
   }
 
   next() {
     const s = this.scene;
-    s.t = 0;
-    if (++s.line < s.lines.length || (!this.carrying && s.line === s.lines.length)) return this.post.dialogue();
+    if (++s.line < s.lines.length || (!s.receiving && this.dispatch.note && s.line === s.lines.length)) return this.speak();
     this.endScene();
-    if (this.carrying) {
+    if (s.receiving) {
       if (++this.index === dispatches.length) {
+        this.flight.takeoff();
         this.stop();
-        this.game.card.shout('The seventh bird', 'All three messages delivered');
+        this.game.card.shout('Crumb Society', 'All five cases closed');
       } else {
         this.carrying = false;
+        this.sampleIndex = 0;
         this.meet();
       }
       return;
     }
-    const from = this.contact, { ambush } = this.dispatch;
-    const to = { ...contacts[this.index + 1] };
-    this.game.after(6, () => { from.person.gone = 1; });
-    this.contact = to;
-    this.carrying = true;
-    this.intercept.start(from, to, ambush);
-    bird.yaw = bearing(bird.pos, to);
+    if (this.dispatch.queue) {
+      this.queue = new TourQueue(this);
+    } else {
+      const from = this.contact;
+      this.game.after(6, () => { from.person.gone = 1; });
+      this.contact = { ...contacts[this.index + 1] };
+      this.carrying = true;
+      this.intercept.start(from, this.contact, this.dispatch.ambush);
+    }
+    bird.yaw = bearing(bird.pos, this.destination);
     this.flight.takeoff(1.35);
     this.view.reset();
   }
 
   endScene() {
     if (!this.scene) return;
+    this.scene.source?.stop();
+    this.handoff.release(this.contact.person);
+    this.game.voices.dialogue = false;
     bird.view = this.scene.view;
     this.scene = null;
     this.flight.peck = 0;
@@ -191,16 +227,33 @@ export class Courier {
   steer(dt) {
     if (!this.contact) return false;
     if (this.scene) {
-      this.scene.t += dt;
-      this.flight.peck = !this.carrying && !this.scene.line ? Math.max(0, .55 - this.scene.t) : 0;
+      const scene = this.scene;
+      scene.t += dt;
+      this.handoff.pose();
+      if (scene.ended && scene.line + 1 < scene.lines.length) this.next();
       return true;
     }
     return this.intercept.dive(dt);
   }
 
   update(dt) {
-    if (!this.contact || this.scene) return;
+    if (this.scene || this.pigeon.wait > 0 || this.pigeon.busy() || this.pigeon.gps.inside?.on) return;
+    if (this.ignore && distance(this.ignore, bird.pos) > 8) this.ignore = null;
+    const ready = bird.mode !== 'hit' && !this.flight.strike;
+    if (ready && this.nearby) this.start();
+    if (!this.contact) return;
+    if (this.queue?.next) return this.queue.update();
+    if (this.sample) {
+      if (ready && this.inside(this.sample)) {
+        this.game.card.shout(this.sample.name, this.sample.clue);
+        this.game.noise('coo', bird.pos.x, bird.pos.z);
+        this.sampleIndex++;
+      }
+      return this.intercept.update(dt);
+    }
+    const entered = ready && this.inside(this.contact);
     const p = this.actor(this.contact);
+    if (p && !p.fallen && (entered || ready && this.inside(p))) return this.meet();
     if (p && !this.carrying && !(this.game.t < this.contact.feed)) {
       this.contact.feed = this.game.t + 4;
       this.game.bodies.gest(p, 'point', 1.1);

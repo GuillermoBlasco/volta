@@ -7,7 +7,7 @@ export const TIME = 210; const WINDOW = 17, OVER = 30, FAST = 8, AHEAD = 2, NAME
  */
 export class SnatchRun {
   /** s: the Snatch it belongs to */
-  constructor(s) { this.s = s; this.on = null; this.k = 1; }
+  constructor(s) { this.s = s; this.on = null; this.free = { feed: 0, gap: 0 }; this.k = 1; }
   get play() { return this.s.play; }
   dice() { return hash(this.k++, 9133); }
   /** Starts at once, where she is. Not in the first lesson, and only on the bike. */
@@ -37,18 +37,18 @@ export class SnatchRun {
   }
   /** Keeps two people with a phone out in clear view ahead: somebody already there takes one out, or somebody new stands at the kerb further on. Some of them look up now and then. */
   feed(dt) {
-    const N = this.on; N.gap -= dt; if ((N.feed -= dt) > 0) return; N.feed = .25;
+    const N = this.on || this.free; N.gap -= dt; if ((N.feed -= dt) > 0) return; N.feed = .25;
     const s = this.s, P = s.bike.pos, [fx, fz] = s.bike.fwd(), S = this.play.streets; let ahead = 0;
     for (const p of s.P.p) {
       if (!s.can(p)) continue; const dx = p.x - P.x, dz = p.z - P.z, f = dx * fx + dz * fz; if (p.given && (f < -20 || Math.abs(dx) + Math.abs(dz) > 110)) { this.away(p); continue; }
-      if (p.wary && s.t > p.wary) { s.bodies.look(p, 1 + this.dice() * .8); p.wary = s.t + 2.4 + this.dice() * 2.2; } if (f > 6 && f < 85 && Math.abs(dz * fx - dx * fz) < 20 && S.clear(P.x, P.z, p.x, p.z)) ahead++;
+      if (p.wary && s.t > p.wary) { s.bodies.look(p, 1 + this.dice() * .8); p.wary = s.t + 2.4 + this.dice() * 2.2; } if (f > 4 && f < 65 && Math.abs(dz * fx - dx * fz) < 9 && S.clear(P.x, P.z, p.x, p.z)) ahead++;
     }
     if (ahead >= AHEAD || N.gap > 0) return; N.gap = .8 + this.dice() * 1.4; if (this.dice() < .55 && this.give(P, fx, fz)) return; this.plant(P, fx, fz);
   }
   /** Somebody walking ahead with a free hand takes their phone out. */
   give(P, fx, fz) {
     const s = this.s, S = this.play.streets; let best = null, bs = 1e9;
-    for (const p of s.P.p) { if (p.gone || p.ctl || p.fallen || p.robbed || p.sit || p.how || p.mode !== 'walk' || SPARED.has(p.id) || p.C.tags?.includes('run') || s.holds(p) || (p.R && p.R !== 'pocket')) continue; const dx = p.x - P.x, dz = p.z - P.z, f = dx * fx + dz * fz, side = Math.abs(dz * fx - dx * fz); if (f < 28 || f > 75 || side > 16) continue; const c = side + Math.abs(f - 45) * .3 + hash(p.n, 5) * 12; if (c < bs && S.clear(P.x, P.z, p.x, p.z)) { bs = c; best = p; } }
+    for (const p of s.P.p) { if (p.gone || p.ctl || p.fallen || p.robbed || p.sit || p.how || p.site || p.g || p.mode !== 'walk' || SPARED.has(p.id) || p.C.tags?.includes('run') || s.holds(p) || (p.R && p.R !== 'pocket')) continue; const dx = p.x - P.x, dz = p.z - P.z, f = dx * fx + dz * fz, side = Math.abs(dz * fx - dx * fz); if (f < 12 || f > 52 || side > 9) continue; const c = side + Math.abs(f - 26) * .3 + hash(p.n, 5) * 12; if (c < bs && S.clear(P.x, P.z, p.x, p.z)) { bs = c; best = p; } }
     if (!best) return false; best.R = best.s0.R = 'phone'; best.has = [...best.has, 'phone']; best.given = 1; this.wary(best); return true;
   }
   /** Left behind with a phone out that was only taken out for her: back in the pocket, or the street fills up with them. */

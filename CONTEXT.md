@@ -41,7 +41,11 @@ _Avoid_: pursuit
 
 **Mission**: A goal for one mode of travel with no time limit and a check mark that stays between visits.
 
-**Dispatch**: A paper message the pigeon carries between two contacts in the spy network.
+**Crumb Society**: A secret group that investigates Barcelona’s mysteries with paper and pigeons instead of phones or AI.
+
+**Dispatch**: A paper message the pigeon carries between two Crumb Society contacts.
+
+**Blocker**: A member of a La Rambla theft crew who gets in the player’s way while the thief escapes.
 
 **Lookout**: Someone who tries to stop the pigeon from delivering a dispatch.
 
@@ -70,7 +74,8 @@ _Avoid_: pursuit
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
 - The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
-- The seventh bird is a pigeon **mission** with three **dispatches** in story order. The pigeon can evade **lookouts** or knock them down with a drop or a claw dive.
+- The **Crumb Society** pigeon **mission** has four **dispatches** and a final case at the Nativity **entrance queue**. The pigeon can evade **lookouts** or knock them down with a drop or a claw dive.
+- The thief who took the player’s phone keeps it. The player can dodge or shove **blockers**, but must catch that thief to recover the phone.
 - The player boards a **rowing boat** on foot and returns to the same jetty. Rowing does not count towards a public transport **mission**.
 - The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.
 - Visitors protest if the player tries to enter from the street before their turn in the **entrance queue**.
