@@ -20,6 +20,14 @@
   "Artur - Warm Native Catalan"
  ],
  "firms": {
+  "melso": {
+   "a": ["pvz5pZH7zLQiyyZSo8yZ", "Marco - Calm Young Storyteller"],
+   "b": ["RX8mZNc4GFknROLlNmXp", "Montserrat - Conversational"]
+  },
+  "didit": {
+   "a": ["TX3LPaxmHKxFdv7VOQHJ", "Liam - Energetic, Social Media Creator"],
+   "b": ["kLhAstPcnnPxqzk6gS5i", "Rowan – Gentle, Soft-Spoken and Warm"]
+  },
   "remotely": {
    "a": [
     "KcKr4ICZEt7dUvSeC7gx",

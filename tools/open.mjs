@@ -1,12 +1,18 @@
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { LOOKS } from '../src/people/head/looks.js';
 const HERE = path.resolve(import.meta.dirname, '..'), SCRIPTS = path.join(HERE, 'src/play/interview/scripts'), ROLE = ['Leads the team you would join', 'On the panel today'];
-export const NOTICE = 'These interviews are fictional. The Remotely interviewers are based on real people. The companies did not write or endorse the interviews.';
+export const NOTICE = 'These interviews are fictional. The Melso, Didit and Remotely interviews portray real people. The companies did not write or endorse the interviews.';
 export const publicPortraits = new Map([
-  ['sm4r', 'Sebastián Álvarez'],
-  ['m06r', 'Kristian Gosvig'],
+  ['sm4r', { company: 'remotely', name: 'Sebastián Álvarez' }],
+  ['m06r', { company: 'remotely', name: 'Kristian Gosvig' }],
+  ['salgueda', { company: 'melso', name: 'Albert Salgueda' }],
+  ['alberto', { company: 'didit', name: 'Alberto Rosas' }],
+  ['alejandro', { company: 'didit', name: 'Alejandro Rosas' }],
 ]);
-const publicInterviewer = (company, p) => company === 'remotely' && publicPortraits.has(p.person) && publicPortraits.get(p.person) === p.name;
+const publicInterviewer = (company, p) => {
+  const portrait = publicPortraits.get(p.person);
+  return portrait?.company === company && portrait?.name === p.name;
+};
 export const privateHeads = Object.keys(LOOKS).filter(id => LOOKS[id].likeness && !publicPortraits.has(id));
 const load = f => { globalThis.self ??= globalThis; /* src/net.js, which comes along, expects a page */ return import(pathToFileURL(f).href); };
 /** Returns a public copy without changing the source script. Only approved name and portrait pairs keep their original roles. */

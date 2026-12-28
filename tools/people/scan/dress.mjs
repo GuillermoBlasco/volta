@@ -1,6 +1,6 @@
 // Other clothes for a person of the library: another person's body under the same head (all men share one skeleton, all women another), and colours woven into the clothes' own picture, so that its folds stay as light and shade.
 import { normals } from './measure.mjs'; import { shape, evenSkin, frayRoots } from './groom.mjs';
-import { fairHands, m06r, sm4r } from './portraits.mjs';
+import { albert, fairHands, m06r, rosasTwins, sm4r } from './portraits.mjs';
 import { comb } from './locks.mjs';
 const soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lum = (r, g, b) => r * .3 + g * .59 + b * .11, hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 /** Paints anew what `mask(r, g, b, u, v)` (0..1) picks; pattern(x, y) gives the colour, x and y in parts of the picture; depth: how strongly the light and shade of the old cloth stay. */
@@ -36,6 +36,9 @@ export const OUTFITS = {
   f03: { body: 'Female_Adult_17' }, fp1: { body: 'Female_Adult_15' }, sf1: { body: 'Female_Adult_07' }, sf2: { body: 'Female_Adult_08' }, mf3: { body: 'Medical_Female_02' },
   f07t: { body: 'Female_Adult_17', paint: p => shirt((u, v) => (corner(u) > .28 ? 1 : 0), 0x3c6f78)(trousers((u, v) => (v > .54 && corner(u) < .345 ? 1 : 0), 0x25272d)(p)) }, m20t: { body: 'Male_Adult_16', paint: p => shirt((u, v) => (corner(u) > .3 ? 1 : 0), 0x7d8f6c)(trousers((u, v) => (v < .43 && corner(u) < .32 ? 1 : 0), 0x25272d)(p)) },
   mm2: { body: 'Medical_Male_01' }, sm1: { body: 'Male_Adult_08', paint: plain(0x5f6f58) }, sm2: { body: 'Male_Adult_16', paint: plain(0x3f4a52) }, sm3: { body: 'Male_Adult_04' }, pm6: { body: 'Male_Adult_13' }, sm4: { body: 'Male_Adult_08', paint: plain(0xd9d4ca) }, m16: { paint: plain(0x8c3f36) }, f15: { paint: plain(0x5a6a72) },
+  salgueda: { body: 'Male_Adult_16', paint: plain(0xeee9dd), ...albert },
+  alberto: { body: 'Male_Adult_16', paint: plain(0x171719), ...rosasTwins },
+  alejandro: { body: 'Male_Adult_16', paint: plain(0x1b1c21), ...rosasTwins },
   sm4r: { body: 'Male_Adult_16', paint: plain(0x32353c), ...sm4r },
   m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(fairHands(p))), ...m06r },
   mm2b: { body: 'Male_Adult_16', paint: plain(0x33383c), beard: ['Police_Male_07', 1] }, sm4b: { body: 'Male_Adult_02', beard: ['Police_Male_07', .85] }, m02b: { body: 'Male_Adult_08', paint: plain(0x6f7f8c), beard: ['Police_Male_07', .45] }, m06b: { beard: ['Male_Adult_04', .4] },

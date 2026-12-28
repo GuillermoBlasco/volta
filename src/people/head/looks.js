@@ -3,6 +3,7 @@
 /** A face at ease: awake, lips closed, the two sides not quite even. It lies under everything that set() asks for; the lips let go as soon as the mouth opens. */
 export const REST = { eyeSquintLeft: .05, eyeSquintRight: .08, eyeWideLeft: .10, eyeWideRight: .10, mouthSmileLeft: .12, mouthSmileRight: .07, viseme_PP: .40, mouthShrugLower: .13 };
 const DARK = { iris: 0x2e1c12, core: 0x3f2716 }, BROWN = { iris: 0x4a2f1c, core: 0x6b4526 }, HAZEL = { iris: 0x4c4a2c, core: 0x6a4a28 }, GREEN = { iris: 0x4d5a42, core: 0x66623a }, BLUE = { iris: 0x4a5a66, core: 0x5f6a66 }, GREY = { iris: 0x545a5a, core: 0x66665a };
+const rosas = { likeness: true, from: 'Sports_Male_04', sex: 'm', years: 27, wears: 'free', bare: .2, lash: .42, lashC: 0x191510, tired: .04, seed: 111, dye: [.58, .003], ...DARK };
 export const LOOKS = {
   berta: { from: 'Female_Adult_05', sex: 'f', years: 32, wears: 'smart', bare: .75, lash: .7, lashC: 0x1c120c, tired: .2, seed: 3, iris: 0x5a4030, core: 0x74523a, dye: [1.7, .006] },
   nuria: { from: 'Female_Adult_09', sex: 'f', years: 39, wears: 'smart', bare: .6, lash: .6, lashC: 0x1c120c, tired: .25, seed: 9, ease: { browInnerUp: .30, browDownLeft: -.25, browDownRight: -.25, mouthSmileLeft: .3, mouthSmileRight: .24 }, ...HAZEL },
@@ -84,6 +85,9 @@ export const LOOKS = {
   f08l: { likeness: true, from: 'Female_Adult_08', sex: 'f', years: 32, wears: 'smart', bare: .6, lash: .6, lashC: 0x2c1f14, tired: .2, seed: 105, dye: [2.3, .022], ...GREEN },
   m01k: { likeness: true, from: 'Male_Adult_01', sex: 'm', years: 26, wears: 'free', bare: .3, lash: .4, lashC: 0x1c120c, tired: .1, seed: 106, ...BROWN },
   m05p: { likeness: true, from: 'Male_Adult_05', sex: 'm', years: 52, wears: 'smart', bare: .3, lash: .3, lashC: 0x1c120c, tired: .4, seed: 107, ...BROWN },
+  salgueda: { likeness: true, from: 'Sports_Male_04', sex: 'm', years: 28, wears: 'free', bare: .18, lash: .5, lashC: 0x201613, tired: .08, seed: 110, dye: [.65, .006], ease: { mouthSmileLeft: .33, mouthSmileRight: .25, cheekSquintLeft: .1 }, ...BROWN },
+  alberto: { ...rosas, ease: { browInnerUp: .12, mouthSmileLeft: .16, eyeWideRight: .11 } },
+  alejandro: { ...rosas, ease: { eyeSquintLeft: .15, eyeSquintRight: .15, mouthSmileRight: .12 } },
   sm4r: { likeness: true, from: 'Sports_Male_04', sex: 'm', years: 38, wears: 'free', bare: .22, lash: .5, lashC: 0x17130f, tired: .09, seed: 108, dye: [.72, .004], ease: { eyeWideLeft: .39, eyeWideRight: .37, cheekSquintLeft: .16, cheekSquintRight: .16, mouthSmileLeft: .43, mouthSmileRight: .36 }, iris: 0x412c1a, core: 0x59402a },
   m06r: { likeness: true, from: 'Male_Adult_06', sex: 'm', years: 29, wears: 'smart', bare: .68, lash: .32, lashC: 0xb18960, tired: .12, seed: 109, airy: true, folds: .65, ease: { eyeWideLeft: .12, eyeWideRight: .12, browDownLeft: .12, browDownRight: .09, mouthSmileRight: .1 }, iris: 0x5c7579, core: 0x718476 },
 };
