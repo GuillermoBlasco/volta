@@ -15,7 +15,7 @@ The shots in their order: `sea`, `batllo`, `guell`, `inside` (the temple), `sagr
 | 18–43.2 | `fika` 18, `up` 23.4, `interview` 25.2 |
 | 43.2–59.4 | `spa` 43.2, `mugs` 48.6, `roof` 51, `end` 54.6 |
 
-Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The review address is `ADDRESS` in `16_end.js`.
+Use the matching House game data and loader, not a mix of bakes. The shots need the Inner Flow rooms and `mood.js`, swimwear, and the `norrsken_house` exterior. The terrace replaces the town roof for both shots of the pullback. The spa shows the pool and a lounger, never a changing room or shower. Keep `REAL = false` in `12_interview.js`. The address of the call to action is `ADDRESS` in `16_end.js`: `invite` in `src/film/dusk.js` draws it largest of all words, under "Play it free in your browser", from cue `address` to the last picture; at cue `beep` its lamp turns green. The camera there looks down far enough to keep the lit house above it.
 
 From the repository root with `npm ci`, Chrome, FFmpeg and uv installed, set `BROWSER_SLOTS` to the shared slot directory. Set `CLIPS` to a private folder containing the MP3s named by `clip` in `tools/norrsken.cut.json`. These include Rosie’s film-only reply (`65d5e4896fc8b9b4.mp3`), not just the game voices. The cut checks each recording by SHA-256. `skip` and `keep` are start and end times in the original MP3, in seconds. Then run:
 
@@ -29,6 +29,31 @@ ffmpeg -i preview.mp4 -i score-b.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b
 ```
 
 `preview.mp4` is A (rumba). B (beach house) reuses the same frames. Each shot starts in a fresh browser. Check the per-shot output for failed links, page errors and camera or actor collisions. A failed render must not join an older shot. Preview files, scores and recordings stay in `work/`. Final rendering and distribution are separate decisions.
+
+## The making — light, weather and surfaces
+
+`CUT=making` selects a film of 73.2 s. The city comes together once, from lines to colour. Then every shot adds or changes one part of the light, the weather or a surface, while the camera moves. `tools/making.cut.json` holds the length of each shot and the seconds of each change; picture, words and sound follow it. Pages: `src/film/making/`.
+
+| File | What it does |
+|---|---|
+| `craft.js` | switches for the parts of the light: `sun`, `sky`, `bounce`, `mirrors`, `haze`, `rays`, `water`, `glow`. Changes the text blocks of the lit shaders before the first one is built, only with `cut=making` |
+| `change.js` | `craft` on a page: draws a picture without the new part and one with it, and lays them together along a line that crosses the frame |
+| `leaves.js` | for a view into a crown (`glow` in `craft`): the sunlight that comes through leaves, sprays that fade out softly when seen edge-on, bark without seams at 4K |
+| `rays.js`, `water.js`, `weather.js` | the sun in the air, the mirror of the water and the first rain, which the film otherwise leaves out |
+| `best.js` | the highest quality level. Without it a browser may choose Low, which has no reflections and no sun in the air |
+| `strata.js`, `front.js`, `clay.js`, `ground.js`, `scan.js` | the first shot: contours, streets, plans of houses by year, points of the laser scan, shapes, light, colour |
+| `props.js` | `footprints`, `full` (the beach at midday), `moored` (all boats with their rails and ropes), `without` (leaves out things by the name of their material) |
+
+`craft` on a page: `{ start: { mirrors: 0 }, steps: [{ t: [.6, 1.6], to: { mirrors: 1 } }] }`. Parts that are not named are whole. `water: 1` gives the largest water in sight a true mirror, `weather: 1` lets it begin to rain without a jump in the sky.
+
+    uv run --with "laspy[lazrs]",numpy,scipy,pyproj python tools/film/scan_points.py folder/with/laz work/film/making/scan.bin
+    node tools/film/game_sounds.mjs work/film/making/game <names>      the list stands at the top of making_score.py
+    uv run --with numpy,scipy,numba,pillow python tools/film/making_score.py work/film/making/score.wav
+    CUT=making node tools/film.mjs final --jobs 1
+
+- The scan needs the tiles 429581 to 432585 of the ICGC's LiDAR Territorial (about 320 MB each). It was flown from 2021 to 2023, so the tower of Jesus is not finished in it.
+- The closing card is shared by all films of the game and is not in this repository. Put it at `work/film/making/card-4k.png`: 3840 x 2160, transparent.
+- The words must stay true. The game follows no rays through the scene, so no text about it may say that it does.
 
 ## Make it again
 
@@ -58,12 +83,14 @@ A page in `src/film/shots`, named in `index.js`. The music runs at 100 beats a m
 |---|---|
 | `beats`, `take`, `warm`, `clock` | length; a number that picks other traffic and people; unseen seconds of town life before the first frame |
 | `time: [[0, 'gold'], [3, 'dusk']]` | hours, blended smoothly: dawn, two, afternoon, late, gold, sunset, dusk, blue, dark, lit, wish. `sun: { az, el }` moves the sun |
+| `steady: 1` | sets the light anew at every step. For a slow change of the hour, which flickers at its ends without it |
 | `wet`, `ev`, `warmth`, `fade` | rain, exposure in stops, colour; a number or `[[t, value], ...]` |
 | `haze` | one number: how thick the air is, 1 (left out) as in the game. Below 1 it also thins the blue that the game lays over distant buildings |
 | `far` | that blue by itself, 0 to 1, where it shall not follow `haze`: `sagrada` keeps all of it, for it makes the name white |
 | `cam.keys: { t, p, look, mm, on }` | place, target and lens. `on: 'lead'` or `'bars'` counts `[right, up, ahead]` from the bike; `lk: 1` stands still and looks at the rider. Any key on `'bars'` is seen through the rider's eyes, with gloves and sleeves |
 | `cam.snap: [[t, mm, seconds], ...]` | **snap zoom**: at t the lens jumps to mm in so many seconds (.18), swings a little past it and rests |
 | `cam.f`, `cam.fine`, `cam.close` | depth of field (0: everything sharp); so many times more slivers, for a wide open lens close up (4); nearest thing drawn, in metres |
+| `cam.focus` | metres to what is sharp: a number or `[[t, metres], ...]`. Left out, it is the distance to `look`, which is wrong for somebody who leans towards the lens. A preview without slivers draws everything sharp, so look at a `still --final` of every close shot |
 | `cam.hand`, `bank`, `log`, `leave` | hand shake, leaning with the bike, falling evenly by height, when the camera leaves the rider's eyes |
 | `cam.keys[].stop` | the camera comes to rest at this key, however fast it arrives |
 | `sea: 1` | **heights above the sea** in this shot, for camera and flight. Without it every height is metres above the ground at that very place, so a shot on a slope is written as on the flat |

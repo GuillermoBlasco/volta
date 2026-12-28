@@ -8,6 +8,7 @@ import { Furniture } from './furniture.js';
 import { BeachPeople, person, vendor, hawk, move } from './people.js';
 import { Vendors } from './vendors.js';
 import { Prints } from './prints.js';
+import { SIGHT } from './sight.js';
 import { stir } from './surf.js';
 
 const rad = Math.PI / 180;
@@ -187,7 +188,7 @@ export class Beaches {
       f = this.frustum;
     camera.updateMatrixWorld();
     f.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    if (y < 170)
+    if (y < SIGHT.high)
       for (const { items } of this.live.values())
         for (const p of items) {
           if (p.chance >= density) continue;
@@ -199,7 +200,7 @@ export class Beaches {
             vendors.push(p);
           }
           const d = (p.d = Math.hypot(p.x - x, p.z - z, y - p.y));
-          if (d > (p.id ? 93 : 190)) continue;
+          if (d > (p.id ? SIGHT.people : SIGHT.things)) continue;
           if (d > 7) {
             this.ball.center.set(p.x, p.y + 1 + H(p.x, p.z), p.z);
             this.ball.radius = p.name === 'guingueta' || p.name === 'volei' ? 10 : p.name === 'torre' ? 7 : p.id ? 1.7 : 3;

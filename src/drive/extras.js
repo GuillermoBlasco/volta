@@ -23,7 +23,7 @@ class Behind {
     await prepare?.(home); scene.add(home); this.air = { smoke: this.smoke, tracks: this.tracks, bits: this.bits, streets, low: false }; this.own = new Trail(this.air);
   }
   step(dt) {
-    const D = this.drive; if (!this.air) { if (D.coming) this.ready(); return; } if (dt <= 0) return;
+    if (!this.air || dt <= 0) return; const D = this.drive;
     const c = D.body, eye = D.bike.pos; AIR.uNow.value += dt; AIR.uFrame.value = dt; this.air.low = L.lQ.value.z < .5; wetness(this.flying); AIR.uCar.value.set(c.x, c.z, c.fx, c.fz); AIR.uLamps.value.set(D.on ? .06 * U.uNight.value + (D.brake || 0) * (.015 + .26 * U.uNight.value) : 0, D.on ? Math.max(U.uNight.value, D.lit > 0 ? 1 : 0) : 0);
     if (D.on) { this.own.step(dt, c); if (!this.air.low) this.leaves(dt, c); } else this.own.lift();
     for (const r of D.races.rivals) this.follow(r.body, dt, eye, false); for (const v of D.traffic.police) this.follow(v.loose, dt, eye, false); for (const v of D.traffic.loose) this.follow(v.loose, dt, eye, true);

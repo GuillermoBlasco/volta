@@ -47,12 +47,31 @@ export class Day {
   }
 }
 
+const LIGHT = 'vec3 l(vec2 q) { vec3 c = pow(clamp(texture2D(t, q).rgb, 0., 1.), vec3(2.2)); return c / (1.09 - c); }';
+/** Adds a picture to a sum of light and blurs what is out of focus on the way. circle: radius of the blur in pixels at an endless distance, focus: metres to what is sharp, clip: near and far plane, turn: angle of the pattern of looks. Sharp things neither blur nor take in what lies behind them. */
+const melt = vertexShader => new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexShader,
+  uniforms: { t: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector2() }, k: { value: 1 }, circle: { value: 0 }, focus: { value: 1 }, turn: { value: 0 } },
+  fragmentShader: `varying vec2 u; uniform sampler2D t; uniform highp sampler2D tD; uniform vec2 px, clip; uniform float k, circle, focus, turn; ${LIGHT}
+    float metres(vec2 q) { return clip.x * clip.y / (clip.y - texture2D(tD, q).r * (clip.y - clip.x)); }
+    float blur(float z) { return circle * abs(1. - focus / z); }
+    void main() {
+      float z = metres(u), own = blur(z), reach = max(own, circle * .6), w = 1.; vec3 s = l(u);
+      for (int i = 0; i < 16; i++) {
+        float a = float(i) * 2.39996 + turn, r = sqrt((float(i) + .5) / 16.) * reach; vec2 q = u + vec2(cos(a), sin(a)) * r * px;
+        float there = metres(q), wide = there > z ? min(blur(there), own) : blur(there), on = smoothstep(r - 1., r, wide); s += l(q) * on; w += on;
+      }
+      gl_FragColor = vec4(s / w * k, k);
+    }`,
+});
+
 /** Draws one frame of film: slivers of time, each a hair to the side (which smooths edges), summed in light, then printed. */
 export class Print {
   constructor(L) {
     this.L = L; this.r = L.renderer; const v = n => ({ value: n }), vs = 'varying vec2 u; void main() { u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }'; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new THREE.Scene(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.q = new THREE.Mesh(g); this.q.frustumCulled = false; this.sc.add(this.q);
     this.add = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { t: v(null), px: v(new THREE.Vector2()), k: v(1), raw: v(0) }, vertexShader: vs, // light is added as light: the print's curve is undone first, so that lamps streak bright
-      fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float k, raw; vec3 l(vec2 q) { vec3 c = pow(clamp(texture2D(t, q).rgb, 0., 1.), vec3(2.2)); return c / (1.09 - c); } void main() { if (raw > .5) { gl_FragColor = texture2D(t, u) * k; return; } vec2 e = px * .25; gl_FragColor = vec4((l(u + e) + l(u - e) + l(u + vec2(e.x, -e.y)) + l(u + vec2(-e.x, e.y))) * .25 * k, k); }' });
+      fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float k, raw; ' + LIGHT + ' void main() { if (raw > .5) { gl_FragColor = texture2D(t, u) * k; return; } vec2 e = px * .25; gl_FragColor = vec4((l(u + e) + l(u - e) + l(u + vec2(e.x, -e.y)) + l(u + vec2(-e.x, e.y))) * .25 * k, k); }' });
+    this.melt = melt(vs);
     this.out = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: v(null), title: v(null), fine: v(null), fa: v(0), hal: v(null), res: v(new THREE.Vector2()), f: v(0), fade: v(0), ta: v(0), grain: v(1), warm: v(0), n: v(0), look: v(1), red: v(1) }, vertexShader: vs,
       fragmentShader: `varying vec2 u; uniform sampler2D t, title, fine, hal; uniform vec2 res; uniform float fa, f, fade, ta, grain, warm, n, look, red; float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33 + f * .137); return fract((q.x + q.y) * q.z); }
       float g(vec2 p) { return h(p) + h(p + 17.3) - 1.; }
@@ -68,10 +87,15 @@ export class Print {
   /** pose(i, a): put everything where it is at the i-th sliver, a of the way through the frame. lens: {f, mm} for depth of field, or null. */
   frame(scene, cam, n, open, pose, lens, ex) {
     const r = this.r, auto = r.autoClear; r.autoClear = false; for (let i = 0; i < n; i++) {
-      pose(i, n === 1 ? 0 : (i + .5) / n * open); const E = ex(), px = this.H / 2 / Math.tan(cam.fov * Math.PI / 360); let jx = n > 1 ? halton(i + 1, 2) - .5 : 0, jy = n > 1 ? halton(i + 1, 3) - .5 : 0;
-      if (lens && n > 3) { const F = lens(), A = F.mm / 2000 / F.f, a = i * 2.39996, q = Math.sqrt((i + .5) / n) * A, dx = Math.cos(a) * q, dy = Math.sin(a) * q; cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(); jx = jx * this.ss - dx * px / F.d; jy = jy * this.ss + dy * px / F.d; } else { jx *= this.ss; jy *= this.ss; }
-      cam.setViewOffset(this.W, this.H, jx, jy, this.W, this.H); this.on = true; r.info.reset(); this.L.finish.fresh = true; /* the eye settles at once: else a shot's brightness would hang on how fast this machine draws */ r.shadowMap.autoUpdate = true; this.L.finish.render(scene, cam, E); this.on = false; { const h = lift(cam); this.layer(cam, i, n); lower(cam, h); } cam.clearViewOffset(); if (i === 0) { this.set0(this.acc); r.setClearColor(0, 0); r.clear(); } this.add.uniforms.t.value = this.sub.texture; this.add.uniforms.raw.value = 0; this.add.uniforms.px.value.set(this.ss > 1.01 || n === 1 ? 1 / this.w : 0, this.ss > 1.01 || n === 1 ? 1 / this.h : 0); /* at the picture's own size the shaken slivers are filter enough */ this.add.uniforms.k.value = 1 / n; this.draw(this.add, this.acc);
+      pose(i, n === 1 ? 0 : (i + .5) / n * open); const E = ex(), px = this.H / 2 / Math.tan(cam.fov * Math.PI / 360); let jx = n > 1 ? halton(i + 1, 2) - .5 : 0, jy = n > 1 ? halton(i + 1, 3) - .5 : 0, soft = null;
+      if (lens && n > 3) { const F = lens(), A = F.mm / 2000 / F.f, a = i * 2.39996, q = Math.sqrt((i + .5) / n) * A, dx = Math.cos(a) * q, dy = Math.sin(a) * q; soft = { circle: A * px / F.d / Math.sqrt(n), focus: F.d, turn: a }; cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(); jx = jx * this.ss - dx * px / F.d; jy = jy * this.ss + dy * px / F.d; } else { jx *= this.ss; jy *= this.ss; }
+      cam.setViewOffset(this.W, this.H, jx, jy, this.W, this.H); this.on = true; r.info.reset(); this.strata?.before(this.sub, scene, cam, () => { this.L.finish.fresh = true; this.L.finish.render(scene, cam, E); }); this.L.finish.fresh = true; /* the eye settles at once: else a shot's brightness would hang on how fast this machine draws */ r.shadowMap.autoUpdate = true; this.L.finish.render(scene, cam, E); this.on = false; { const h = lift(cam); this.layered = this.strata?.join(this.sub, scene, cam) ?? this.sub; this.layer(cam, i, n); lower(cam, h); } cam.clearViewOffset(); if (i === 0) { this.set0(this.acc); r.setClearColor(0, 0); r.clear(); } if (soft) this.blend(soft, cam, n); else { this.add.uniforms.t.value = this.layered.texture; this.add.uniforms.raw.value = 0; this.add.uniforms.px.value.set(this.ss > 1.01 || n === 1 ? 1 / this.w : 0, this.ss > 1.01 || n === 1 ? 1 / this.h : 0); /* at the picture's own size the shaken slivers are filter enough */ this.add.uniforms.k.value = 1 / n; this.draw(this.add, this.acc); }
     } r.autoClear = auto;
+  }
+  /** Adds one sliver seen through one spot of the open lens. That spot stands for its n-th share of the glass, so whatever is out of focus is spread over the share as well: far lines run together instead of standing side by side n times. */
+  blend({ circle, focus, turn }, cam, n) {
+    const { uniforms: u } = this.melt; u.t.value = this.layered.texture; u.tD.value = this.L.finish.rt.depthTexture; u.px.value.set(1 / this.W, 1 / this.H); u.clip.value.set(cam.near, cam.far);
+    u.k.value = 1 / n; u.circle.value = circle; u.focus.value = focus; u.turn.value = turn; this.draw(this.melt, this.acc);
   }
   /** The fine layer of one sliver: same lens, same shake, hidden where the town or the rider stands before it. */
   layer(cam, i, n) {
