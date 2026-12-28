@@ -1,4 +1,4 @@
-"""The sound of the film of the races: what the game made of each take, in step with it, the music, and winds, knocks and signals where the cut asks for them.
+"""The sound of the film of the races: what the game made of each take, in step with it, the voices, the music, and winds, knocks and signals where the cut asks for them.
 
     node tools/drive/races/film.mjs join <size>                                                      says where each take begins
     node tools/drive/races/film.mjs cook                                                             the few sounds of the game that are used by themselves
@@ -15,14 +15,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / 'tools'), str(HERE)]
 from music import boom
-from score2_band import R, SR, both, bump, db, ease, hiss, hp, lp, sec, shape, sweep
+from score2_band import SR, both, bump, db, ease, hiss, hp, lp, sec, shape, sweep
 from score3_desk import master, save, settle, window
 
 WORK = ROOT / 'work/races'
 PICTURE = SR // 60
-MIX = dict(hook1=(1, 4), hook2=(4, 5), hit=(1, 4), map=(0, 0), grid=(0, 10), hub=(3, 8), lamps=(3, 8), go=(1, 4), chase1=(0, 5), turn=(1, 5), drone=(3, 8), seat=(1, 5), bonnet=(0, 5), round=(1, 6), slowx=(0, 6), boost=(0, 5), finish=(0, 5), water=(2, 10))
-FAR = ('hook2', 'drone', 'water')
-HARD = 2.2
+MIX = dict(lamp=(-6, 6), line=(0, 6), wheel=(2, 6), front=(2, 6), diss=(-2, 6), dry=(-6, 4), scratch=(-2, 6), hands=(3, 0), green=(-60, -60), launch=(5, 4), chase=(1, 5), turn=(1, 5), above=(3, 8), seat=(1, 5), slow=(0, 6), bonnet=(1, 5), brake=(1, 5), panic=(0, 2), miss=(3, 5), plunge=(-3, 8), sorry=(-60, 8), smile=(-2, 2), boost=(1, 5), finish=(0, 5), water=(2, 10))
+FAR = ('launch', 'above', 'plunge', 'water')
 
 
 def stereo(x):
@@ -34,8 +33,8 @@ def panned(x, side):
 
 
 def read(name):
-    """One of the game's own sounds."""
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(WORK / 'cooked' / f'{name}.wav'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    """One of the game's own sounds, or a recording that lies beside this file: voices/, effects/."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / name if '/' in name else WORK / 'cooked' / f'{name}.wav'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).T.astype(float)
 
 
@@ -69,20 +68,6 @@ def whoosh(d, v=.7, low=300, high=4200):
     e = np.sin(np.pi * u ** .8) ** 2
     y = np.stack([sweep(hiss(len(t)), low * (high / low) ** e, .8, 1) for _ in (0, 1)])
     return y * e * v * np.stack([np.sqrt(1.8 - 1.6 * u), np.sqrt(.2 + 1.6 * u)]) * .5
-
-
-def crunch():
-    """Sheet metal: a low blow, a crackle of folds, glass that falls."""
-    t = sec(.9)
-    low = np.tanh(2.4 * np.sin(2 * np.pi * (62 * t + 1.6 * (1 - np.exp(-30 * t)))) * np.exp(-t * 11)) * .6
-    fold = np.zeros(len(t))
-    for q in R.exponential(.055, 46):
-        i = int(q * SR)
-        if i < len(t) - 3000:
-            k = np.arange(3000) / SR
-            fold[i:i + 3000] += np.sin(2 * np.pi * R.uniform(380, 3400) * k) * np.exp(-k * R.uniform(90, 260)) * R.uniform(.2, 1)
-    tear = shape(hiss(len(t)), both(hp(500), bump(2300, 1, 6), lp(9000))) * np.exp(-t * 13) * .5
-    return (low + shape(fold, both(hp(250), lp(7000))) * .16 + tear + shape(fold, hp(2500)) * .4) * ease(t / .001)
 
 
 def rev(idle, run, d, top, v):
@@ -128,7 +113,7 @@ class Film:
         self.shots, self.n = cut['shots'], cut['end'] * PICTURE
         self.clock = np.arange(self.n) / SR
         self.at = {s['id']: s['at'] for s in self.shots}
-        self.tracks = {k: np.zeros((2, self.n)) for k in ('car', 'town', 'effects', 'bed')}
+        self.tracks = {k: np.zeros((2, self.n)) for k in ('car', 'town', 'effects', 'bed', 'voices')}
 
     def place(self, track, x, sample, gain=1.0):
         i, x = int(round(sample)), stereo(x)
@@ -157,53 +142,78 @@ class Film:
             car = passing(sound[2:4], warm, rows) if s['id'] in FAR else sound[2:4]
             for track, x, gain in (('car', car, MIX[s['id']][0]), ('town', street(sound[4:6], sound[6:8]), MIX[s['id']][1])):
                 self.place(track, x[:, first - before:last + after] * fade, s['start'] * PICTURE - before, db(gain))
-            for i, r in enumerate(rows[s['from']:s['from'] + s['frames']]):
-                for blow, _ in r['blows']:
-                    if blow > HARD:
-                        self.place('effects', crunch(), (s['start'] + i) * PICTURE, min(1, blow / 12))
+
+    def voices(self):
+        """Every line at the second its lips move, a little to the side of whoever speaks."""
+        for s in self.shots:
+            for q in s['says']:
+                self.place('voices', panned(read(f"voices/{q['id']}.flac").mean(0), dict(us1=.12).get(q['id'], -.12)), q['at'] * SR)
 
     def cuts(self):
-        """Winds that lead into the cuts, the grid and its lights, the hand on the map."""
-        for b in (self.at['hook2'], self.at['hit']):
-            self.put(whoosh(.34, .55), b, late=-.2)
-        self.put(whoosh(.7, .9, 200, 5200), self.at['map'], late=-.42)
-        self.put(boom(.8), self.at['map'], .8)
-        self.put(tick(.6), self.at['map'], late=2.1)
-        self.put(tick(.8), self.at['map'], late=4.4)
-        self.put(whoosh(.8, .9, 200, 6000), self.at['grid'], late=-.42)
-        self.put(boom(.7), self.at['grid'], .7)
+        """Engines and glass at the red light, the lamp, the start, winds that lead into the cuts, the way into the water."""
+        at = self.at
         idle, run = read('petrol'), read('petrolRun')
-        for b, d, top, v, side in ((20.1, 1.1, 2.6, .8, -.5), (22.2, .8, 3.0, .7, .4), (23.6, 1.0, 2.3, .8, -.3), (25.1, .8, 3.1, .7, .6), (26.4, .9, 2.7, .8, -.6), (28.1, .7, 2.9, .75, .5), (29.3, .7, 3.2, .8, -.4), (30.4, .8, 3.5, .95, .3)):
-            self.put(panned(rev(idle, run, d, top, v), side), b, 1.5)
-        for b in (24.5, 27, 29.5):
-            self.put(light(523, .16, .55), b)
-        self.put(light(1047, .7, .6), 32)
-        for name in ('chase1', 'seat', 'bonnet', 'boost'):
-            self.put(whoosh(.36, .5), self.at[name], late=-.2)
-        for name in ('drone', 'round', 'finish'):
-            self.put(whoosh(.5, .6, 260, 3600), self.at[name], late=-.26)
-        self.put(whoosh(1.1, .8, 180, 2600), self.at['slowx'], late=.2)
-        self.put(whoosh(.9, .9, 200, 6500), self.at['water'], late=-.4)
+        for b, d, top, v, side in ((at['line'] + .8, 1.2, 2.6, .5, .5), (at['front'] + .3, .9, 1.9, .3, .6)):
+            self.put(panned(rev(idle, run, d, top, v), side), b, 1.2)
+        revs = read('effects/rev.mp3')
+        self.put(revs[:, int(.25 * SR):int(2.3 * SR)] * window(np.arange(int(2.05 * SR)) / SR, .05, 1.7, .05, .3), at['wheel'], .85, late=-.1)
+        self.put(revs[:, int(.8 * SR):int(2.4 * SR)] * window(np.arange(int(1.6 * SR)) / SR, .05, 1.2, .05, .35), at['hands'], .45, late=-.55)
+        self.put(read('effects/window.mp3'), at['diss'], 1.6, late=-.28)
+        self.put(tick(.9), at['green'], late=0)
+        self.put(tick(1.0), at['green'] + 3)
+        self.put(tick(1.0), at['green'] + 6)
+        self.put(light(523, .16, .5), at['green'] + 3)
+        self.put(light(1047, .7, .6), at['green'] + 6)
+        self.put(read('effects/launch.mp3'), at['green'] + 6, .95, late=-.12)
+        self.put(whoosh(.5, .8, 200, 5200), at['launch'] + 4.4, late=-.1)
+        for name in ('turn', 'seat', 'bonnet', 'boost'):
+            self.put(whoosh(.36, .5), at[name], late=-.2)
+        for name in ('above', 'finish'):
+            self.put(whoosh(.5, .6, 260, 3600), at[name], late=-.26)
+        self.put(read('effects/turn.mp3')[:, int(.1 * SR):], at['turn'] + 1.5, .5)
+        self.put(whoosh(1.1, .8, 180, 2600), at['slow'], late=.2)
+        self.put(read('effects/skid.mp3')[:, int(.15 * SR):int(1.9 * SR)] * window(np.arange(int(1.75 * SR)) / SR, .02, 1.4, .02, .3), at['brake'] + 1.6, .6)
+        self.put(whoosh(1.0, .8, 160, 1500), at['plunge'], late=.0)
+        self.put(whoosh(.9, .9, 200, 6500), at['water'], late=-.4)
+
+    def pond(self):
+        """The splash on the picture in which the car meets the water, and the water after it."""
+        s = next(s for s in self.shots if s['id'] == 'plunge')
+        rows = json.loads((self.takes / 'plunge' / 'log.json').read_text())['rows']
+        wet = next(i for i, r in enumerate(rows) if r['wet'])
+        hit = (s['start'] + wet - s['from']) * PICTURE
+        x = read('effects/splash.mp3')
+        first = int(np.argmax(np.abs(x).max(0) > np.abs(x).max() * .25))
+        self.place('effects', x[:, max(0, first - 960):], hit - min(first, 960), 1.5)
+        self.place('effects', boom(1.0), hit, 1.1)
+        bob = read('effects/bob.mp3')[:, int(.9 * SR):int(4.3 * SR)]
+        n = bob.shape[1]
+        self.place('bed', bob * window(np.arange(n) / SR, .3, n / SR - .5, .3, .5), hit + 1.7 * SR, .8)
 
     def beds(self):
-        """People at the grid; the sea and its gulls behind the last card."""
-        for name, a, b, rise, gain in (('crowd', 20, 32, .25, .30), ('waves', 105.5, 118, .5, .40)):
+        """The street at the red light; gulls over the pond and the last card."""
+        for name, a, b, rise, gain in (('crowd', 0, 33, .5, .10), ('waves', 119, 131, .5, .40)):
             x, n = read(name), int((b - a) * 24 * PICTURE)
             self.put(np.tile(x, (1, n // x.shape[1] + 1))[:, :n] * window(np.arange(n) / SR, rise, n / SR - rise, rise, rise), a, gain, track='bed')
-        for k, (b, gain, side) in enumerate(((107.2, .14, -.4), (109.6, .10, .2), (112.6, .13, .5))):
+        for k, b, gain, side in ((1, 95.6, .16, .5), (0, 121, .14, -.4), (1, 123.5, .10, .2), (2, 126.5, .13, .5)):
             self.put(panned(read(f'gull{k}'), side), b, gain, track='bed')
 
     def mix(self):
         self.game()
         self.cuts()
+        self.pond()
+        self.voices()
         self.beds()
-        slow, calm = self.between(72.8, 78.9, .15, .25), self.between(72, 78.5, .1, .4)
+        slow, talk = self.between(63.8, 69.9, .15, .25), follow(self.tracks['voices'], .28)
         car = settle(shape(self.tracks['car'], both(hp(45, 1), bump(170, .9, 1.5), bump(2600, 1.2, 2))), -18.5)
         car = car * (1 - slow) + shape(car, lp(420, 1)) * slow * db(-2)
         music = np.load(WORK / 'music.npy').astype(float)[:, :self.n]
-        music = settle(music, -17) * db(-3.2 * follow(car) * (1 - calm) + 3 * ease((self.clock - 105.5 * .4) / .6))
-        fade = ease(self.clock / .004) * ease((self.clock[-1] - self.clock) / .5)
-        parts = dict(car=car, town=settle(self.tracks['town'], -29), effects=settle(self.tracks['effects'], -20), bed=self.tracks['bed'], music=music)
+        race = self.between(39, 119, .01, .2)
+        music = settle(music, -17) * db(-3.2 * follow(car) * race + 3 * ease((self.clock - 119 * .4) / .6) - 5 * talk)
+        fade = ease(self.clock / .004) * ease((self.clock[-1] - self.clock) / .6)
+        voices = settle(shape(self.tracks['voices'], both(hp(90, 2), bump(3200, 1.0, 2.5), bump(240, .8, -1.5))), -14.5)
+        hush = 1 - self.between(33.05, 38.95, .06, .01) * .96
+        parts = dict(car=car * hush * db(-4 * talk), town=settle(self.tracks['town'], -29) * hush * db(-3 * talk), effects=settle(self.tracks['effects'], -17.5), bed=self.tracks['bed'] * hush, voices=voices, music=music)
         return {k: v * fade for k, v in parts.items()}
 
 
