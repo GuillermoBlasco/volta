@@ -35,7 +35,7 @@ export class OtherCars {
     } catch (e) { retry(e); }
   }
   /** What somebody drives: their own car, or one they have stolen. n: see convoy.js. */
-  dress(r, n) { const c = unpackCar(n), T = this.G.traffic, ti = T.types.findIndex(t => t.id === c.id); r.foreign = ti >= 0; r.t = ti >= 0 ? ti : this.type; r.color = r.foreign ? c.color : undefined; r.dents = c.dents; const K = T.types[ti]; r.hl = K ? K.L / 2 : OWN.hl; r.hw = K ? K.w : OWN.hw; }
+  dress(r, n) { const c = unpackCar(n), T = this.G.traffic, ti = T.types.findIndex(t => t.id === c.id); r.foreign = ti >= 0; r.t = ti >= 0 ? ti : this.type; r.color = c.color; r.dents = c.dents; const K = T.types[ti]; r.hl = K ? K.L / 2 : OWN.hl; r.hw = K ? K.w : OWN.hw; }
   /** Vehicles of the ordinary traffic that belong to somebody else's game: src/traffic.js draws them. */
   hand() { this.G.traffic.guests = [...this.guests.cars, ...this.guests.police]; }
   /** The police cars after other players: seen and heard here, but they mind only whom they are after. */

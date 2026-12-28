@@ -30,8 +30,19 @@ export class Walk {
     if (from === 'pigeon') { this.home = way; way === 'bike' ? this.pigeon.go('bike') : this.alight(); } else if (way === 'pigeon') { this.home = from; if (from !== 'bike' && !this.ride(true)) return; this.pigeon.go('pigeon'); } else if (way === 'walk') { if (!this.foot.tied()) this.begin(); } else this.ride();
     this.mark(); this.canvas.focus();
   }
-  /** What was chosen on the first screen: the opening flies down to her feet, or the bird takes off as soon as it has landed. */
-  first(way) { this.ui.saved.way = way || 'bike'; this.ui.save(); if (way === 'walk') { this.begin(true); const x = this.foot.pos.x, z = this.foot.pos.z; this.stand(x, z, this.foot.yaw); this.foot.blend = null; if (!this.play.saved.strolled) this.at = 0; } else if (way === 'pigeon') { const go = () => this.busy() ? setTimeout(go, 200) : this.go('pigeon'); go(); } }
+  /** The opening flight lands on the chosen bike, walker or car. A pigeon takes off after landing. */
+  first(way) {
+    this.ui.saved.way = way || 'bike';
+    this.ui.save();
+    if (way === 'car') {
+      this.drive.enter(undefined, true);
+      this.canvas.focus();
+    } else if (way === 'walk') {
+      this.begin(true); const x = this.foot.pos.x, z = this.foot.pos.z; this.stand(x, z, this.foot.yaw); this.foot.blend = null; if (!this.play.saved.strolled) this.at = 0;
+    } else if (way === 'pigeon') {
+      const go = () => this.busy() ? setTimeout(go, 200) : this.go('pigeon'); go();
+    }
+  }
   /** Tab: to the bird, and back to whatever one was before. */
   turn() { this.go(bird.on ? this.home : 'pigeon'); }
   mark() { this.pigeon.swap.mark(this.way); }

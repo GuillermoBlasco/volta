@@ -1,12 +1,4 @@
-/** The colours the car comes in. base: under the lacquer, linear; metal: how much of it is flakes; flake: how much they glitter; flop: how much darker it gets where one looks along it. */
-export const COLOURS = [
-  { name: 'White', base: [.63, .645, .657], metal: 0, flake: .1, flop: .06 },
-  { name: 'Night blue', base: [.006, .021, .068], metal: .55, flake: 1, flop: .5 },
-  { name: 'Graphite', base: [.058, .061, .066], metal: .7, flake: .9, flop: .45 },
-  { name: 'Pine green', base: [.012, .052, .036], metal: .5, flake: .9, flop: .5 },
-  { name: 'Ultra Red', base: [.41, .009, .017], metal: .49, flake: .82, flop: .53 },
-  { name: 'Silver', base: [.47, .48, .49], metal: .8, flake: .8, flop: .4 },
-];
+export { COLOURS } from './colours.js';
 export const LAMPS = ['day', 'head', 'tail', 'brake', 'turn_l', 'turn_r', 'reverse'];
 export const KIND = { plain: 0, disc: 1, tyre: 2, weave: 3, alloy: 4, ribs: 5, pile: 6 };
 /**
