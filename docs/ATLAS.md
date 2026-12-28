@@ -1,6 +1,6 @@
 # 3D layers
 
-Open the [city map](GPS.md), tap **Layers** at the top right, then choose a topic under **Explore in 3D**. Switch layers with a point pinned to compare locations without moving the camera. The separate 3D view uses Volta’s building parts, not the detailed landmark models. It loads nearby city cells and only the selected data. The game makes no calls to external data providers.
+Open the [city map](GPS.md), tap **3D layers** at the top right, then choose a topic under **Citywide maps**. **City model** shows how one block is built. **Legend** controls symbols on the 2D map only. Switch layers with a point pinned to compare locations without moving the camera. The separate 3D view uses Volta’s building parts, not the detailed landmark models. It loads nearby city cells and only the selected data. The game makes no calls to external data providers.
 
 ## What the colours mean
 
