@@ -26,6 +26,7 @@ import { Battered } from './dents.js';
 import { SelfDrive } from './self-drive.js';
 import { Summon } from './summon.js';
 import { Radio } from './radio/index.js';
+import { Taxi } from './taxi/index.js';
 
 const NEAR = 3.4, PLUG = 3.2, HOT_VIEWS = ['behind', 'bonnet'], ELSEWHERE = 150, LOOKED = 1.5;
 
@@ -40,6 +41,7 @@ export class Drive {
     this.selfDrive = new SelfDrive(this);
     this.summon = new Summon(this);
     this.radio = new Radio(this);
+    this.taxi = new Taxi(this);
     this.hook();
     this.shots = new Shots(this); this.traffic.battered = new Battered(this.scene, this.prepare); this.theft = new Theft(this); this.boost = new Boost(this); this.chase = new Chase(this, o); this.back = 0;
   }
@@ -47,7 +49,7 @@ export class Drive {
     const wrap = (o, n, f) => { const was = o[n].bind(o); o[n] = (...a) => f(was, ...a); }, B = this.bike;
     wrap(B, 'update', (was, dt, I, bus) => { if (this.on) return this.update(dt, I); was(dt, I, bus); if (this.out) this.keepOut(); });
     wrap(B, 'camera', (was, cam, dt, I) => { if (this.on) return this.watch(cam, dt, I); was(cam, dt, I); if (this.boost.look > .001) this.boost.grade(dt); });
-    wrap(B, 'place', (was, x, z, yaw) => { this.races.giveUp(); if (Math.hypot(x - B.pos.x, z - B.pos.z) > ELSEWHERE) this.chase.vanish(); if (!this.on) return was(x, z, yaw); const g = this.spot(x, z, yaw) || { x, z, yaw }; this.stand(g.x, g.z, g.yaw); });
+    wrap(B, 'place', (was, x, z, yaw) => { this.taxi.close(); this.races.giveUp(); if (Math.hypot(x - B.pos.x, z - B.pos.z) > ELSEWHERE) this.chase.vanish(); if (!this.on) return was(x, z, yaw); const g = this.spot(x, z, yaw) || { x, z, yaw }; this.stand(g.x, g.z, g.yaw); });
     wrap(this.traffic, 'hit', (was, ...a) => !this.on && was(...a));
     wrap(this.traffic, 'update', (was, dt, at, ...a) => { this.beside(dt, at); was(dt, at, ...a); });
     wrap(this.traffic, 'clear', was => { this.obstacles.clear(); was(); });
@@ -56,6 +58,7 @@ export class Drive {
     this.foot.more.push({ key: k => k === 'use' && this.offer(true), hint: () => this.offer(false) });
     addEventListener('keydown', e => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || this.mode() !== 'ride' || this.busy()) return;
+      if (this.taxi.key(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === 'KeyJ' && this.selfDrive.available) { e.preventDefault(); e.stopImmediatePropagation(); return this.selfDrive.toggle(); }
       if (this.canUseDoors && this.hud.doorKey(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === 'Enter' && this.chase.board.shown) { e.preventDefault(); e.stopImmediatePropagation(); return void this.chase.close(); }
@@ -91,7 +94,7 @@ export class Drive {
     this.tesla?.choose(model, colour);
   }
   get canUseDoors() {
-    if (!this.tesla?.own?.doors || this.mine.damage?.dead || this.car || this.selfDrive.active || this.races.on || this.held || this.mode() !== 'ride' || this.busy()) return false;
+    if (!this.tesla?.own?.doors || this.mine.damage?.dead || this.car || this.selfDrive.active || this.races.on || this.taxi.on || this.held || this.mode() !== 'ride' || this.busy()) return false;
     if (this.on) return this.mine.speed < .08 && !this.mine.gas && !this.leaving;
     const p = this.bike.pos;
     return this.out && this.foot.active && !bird.on && Math.hypot(p.x - this.mine.x, p.z - this.mine.z) < 4.5;
@@ -144,6 +147,7 @@ export class Drive {
   /** Out of the car. The car stays where it is; one steps out on the side with room. quick: something else follows at once, so the camera does not travel. */
   leave(quick = false) {
     if (!this.on) return true;
+    this.taxi.close();
     this.selfDrive.stop();
     this.leaving = false;
     this.boost.stop();
@@ -173,6 +177,7 @@ export class Drive {
 
   // ---------- keys
   key(k) {
+    if (k === 'drop' && this.taxi.on) { this.taxi.close(); return true; }
     if (k === 'time') return false; const c = this.body; if (k === 'drop') { if (!this.races.on) return false; this.races.giveUp(); return true; }
     if (k === 'use' && this.races.on) { this.ui.toast('You are in a race', 'X gives it up.', '', 1800); return true; }
     if (k === 'use') { if (c.speed > 11) this.ui.toast('Slow down first', 'Then press E to get out.', '', 1800); else this.leaving = true; }
@@ -232,6 +237,7 @@ export class Drive {
   /** Time slows and the eye turns round: something is coming down behind the car. */
   cinema() { if (this.view.still) return; this.boost.watch(LOOKED); this.back = LOOKED; }
   struck(blow, t, what) {
+    this.taxi.struck(blow);
     this.chase.struck(blow, what);
     const now = performance.now(); if (now - this.knock > 90) { this.knock = now; this.motor.crash(this, blow, t, what); }
     if (what !== 'wall' && blow > 1.5) emit('crashed', { x: t.x, z: t.z, blow });
@@ -241,6 +247,7 @@ export class Drive {
   /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */
   beside(dt, at) {
     this.radio.update(dt);
+    this.taxi.step(dt);
     this.selfDrive.show();
     const doors = this.tesla?.own?.doors;
     if (doors) {

@@ -24,6 +24,8 @@ _Avoid_: health
 
 **Tesla Summon**: After a wreck, a different Tesla drives itself to a stop near the player.
 
+**Taxi trip**: A drive to pick up a passenger and take them to a second stop, rated by the passenger from one to five stars.
+
 **Race gathering**: The rivals’ cars and the people around them at a flagged race start.
 
 **Dare**: A rival’s invitation to race from a red light.
@@ -45,6 +47,7 @@ _Avoid_: pursuit
 
 ## Relationships
 
+- A **taxi trip** has one deadline for both stops. A crash or a late arrival means one star, regardless of passenger preferences.
 - A **race gathering** clears when the cars line up on the grid. A **dare** starts at the light instead.
 - Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
 - A fresh player car takes three hard hits as **dents** alone. Later hits add **wear**. At full **wear**, the car catches fire and the driver must leave.
