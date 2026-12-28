@@ -41,6 +41,18 @@ export function build(k, detail) {       // k = everything exported by src/kit.j
 `node tools/shoot.mjs <id>` prints measurements and warnings and writes a contact sheet `work/shots/<id>.png` (hero, front, side, back, eye level, near, top, night). **Open the picture with the Read tool and be a harsh critic**: would a Londoner know it at once? Are proportions right? Anything floating, inside out, z-fighting, too bright, too blank up close? Then fix it and shoot again. Expect 3 to 5 rounds. Other options: `--site` (with real neighbours, for landmarks), `--cam "x,y,z > x,y,z @fov"` (repeatable), `--night`, `--golden`, `--far`, `--t 2 --state '{"speed":4}'`.
 A run takes about 5 seconds. Done means: no warnings (or you can say why one is fine), within budget, `--far` still reads from a distance, and you are proud of the picture.
 
+## Surveyed halls in Barcelona
+
+Mercat de la Concepció and Estació del Nord use finished near and far meshes in `public/data/m/`. The game loads them through `k.scan` and applies Volta’s materials. It does not need LiDAR data or Python.
+
+To rebuild both from the repository root, put the [ICGC Territorial LiDAR](https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Elevations/Territorial-elevations/Territorial-LiDAR) tiles `430582.laz`, `430583.laz` and `431582.laz` in `work/monuments/laz/` or pass their folder as the last argument:
+
+```sh
+uv run --no-project --with 'laspy[lazrs]' --with numpy --with scipy --with pillow --with pyproj python tools/bake_halls.py
+```
+
+`tools/hall_roofs.py` fits the roof across the middle 4 m of each hall. The bake stops if the other 2,736 one-metre squares in the central 80 × 36 m rectangle lack data or the 90th percentile of the absolute height error exceeds 0.5 m. This check is for long, repeating roofs. It does not cover façades, wings or end details. Check those from the street and the air in the game. Keep `meta.at` and `covers` in the model files aligned with the survey and the map. The original street walls still handle collisions.
+
 ## Scans of real things
 `work/open-models.json` lists models under CC BY 4.0 or CC0. `node tools/scan.mjs <uid prefix> --info` then `node tools/scan.mjs <uid prefix> <id> ...options` (options are explained at the top of the file) writes the packed model and its credit. In the model file:
 ```js
