@@ -1,19 +1,19 @@
 // The places of the game on top of the ride. x east and z south in game metres, yaw a compass bearing in radians. Every place was looked up in the running map: paved, and clear of walls, trees and lamps 16 m before and 13 m behind (tools/play/map.mjs).
 /** Things set down for tricks: loading ramps, stone ledges, low flights of steps (ride up at yaw, drop off the far side). */
 export const SETS = [
-  { id: 'macba-steps', kind: 'steps', x: -214.3, z: 425.4, yaw: .524 }, { id: 'macba-ramp', kind: 'ramp', x: -244, z: 444, yaw: 1.047 }, { id: 'macba-ledge', kind: 'ledge', x: -226, z: 455, yaw: 1.571 }, { id: 'macba-ledge2', kind: 'ledge', x: -213.3, z: 438.7, yaw: 0 },
+  { id: 'macba-steps', kind: 'steps', finish: 'terrazzo', x: -214.3, z: 425.4, yaw: .524 }, { id: 'macba-ramp', kind: 'ramp', x: -244, z: 444, yaw: 1.047 }, { id: 'macba-ledge', kind: 'ledge', finish: 'terrazzo', x: -226, z: 455, yaw: 1.571 }, { id: 'macba-ledge2', kind: 'ledge', finish: 'terrazzo', x: -213.3, z: 438.7, yaw: 0 },
   { id: 'rambla-ramp', kind: 'ramp', x: 267.7, z: 644.2, yaw: 0 }, { id: 'rambla-ledge', kind: 'ledge', x: 126.5, z: 383.1, yaw: 2.618 }, { id: 'rambla-ramp2', kind: 'ramp', x: 467.2, z: 904, yaw: 2.094 },
   { id: 'cat-ramp', kind: 'ramp', x: 8.4, z: 11.1, yaw: 0 }, { id: 'cat-ledge', kind: 'ledge', x: 16.7, z: -11.1, yaw: 0 }, { id: 'cat-steps', kind: 'steps', x: 0, z: 33.3, yaw: 0 },
   { id: 'arc-ramp', kind: 'ramp', x: 942.5, z: -389.2, yaw: 2.094 }, { id: 'arc-ledge', kind: 'ledge', x: 1003.9, z: -335.4, yaw: 2.094 }, { id: 'arc-steps', kind: 'steps', x: 1063.9, z: -274.9, yaw: 5.236 },
-  { id: 'beach-ramp', kind: 'ramp', x: 1845.2, z: 944, yaw: .475 }, { id: 'beach-ledge', kind: 'ledge', x: 1865.2, z: 888.5, yaw: .524 }, { id: 'beach-steps', kind: 'steps', x: 1902.9, z: 812.3, yaw: .524 },
+  { id: 'beach-ramp', kind: 'ramp', finish: 'deck-plate', x: 1845.2, z: 944, yaw: .475 }, { id: 'beach-ledge', kind: 'ledge', finish: 'cast-concrete', x: 1865.2, z: 888.5, yaw: .524 }, { id: 'beach-steps', kind: 'steps', finish: 'cast-concrete', x: 1902.9, z: 812.3, yaw: .524 },
   { id: 'reial-ramp', kind: 'ramp', x: 441.2, z: 754.8, yaw: .524 }, { id: 'reial-ledge', kind: 'ledge', x: 446.1, z: 789.6, yaw: 1.047 },
   { id: 'sagrada-ramp', kind: 'ramp', x: 348, z: -1760.1, yaw: 2.094 }, { id: 'born-ramp', kind: 'ramp', x: 1099.2, z: 212.7, yaw: 2.094 }, { id: 'cathedral-steps', kind: 'steps', x: 475.9, z: 289.6, yaw: .524 }, { id: 'montjuic-ramp', kind: 'ramp', x: -1597.2, z: 1764.4, yaw: 1.047 },
   // the other quarters: found by looking for level, open paving (docs/PLAY.md)
-  { id: 'sants-ramp', kind: 'ramp', x: -2403.0, z: 787.5, yaw: 4.189 }, { id: 'sants-ledge', kind: 'ledge', x: -2388.0, z: 778.5, yaw: 1.047 }, { id: 'sants-steps', kind: 'steps', x: -2373.0, z: 787.5, yaw: 0 },
+  { id: 'sants-ramp', kind: 'ramp', x: -2403.0, z: 787.5, yaw: 4.189 }, { id: 'sants-ledge', kind: 'ledge', finish: 'grey-granite', x: -2388.0, z: 778.5, yaw: 1.047 }, { id: 'sants-steps', kind: 'steps', finish: 'grey-granite', x: -2373.0, z: 787.5, yaw: 0 },
   { id: 'gracia-ramp', kind: 'ramp', x: -1020, z: -1467, yaw: 5.602 },
   { id: 'santandreu-ramp', kind: 'ramp', x: 1747.5, z: -5437.2, yaw: 3.665 }, { id: 'santandreu-ledge', kind: 'ledge', x: 1773.1, z: -5348, yaw: 2.094 }, { id: 'santandreu-steps', kind: 'steps', x: 1746.1, z: -5357, yaw: 3.665 },
   { id: 'carmel-ramp', kind: 'ramp', x: -699.1, z: -3590.1, yaw: 4.189 }, { id: 'carmel-ledge', kind: 'ledge', x: -645.1, z: -3611.1, yaw: 1.047 },
-  { id: 'forum-ramp', kind: 'ramp', x: 4317.6, z: -2751, yaw: 1.571 }, { id: 'forum-ledge', kind: 'ledge', x: 4317.6, z: -2730, yaw: 1.047 }, { id: 'forum-steps', kind: 'steps', x: 4317.6, z: -2712, yaw: 0.524 },
+  { id: 'forum-ramp', kind: 'ramp', finish: 'deck-plate', x: 4317.6, z: -2751, yaw: 1.571 }, { id: 'forum-ledge', kind: 'ledge', finish: 'cast-concrete', x: 4317.6, z: -2730, yaw: 1.047 }, { id: 'forum-steps', kind: 'steps', finish: 'cast-concrete', x: 4317.6, z: -2712, yaw: 0.524 },
 ];
 /** Named gaps. how: over (a jump that passes the point), wheel (on the back wheel through it), grind (so many metres of edge in that street), air (any trick of this id in the air there) */
 export const GAPS = [

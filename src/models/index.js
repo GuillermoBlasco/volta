@@ -847,12 +847,45 @@ export const CREDITS = [
   ]
  },
  {
+  "id": "tx-art-cast-concrete",
+  "name": "Concrete 014",
+  "by": "Lennart Demes (ambientCG), via MatSynth",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Concrete014",
+  "changed": "resized, recoloured and packed the surface maps for the concrete ledges and steps",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-art-deck-plate",
+  "name": "Diamond Plate 008 B",
+  "by": "Lennart Demes (ambientCG), via MatSynth",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/DiamondPlate008B",
+  "changed": "resized, recoloured and packed the surface maps for the steel ramps by the sea",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
   "id": "tx-art-granite",
   "name": "Granite 005 B",
   "by": "Lennart Demes (ambientCG)",
   "licence": "CC0",
   "url": "https://ambientcg.com/a/Granite005B",
   "changed": "made smaller and paler, brought to one mean colour, as the stone of the ledges and steps",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-art-grey-granite",
+  "name": "Granite 08 Large",
+  "by": "CGBookcase, via MatSynth",
+  "licence": "CC0",
+  "url": "https://www.cgbookcase.com/textures/granite-08-large",
+  "changed": "resized and recoloured for the granite ledge and steps at Sants",
   "usedBy": [
    "photograph"
   ]
@@ -875,6 +908,17 @@ export const CREDITS = [
   "licence": "CC0",
   "url": "https://ambientcg.com/a/Ground054",
   "changed": "resized, recoloured and packed the relief and colour maps for trodden beach sand",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-art-terrazzo",
+  "name": "Terrazzo 4",
+  "by": "M. Tolga Arslan (ShareTextures), via MatSynth",
+  "licence": "CC0",
+  "url": "https://www.sharetextures.com/textures/floor/terrazzo_4",
+  "changed": "resized and recoloured for the ledges and steps at MACBA",
   "usedBy": [
    "photograph"
   ]
