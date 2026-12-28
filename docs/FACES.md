@@ -1,6 +1,6 @@
 # People seen from half a metre
 
-These people play in the launch film (`film-*`). In the interviews of the game everybody comes from the Rocketbox library now: docs/HEADS.md. The street crowd (docs/PEOPLE.md) has 7,000 triangles and one small picture for a whole body; at a table one sees every lash. So these people have a finer grade of their own: same body, same tailor, same poses, but another head, other eyes, other hair, and a face that moves.
+These people play in the launch film (`film-*`). In the interviews of the game everybody comes from the Rocketbox library now: docs/HEADS.md. The street crowd (docs/PEOPLE.md) has about 24,000 triangles and one 1024px colour picture for a whole body; at a table one sees every lash. So these people have a finer grade of their own: same body, same tailor, same poses, but another head, other eyes, other hair, and a face that moves.
 
 | File | What it does |
 |---|---|

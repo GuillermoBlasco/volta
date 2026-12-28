@@ -1,9 +1,11 @@
 // What people shout. tools/voices.mjs has each line spoken once (ElevenLabs) into public/data/voices/. Fields of a line: language, who says it, words.
 // Who: m man, f woman, o old man, w old woman, y young person. Words in [brackets] tell the voice how to speak and are not shown.
+import { works } from '../worksites/lines.js';
 const L = (lang, rows) => rows.map(([who, text]) => ({ lang, who, text }));
 /** A vendor's trade is to say the same again: these lines rest for 40 seconds, not for the minutes that keep other shouts fresh (AGAIN in voices.js). */
 const cries = rows => rows.map(l => ({ ...l, again: 40 }));
 export const LINES = {
+  works,
   // you ride where people walk
   walk: [
     ...L('ca', [['w', '[shouting] Ei! Que això és per a vianants!'], ['m', '[angry] La vorera no és teva, carallot!'], ['f', '[shouting] Baixa de la bici, si us plau!'], ['o', '[outraged] Però on vas, animal?'], ['w', '[annoyed] Un altre del Bicing! Sempre igual!'], ['m', '[shouting] Pel carril bici! Que per això l’hem pagat!'], ['f', '[angry] Que no tens ulls a la cara?'], ['w', '[threatening] Ara mateix truco a la Guàrdia Urbana!'], ['o', '[indignant] Quina barra, tu!'], ['m', '[shouting] T’he vist la matrícula! Ah, no, que no en portes!'], ['o', '[grumbling] Això a Vic no passa!'], ['y', '[laughing] Tio, que això no és el Tour!']]),

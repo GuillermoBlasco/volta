@@ -37,7 +37,7 @@ export class Voices {
   soon(when, L, wait = 9, o = {}) { if (!this.say(when, L, o)) this.queue.push({ when, L, o, till: this.t + wait }); }
   start(l, p) {
     const f = this.files?.get(l.id), sec = f?.s || clamp(.9 + l.show.length * .055, 1.3, 4); this.now = { l, p, x: p.x, z: p.z, t: 0, sec, src: null }; this.said.set(l.id, this.t); this.free = this.t + Math.max(GAP, sec + .3);
-    this.el.children[0].textContent = l.show; this.el.children[1].textContent = english(l.id); this.el.classList.remove('off'); this.log.push({ t: +this.t.toFixed(2), id: l.id, sec: +sec.toFixed(2), by: p.id || p.voice, x: Math.round(p.x), z: Math.round(p.z) }); if (this.log.length > 400) this.log.shift(); if (f) this.fetch(l.id);
+    this.el.children[0].textContent = l.show; this.el.children[1].textContent = l.en || english(l.id); this.el.classList.remove('off'); this.log.push({ t: +this.t.toFixed(2), id: l.id, sec: +sec.toFixed(2), by: p.id || p.voice, x: Math.round(p.x), z: Math.round(p.z) }); if (this.log.length > 400) this.log.shift(); if (f) this.fetch(l.id);
     emit('shout', { id: l.id, when: l.when, lang: l.lang, who: l.who, text: l.show, x: p.x, z: p.z });
   }
   /** What may be said soon: [moment, person] pairs. Their clips are fetched beforehand, two at a time. */
@@ -58,7 +58,7 @@ export class Voices {
   update(dt) {
     this.t += dt; const N = this.now; if (N) { N.t += dt; if (!N.p.gone) { N.x = N.p.x; N.z = N.p.z; } if (!N.src && this.files) this.sing(N); if (N.src) this.hear(N, dt); if (N.t > N.sec) { this.now = null; this.el.classList.add('off'); } }
     const Q = this.queue; while (Q.length && (this.t > Q[0].till || (this.open() && (this.say(Q[0].when, Q[0].L, Q[0].o), true)))) Q.shift();
-    if (this.files && this.wish.length && this.busy < 2) { const [w, p] = this.wish.shift(), who = p.voice || voiceOf(p); if (!p.gone && !ALL.some(l => l.when === w && l.who === who && this.bufs.has(l.id) && this.rested(l))) { const l = this.choose(w, p); if (l) this.fetch(l.id); } } // one that fits is enough
+    if (this.files && this.wish.length && this.busy < 2) { const [w, p] = this.wish.shift(), who = p.voice || voiceOf(p); if (!p.gone && !ALL.some(l => l.when === w && l.who === who && this.bufs.has(l.id) && this.rested(l) && p.fits?.(l) !== false)) { const l = this.choose(w, p); if (l) this.fetch(l.id); } } // one that fits is enough
   }
   /** Something waits for its turn: small talk must hold its tongue. */
   get kept() { return this.queue.length > 0; }

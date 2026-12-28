@@ -5,7 +5,7 @@ import { personOf } from '../together/people.js'; import { INDEX } from './rig.j
 
 /** Where the middle between her eyes stands in the pose she is modelled in, and how much larger than life the library's head is taken so that it suits her body. */
 export const EYES = new THREE.Vector3(0, 1.664, -.085), SCALE = 1.035;
-const CARRIES = ['head', 'neck', 'chest'], NEAR = 1.0, TINY = 26;
+const CARRIES = ['head', 'neck', 'chest'], NEAR = 4, TINY = 26;
 const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** How far the collar of her jumper stands from the middle of her neck, in metres: `side` 0 in front and behind, 1 beside; `wide`: 1, or as much more as the broader clothes give. */

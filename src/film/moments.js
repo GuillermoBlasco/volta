@@ -6,6 +6,7 @@ import { model } from '../world.js';
 import { decal, card } from '../kit.js';
 import { box, rbox, cyl, lathe, rod, merge, tube, ball } from '../shapes.js';
 import { loadBody, unpack } from '../people/crowd.js';
+import { bodyMaps } from '../people/statue.js';
 import { solve, stride, NB, HOLD } from '../people/pose.js';
 import { palette, CAST } from '../people/cast.js';
 import { things } from '../people/things.js';
@@ -27,8 +28,7 @@ const ITEMS = {
   menu() { const q = decal(card(.22, .31), 220, 310, (g, w, h) => { g.fillStyle = '#8e1420'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e2b657'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#f0d9a0'; g.textAlign = 'center'; g.font = "600 36px 'Gill Sans', Cabin, sans-serif"; g.fillText('MENU', w / 2, 84); for (let i = 0; i < 6; i++) g.fillRect(50, 122 + i * 26, w - 100 - (i * 37 % 40), 4); }, { key: 'film-menu', double: true }), m = new THREE.Mesh(q.geo, q.mat); m.position.set(0, .1, -.02); m.rotation.set(-.25, Math.PI, 0); return m; },
   bag() { return solid([box(.16, .02, .1, 0xb58a5c, 0, .02, 0), lathe([[0, 0], [.07, .01], [.085, .1], [.07, .19], [.06, .2]], 0xb58a5c, 12)]); },
 };
-const map = (d, srgb) => { const t = new THREE.DataTexture(d, 512, 512); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
-async function body(id) { if (bodies.has(id)) return bodies.get(id); const b = await loadBody(id), G = { p: new Float32Array(b.n * 3), n: new Int8Array(b.n * 4), uv: new Uint16Array(b.n * 2), b: new Uint8Array(b.n * 4), w: new Uint8Array(b.n * 4) }, N = 512 * 512, X = new Uint8Array(N * 4), A = new Uint8Array(b.a), s = N * 4; unpack(b, G, 0); for (let i = 0; i < N; i++) { X[i * 4] = b.x[i * 4]; X[i * 4 + 1] = b.x[s + i * 4]; const u = X[i * 4] / 127.5 - 1, v = X[i * 4 + 1] / 127.5 - 1; X[i * 4 + 2] = Math.sqrt(Math.max(.05, 1 - u * u - v * v)) * 127.5 + 127.5; X[i * 4 + 3] = b.x[s * 3 + i * 4]; A[i * 4 + 3] = b.x[s * 2 + i * 4]; } b.G = G; b.mat = new THREE.MeshStandardMaterial({ map: map(A, 1), normalMap: map(X), vertexColors: true, roughness: .8, side: THREE.DoubleSide, alphaTest: .5 }); b.mat.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(normalMap, vMapUv).a);'); }; b.mat.customProgramCacheKey = () => 'statue'; bodies.set(id, b); return b; }
+async function body(id) { if (bodies.has(id)) return bodies.get(id); const b = await loadBody(id), G = { p: new Float32Array(b.n * 3), n: new Int8Array(b.n * 4), uv: new Uint16Array(b.n * 2), b: new Uint8Array(b.n * 4), w: new Uint8Array(b.n * 4) }, [map, normalMap] = bodyMaps(b); unpack(b, G, 0); b.G = G; b.mat = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: .8, side: THREE.DoubleSide, alphaTest: .5 }); b.mat.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(normalMap, vMapUv).a);'); }; b.mat.customProgramCacheKey = () => 'statue'; bodies.set(id, b); return b; }
 
 /** The people who act in a shot. Posed on the spot for any moment, like everything else in the film. */
 export class Folk {

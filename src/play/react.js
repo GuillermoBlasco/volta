@@ -1,5 +1,6 @@
 // The street answers: who looks round, steps back, shakes a fist, films or shouts when you ride by. Joins voices, horns and thieves to the game, and tells the points (bus.js) what happened.
 import { Tourists } from '../people/tourists.js';
+import { Worksites } from '../worksites/index.js';
 import { clamp, hash } from '../data.js'; import { Grid, lightState } from '../streets.js';
 import { on, emit } from './bus.js'; import { Voices, voiceOf } from './voices.js'; import { Honk } from './honk.js'; import { Thieves } from './thieves.js'; import { Bodies } from './body.js'; import { cookStreet } from './noise.js';
 const ARM = 1.15, FAST = 4.4; // an arm's length; faster than this somebody you hit goes down
@@ -10,6 +11,7 @@ export class Street {
     Object.assign(this, o); this.people = o.traffic.people; this.t = 0; this.k = 1; this.heat = 0; this.zone = false; this.next = 0; this.mark = new WeakMap(); this.ms = 0; this.coo = { n: 0 };
     this.voices = new Voices({ sound: o.sound, streets: o.streets, camera: o.camera, root: o.ui.root }); this.bodies = new Bodies(this.people, o.streets);
     this.people.tourists = new Tourists(this.people, this.bodies);
+    this.people.worksites = this.worksites = new Worksites(this);
     this.honk = new Honk({ scene: o.scene, traffic: o.traffic, voices: this.voices, sound: o.sound }); this.thieves = new Thieves({ scene: o.scene, people: this.people, streets: o.streets, props: o.props, bodies: this.bodies, voices: this.voices, ui: o.ui });
     this.flush = o.sp.head.sections.flush ? o.sp.get('flush') : null; this.lanes = new Grid(24); if (o.sp.head.sections['bike.at']) { const L = o.sp.lines('bike'), I = o.sp.get('bikeinfo'); for (let i = 0; i < L.n; i++) { const p = L.of(i), w = I[i * 5 + 3] / 20 + .35; for (let k = 0; k + 3 < p.length; k += 2) this.lanes.add([p[k], p[k + 1], p[k + 2], p[k + 3], w], p[k], p[k + 1], p[k + 2], p[k + 3]); } }
     // a jump to another part of town empties the street: whoever was in the middle of something is gone
@@ -43,9 +45,11 @@ export class Street {
   }
   dogs() { for (const [id, k] of [['dog_podenco', 0], ['dog_terrier', 1]]) for (const D of this.life.dogs?.[id] || []) { const d = Math.hypot(D.x - this.B.x, D.z - this.B.z); if (d > 7.5 || this.bv < 2 || this.t < (D.quiet || 0)) continue; D.quiet = this.t + 7 + this.dice() * 9; const n = 2 + Math.floor(this.dice() * 3); for (let i = 0; i < n; i++) this.sound.ears?.once('bark' + k, D.x, D.z, { gain: .5, ref: 5, far: 60, rate: .92 + this.dice() * .16, at: i * (.24 + this.dice() * .12) }); this.barks = (this.barks || 0) + 1; } }
 
-  update(dt, clock, live) {
+  update(dt, clock, live, walking) {
     const t0 = performance.now(), B = this.B = this.bike.pos, bf = this.bf = this.bike.fwd(), bv = this.bv = Math.abs(this.bike.v); this.t += dt; this.clock = clock; for (const o of [this.honk, this.thieves]) { o.B = B; o.bf = bf; o.bv = bv; } this.voices.update(dt); this.bodies.update(dt, this.t);
-    if (live) this.ride(dt, clock, B, bf, bv); this.honk.update(dt, B, bf, bv, live); this.thieves.update(dt, B, bf, bv, live); this.ms = performance.now() - t0;
+    if (live) this.ride(dt, clock, B, bf, bv);
+    if (live || walking) this.worksites.greet();
+    this.honk.update(dt, B, bf, bv, live); this.thieves.update(dt, B, bf, bv, live); this.ms = performance.now() - t0;
   }
   ride(dt, clock, B, bf, bv) {
     const Z = this.voices, slow = this.tick = ((this.tick || 0) + 1) % 6;

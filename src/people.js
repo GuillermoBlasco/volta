@@ -5,6 +5,7 @@ import { KERB } from './ground.js'; import { L as LIGHT } from './light/chunks.j
 import { Grid, greenGroup } from './streets.js';
 import { reachFrom } from './sticky.js';
 import { Crowd, loadBody } from './people/crowd.js'; import { solve, stride } from './people/pose.js'; import { things } from './people/things.js'; import { CAST, palette, IDS, AREAS, MIX, looks } from './people/cast.js';
+import { OUTFITS, outfitFile } from './people/wardrobe.js';
 const MAX = 220, SEE = 95, GONE = 118, TAU = Math.PI * 2; let made = null; // the bodies are shared with the album
 export const bodies = () => made ||= Promise.all(IDS.map(id => loadBody(id).catch(e => { console.error(e); return null; }))).then(L => L.filter(Boolean));
 
@@ -14,7 +15,7 @@ export class People {
     // the album looks for passers-by by these four names; everyone counts as one of them
     this.walkers = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'].map(id => ({ id, size: 1.75, a: { items: [], meshes: [] }, get list() { return this.a.items; }, place() {}, draw() {} })); this.kind = Object.fromEntries(this.walkers.map(w => [w.id, w]));
   }
-  async load(say) { const L = await bodies(); this.crowd = new Crowd(L.map(b => ({ ...b })), things()); this.B = Object.fromEntries(this.crowd.bodies.map(b => [b.id, b])); this.ids = IDS.filter(i => this.B[i]); this.scene.add(this.crowd); this.walkers[0].a.meshes.push(this.crowd); say?.(); return this; }
+  async load(say) { const L = await bodies(); this.crowd = new Crowd(L.map(b => ({ ...b })), things(), 240, 32); this.B = Object.fromEntries(this.crowd.bodies.map(b => [b.id, b])); this.ids = IDS.filter(i => this.B[i]); this.scene.add(this.crowd); this.walkers[0].a.meshes.push(this.crowd); say?.(); return this; }
   /** Where people stop in a cell: beside its street furniture (c.L) and at its painted crossings (x, z, road direction, road width, 1 for a zebra). */
   *add(c) {
     const L = c.L, S = this.s, cross = c.pack.get('cross').subarray(0, c.pack.head.cross * 5), mine = c.people = []; let nth = 0; const base = (c.cx + 64) * 128 + c.cz + 64, note = (g, o, x, z) => { g.add(o, x, z, x, z); mine.push([g, o, x, z]); }, add = (o, lx, lz, turn, how) => { const f = [Math.sin(o.yaw), -Math.cos(o.yaw)], x = o.x - f[1] * lx - f[0] * lz, z = o.z + f[0] * lx - f[1] * lz; note(this.spots, { x, z, yaw: o.yaw + turn, id: base * 65536 + ++nth, ...how }, x, z); }; yield;
@@ -27,9 +28,9 @@ export class People {
   }
   *remove(c) { for (const [g, o, x, z] of c.people || []) g.take(o, x, z, x, z); c.people = null; }
   rnd() { return hash(this.k++, 991); }
-  clear() { this.queue?.clear(); for (const p of this.p) this.free.push(p.row); this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
+  clear() { this.queue?.clear(); for (const p of this.p) { p.gone = 1; this.free.push(p.row); } this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
   crowdAt(x, z) { return crowdAt(x, z); }
-  /** How likely each of the cast is in this place: suits in the City, students in Bloomsbury (cast.js). Kept for each square of 40 m. */
+  /** Neighbourhood weights for the cast, cached per 40 m square. */
   mix(x, z) { const k = Math.round(x / 40) * 7919 + Math.round(z / 40), M = this.mixes ||= new Map(); let m = M.get(k); if (m) return m; if (M.size > 400) M.clear(); m = {}; for (const id of this.ids) m[id] = CAST[id].rare ?? 1; for (const [a, b, r, kind] of this.areas) { const t = Math.min(1, (r - Math.hypot(x - a, z - b)) / (r * .3)); if (t > 0) for (const id in MIX[kind]) if (m[id]) m[id] *= 1 + (MIX[kind][id] - 1) * t; } M.set(k, m); return m; }
   /** Picks somebody who suits the place and does not look like anyone near. want: a tag from the cast. */
   who(x, z, want) {
@@ -37,11 +38,23 @@ export class People {
     for (const id of this.ids) { const C = CAST[id], T = C.tags || [], d = near[id] ?? 60; let w = m[id] * (d < 8 ? .001 : d < 16 ? .012 : d < 28 ? .22 : 1); if (id === 'builder') w = site < 26 ? w * .35 : 0; else if (id === 'sweeper') w = d < 60 ? 0 : .12; if (want && T.includes(want)) w *= want === 'still' ? 1.6 : 6; if (want === 'still' && T.includes('run')) w = 0; if (wet && T.includes('dry')) w *= .5; if (late && (id === 'mum' || id === 'dad' || id.startsWith('old'))) w *= .25; W.push(sum += w); }
     const q = this.rnd() * sum; return this.ids[W.findIndex(w => q < w)] ?? this.ids[0];
   }
-  /** The set of colours of this person that is worn furthest from here. */
-  look(id, x, z) { const n = looks(id), far = Array(n).fill(80); for (const o of this.p) if (o.id === id) far[o.pal] = Math.min(far[o.pal], Math.hypot(o.x - x, o.z - z)); let b = 0, bs = -1; for (let i = 0; i < n; i++) { const q = far[i] + this.rnd() * 12; if (q > bs) { bs = q; b = i; } } return b; }
+  look(id, x, z, field, count) {
+    const far = Array(count).fill(80);
+    for (const p of this.p) if (p.id === id) far[p[field]] = Math.min(far[p[field]], Math.hypot(p.x - x, p.z - z));
+    let best = 0, score = -1;
+    for (let i = 0; i < count; i++) {
+      const value = far[i] + this.rnd() * 12;
+      if (value > score) { score = value; best = i; }
+    }
+    return best;
+  }
   make(o) { const row = this.free.pop(); if (row === undefined) return null; const id = o.id, C = CAST[id], b = this.B[id], wet = U.uWet.value > .25, r = () => this.rnd(), n = this.p.length ? ++this.last : (this.last = 1); let has = null, q = r(); for (const it of C.items || [{ p: 1 }]) { if ((q -= it.p) < 0) { has = it; break; } } has ||= {}; if (o.sit) has = r() < .45 ? { R: 'coffee', L: 'lap', has: ['coffee'] } : r() < .5 ? { R: 'phone', L: 'lap', has: ['phone'] } : { R: 'lap', L: 'lap' }; const p = { v: 0, go: 0, want: 0, ph: r(), seed: r() * 10, look: 0, nod: 0, twist: 0, sip: 0, av: 0, dg: 0, t: r() * 50, y: KERB, tick: Math.floor(r() * 4), scale: .955 + r() * .09, wide: .97 + r() * .07, ...o, n, row, body: b, C, L: has.L, R: has.R, has: has.has || [], state: {} };
     if (wet && !o.sit && !C.tags?.includes('noumb') && r() < .62) { const right = !['phone', 'stick'].includes(p.R) || r() < .4; const drop = right ? p.R : p.L; if (p.R !== 'push') { p.has = p.has.filter(h => (h.endsWith('L') || h === 'pushchair' || h === 'carrier') === right); if (right) p.R = 'umbrella'; else p.L = 'umbrella'; p.has.push(right ? 'umbrella' : 'umbrellaL'); } }
-    p.s0 = { ph: 0, v: 0, go: 0, t: 0, seed: p.seed, scale: p.scale, gait: (C.gait || 1) * (.94 + hash(n, 31) * .12), stoop: (C.stoop || 0) + hash(n, 32) ** 2 * .07, sway: 1, L: p.L, R: p.R, lean: 0, look: 0, nod: 0, twist: 0, sip: 0, tilt: 0, run: 0, sit: 0 }; const pal = p.pal = this.look(id, p.x, p.z); this.crowd.colours(row, palette(id, pal, Math.floor(r() * 997))); p.fresh = 1; this.p.push(p); return p; }
+    p.s0 = { ph: 0, v: 0, go: 0, t: 0, seed: p.seed, scale: p.scale, gait: (C.gait || 1) * (.94 + hash(n, 31) * .12), stoop: (C.stoop || 0) + hash(n, 32) ** 2 * .07, sway: 1, L: p.L, R: p.R, lean: 0, look: 0, nod: 0, twist: 0, sip: 0, tilt: 0, run: 0, sit: 0 };
+    p.style = o.style ?? this.look(id, p.x, p.z, 'style', OUTFITS);
+    p.outfit = outfitFile(id, p.style);
+    p.pal = o.pal ?? this.look(id, p.x, p.z, 'pal', looks(id));
+    this.crowd.colours(row, palette(id, p.pal, Math.floor(r() * 997))); p.fresh = 1; this.p.push(p); return p; }
   /** How wide the pavement is beside a street, from the kerb to the first wall. */
   room(e, s, sd) { const S = this.s, o = S.at(e, s), h = S.w[e] / 2; let w = 0; for (const d of [-.4, 0]) if (S.resolve({ x: o.x - o.dz * (h + d) * sd, z: o.z + o.dx * (h + d) * sd }, .2)) return 0; /* a wall right on the kerb: no pavement here */ for (let d = .5; d < 7; d += .5) { const q = { x: o.x - o.dz * (h + d) * sd, z: o.z + o.dx * (h + d) * sd }; const out = S.surface(q.x, q.z) < 1; if (S.resolve(q, .28)) break; /* what lies behind a wall is a yard, and nobody gets out of it */ if (out) { if (w || d > 1.6) break; continue; } w = d; } return w; }
   spawn(x, z, near) {
@@ -89,6 +102,7 @@ export class People {
   update(dt, B, t, on, cars) {
     const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on || this.hush) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
     const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t);
+    this.worksites?.staff(B, want);
     this.queue?.update(B, want);
     this.tourists?.update(B, want, cold);
     const street = want - (this.tourists?.reserve || 0);
@@ -130,13 +144,13 @@ export class People {
     const fineIn = reachFrom(fine, rise), fineOut = reachFrom(fine + .9, rise);
     const midIn = reachFrom(mid, rise), midOut = reachFrom(mid + 2, rise);
     for (const p of L) {
-      const d = p.d, rx = p.x - eye.x, rz = p.z - eye.z, f = (rx * fx + rz * fz) / fl, s = Math.abs(rx * -fz + rz * fx) / fl, seen = !flat || (f > -1.2 && s * ca - f * sa < 1.2), b = p.body, q = p.s0; const size = p.scale * p.wide; let v = p.v, way = 1, m = v * dt; if (p.each && p.ox !== undefined && dt > 0) { const mx = p.x - p.ox, mz = p.z - p.oz, g = Math.hypot(mx, mz); if (g < 7 * dt) { let a = g > .08 * dt ? angleTo(p.yaw, Math.atan2(mx, -mz)) : 0; if (Math.abs(a) > 1.9) { a -= Math.sign(a) * Math.PI; way = -1; } p.gv = damp(p.gv ?? v, g / dt, 16, dt); p.skew = damp(p.skew || 0, a, 16, dt); v = p.gv < .03 ? 0 : p.gv; m = g; } } else { p.gv = v; p.skew = 0; } p.ox = p.x; p.oz = p.z;
+      const d = p.d, rx = p.x - eye.x, rz = p.z - eye.z, f = (rx * fx + rz * fz) / fl, s = Math.abs(rx * -fz + rz * fx) / fl, seen = !flat || (f > -1.2 && s * ca - f * sa < 1.2), b = seen ? C.wardrobe.wear(p, p.body) : p.body, q = p.s0; const size = p.scale * p.wide; let v = p.v, way = 1, m = v * dt; if (p.each && p.ox !== undefined && dt > 0) { const mx = p.x - p.ox, mz = p.z - p.oz, g = Math.hypot(mx, mz); if (g < 7 * dt) { let a = g > .08 * dt ? angleTo(p.yaw, Math.atan2(mx, -mz)) : 0; if (Math.abs(a) > 1.9) { a -= Math.sign(a) * Math.PI; way = -1; } p.gv = damp(p.gv ?? v, g / dt, 16, dt); p.skew = damp(p.skew || 0, a, 16, dt); v = p.gv < .03 ? 0 : p.gv; m = g; } } else { p.gv = v; p.skew = 0; } p.ox = p.x; p.oz = p.z;
       const go = p.go = damp(p.go, v > .12 ? 1 : 0, v > .12 ? 11 : 6, dt); if (v > .02) p.ph = (p.ph + way * m / size / stride(v / p.scale, b.H, q.gait) + 1) % 1; p.t += dt; if (d < 60) this.kind[p.C.as].a.items.push(p);
       if (!seen && d > 14) continue; const casts = d < 42; // heads: the bell, the bike going past, a friend, the phone
       if (d < 34) { let to = null, nod = 0, bias = 0; const bx = B.x - p.x, bz = B.z - p.z, bd = Math.hypot(bx, bz); const heard = this.t > p.heed && this.t < p.stop, gk = this.t / 3.4 + p.seed, gi = Math.floor(gk), glance = !heard && bd < 15 && gk - gi < .5 && hash(p.n, 8 + gi) < (bd < 6 ? .55 : .24); let part = 1, up = 1, gest = 0; /* a rider who comes near is worth a glance: often only the eyes go, and the head a little */ if (heard || glance) { to = Math.atan2(bx, -bz); if (glance && hash(p.n, gi + 50) < .5) part = .3; } else if ((p.R === 'phone' || p.L === 'phone') && (p.sit || hash(p.n, 60 + Math.floor(this.t / 8 + p.seed)) < .75)) { nod = .42; bias = p.R === 'phone' ? -.1 : .1; } /* now and then the phone comes down and they watch where they go */ else if (p.team && hash(p.n, Math.floor(this.t / 3.1)) < .55) { const o = p.team[p.team[0] === p ? 1 : 0]; if (o && !o.gone) to = Math.atan2(o.x - p.x, p.z - o.z); } else if (p.how === 'pub') { bias = Math.sin(this.t * .5 + p.seed) * .5; } else if (p.how === 'bus') bias = SIDE * (.5 + .5 * Math.sin(this.t * .21 + p.seed * 2)); if (p.mode === 'cross' && !p.over) bias = SIDE * .3 + Math.sin(this.t * 1.2 + p.seed) * .75; /* first and longest to where the near lane comes from */ if (nod === 0 && !glance && !heard) up = p.sit ? 1 : 0; const T = p.team, turn = Math.floor(this.t / 4.1); if (T) gest = T[Math.floor(hash(T[0].n, turn) * T.length)] === p && hash(p.n, turn + 9) < .75 ? .95 : 0; else if (p.how === 'pub') gest = hash(p.n, turn) < .45 ? 1 : 0; let a = to === null ? bias : angleTo(p.yaw, to) * -1; if (Math.abs(a) > 2.2 && !(this.t > p.heed && this.t < p.stop)) a = 0; p.look = damp(p.look, clamp(a, -1.3, 1.3) * part, 5, dt); p.eye = damp(p.eye || 0, to === null ? (hash(p.n, Math.floor(this.t * .9 + p.seed)) - .5) * .4 * (nod ? .3 : 1) : clamp(a - p.look, -.5, .5), 18, dt); p.eyeUp = damp(p.eyeUp || 0, nod ? -.3 : 0, 9, dt); p.up = damp(p.up ?? 1, up, 3.2, dt); p.gest = damp(p.gest || 0, gest, 3, dt); p.nod = damp(p.nod, p.gaze ?? (to === null ? nod : 0), 5, dt); /* gaze: they look up at something, below nought */ p.twist = damp(p.twist, clamp(a, -1.3, 1.3) * .22 * (to === null ? 0 : part), 4, dt); const c = p.R === 'coffee' || p.L === 'coffee' ? Math.sin(this.t * .45 + p.seed * 3) : 0; p.sip = damp(p.sip, c > .82 ? 1 : 0, 4, dt); }
       const close = d < (p.lod === 0 ? fineOut : fineIn) && near < (plain ? 9 : 10) + (p.lod === 0 ? 2 : 0);
       const lod = close ? 0 : d < (p.lod === 1 ? midOut : midIn) ? 1 : 2; p.lod = lod; /* whoever is drawn finely stays so a little longer, or people at the limit would flicker */ if (!lod) near++; const every = lod === 0 ? 1 : d < 16 ? 1 : d < 34 ? 2 : 4; if (p.fresh || (p.tick + this.ring) % every === 0) { q.ph = p.ph; q.v = v; q.go = go; q.t = p.t; q.look = p.look; q.nod = p.nod; q.eye = p.eye || 0; q.eyeUp = p.eyeUp || 0; q.up = p.up ?? 1; q.gest = p.gest || 0; q.twist = p.twist; q.sip = p.sip; q.run = p.v > 2.1 ? 1 : 0; q.skew = p.skew || 0; q.sit = p.sit || 0; q.lean = (p.C.lean || 0) + (p.R === 'push' ? .05 : 0); solve(b, q, C.bonesOf(p.row)); p.fresh = 0; }
-      C.place(p.row, p.x, p.y - (p.sit ? KERB * 0 : 0), p.z, p.yaw, p.scale, p.wide, b.layer); if (seen) { C.add(C.main, b.lods[lod], p.row); if (d < 45) for (const h of p.has) C.add(C.main, C.items[h], p.row); } if (seen && d < (plain ? 18 : 34)) C.stand(p.row, b, Math.min(1, ((plain ? 18 : 34) - d) / 10), p.sit, p.has.includes('pushchair')); if (casts) { C.add(C.dark, b.lods[lod ? 2 : 1], p.row); if (d < 24) for (const h of p.has) C.add(C.dark, C.items[h], p.row); }
+      C.place(p.row, p.x, p.y - (p.sit ? KERB * 0 : 0), p.z, p.yaw, p.scale, p.wide, b.layer); if (seen) { C.add(C.main, b.lods[lod], p.row); if (d < 45) for (const h of p.has) C.add(C.main, C.items[h], p.row); } if (seen && d < (plain ? 18 : 34)) C.stand(p.row, b, Math.min(1, ((plain ? 18 : 34) - d) / 10), p.sit, p.has.includes('pushchair')); if (casts) { C.add(C.dark, b.lods[b.portrait && d < 5 ? 0 : lod ? 2 : 1], p.row); if (d < 24) for (const h of p.has) C.add(C.dark, C.items[h], p.row); }
     } C.end();
   }
 }

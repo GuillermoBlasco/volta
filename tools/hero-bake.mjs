@@ -7,8 +7,14 @@ function lay(P, M) {
   const tri = M.ix.length / 3, out = []; for (let t = 0; t < tri; t++) { const p = [0, 1, 2].map(k => { const v = M.ix[t * 3 + k] * 3; return [M.P[v], M.P[v + 1], M.P[v + 2]]; }), n = V3.norm(V3.cross(V3.sub(p[1], p[0]), V3.sub(p[2], p[0]))), c = [0, 1, 2].map(k => (p[0][k] + p[1][k] + p[2][k]) / 3), i = P.charts.findIndex(q => q.test(c, n)), q = P.charts[i], uv = p.map(a => q.map(...a, c)); if (q.per) { const m = Math.max(...uv.map(a => a[0])); for (const a of uv) if (m - a[0] > q.per / 2) a[0] += q.per; } out.push({ i, uv }); } return out;
 }
 async function shape(name) {
-  const P = PARTS[name], raw = prune(net(P.sdf, P.box, P.h), P.keep || (() => true)), out = {}; for (let l = 0; l < 3; l++) { const n = P.tris[l]; if (!n) continue; const M = await thin(raw, P.sdf, n * (P.mirror ? 1 : 1), P.e, P.care), L = lay(P, M), key = new Map(), V = [], ix = [];
-    L.forEach((t, j) => { for (let k = 0; k < 3; k++) { const v = M.ix[j * 3 + k], id = `${v}|${t.i}|${t.uv[k][0].toFixed(3)}|${t.uv[k][1].toFixed(3)}`; let q = key.get(id); if (q === undefined) { q = V.length; key.set(id, q); const p = [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]; V.push({ p, n: grad(P.sdf, ...p, P.e), c: t.i, uv: t.uv[k], w: bones(P, p) }); } ix.push(q); } });
+  const P = PARTS[name], raw = prune(net(P.sdf, P.box, P.h), P.keep || (() => true)), out = {};
+  const skin = P.kind === 1 ? await import('./hero/gnm.mjs') : null;
+  for (let l = 0; l < 3; l++) {
+    const n = skin && l < 2 ? P.tris[0] * (l ? 1 : 1.5) : P.tris[l];
+    if (!n) continue;
+    const M = await thin(raw, P.sdf, n, P.e, P.care), N = skin?.fitSkin(M);
+    const L = lay(P, M), key = new Map(), V = [], ix = [];
+    L.forEach((t, j) => { for (let k = 0; k < 3; k++) { const v = M.ix[j * 3 + k], id = `${v}|${t.i}|${t.uv[k][0].toFixed(3)}|${t.uv[k][1].toFixed(3)}`; let q = key.get(id); if (q === undefined) { q = V.length; key.set(id, q); const p = [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]; V.push({ p, n: N ? Array.from(N.subarray(v * 3, v * 3 + 3)) : grad(P.sdf, ...p, P.e), c: t.i, uv: t.uv[k], w: bones(P, p) }); } ix.push(q); } });
     out[LEVELS[l]] = { V, ix }; } return { name, raw: raw.ix.length / 3, out };
 }
 const bones = (P, p) => { const m = new Map(); for (const [n, w] of P.weights(...p)) if (w > 0) { if (INDEX[n] === undefined) throw new Error('no bone ' + n); m.set(n, (m.get(n) || 0) + w); } const L = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), s = L.reduce((t, q) => t + q[1], 0); return L.map(([n, w]) => [INDEX[n], w / s]); };

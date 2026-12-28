@@ -2,6 +2,7 @@ import { angleTo, clamp, damp, hash } from '../data.js';
 import { solve, stride } from '../people/pose.js';
 import { palette } from '../people/cast.js';
 import { loadBody, Crowd } from '../people/crowd.js';
+import { OUTFITS, outfitFile } from '../people/wardrobe.js';
 import { WATER, sandHeight } from '../road/sand.js';
 import { waveHeight, depthAt } from './waves.js';
 import { lay } from './pose.js';
@@ -45,7 +46,8 @@ function dress(p) {
 export function person(place, seed, pose, role) {
   const swimming = place.water === 'swim';
   const name = role ? 'beach_' + role : 'bath_' + pick(swimming ? swimmers : names, hash(seed, 11));
-  return { ...place, seed, pose, role, id: name, scale: 0.975 + 0.05 * hash(seed, 3), wide: 0.96 + 0.1 * hash(seed, 4), phase: 0, speed: 0 };
+  const outfit = outfitFile(name, Math.floor(hash(seed, 26) * OUTFITS));
+  return { ...place, seed, pose, role, id: name, outfit, scale: 0.975 + 0.05 * hash(seed, 3), wide: 0.96 + 0.1 * hash(seed, 4), phase: 0, speed: 0 };
 }
 
 /** A vendor somewhere on a beat: corners x, z and the compass degrees they face when they halt there, or -1 to walk on. */
@@ -203,10 +205,9 @@ function animate(p, body, t, dt, bones) {
 export class BeachPeople {
   async load(scene) {
     const ids = [...names.map((n) => 'bath_' + n), ...Object.keys(staff).map((n) => 'beach_' + n)];
-    const resolution = { size: 1024, fine: 512 };
-    const bodies = await Promise.all(ids.map((id) => loadBody(id, resolution)));
+    const bodies = await Promise.all(ids.map((id) => loadBody(id)));
     this.bodies = Object.fromEntries(bodies.map((b) => [b.id, b]));
-    const crowd = (this.crowd = new Crowd(bodies, stock(), SIGHT.rows));
+    const crowd = (this.crowd = new Crowd(bodies, stock(), SIGHT.rows, 20));
     crowd.name = 'Beach people';
     crowd.visible = false;
     scene.add(crowd);
@@ -222,9 +223,9 @@ export class BeachPeople {
       medium = 0,
       i = 0;
     for (const p of people) {
-      const { d, x, y, z, yaw } = p,
-        b = this.bodies[p.id];
       if (i === SIGHT.rows) break;
+      const { d, x, y, z, yaw } = p,
+        b = c.wardrobe.wear(p, this.bodies[p.id]);
       const lod = d < 10 && close < 6 ? 0 : d < 24 && medium < 21 ? 1 : 2;
       if (!lod) close++;
       else if (lod === 1) medium++;

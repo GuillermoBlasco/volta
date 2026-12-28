@@ -42,9 +42,11 @@ export const CAST = {
 };
 export const IDS = Object.keys(CAST);
 // Who is seen where: [latitude, longitude, metres, district of docs/BARCELONA.md]. Where two meet, both count, so a place inside its own district (the square of the MACBA, the beach) has more of what that district has.
-export const AREAS = [[41.3950, 2.1720, 620, 'eixample_dreta'], [41.3870, 2.1570, 760, 'eixample_esquerra'], [41.3925, 2.1645, 330, 'passeig'], [41.3965, 2.1600, 330, 'passeig'], [41.3790, 2.1610, 380, 'santantoni'], [41.4036, 2.1744, 420, 'sagrada'], [41.3965, 2.1800, 430, 'fortpienc'], [41.4020, 2.1565, 480, 'gracia'], [41.3832, 2.1765, 330, 'gotic'], [41.3815, 2.1732, 330, 'gotic'], [41.3800, 2.1690, 420, 'raval'], [41.3831, 2.1668, 130, 'raval'], [41.3850, 2.1820, 330, 'born'], [41.3795, 2.1895, 420, 'barceloneta'], [41.3785, 2.1925, 280, 'barceloneta'], [41.3765, 2.1810, 380, 'portvell'], [41.3885, 2.1975, 480, 'vilaolimpica'], [41.3885, 2.1865, 380, 'ciutadella'], [41.4005, 2.2010, 620, 'poblenou'], [41.4030, 2.1890, 380, 'glories'], [41.3740, 2.1650, 420, 'poblesec'], [41.3700, 2.1540, 620, 'montjuic'], [41.3755, 2.1430, 380, 'hostafrancs'], [41.3790, 2.1380, 420, 'sants']];
+export const AREAS = [[41.3925, 2.1375, 720, 'diagonal'], [41.4015, 2.194, 510, 'innovation'], [41.3950, 2.1720, 620, 'eixample_dreta'], [41.3870, 2.1570, 760, 'eixample_esquerra'], [41.3925, 2.1645, 330, 'passeig'], [41.3965, 2.1600, 330, 'passeig'], [41.3790, 2.1610, 380, 'santantoni'], [41.4036, 2.1744, 420, 'sagrada'], [41.3965, 2.1800, 430, 'fortpienc'], [41.4020, 2.1565, 480, 'gracia'], [41.3832, 2.1765, 330, 'gotic'], [41.3815, 2.1732, 330, 'gotic'], [41.3800, 2.1690, 420, 'raval'], [41.3831, 2.1668, 130, 'raval'], [41.3850, 2.1820, 330, 'born'], [41.3795, 2.1895, 420, 'barceloneta'], [41.3785, 2.1925, 280, 'barceloneta'], [41.3765, 2.1810, 380, 'portvell'], [41.3885, 2.1975, 480, 'vilaolimpica'], [41.3885, 2.1865, 380, 'ciutadella'], [41.4005, 2.2010, 620, 'poblenou'], [41.4030, 2.1890, 380, 'glories'], [41.3740, 2.1650, 420, 'poblesec'], [41.3700, 2.1540, 620, 'montjuic'], [41.3755, 2.1430, 380, 'hostafrancs'], [41.3790, 2.1380, 420, 'sants']];
 // How much likelier than usual somebody is in each district. Not named: as usual. Builders and street cleaners are not here: they belong to their work (people.js).
 export const MIX = {
+  diagonal: { suit_man: 3.2, office_man: 2.3, office_woman: 2.4, boss_woman: 3.3, tourist_man: .35, tourist_woman: .35 },
+  innovation: { polo_man: 1.8, chore_man: 1.7, linen_woman: 2.1, office_woman: 2, office_man: 1.7, biker_woman: 1.8, beach_man: .15, beach_woman: .15 },
   eixample_dreta: { office_woman: 1.6, office_man: 1.4, dress_woman: 1.5, linen_woman: 1.5, old_woman: 1.6, tourist_man: .7, tourist_woman: .7 },
   eixample_esquerra: { office_man: 1.5, polo_man: 1.4, old_woman: 2, old_man: 1.6, mum: 1.4, dad: 1.4, tourist_man: .3, tourist_woman: .3 },
   passeig: { suit_man: 3, office_man: 2.6, office_woman: 2.6, boss_woman: 3, polo_man: 2.2, linen_woman: 1.8, tourist_man: 1.6, tourist_woman: 1.8, shopper_woman: 2, waiter: 2, guardia: 1.6, teen: .6 },
@@ -70,4 +72,20 @@ const S = ['fix', 'skin', 'hair', 'top', 'jacket', 'bottom', 'shoes', 'acc', 'ac
 /** Colours for one copy of a person: k picks the set or is one of its own, seed shades it a little so that two copies never match. Returns 11 x [r, g, b, roughness]; 2 is added to the roughness of woven cloth. Summer in Barcelona: many colours are bleached a little, one person in five keeps them bright. */
 const SMOOTH = { sweeper: 4, builder: 4, guardia: 4, runner_man: 3, runner_woman: 4, teen: 3, beach_man: 5 }; // the slot that is not woven: sports cloth, high-visibility cloth, swimming shorts
 export const looks = id => CAST[id]?.pal?.length || 1;
-export function palette(id, k = 0, seed = 0) { const P = CAST[id]?.pal || [{}], p = k.hair ? k : P[k % P.length], u = i => hash(seed, i + 40); return S.flatMap((s, i) => lin(p[s] ?? (s === 'held' ? UMB[Math.floor(u(1) * UMB.length)] : s === 'held2' ? [0x3a261c, 0x232325, 0x6a4326][Math.floor(u(2) * 3)] : i < 2 ? 0xffffff : 0x808080), i > 2 && i < 9 && i !== 6 && SMOOTH[id] !== i ? 2 + ROUGH[i] : SMOOTH[id] === i ? .6 : ROUGH[i], i === 1 ? .94 + u(i) * .12   : i > 1 ? .72 + u(i) * .3 : 1, i === 2 ? .8 : i > 2 && i < 9 ? (hash(seed, 71) < .2 ? 1 : .68 + .2 * u(i + 20)) : 1)); }
+export function palette(id, k = 0, seed = 0) {
+  const sets = CAST[id]?.pal || [{}], choice = typeof k === 'object' ? k : sets[k % sets.length];
+  const u = i => hash(seed, i + 40);
+  const active = id.startsWith('bath_') || id.startsWith('runner_') || id === 'beach_guard';
+  const p = {
+    top: choice.jacket ?? CREAM, jacket: choice.bottom ?? NAVY, bottom: [CHAR, STONE, NAVY, DEN][seed & 3],
+    shoes: WHITE, held: UMB[Math.floor(u(1) * UMB.length)], held2: [0x3a261c, 0x232325, 0x6a4326][Math.floor(u(2) * 3)],
+    ...choice,
+  };
+  return S.flatMap((s, i) => {
+    const smooth = SMOOTH[id] === i || (active && i >= 3 && i <= 5);
+    const rough = smooth ? .56 : i > 2 && i < 9 && i !== 6 ? 2 + ROUGH[i] : ROUGH[i];
+    return lin(p[s] ?? (i < 2 ? 0xffffff : 0x808080), rough,
+      i === 1 ? .94 + u(i) * .12 : i > 1 ? .72 + u(i) * .3 : 1,
+      i === 2 ? .8 : i > 2 && i < 9 ? (hash(seed, 71) < .2 ? 1 : .68 + .2 * u(i + 20)) : 1);
+  });
+}
