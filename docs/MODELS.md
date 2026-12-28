@@ -41,6 +41,10 @@ export function build(k, detail) {       // k = everything exported by src/kit.j
 `node tools/shoot.mjs <id>` prints measurements and warnings and writes a contact sheet `work/shots/<id>.png` (hero, front, side, back, eye level, near, top, night). **Open the picture with the Read tool and be a harsh critic**: would a local know it at once? Are proportions right? Anything floating, inside out, z-fighting, too bright, too blank up close? Then fix it and shoot again. Expect 3 to 5 rounds. Other options: `--site` (with real neighbours, for landmarks), `--cam "x,y,z > x,y,z @fov"` (repeatable), `--night`, `--golden`, `--far`, `--t 2 --state '{"speed":4}'`.
 A run takes about 5 seconds. Done means: no warnings (or you can say why one is fine), within budget, `--far` still reads from a distance, and you are proud of the picture.
 
+## The ghost picture of a landmark
+
+After adding, moving or rebuilding a landmark, run `node tools/catalogue.mjs` and then `node tools/ghosts.mjs <id>`: it finds the vantage point and takes the picture for the album ([Ghost pictures](GPS.md)).
+
 ## Surveyed halls in Barcelona
 
 Mercat de la Concepció and Estació del Nord use finished near and far meshes in `public/data/m/`. The game loads them through `k.scan` and applies Volta’s materials. It does not need LiDAR data or Python.

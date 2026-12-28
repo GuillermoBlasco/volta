@@ -15,6 +15,7 @@ const DULL = new Set(['tree_pit', 'gutter_litter', 'steam_vent', 'fallen_leaves'
 export const ALBUM = () => Object.values(CAT).map(m => m.meta).filter(pictured);
 const medal = (t, par) => t <= par ? 3 : t <= par * 1.3 ? 2 : t <= par * 1.7 ? 1 : 0;
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, km = m => (Math.max(0, m) / 1000).toFixed(1);
+const PICTURE = 4 / 3, ROOFS = 25; // the shape of a photograph; metres: what is higher shows over the houses
 
 const PAR = 6.4; // metres a second for gold: an electric Bicing ridden well, lights and corners included
 export class Game {
@@ -70,9 +71,19 @@ export class Game {
   finish() { const J = this.job, m = medal(J.t, J.par), S = this.ui.saved, id = J.j.id; if (id === 'race') S.races = (S.races || 0) + (m ? 1 : 0); else { S.medals[id] = Math.max(S.medals[id] || 0, m, 1); S.best[id] = Math.min(S.best[id] || 1e9, Math.round(J.t)); } this.ui.save(); this.sound.found(); const word = ['Delivered', 'Bronze', 'Silver', 'Gold'][Math.max(m, id === 'race' ? 0 : 1)]; this.stop(); return { title: id === 'race' && !m ? `Too late, but ${hire.brand === 'bicing' ? 'docked' : 'locked'}` : J.j.name, text: J.j.end, note: `${word} in ${clock(J.t)}. Gold is ${clock(J.par)}.`, medal: m }; }
 
   // ---- photographs
+  /** The part of a landmark that is nearest the middle of the picture, when its own middle is outside: [x, y, z], or null if none of it is inside or houses stand in front. m: its mark, whose radius takes in cranes and steps, so only its inner part counts, less of it towards the top; d: metres to it; see: projects a point into this.V. */
+  part(m, d, cam, see) {
+    const C = cam.position, wide = Math.min(1, PICTURE / cam.aspect) * .95, high = Math.min(1, cam.aspect / PICTURE) * .95, ax = (m.cx - C.x) / d, az = (m.cz - C.z) / d; let best = null, least = Infinity;
+    for (const across of [-.6, -.3, 0, .3, .6]) for (const up of [.1, .35, .6, .9]) {
+      const side = across * (1 - up * .8), x = m.cx - az * m.r * side, y = m.h * up, z = m.cz + ax * m.r * side; if (!see(x, y, z) || Math.abs(this.V.x) > wide || Math.abs(this.V.y) > high) continue;
+      const off = Math.hypot(this.V.x, this.V.y), far = Math.hypot(x - C.x, z - C.z), k = Math.max(0, far - m.r * Math.sqrt(1 - side * side) - 1) / far;
+      if (off < least && (y > ROOFS || this.streets.clear(C.x, C.z, C.x + (x - C.x) * k, C.z + (z - C.z) * k))) { least = off; best = [x, y, z]; }
+    }
+    return best;
+  }
   subjects(cam) {
     const out = [], V = this.V, C = cam.position, tan = Math.tan(cam.fov * Math.PI / 360), up = under(cam), see = (x, y, z) => { V.set(x, y + H(x, z) - up, z).project(cam); return V.z < 1 && Math.abs(V.x) < .92 && Math.abs(V.y) < .92; }, add = (id, size, x, y, z) => { const m = CAT[id]?.meta; if (!pictured(m)) return; const o = out.find(q => q.id === id); if (o) { if (size > o.size) Object.assign(o, { size, x, y, z }); } else out.push({ id, name: m.name, size, x, y, z }); };
-    for (const m of this.world.marks) { const d = Math.hypot(m.cx - C.x, m.cz - C.z), size = Math.max(m.h, m.r) / (2 * d * tan); if (size < .16 || d > 1500) continue; if (!see(m.cx, Math.min(m.h * .6, C.y + d * tan * .6), m.cz) && !see(m.cx, m.h * .9, m.cz)) continue; if (m.h < 14 && !this.streets.clear(C.x, C.z, C.x + (m.cx - C.x) * Math.max(0, 1 - (m.r + 1) / d), C.z + (m.cz - C.z) * Math.max(0, 1 - (m.r + 1) / d))) continue; add(m.id, Math.min(size, 1), m.cx, Math.min(m.h * .6, C.y + d * tan * .6), m.cz); }
+    for (const m of this.world.marks) { const d = Math.hypot(m.cx - C.x, m.cz - C.z), size = Math.max(m.h, m.r) / (2 * d * tan); if (size < .16 || d > 1500) continue; if (m.h < 14 && !this.streets.clear(C.x, C.z, C.x + (m.cx - C.x) * Math.max(0, 1 - (m.r + 1) / d), C.z + (m.cz - C.z) * Math.max(0, 1 - (m.r + 1) / d))) continue; const middle = Math.min(m.h * .6, C.y + d * tan * .6), at = see(m.cx, middle, m.cz) || see(m.cx, m.h * .9, m.cz) ? [m.cx, middle, m.cz] : this.part(m, d, cam, see); if (at) add(m.id, Math.min(size, 1), ...at); }
     for (const f of [...this.world.fleets, ...this.life.live, ...this.traffic.types.map(t => t.fleet), ...(this.traffic.walkers || [])]) { if (!f?.a) continue; const h = f.size ??= crowdHeight(f.a.c); for (const L of [f.a.items, f.b?.items || []]) for (const o of L) { const s = h * (Array.isArray(o.scale) ? o.scale[1] : o.scale?.y ?? o.scale ?? 1), dx = o.x - C.x, dz = o.z - C.z, d = Math.hypot(dx, dz), size = s / (2 * d * tan); if (d > Math.max(90, s * 24) || size < .045) continue; const edge = f.id === 'scaffold' ? 2.5 : .8; const y = (o.y ?? 0) + s * .5; if (see(o.x, y, o.z) && this.streets.clear(C.x, C.z, o.x - dx / d * edge, o.z - dz / d * edge)) add(f.id, Math.min(size, 1), o.x, y, o.z); } }
     return out.sort((a, b) => b.size - a.size).slice(0, 6);
   }
