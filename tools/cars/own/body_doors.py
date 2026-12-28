@@ -134,8 +134,8 @@ def jambs(shell):
                  [(.743, bf), (.825, bf), (.846, bf + .026), (.852, br - .026), (.824, br), (.743, br)],
                  [(.743, cr), (.825, cr), (.844, cr + .021), (.85, c - .03), (.901, c)]):
         panel = strip(rows)
-        panel[-1, :, 0] = np.minimum(panel[-1, :, 0], .84)
-        panel[-2, :, 0] = np.minimum(panel[-2, :, 0], .858)
+        panel[-1, :, 0] = np.minimum(panel[-1, :, 0], .81)
+        panel[-2, :, 0] = np.minimum(panel[-2, :, 0], .84)
         shell.pair('paint', grid(panel, sharp=47))
         backing = panel[:, [0, -1]].copy()
         backing[:, :, 0] = .743

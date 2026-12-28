@@ -161,7 +161,7 @@ def frame(k, skin):
         k.solid('dash_soft', tube(path - [0, .023, 0], oval(w * .5, .024, 10, 3.2)))
     pillar = curve([(.763, .263, .212), (.766, .456, .212), (.749, .86, .221), (.748, .975, .226), (.696, 1.164, .273), (.60, 1.334, .316)])
     k.solid('plastic_grain', tube(pillar, oval(.061, .041, 16, 3.1), up=(1, 0, 0), size=np.interp(pillar[:, 1], [.25, .6, 1, 1.3], [1.32, 1, .87, .78])), twin=True)
-    k.solid('paint_inner', tube(pillar + [.036, 0, 0], oval(.053, .02, 12, 3.6), up=(1, 0, 0)), twin=True)
+    k.solid('plastic_smooth', tube(pillar + [.036, 0, 0], oval(.053, .02, 12, 3.6), up=(1, 0, 0)), twin=True)
     for sign in (-1, 1):
         k.solid('rubber', tube(pillar + [.028, 0, sign * .052], oval(.007, .01, 8), up=(1, 0, 0)), twin=True)
     k.solid('fabric', tube(curve([(.71, .316, .195), (.709, .639, .187), (.686, 1.1, .221), (.66, 1.173, .26)]), oval(.022, .003, 8, 4), up=(1, 0, 0)), twin=True)

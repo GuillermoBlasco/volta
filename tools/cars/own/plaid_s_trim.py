@@ -93,7 +93,7 @@ def fascia(s):
         for x, y in ((.36, .433), (.763, .521)):
             p = end(x, y, -1)[0]
             s.add('body', 'plastic_smooth', placed(turned([(.01, -.003), (.01, .0003), (.008, .0003)], 16), p, (.65 * x, -.07, -1)))
-    splitter = guide([(0, .216), (.522, .216), (.701, .191), (.8, .203), (.837, .23)], -1, -.002, .023)
+    splitter = guide([(0, .203), (.522, .203), (.701, .191), (.8, .203), (.837, .23)], -1, -.002, .023)
     s.add('body', 'plastic_smooth', drawn(splitter, box_line(.047, .013, .004), size=np.interp(form.angle(splitter, -1), [0, .5, .76, .84], [.67, .74, 1, .12])))
     rear = guide([(0, .339), (.307, .334), (.433, .295), (.615, .276)], 1, -.002, .031)
     s.add('body', 'plastic_smooth', drawn(rear, box_line(.029, .028, .009)))

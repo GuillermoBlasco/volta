@@ -23,7 +23,7 @@ function shadow({ data, nx, nz, x, z }, hubs) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(x, z), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
   aloof(floor.material);
   floor.rotation.x = -Math.PI / 2;
-  floor.renderOrder = -1;
+  floor.renderOrder = -2;
   return floor;
 }
 
@@ -31,6 +31,12 @@ function assemble(files, materials, eye) {
   const root = new THREE.Group(), J = joints(root, { ...files[1].parts, ...files[0].parts });
   for (const file of files) for (const { name, part, geometry } of file.meshes) {
     if (name === 'shade' || name === 'swept') continue;
+    const back = materials[name + '_back'];
+    if (back) {
+      const inside = new THREE.Mesh(geometry, back);
+      inside.renderOrder = -1;
+      J[part].add(inside);
+    }
     const mesh = new THREE.Mesh(geometry, materials[name] || materials.solid);
     if (name === 'lamp_cover') mesh.renderOrder = 1;
     J[part].add(mesh);
@@ -38,10 +44,11 @@ function assemble(files, materials, eye) {
   const floor = shadow(files[0].laid, DOORS.map(k => J['hub_' + k]));
   root.add(floor);
   return {
-    root, eye, wings: !!J.wing_rl, doors: new Doors(J),
+    root, eye, doors: new Doors(J),
     dispose() {
       root.removeFromParent();
-      root.traverse(o => o.geometry?.dispose());
+      for (const file of files) for (const { geometry } of file.meshes) geometry.dispose();
+      floor.geometry.dispose();
       floor.material.map.dispose();
       floor.material.dispose();
     },
@@ -110,7 +117,7 @@ export function showroom(stage) {
     cabin.textContent = inside ? 'Look outside' : 'Look inside';
     hint.textContent = inside ? 'Drag to look around' : 'Drag to rotate · Scroll or pinch to zoom';
     canvas.setAttribute('aria-label', `${heading.textContent}. ${hint.textContent}. Use the arrow keys to turn.`);
-    const distance = selected.spec.hl * (car.wings ? 3.66 : 3.25);
+    const distance = selected.spec.hl * 3.25;
     controls.rotateSpeed = inside ? -.38 : .68;
     controls.enableZoom = !inside;
     controls.maxPolarAngle = inside ? Math.PI - .08 : Math.PI / 2 + .03;
@@ -121,7 +128,7 @@ export function showroom(stage) {
       controls.target.copy(car.eye);
       camera.position.copy(car.eye).add(new THREE.Vector3(-.003, .0028, .009));
     } else if (reset) {
-      controls.target.set(.105, car.eye.y * (car.wings ? .73 : .58), -.12);
+      controls.target.set(.105, car.eye.y * .58, -.12);
       camera.position.set(-.77, .19, -.63).setLength(distance).add(controls.target);
       car.doors.close();
       buttons.forEach(b => b.setAttribute('aria-pressed', false));

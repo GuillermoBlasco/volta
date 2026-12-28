@@ -43,6 +43,7 @@ class Shell:
         self.skin = Skin(f.body).net((-.1, .074, -2.63), (1.14, 1.77, 2.63), .051 if fine else .119)
         self.skin.refine(bend=2.24 if fine else 9.5, off=.00052 if fine else .0055, least=.006 if fine else .021, most=.088 if fine else .191)
         if fine:
+            self.skin.refine(bend=.65, most=.05, where=lambda p: (p[:, 0] > .73) & (np.abs(p[:, 2]) < 1.45) & (p[:, 1] < 1.13))
             self.skin.refine(most=.023, where=lambda p: (p[:, 1] > 1.16) & (np.abs(p[:, 2] - f.bend(p[:, 0], p[:, 2]) - 1.981) < .053))
         self.backing = Skin(f.body).net((-.1, .074, -2.63), (1.14, 1.77, 2.63), .092) if fine else self.skin
         self.door = None
@@ -73,7 +74,7 @@ class Shell:
 
     def press(self):
         no = exclude
-        hood = cut(f.hood, lambda p: .685 - p[:, 1], no(self.top))
+        hood = cut(f.hood, lambda p: .685 - p[:, 1], lambda p: p[:, 2] + 1., no(self.top))
         paint = cut(no(self.top), no(self.window), no(f.fender), no(f.cladding), no(f.openings), no(f.intake), no(f.fog), no(f.head), no(f.tail), no(f.diffuser))
         if self.fine:
             for section in (hood, cut(f.nose, no(hood)), cut(f.hatch, no(self.top)), cut(f.rear, no(f.hatch)), cut(no(hood), no(f.nose), no(f.hatch), no(f.rear))):

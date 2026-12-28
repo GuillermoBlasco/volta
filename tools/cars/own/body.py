@@ -38,6 +38,7 @@ class Shell:
         self.skin = surface(.050 if fine else .12)
         self.skin.refine(bend=2 if fine else 7.5, off=.0004 if fine else .004, least=.006 if fine else .0145, most=.085 if fine else .18)
         if fine:
+            self.skin.refine(bend=.65, most=.05, where=lambda p: (p[:, 0] > .73) & (np.abs(p[:, 2]) < 1.45) & (p[:, 1] < 1.03))
             self.skin.refine(most=.016, where=lambda p: either(B.grip_r(p), B.grip_f(p), B.reflex(p)) < .023)
         self.inner = surface(.095) if fine else self.skin
         self.front, self.rear = D.Door(self, 'f'), D.Door(self, 'r')
@@ -58,8 +59,9 @@ class Shell:
         above = no(B.sill_line)
         fr, side = B.front_part, B.dlo
         if self.fine:
+            splitter = lambda p: np.maximum(B.NOSE(p)[0] - .596, p[:, 1] - .244)
             panels = [cut(hood, fr, no(top)),
-                      cut(B.nose_part, no(hood), no(B.lamp), no(B.arch), no(B.floor), no(B.intake)),
+                      cut(B.nose_part, no(hood), no(B.lamp), no(B.arch), no(B.floor), no(B.intake), no(splitter)),
                       cut(fr, no(D.FRONT), no(hood), no(B.nose_part), no(B.lamp), no(B.arch), above, no(top)),
                       cut(no(fr), no(D.FRONT), no(D.REAR), no(side), no(top), no(B.arch), no(B.boot), no(B.tail_part), no(B.tail_lamp), above),
                       cut(B.boot, no(B.tail_lamp)),
