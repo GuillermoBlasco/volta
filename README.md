@@ -97,7 +97,7 @@ node tools/open-check.mjs dist
 
 Publish `dist/` as a static site only after the check passes. The check covers the built site, not the repository or its history.
 
-After a merge to `main`, upstream maintainers [deploy the site and the `volta` Worker](AGENTS.md#deploy-after-merging) to https://tourbarcelona.live. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. The [visitor counter](counter/README.md) runs separately.
+After a merge to `main`, upstream maintainers [deploy the site and the `volta` Worker](AGENTS.md#deploy-after-merging) to https://tourbarcelona.live. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. The Worker also runs the [visitor counter](docs/COUNTER.md).
 
 </details>
 

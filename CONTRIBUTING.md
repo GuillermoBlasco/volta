@@ -12,7 +12,7 @@ Pull requests are welcome.
 - For a single feature, run its file directly, for example `node --test tools/drive/sound.test.mjs`. `npm run test:all` runs the gameplay rules and all `*.test.mjs` files, including the [local multiplayer Worker](docs/TOGETHER.md) via Wrangler.
 - For startup or rendering changes, run `npm run build && node tools/smoke.mjs`. This checks the built game and its shaders in Chrome without a graphics card.
 - For gameplay changes, run `node tools/test.mjs <suite>` in Chrome with a graphics card. Run it without a suite to list the choices.
-- For art changes, run `node tools/art/check.mjs`. For [visitor counter](counter/README.md) changes, test against an empty test database.
+- For art changes, run `node tools/art/check.mjs`. For [visitor counter](docs/COUNTER.md) changes, run `node --test tools/counter.test.mjs`.
 
 ## Build another square of the city
 
@@ -28,4 +28,4 @@ Only add models, pictures, sounds or data that are CC0 or CC BY 4.0, and add the
 
 ## Keep private things out
 
-No passwords, keys, `.env` files, or paths and addresses from your own computer. Settings come from environment variables: `SITE_URL` and `COUNT_URL` when building; `DATABASE_URL`, `STATS_PASSWORD` and `ORIGINS` for the counter.
+No passwords, keys, `.env` files, or paths and addresses from your own computer. Settings come from environment variables: `SITE_URL` when building; the secret `STATS_PASSWORD` of the Worker for the counter.
