@@ -63,7 +63,7 @@ After an arrest the stolen car is gone, a fine comes off the race winnings, and 
 
 ## Boost, slow motion and the light
 
-`src/drive/boost.js`. `Shift` boosts for 4 s and fills up again at speed. `C` slows time to a third, for 5 s, and gives more grip. `Boost.pace` is how fast the world goes; `src/main.js` multiplies each step by it. The colours of a race or a chase are `MOOD` in `src/light/finish.js`: all four numbers must be 0 the rest of the time.
+`src/drive/boost.js`. `Shift` boosts for 4 s and fills up again at speed. `C` slows time to a third, for 5 s, and gives more grip. During a race or chase, focus also quickens steering and shows the tyre paths for the next half second. Straighten the wheels and get back on the power to recover grip after a slide. Above 110 km/h, nearby kerbs and posts streak at the edges of the view. `Boost.pace` is how fast the world goes; `src/main.js` multiplies each step by it. The colours of a race or a chase are `MOOD` in `src/light/finish.js`: all four numbers must be 0 the rest of the time.
 
 ## Other players
 
