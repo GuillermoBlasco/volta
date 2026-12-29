@@ -39,10 +39,10 @@ function withoutDrawing() {
 }
 
 // Without a card Chrome's own one makes a finished pipeline of every shader as soon as it links, for a drawing that never comes: half of the time a shader takes.
-const SOFTWARE = process.platform === 'darwin' ? [] : ['--disable-angle-features=warmUpPipelineCacheAtLink'];
+const SOFTWARE = process.platform === 'darwin' ? {} : { software: true, args: ['--disable-angle-features=warmUpPipelineCacheAtLink'] };
 const wrong = [], pause = ms => new Promise(ok => setTimeout(ok, ms)), left = () => most - (Date.now() - began);
 const say = text => console.log(((Date.now() - began) / 1000).toFixed(0).padStart(4) + ' s  ' + text);
-const site = await serve(dist), here = `http://127.0.0.1:${site.port}/`, page = await open('about:blank', { w: 480, h: 300, args: SOFTWARE }), { p, errors } = page;
+const site = await serve(dist), here = `http://127.0.0.1:${site.port}/`, page = await open('about:blank', { w: 480, h: 300, ...SOFTWARE }), { p, errors } = page;
 let known = 0;
 
 /** Fails if something broke since it was last asked. */
