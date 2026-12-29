@@ -1,3 +1,4 @@
+import { decodeBase64 } from '../base64.js';
 import { loadPack } from '../data.js';
 import { H } from '../land.js';
 import { cellOf } from '../pack.js';
@@ -13,7 +14,7 @@ async function roofScan() {
   const response = await fetch('./data/roof-scan.json');
   if (!response.ok) throw new Error(`Roof scan: ${response.status}`);
   const { data, ...grid } = await response.json();
-  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const bytes = decodeBase64(data);
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   const heights = new Uint8Array(await new Response(stream).arrayBuffer());
   if (heights.length !== grid.nx * grid.nz) throw new Error('Incomplete roof scan');
