@@ -2,6 +2,7 @@
 import { fare, hours, left } from './fare.js'; import { mine } from '../hire/brands.js';
 const CSS = `
 .trip { display: none }
+.fps { position: absolute; top: 0; left: 22px; width: 58px; background: #14161ad9; border-radius: 0 0 5px 5px; font: 700 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center }
 .meter { position: absolute; left: 22px; top: 20px; background: #0c0d0f; border: 2px solid #2b2d31; border-radius: 7px; padding: 8px 13px 9px; box-shadow: 0 4px 16px #0007; font-variant-numeric: tabular-nums; min-width: 178px }
 .meter .eur { font: 700 32px/1 var(--font-sans); letter-spacing: -.035em; color: #ffb21e; text-shadow: 0 0 10px #ff8a0066; display: flex; justify-content: space-between; align-items: baseline } .meter .eur small { font-size: 17px; color: #b98a3a }
 .meter .sub { display: flex; justify-content: space-between; font: 700 15px/1 var(--font-sans); color: #ff5a4a; margin-top: 6px } .meter .sub span:last-child { color: #8fd6a4 }
@@ -40,7 +41,14 @@ const CSS = `
 .play-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) } .play-list button { width: 100%; height: 100%; text-align: left; background: #ebe7db; padding: 12px 14px; border-left: 6px solid #b9b3a2 } .play-list button:hover { background: #ded9ca } .play-list b { display: block; font-size: 17px } .play-list span { display: block; font-size: 14px; color: #55524a } .play-list .done button { border-color: #d3a012 }
 .result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); padding: 20px 24px 22px; box-shadow: 0 12px 44px #0009; pointer-events: auto } .result h2 { margin: 0; font: 700 30px/1 var(--font-sans); text-transform: uppercase } .result .big { font: 700 54px/1.05 var(--font-sans); letter-spacing: -.04em; color: var(--red); font-variant-numeric: tabular-nums } .result .big small { font-size: 18px; color: #55524a; margin-left: 10px } .result ul { list-style: none; margin: 8px 0 14px; padding: 0; font-size: 15px } .result li { padding: 3px 0 3px 22px; position: relative; color: #55524a } .result .note { margin: 8px 0 4px; padding: 6px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font: 700 16px/1.2 var(--font-sans); text-transform: uppercase } .result li::before { content: '○'; position: absolute; left: 0 } .result li.ok { color: var(--ink); font-weight: 600 } .result li.ok::before { content: '●'; color: #2b7a4b } .result li.new { color: var(--red) } .result .go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .result .go button { height: 46px; background: #e2ded2; font-weight: 600; color: var(--ink) } .result .go .main { background: var(--red); color: #fff }
 @media (max-width: 1000px) { .task { width: 214px; font-size: 13px } .combo b { font-size: 19px } .combo span { font-size: 30px } .bal.v { left: calc(50% + 96px); height: 160px } .runtime { font-size: 32px } }
-@media (max-width: 640px), (max-height: 560px) { .meter { left: 12px; top: 12px; min-width: 128px; padding: 6px 9px } .meter .eur { font-size: 24px } .points { left: 14px; top: 78px; font-size: 20px } .spec { left: 14px; top: 104px; width: 128px } .task { left: 12px; top: 122px; width: 176px } .combo { bottom: 25% } }
+@media (max-width: 860px), (max-height: 560px) { .taxi-app { margin-top: 8px } }
+@media (max-width: 760px), (max-height: 560px) { .post-route { margin-top: 10px } }
+@media (max-width: 640px) { .car-radio { margin-top: 8px } }
+@media (max-height: 560px) { .beak, .wanted { margin-top: 10px } }
+@media (max-width: 640px), (max-height: 560px) {
+  .fps { left: 12px } #ui:is(.strolling, .driving) .missions { margin-top: 8px }
+  .meter { left: 12px; min-width: 128px; padding: 6px 9px } .meter .eur { font-size: 24px } .points { left: 14px; top: 86px; font-size: 20px } .spec { left: 14px; top: 112px; width: 128px } .task { left: 12px; top: 130px; width: 176px } .combo { bottom: 25% }
+}
 @media (prefers-reduced-motion: reduce) { .combo.won, .combo.gone, .pops div, .heat i.on, .spec.full i { animation-duration: 1.7s; animation-iteration-count: 1 } }
 `;
 const el = (c, h, p, t = 'div') => { const e = document.createElement(t); e.className = c; if (h) e.innerHTML = h; p.append(e); return e; };
@@ -48,13 +56,15 @@ export const num = n => Math.round(n).toLocaleString('en-US'), km = m => (Math.m
 export class Hud {
   constructor(root) {
     el('', '', document.head, 'style').textContent = CSS; this.root = root; const r = root;
+    this.fps = el('fps off', '', r);
     this.meter = el('meter off', '<div class="eur"><b>0.40</b><small>€</small></div><div class="sub"><span></span></div>', r); this.pts = el('points off', '<b>0</b><small>points</small><span class="heat"><i>★</i><i>★</i><i>★</i></span>', r); this.spec = el('spec off', '<i></i>', r);
     this.combo = el('combo off', '<b></b><span></span>', r); this.bal = el('bal v off', '<i></i>', r); this.pops = el('pops', '', r); this.task = el('task off', '', r); this.clock = el('runtime off', '', r); this.tut = el('tut off', '', r); this.instruction = el('', '', this.tut); this.instruction.setAttribute('role', 'status'); this.skip = el('', 'Skip <span>Enter</span>', this.tut, 'button'); this.skip.setAttribute('aria-label', 'Skip tutorial'); this.skip.setAttribute('aria-keyshortcuts', 'Enter'); this.card = el('result keep off', '', r); this.card.setAttribute('role', 'dialog'); this.card.setAttribute('aria-label', 'Result of the run'); this.meter.setAttribute('aria-label', 'Meter'); this.now = {}; this.shown = 0;
   }
   /** Writes only what changed: the page is laid out again as seldom as possible. */
   set(k, e, v, how = 'textContent') { if (this.now[k] === v) return false; this.now[k] = v; e[how] = v; return true; }
   show(e, on) { const k = !on; if (e._off !== k) { e._off = k; e.classList.toggle('off', k); } }
-  riding(on) { for (const e of [this.meter, this.pts, this.spec]) this.show(e, on); if (!on) { for (const e of [this.combo, this.bal, this.task, this.clock, this.tut]) this.show(e, false); } }
+  frameRate(fps) { this.set('fps', this.fps, `${fps} FPS`); }
+  riding(on) { for (const e of [this.fps, this.meter, this.pts, this.spec]) this.show(e, on); if (!on) { for (const e of [this.combo, this.bal, this.task, this.clock, this.tut]) this.show(e, false); } }
   hire(min, fines) { const f = fare(min, fines).toFixed(2); if (this.set('eur', this.meter.querySelector('b'), f) && this.f0 && f !== this.f0) { this.meter.classList.remove('up'); void this.meter.offsetWidth; this.meter.classList.add('up'); this.onfare?.(); } this.f0 = f; const s = this.meter.querySelectorAll('span'); this.set('min', s[0], hours(min) + ' h'); this.meter.title = mine().tariff ? `Goes up every minute` : `Goes up in ${Math.ceil(left(min))} minutes of the city`; }
   points(S, dt) { this.shown = S.total - this.shown > 0 ? Math.min(S.total, this.shown + Math.max(1, (S.total - this.shown) * dt * 9)) : S.total; this.set('pts', this.pts.firstChild, num(this.shown)); const w = Math.round(S.special * 100); if (this.now.sp !== w) { this.now.sp = w; this.spec.firstChild.style.width = w + '%'; } if (this.now.full !== S.full) { this.now.full = S.full; this.spec.classList.toggle('full', S.full); } }
   heat(n) { if (this.now.heat === n) return; this.now.heat = n; this.pts.querySelectorAll('.heat i').forEach((e, i) => e.classList.toggle('on', i < n)); }

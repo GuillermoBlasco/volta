@@ -123,7 +123,7 @@ function photo(on) { if (on && mode === 'ride' && !fly?.intro && !foot?.act?.pri
 const ptr = new Map(); let moved = 0;
 function releasePointers() { ptr.clear(); I.looking = false; }
 addEventListener('blur', releasePointers);
-document.addEventListener('visibilitychange', () => { if (document.hidden) releasePointers(); });
+document.addEventListener('visibilitychange', () => { fpsSample = null; if (document.hidden) releasePointers(); });
 canvas.addEventListener('pointerdown', e => {
   sound.start(); canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
 });
@@ -250,10 +250,22 @@ function roadMap() { // pale street lines, only seen from the city map
   const S = streets, p = []; for (const [e, x1, z1, x2, z2, L] of S.segs) { if (S.rank[e] > 6) continue; const w = S.w[e] / 2 + 1, dx = (x2 - x1) / L, dz = (z2 - z1) / L, a = -dz * w, b = dx * w, ex = dx * w * .5, ez = dz * w * .5, q = [[x1 - ex + a, z1 - ez + b], [x2 + ex + a, z2 + ez + b], [x2 + ex - a, z2 + ez - b], [x1 - ex - a, z1 - ez - b]]; for (const i of [0, 1, 2, 0, 2, 3]) p.push(q[i][0], 1, q[i][1]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Mesh(g, lies(new THREE.MeshBasicMaterial({ color: 0xf2ead6, side: THREE.DoubleSide, fog: false, depthTest: false }))); m.renderOrder = 15; m.visible = false; m.frustumCulled = false; scene.add(m); return m; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-let prev = 0;
+let prev = 0, fpsSample;
+function updateFps(now) {
+  if (fpsSample) {
+    const elapsed = now - fpsSample.time;
+    if (elapsed < 1000) return;
+    play.hud.frameRate(Math.round((frames - fpsSample.frames) * 1000 / elapsed));
+  }
+  fpsSample = { time: now, frames };
+}
 function tick(now) {
-  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw) * (drive?.boost.pace ?? 1); prev = now; if (frozen || hold) return requestAnimationFrame(tick); sim(dt);
-  render(raw, dt); requestAnimationFrame(tick);
+  const raw = Math.min(.1, (now - prev) / 1000 || .016), dt = Math.min(.05, raw) * (drive?.boost.pace ?? 1); prev = now;
+  const before = frames;
+  if (!frozen && !hold) { sim(dt); render(raw, dt); }
+  if (frames === before) fpsSample = null;
+  else if (!FILM) updateFps(now);
+  requestAnimationFrame(tick);
 }
 let frozen = false, dry = false;
 /** Tests run the world quickly through this: same rules, no pictures. */
