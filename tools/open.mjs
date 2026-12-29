@@ -1,7 +1,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { LOOKS } from '../src/people/head/looks.js';
 const HERE = path.resolve(import.meta.dirname, '..'), SCRIPTS = path.join(HERE, 'src/play/interview/scripts'), ROLE = ['Leads the team you would join', 'On the panel today'];
-export const NOTICE = 'These interviews are fictional. The Melso, Didit and Remotely interviews portray real people. The companies did not write or endorse the interviews.';
+export const NOTICE = 'The people in the interviews and everything they say are invented. The companies are real; they have not taken part or approved.';
 export const publicPortraits = new Map([
   ['sm4r', { company: 'remotely', name: 'Sebastián Álvarez' }],
   ['m06r', { company: 'remotely', name: 'Kristian Gosvig' }],
