@@ -1,3 +1,5 @@
+import { Frustum, Matrix4, Sphere } from 'three';
+import { H, under } from './land.js';
 import { approaching } from './together/give-way.js';
 import { crowdAt } from './people/tourists.js';
 import { BUILT } from './transit/doors.js'; import { U, hash, clamp, damp, angleTo, project } from './data.js'; import { SIDE } from './city.js';
@@ -9,9 +11,28 @@ import { OUTFITS, outfitFile } from './people/wardrobe.js';
 const MAX = 220, SEE = 95, GONE = 118, TAU = Math.PI * 2;
 export const bodies = () => Promise.all(IDS.map(id => loadBody(id).catch(e => { console.error(e); return null; }))).then(L => L.filter(Boolean));
 
+const view = new Frustum(), projection = new Matrix4(), walker = new Sphere(undefined, 3);
+function setView(camera) {
+  view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+function inView(p, lift) {
+  walker.center.set(p.x, p.y + H(p.x, p.z) + 1 - lift, p.z);
+  return view.intersectsSphere(walker);
+}
+function show(C, p, part) {
+  C.add(C.main, part, p.row);
+  if (p.d < 45) for (const h of p.has) C.add(C.main, C.items[h], p.row);
+}
+
 export class People {
   constructor(scene, streets) {
     this.scene = scene; this.s = streets; this.p = []; this.np = MAX; this.k = 1; this.density = 1; this.touch = null; this.walkingOver = []; this.cells = new Map(); this.taken = new Set(); this.cam = null; this.ring = 0; this.t = 0; this.areas = AREAS.map(([a, b, r, k]) => [...project(a, b), r, k]); this.sites = new Grid(48); this.spots = new Grid(48); this.cross = new Grid(24); this.used = new Map(); this.blocks = new Map(); this.free = Array.from({ length: 240 }, (_, i) => 239 - i);
+    this.offscreen = new Map();
+    const before = scene.onBeforeRender;
+    scene.onBeforeRender = (renderer, scene, camera, target) => {
+      before.call(scene, renderer, scene, camera, target);
+      if (this.offscreen.size) this.reveal(camera);
+    };
     // the album looks for passers-by by these four names; everyone counts as one of them
     this.walkers = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'].map(id => ({ id, size: 1.75, a: { items: [], meshes: [] }, get list() { return this.a.items; }, place() {}, draw() {} })); this.kind = Object.fromEntries(this.walkers.map(w => [w.id, w]));
   }
@@ -28,7 +49,7 @@ export class People {
   }
   *remove(c) { for (const [g, o, x, z] of c.people || []) g.take(o, x, z, x, z); c.people = null; }
   rnd() { return hash(this.k++, 991); }
-  clear() { this.queue?.clear(); for (const p of this.p) { p.gone = 1; this.free.push(p.row); } this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
+  clear() { this.offscreen.clear(); this.queue?.clear(); for (const p of this.p) { p.gone = 1; this.free.push(p.row); } this.p.length = 0; this.used.clear(); this.k = 1; for (const [, L] of this.cross.m) for (const c of L) c.shut = 0; this.free.sort((a, b) => b - a); }
   crowdAt(x, z) { return crowdAt(x, z); }
   /** Neighbourhood weights for the cast, cached per 40 m square. */
   mix(x, z) { const k = Math.round(x / 40) * 7919 + Math.round(z / 40), M = this.mixes ||= new Map(); let m = M.get(k); if (m) return m; if (M.size > 400) M.clear(); m = {}; for (const id of this.ids) m[id] = CAST[id].rare ?? 1; for (const [a, b, r, kind] of this.areas) { const t = Math.min(1, (r - Math.hypot(x - a, z - b)) / (r * .3)); if (t > 0) for (const id in MIX[kind]) if (m[id]) m[id] *= 1 + (MIX[kind][id] - 1) * t; } M.set(k, m); return m; }
@@ -136,21 +157,40 @@ export class People {
       if (d >= 45 || p.mode === 'sit') p.road = false; else if ((p.tick + this.ring) % 4 === 0) p.road = S.surface(p.x, p.z) === 0; const road = p.road; p.y = p.deck ?? S.deck?.(p.x, p.z) ?? (d < 45 ? damp(p.y, road ? .004 : KERB, 14, dt) : KERB); /* deck: the floor of a bus */ if ((p.mode === 'cross' ? p.over : p.lead?.mode === 'cross' && p.lead.over) && S.surface(p.x, p.z) === 0) this.walkingOver.push(p);
     }
   }
-  /** Poses and draws. Runs after the camera has moved. */
+  reveal(camera) {
+    const C = this.crowd, skipped = this.offscreen;
+    if (!C.visible || C.turn !== this.offscreenTurn || this.lent) return;
+    setView(camera);
+    const n = skipped.size;
+    for (const [p, part] of skipped) if (inView(p, 0)) {
+      show(C, p, part);
+      skipped.delete(p);
+    }
+    if (skipped.size !== n) C.end();
+  }
   draw(dt, B, t, rise = 0, detail = 1) {
-    const C = this.crowd; if (!C) return; const L = this.p, eye = C.eye, cam = this.cam, e = cam?.matrixWorld.elements; if (e) { eye.x = e[12]; eye.y = e[13]; eye.z = e[14]; } for (const w of this.walkers) w.a.items.length = 0; const bf = this.bf || [0, -1], bv = this.bv || 0; C.begin(); const fx = e ? -e[8] : 0, fz = e ? -e[10] : -1, fl = Math.hypot(fx, fz) || 1, half = cam ? Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) : 1.6, ca = Math.cos(half), sa = Math.sin(half), flat = fl > .55 && eye.y < 30;
+    const C = this.crowd; if (!C) return; const L = this.p, eye = C.eye, cam = this.cam, e = cam?.matrixWorld.elements; if (e) { eye.x = e[12]; eye.y = e[13]; eye.z = e[14]; } for (const w of this.walkers) w.a.items.length = 0; const bf = this.bf || [0, -1], bv = this.bv || 0; C.begin(); const fx = e ? -e[8] : 0, fz = e ? -e[10] : -1, fl = Math.hypot(fx, fz) || Number.EPSILON, half = cam ? Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) : 1.6, ca = Math.cos(half), sa = Math.sin(half), flat = fl > .55 && eye.y < 30;
     for (const p of L) { p.d = Math.hypot(p.x - eye.x, p.z - eye.z); } L.sort((a, b) => a.d - b.d); let near = 0; const plain = LIGHT.lQ.value.z < .5; // low quality: fewer people in full detail
+    if (this.offscreen.size) this.offscreen.clear();
+    const steep = !flat && !this.lent && cam?.isPerspectiveCamera, lift = steep ? under(cam) : 0;
+    if (steep) setView(cam);
     const fine = (plain ? 8 : 9) * detail, mid = 30 * detail;
     const fineIn = reachFrom(fine, rise), fineOut = reachFrom(fine + .9, rise);
     const midIn = reachFrom(mid, rise), midOut = reachFrom(mid + 2, rise);
     for (const p of L) {
-      const d = p.d, rx = p.x - eye.x, rz = p.z - eye.z, f = (rx * fx + rz * fz) / fl, s = Math.abs(rx * -fz + rz * fx) / fl, seen = !flat || (f > -1.2 && s * ca - f * sa < 1.2), b = seen ? C.wardrobe.wear(p, p.body) : p.body, q = p.s0; const size = p.scale * p.wide; let v = p.v, way = 1, m = v * dt; if (p.each && p.ox !== undefined && dt > 0) { const mx = p.x - p.ox, mz = p.z - p.oz, g = Math.hypot(mx, mz); if (g < 7 * dt) { let a = g > .08 * dt ? angleTo(p.yaw, Math.atan2(mx, -mz)) : 0; if (Math.abs(a) > 1.9) { a -= Math.sign(a) * Math.PI; way = -1; } p.gv = damp(p.gv ?? v, g / dt, 16, dt); p.skew = damp(p.skew || 0, a, 16, dt); v = p.gv < .03 ? 0 : p.gv; m = g; } } else { p.gv = v; p.skew = 0; } p.ox = p.x; p.oz = p.z;
+      const d = p.d, rx = p.x - eye.x, rz = p.z - eye.z, f = (rx * fx + rz * fz) / fl, s = Math.abs(rx * -fz + rz * fx) / fl, seen = !flat || (f > -1.2 && s * ca - f * sa < 1.2);
+      const visible = steep ? inView(p, lift) : seen;
+      const b = visible ? C.wardrobe.wear(p, p.body) : steep ? C.wardrobe.ready.get(p.outfit)?.body ?? p.body : p.body, q = p.s0; const size = p.scale * p.wide; let v = p.v, way = 1, m = v * dt; if (p.each && p.ox !== undefined && dt > 0) { const mx = p.x - p.ox, mz = p.z - p.oz, g = Math.hypot(mx, mz); if (g < 7 * dt) { let a = g > .08 * dt ? angleTo(p.yaw, Math.atan2(mx, -mz)) : 0; if (Math.abs(a) > 1.9) { a -= Math.sign(a) * Math.PI; way = -1; } p.gv = damp(p.gv ?? v, g / dt, 16, dt); p.skew = damp(p.skew || 0, a, 16, dt); v = p.gv < .03 ? 0 : p.gv; m = g; } } else { p.gv = v; p.skew = 0; } p.ox = p.x; p.oz = p.z;
       const go = p.go = damp(p.go, v > .12 ? 1 : 0, v > .12 ? 11 : 6, dt); if (v > .02) p.ph = (p.ph + way * m / size / stride(v / p.scale, b.H, q.gait) + 1) % 1; p.t += dt; if (d < 60) this.kind[p.C.as].a.items.push(p);
       if (!seen && d > 14) continue; const casts = d < 42; // heads: the bell, the bike going past, a friend, the phone
       if (d < 34) { let to = null, nod = 0, bias = 0; const bx = B.x - p.x, bz = B.z - p.z, bd = Math.hypot(bx, bz); const heard = this.t > p.heed && this.t < p.stop, gk = this.t / 3.4 + p.seed, gi = Math.floor(gk), glance = !heard && bd < 15 && gk - gi < .5 && hash(p.n, 8 + gi) < (bd < 6 ? .55 : .24); let part = 1, up = 1, gest = 0; /* a rider who comes near is worth a glance: often only the eyes go, and the head a little */ if (heard || glance) { to = Math.atan2(bx, -bz); if (glance && hash(p.n, gi + 50) < .5) part = .3; } else if ((p.R === 'phone' || p.L === 'phone') && (p.sit || hash(p.n, 60 + Math.floor(this.t / 8 + p.seed)) < .75)) { nod = .42; bias = p.R === 'phone' ? -.1 : .1; } /* now and then the phone comes down and they watch where they go */ else if (p.team && hash(p.n, Math.floor(this.t / 3.1)) < .55) { const o = p.team[p.team[0] === p ? 1 : 0]; if (o && !o.gone) to = Math.atan2(o.x - p.x, p.z - o.z); } else if (p.how === 'bus') bias = SIDE * (.5 + .5 * Math.sin(this.t * .21 + p.seed * 2)); if (p.mode === 'cross' && !p.over) bias = SIDE * .3 + Math.sin(this.t * 1.2 + p.seed) * .75; /* first and longest to where the near lane comes from */ if (nod === 0 && !glance && !heard) up = p.sit ? 1 : 0; const T = p.team, turn = Math.floor(this.t / 4.1); if (T) gest = T[Math.floor(hash(T[0].n, turn) * T.length)] === p && hash(p.n, turn + 9) < .75 ? .95 : 0; let a = to === null ? bias : angleTo(p.yaw, to) * -1; if (Math.abs(a) > 2.2 && !(this.t > p.heed && this.t < p.stop)) a = 0; p.look = damp(p.look, clamp(a, -1.3, 1.3) * part, 5, dt); p.eye = damp(p.eye || 0, to === null ? (hash(p.n, Math.floor(this.t * .9 + p.seed)) - .5) * .4 * (nod ? .3 : 1) : clamp(a - p.look, -.5, .5), 18, dt); p.eyeUp = damp(p.eyeUp || 0, nod ? -.3 : 0, 9, dt); p.up = damp(p.up ?? 1, up, 3.2, dt); p.gest = damp(p.gest || 0, gest, 3, dt); p.nod = damp(p.nod, p.gaze ?? (to === null ? nod : 0), 5, dt); /* gaze: they look up at something, below nought */ p.twist = damp(p.twist, clamp(a, -1.3, 1.3) * .22 * (to === null ? 0 : part), 4, dt); const c = p.R === 'coffee' || p.L === 'coffee' ? Math.sin(this.t * .45 + p.seed * 3) : 0; p.sip = damp(p.sip, c > .82 ? 1 : 0, 4, dt); }
       const close = d < (p.lod === 0 ? fineOut : fineIn) && near < (plain ? 9 : 10) + (p.lod === 0 ? 2 : 0);
       const lod = close ? 0 : d < (p.lod === 1 ? midOut : midIn) ? 1 : 2; p.lod = lod; /* whoever is drawn finely stays so a little longer, or people at the limit would flicker */ if (!lod) near++; const every = lod === 0 ? 1 : d < 16 ? 1 : d < 34 ? 2 : 4; if (p.fresh || (p.tick + this.ring) % every === 0) { q.ph = p.ph; q.v = v; q.go = go; q.t = p.t; q.look = p.look; q.nod = p.nod; q.eye = p.eye || 0; q.eyeUp = p.eyeUp || 0; q.up = p.up ?? 1; q.gest = p.gest || 0; q.twist = p.twist; q.sip = p.sip; q.run = p.v > 2.1 ? 1 : 0; q.skew = p.skew || 0; q.sit = p.sit || 0; q.lean = (p.C.lean || 0) + (p.R === 'push' ? .05 : 0); solve(b, q, C.bonesOf(p.row)); p.fresh = 0; }
-      C.place(p.row, p.x, p.y - (p.sit ? KERB * 0 : 0), p.z, p.yaw, p.scale, p.wide, b.layer); if (seen) { C.add(C.main, b.lods[lod], p.row); if (d < 45) for (const h of p.has) C.add(C.main, C.items[h], p.row); } if (seen && d < (plain ? 18 : 34)) C.stand(p.row, b, Math.min(1, ((plain ? 18 : 34) - d) / 10), p.sit, p.has.includes('pushchair')); if (casts) { C.add(C.dark, b.lods[b.portrait && d < 5 ? 0 : lod ? 2 : 1], p.row); if (d < 24) for (const h of p.has) C.add(C.dark, C.items[h], p.row); }
+      C.place(p.row, p.x, p.y - (p.sit ? KERB * 0 : 0), p.z, p.yaw, p.scale, p.wide, b.layer);
+      if (visible) show(C, p, b.lods[lod]);
+      else if (steep) this.offscreen.set(p, b.lods[lod]);
+      if (seen && d < (plain ? 18 : 34)) C.stand(p.row, b, Math.min(1, ((plain ? 18 : 34) - d) / 10), p.sit, p.has.includes('pushchair')); if (casts) { C.add(C.dark, b.lods[b.portrait && d < 5 ? 0 : lod ? 2 : 1], p.row); if (d < 24) for (const h of p.has) C.add(C.dark, C.items[h], p.row); }
     } C.end();
+    if (this.offscreen.size) { this.offscreenTurn = C.turn; C.visible = C.material.visible; }
   }
 }
