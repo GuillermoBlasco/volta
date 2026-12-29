@@ -91,7 +91,8 @@ export class Motion {
 
   /** Copies that are drawn in one go carry their steps in two attributes of the shape, which begin() fills in. A shape that several of them share only serves the first. */
   follow(mesh, state) {
-    const M = mesh.instanceMatrix, now = M.array, n = Math.min(mesh.count, M.count), changed = M.version !== state.version; state.version = M.version; state.run = changed ? state.run + 1 : 0;
+    const order = mesh.crowd?.shown === undefined ? undefined : mesh.crowd.items;
+    const M = mesh.instanceMatrix, now = M.array, n = Math.min(mesh.count, M.count), changed = M.version !== state.version && order === state.order; state.version = M.version; state.order = order; state.run = changed ? state.run + 1 : 0;
     if (!changed || this.jump) { if (state.live) this.rest(state); if (!changed) return; }
     const { geometry } = mesh, owner = this.owners.get(geometry), size = n * 16; if (!state.was || state.was.length < now.length) state.was = new Float32Array(now.length);
     if (state.run >= SETTLED && !this.jump && (!owner || owner === mesh || !this.crowds.has(owner))) {

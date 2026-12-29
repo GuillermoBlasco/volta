@@ -8,7 +8,7 @@ import { Grid } from './streets.js';
 import { HIDDEN } from './hidden.js';
 import { terminalPolygons } from './harbour/terminals/footprints.js';
 import { shedAll } from './lean.js';
-import { whole } from './land.js';
+import { screen, whole } from './land.js';
 import * as masons from './mason.js';
 import { slim, pack } from './slim.js'; export { pack };
 import { above, reachFrom } from './sticky.js';
@@ -67,6 +67,7 @@ export class Fleet {
     const close = reachFrom(near * detail, rise);
     for (const q of live ? this.list : this.grid.near(x, z, far)) { if (q.gone) continue; const d = q.d = Math.hypot(q.x - x, q.z - z); if (d < close) n.push(q); else if (d < far) f.push(q); }
     if (n.length > maxNear) { n.sort((p, q) => p.d - q.d); f.push(...n.splice(maxNear)); } if (f.length > maxFar) { f.sort((p, q) => p.d - q.d); f.length = maxFar; } this.a.items = n; this.b && (this.b.items = f);
+    if (!live && screen.ask && this.a.c.meta.kind === 'street' && !this.a.c.meta.place?.moves) { this.a.placed = n; if (this.b) this.b.placed = f; }
   }
   draw(t) { this.a.pose(t, true); this.b?.pose(t, true); }
   tick(t) { if (this.moving && this.a.items.length) this.a.pose(t, true); }

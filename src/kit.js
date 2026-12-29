@@ -330,6 +330,7 @@ export class Crowd {
         m.setColorAt(i, this.col);
       }
     }
+    if (this.placed) this.time = t;
     for (const m of this.meshes) {
       m.count = n; m.visible = n > 0;
       updateInstances(m.instanceMatrix, n);
