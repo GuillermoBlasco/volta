@@ -1,7 +1,7 @@
 // Read docs/TRAINS.md. The open country beside the railway, for the trains that come out of the hill: Collserola, the Vallès, the valley of the Llobregat. It stands in the world below, in true height, under the street's own sky.
 // Where the city's grid of heights reaches, the ground is the true one; beyond it only the height of the track is known, and hills are thought up from there. Nothing here is a survey: fields, woods and houses are of the kind that stands there, not those that stand there.
 import * as THREE from 'three';
-import { H, landUniforms } from '../land.js'; import { L } from '../light/chunks.js'; import { U } from '../data.js'; import { T, path } from './timetable.js'; import { halfOf } from './tunnel.js';
+import { H, landUniforms } from '../land.js'; import { L } from '../light/chunks.js'; import { U } from '../data.js'; import { T, path } from './timetable.js'; import { halfOf } from './tunnel.js'; import { breath } from './kit/breath.js';
 const CELL = 512, SEE = 3300, WIDE = 2400, soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const h2 = (i, j, s = 0) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return mix(mix(h2(i, j), h2(i + 1, j), u), mix(h2(i, j + 1), h2(i + 1, j + 1), u), v); }, fbm = (x, z) => noise(x, z) * .55 + noise(x * 2.03 + 17, z * 2.03) * .29 + noise(x * 4.1 + 5, z * 4.1) * .16;
@@ -61,11 +61,18 @@ export class Country {
   woods(x, z, slope) { const G = this.G, ridge = x > G.x0 && z > G.z0 && x < -2800 && x > -8600 && z < 1500 ? soft(70, 150, H(x, z)) : 0; return Math.max(0, Math.min(1, (fbm(x / 260 + 40, z / 260) - .42) * 4 + slope * 2.4 + ridge * 1.1)); }
 
   // ---- what stands and what goes
+  pause() { this.home.visible = false; this.todo = []; }
+  async drop(key, group) {
+    this.home.remove(group);
+    this.on.delete(key);
+    await breath();
+    group.traverse(m => { m.isInstancedMesh ? m.dispose() : m.geometry?.dispose(); });
+  }
   follow(x, z, y, run) {
     if (!this.runs && !this.survey()) return; const d = this.gap(x, z, 1400); let out = false; /* the sky belongs to her own track: another line in the open may pass over a tunnel */ if (run) { const W = path(run.pattern); for (let k = -180; k <= 200 && !out; k += 20) out = run.m + k > 0 && run.m + k < W.length && this.open(W, run.m + k) > 0; } else out = d < 200 && this.around(x, z, 200).some(p => Math.abs(p.y - y) < 15); this.home.visible = out; if (d >= 1400 && !this.on.size) return;
     if (d < 1400 && !this.sky) { const D = this.below.G.sky.dome, s = this.sky = new THREE.Mesh(D.geometry, D.material); s.renderOrder = -10; s.frustumCulled = false; this.home.add(s); }
     const want = []; if (d < 1400) { const n = Math.ceil(SEE / CELL), i = Math.floor(x / CELL), j = Math.floor(z / CELL); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const cx = (i + a + .5) * CELL, cz = (j + b + .5) * CELL, r = Math.hypot(cx - x, cz - z); if (r > SEE + CELL * .7) continue; want.push([r, 'c' + (i + a) + '_' + (j + b), i + a, j + b]); } want.sort((p, q) => p[0] - q[0]); }
-    const keep = new Set(want.map(w => w[1])); if (d < 1400) for (const p of this.around(x, z, 1700)) keep.add('r' + p.R.id); for (const [k, c] of this.on) if (!keep.has(k) && c.done && (d >= 1400 || c.x === undefined || Math.hypot(c.x - x, c.z - z) > SEE + CELL * 1.6)) { c.group.traverse(m => { m.isInstancedMesh ? m.dispose() : m.geometry?.dispose(); }); this.home.remove(c.group); this.on.delete(k); }
+    const keep = new Set(want.map(w => w[1])); if (d < 1400) for (const p of this.around(x, z, 1700)) keep.add('r' + p.R.id); for (const [k, c] of this.on) if (!keep.has(k) && c.done && (d >= 1400 || c.x === undefined || Math.hypot(c.x - x, c.z - z) > SEE + CELL * 1.6)) this.drop(k, c.group);
     this.todo = [...[...keep].filter(k => k[0] === 'r' && !this.on.has(k)).map(k => [0, k]), ...want.filter(w => !this.on.has(w[1]) && this.touches(w[2], w[3]))]; if (!this.busy && this.todo.length) this.work();
   }
   touches(i, j) { const k = i + '_' + j; this.seen ||= new Map(); let s = this.seen.get(k); if (s === undefined) this.seen.set(k, s = this.gap((i + .5) * CELL, (j + .5) * CELL, WIDE + CELL) < WIDE + CELL * .9); return s; }
