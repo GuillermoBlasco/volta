@@ -1,5 +1,6 @@
 // The trains of this minute, drawn where the timetable has them. src/transit/stock/ makes them, src/transit/ride.js lets her ride.
 import * as THREE from 'three';
+import { on } from '../play/bus.js';
 import { H } from '../land.js'; import { now } from './clock.js'; import { net, T, runs, place, path } from './timetable.js';
 import { ON } from './stock/facts.js'; import { shapes, Train, seriesOf } from './stock/index.js'; import { Floors } from './floor.js'; import { Tunnels, halfOf } from './tunnel.js'; import { Country } from './country.js';
 import { survey } from './kit/platform.js'; import { Ride } from './ride.js'; import { Aboard } from './aboard.js';
@@ -13,9 +14,20 @@ export function carFloor(F, S, kind) {
 
 export class Trains {
   constructor(below) { this.below = below; this.G = below.G; this.views = new Map(); this.pool = []; this.tunnels = new Tunnels(below); this.country = new Country(below, this.tunnels); this.t = 9; this.sides = new Map(); this.list = []; this.rail = { kind: ['metro', 'rail', 'funicular'], near: { x: 0, z: 0, r: SIGHT } }; this.wait = null; }
-  async start() { await net(); (await import('./special/urquinaona/rails.js')).settle(); /* before any tube is built or any train laid on them */ T.ground = T.ground || H; this.tunnels.survey(); this.stock = new Map(); for (const id of ['9000', '2100']) { this.stock.set(id, await shapes(id)); await new Promise(r => setTimeout(r, 60)); } const v = await this.make('9000', T.lines.find(l => l.id === 'L4')); this.pool.push(v); new Ride(this); this.ready = true; this.people = new Aboard(this); this.people.start().catch(e => console.error('aboard', e)); return this; }
+  async start() {
+    await net(); (await import('./special/urquinaona/rails.js')).settle(); T.ground = T.ground || H; this.tunnels.survey();
+    await shapes('9000'); await new Promise(r => setTimeout(r, 60));
+    this.pool.push(await this.make('9000', T.lines.find(l => l.id === 'L4')));
+    new Ride(this);
+    on('ridealong', run => {
+      if (run.pattern.bus) return;
+      const series = seriesOf(run.line.id, run.id);
+      if (series) shapes(series).catch(e => console.error('train', e));
+    });
+    this.ready = true; this.people = new Aboard(this); this.people.start().catch(e => console.error('aboard', e)); return this;
+  }
   /** A new train of a series, its shaders made before it is seen. */
-  async make(series, line) { const S = await shapes(series); this.stock.set(series, S); const t = new Train(S, line); t.series = series; t.lineId = line.id; await this.below.ready(t.group); t.carriers = t.cars.map((c, i) => { const K = S.kinds[c.kind], F = S.F; S.floors ||= {}; S.floors[c.kind] ||= carFloor(F, S, c.kind); return { train: t, i, matrix: new THREE.Matrix4(), floor: S.floors[c.kind], seats: K.seats.map(s => ({ x: s.x, y: s.y - F.floor, z: s.z, yaw: s.yaw })), doors: K.doors.flatMap(z => [-1, 1].map(side => ({ x: side * (F.w - .1), z, w: F.door.wide, side, open: 0 }))), half: K.half + F.gap / 2 }; }); return t; }
+  async make(series, line) { const S = await shapes(series); const t = new Train(S, line); t.series = series; t.lineId = line.id; await this.below.ready(t.group); t.carriers = t.cars.map((c, i) => { const K = S.kinds[c.kind], F = S.F; S.floors ||= {}; S.floors[c.kind] ||= carFloor(F, S, c.kind); return { train: t, i, matrix: new THREE.Matrix4(), floor: S.floors[c.kind], seats: K.seats.map(s => ({ x: s.x, y: s.y - F.floor, z: s.z, yaw: s.yaw })), doors: K.doors.flatMap(z => [-1, 1].map(side => ({ x: side * (F.w - .1), z, w: F.door.wide, side, open: 0 }))), half: K.half + F.gap / 2 }; }); return t; }
   get(run) { // the drawn train of a run: a used one of the same series and line, or a new one, one at a time
     const s = seriesOf(run.line.id, run.id), k = this.pool.findIndex(t => t.series === s && t.lineId === run.line.id); if (k >= 0) return this.pool.splice(k, 1)[0]; if (!this.wait) this.wait = this.make(s, run.line).then(t => { this.pool.push(t); this.wait = null; }, e => { console.error('train', e); this.wait = null; }); return null; }
   /** Which side of the train the platform is on: away from the other track, but between the two at an island. */
