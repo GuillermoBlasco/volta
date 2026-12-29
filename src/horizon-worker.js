@@ -1,4 +1,5 @@
 // Runs beside the game: unpacks the files of tools/horizon.py, paints the ground maps and lays out roofs, trees, lamps and cars. No three.js here.
+import { decodeBase64 } from './base64.js';
 import { unpack, heightOf, inland } from './land-grid.js';
 import './net.js';
 import { FINE_W, rowsOf } from './outline.js';
@@ -7,7 +8,7 @@ import { SIDE, DRAW, MAY, NEVER, weigh, pick, hem } from './hill-mesh.js';
 const CLEAR = [[-4278, -3891, 45, 0], [-4662, -3361, 24, 0], [-3836, -3486, 26, 0], [-326, 2600, 135, 0], [-1451, 2471, 130, 0], [-1475, 2640, 95, 0], [-1606, 2588, 16, 0], [5442, -4430, 112, 0], [4270, -2693, 104, 0], [-3942, 673, 112, 0], [4901, -2521, 50, 0]];
 const TY = { uint8: Uint8Array, uint16: Uint16Array }, hash = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 async function load(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const j = await r.json(); let b; if (Uint8Array.fromBase64) b = Uint8Array.fromBase64(j.data); else { const s = atob(j.data); b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); } j.data = null;
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const j = await r.json(), b = decodeBase64(j.data); j.data = null;
   const buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); j.get = k => { const [t, o, n] = j.sections[k]; return new TY[t](buf, o, n); }; return j;
 }
 function lines(f, k) { // polylines in metres, one flat array and a table of starts
@@ -66,7 +67,7 @@ async function run(base, flat, holes = [], liftingBridge = false) {
   for (const [o, T, size, far0] of [[near2, T1, 1024, 0], [far, T2, 2048, 1]]) for (const [k, L] of T) { const x0 = B[0] + (k % 100 + .5) * size, z0 = B[1] + (Math.floor(k / 100) + .5) * size, big = d => o[d + 3] * o[d + 4] * (4 + o[d + 6]); L.sort((p, q) => big(q) - big(p)); const [a, b] = inst(o, L, x0, z0); post('roofs', { a, b, x: x0, z: z0, size, far: far0 }, [a.buffer, b.buffer]); }
   { const L = []; for (const t of tall) { if (t[5] + t[6] < 84 && t[6] < 84) continue; const c = Math.cos(t[2]), s = Math.sin(t[2]), y = land(t[0], t[1]) + t[6] + 1.5; for (const [u, v] of [[-1, -1], [1, 1]]) L.push(t[0] + c * u * t[3] * .47 - s * v * t[4] * .47, y, t[1] + s * u * t[3] * .47 + c * v * t[4] * .47); } const p = new Float32Array(L); post('beacons', { p }, [p.buffer]); }
 
-  const ours = await fetch(base + 'woods.json').then(r => r.json()).then(async f => { const b = Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), q = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), n = f.nx * f.nz, g = q.slice(n * 2, n * 3); return (x, z) => { const i = Math.floor((x - f.x0) / f.step), j = Math.floor((z - f.z0) / f.step); return i >= 0 && j >= 0 && i < f.nx && j < f.nz && g[j * f.nx + i] > 0; }; }).catch(() => () => false); // where src/green/woods.js draws the canopy itself
+  const ours = await fetch(base + 'woods.json').then(r => r.json()).then(async f => { const b = decodeBase64(f.data), q = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), n = f.nx * f.nz, g = q.slice(n * 2, n * 3); return (x, z) => { const i = Math.floor((x - f.x0) / f.step), j = Math.floor((z - f.z0) / f.step); return i >= 0 && j >= 0 && i < f.nx && j < f.nz && g[j * f.nx + i] > 0; }; }).catch(() => () => false); // where src/green/woods.js draws the canopy itself
   await rest(); // ---- trees: mapped ones, then parks, woods and back gardens
   { const T = new Map(), put = (x, z, r, far0) => { if (ours(x, z)) return; const s = far0 ? 4096 : 1024, k = (far0 ? 1e6 : 0) + Math.floor((x - B[0]) / s) + 100 * Math.floor((z - B[1]) / s); if (!T.has(k)) T.set(k, []); T.get(k).push(x, land(x, z), z, r); }, td = NB.get('tree.d'), tz = NB.get('tree.z'), n = td.length / 2; let q = 0;
     for (let i = 0; i < n; i++) { q += td[i] | td[n + i] << 8; const x = F[0] + q * 2, z = F[1] + (tz[i] | tz[n + i] << 8) * 2; if (!inFine(x, z)) continue; const k = dot(x, z); if (im[k + 2] > 128) continue; put(x, z, 3 + 2.6 * hash(i, 5)); }

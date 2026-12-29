@@ -1,6 +1,7 @@
 // How the worked-out things of one cell are stored: places count from the cell's own corner, so a city of any size fits. Used by the game and the node tools: no three.js, no page.
+import { decodeBase64 as raw } from './base64.js';
 export const CELL = 512, KERB_Y = .12, cellOf = v => Math.floor(v / CELL);
-const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); }, raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 const M = 2000, turn = (a, n) => Math.round(((a / 6.283185307 % 1) + 1) % 1 * n) & n - 1; // metres round the cell that still fit
 const put24 = (a, o, v) => { if (!(v >= 0 && v < 16777216)) throw new Error('pack: a place lies too far from its cell'); a[o] = v & 255; a[o + 1] = v >> 8 & 255; a[o + 2] = v >> 16; };
 /** A list of {x, y, z, yaw}: 8 bytes each, centimetres in 24 bits and 65536 steps of turning; heights go behind when they are not the kerb's. */
