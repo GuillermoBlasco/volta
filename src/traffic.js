@@ -1,4 +1,7 @@
 // Black cabs, red buses, cars and vans keeping to their side of the road (SIDE in city.js). People on the pavements live in people.js; Traffic starts them, moves them on and stops for them.
+import * as THREE from 'three';
+import { H, under } from './land.js';
+import { sizeOf as crowdSize } from './seen.js';
 import { hash, clamp, damp, angleTo } from './data.js';
 import { SIDE } from './city.js';
 import { Fleet } from './world.js';
@@ -23,6 +26,39 @@ const LOOK = [0, .7, 1.5, 2.4, 3.5, 4.8, 6.3, 8, 10, 12.3, 15, 18, 21.5, 25.5, 3
 /** How deep two boxes are in one another, 0 when they are apart; the first is made wider and longer by a margin. */
 const meet = (a, b, wide, long) => { const dx = b[0] - a[0], dz = b[1] - a[1], la = a[4] + long, wa = a[5] + wide, c = Math.abs(a[2] * b[2] + a[3] * b[3]), s = Math.abs(a[2] * b[3] - a[3] * b[2]); let m = la + b[4] * c + b[5] * s - Math.abs(dx * a[2] + dz * a[3]); if (m <= 0) return 0; let g = wa + b[4] * s + b[5] * c - Math.abs(dz * a[2] - dx * a[3]); if (g <= 0) return 0; if (g < m) m = g; g = b[4] + la * c + wa * s - Math.abs(dx * b[2] + dz * b[3]); if (g <= 0) return 0; if (g < m) m = g; g = b[5] + la * s + wa * c - Math.abs(dz * b[2] - dx * b[3]); return g <= 0 ? 0 : g < m ? g : m; };
 const wait = (v, o, d) => { if (!v.nt || d < v.nd) { v.nt = o; v.nd = d; } };
+
+const view = new THREE.Frustum(), shade = new THREE.Frustum(), projection = new THREE.Matrix4(), bounds = new THREE.Sphere();
+const otherViews = [];
+
+function beforeView(renderer, scene, camera) {
+  if (camera === this.crowd.eye) this.count = this.crowd.inView;
+}
+function afterView(renderer, scene, camera) {
+  if (camera === this.crowd.eye) this.count = this.crowd.drawn.length;
+}
+
+function poseTraffic(c, t, camera, height, reflected) {
+  if (!c.items.length && !c.drawn?.length) return;
+  if (!c.drawn) for (const mesh of c.meshes) {
+    mesh.onBeforeRender = beforeView;
+    mesh.onAfterRender = afterView;
+  }
+  c.eye = camera;
+  const size = c.size ??= crowdSize(c), drawn = c.drawn = [];
+  otherViews.length = 0;
+  for (const p of c.items) {
+    bounds.center.set(p.x, (p.y ?? 0) + H(p.x, p.z) - height, p.z);
+    bounds.radius = size * (p.scale ?? 1) + 2;
+    if (view.intersectsSphere(bounds)) drawn.push(p);
+    else {
+      bounds.center.y += height;
+      if (reflected || shade.intersectsSphere(bounds)) otherViews.push(p);
+    }
+  }
+  c.inView = drawn.length;
+  drawn.push(...otherViews);
+  c.pose(t, true, drawn);
+}
 
 export class Traffic {
   constructor(scene, streets) {
@@ -184,9 +220,21 @@ export class Traffic {
       if (on) this.battered?.draw(T, B.x, B.z, t);
       T.fleet.list = T.items;
       T.fleet.place(B.x, B.z, rise, this.detail);
-      T.fleet.draw(t);
     }
     if (on && !P.hush) P.draw(dt, B, t, rise, this.detail);
+  }
+  draw(t, camera, sun, mirror) {
+    if (!camera) { for (const { fleet } of this.types) fleet?.draw(t); return; }
+    let reflected = mirror.k > 0;
+    if (!reflected && mirror.on && mirror.finish.ao) for (const water of mirror.waters) if (mirror.open(water)) { reflected = true; break; }
+    const height = under(camera), light = sun.shadow.camera;
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    projection.identity().lookAt(sun.position, sun.target.position, light.up).setPosition(sun.position).invert();
+    shade.setFromProjectionMatrix(projection.premultiply(light.projectionMatrix));
+    for (const { fleet } of this.types) if (fleet) {
+      poseTraffic(fleet.a, t, camera, height, reflected);
+      poseTraffic(fleet.b, t, camera, height, reflected);
+    }
   }
   hit(B, v) { for (const o of this.patrol.length ? [...this.v, ...this.patrol.filter(q => q.solid)] : this.v) { if (o === this.aboard) continue; const T = this.types[o.t], fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), rx = B.x - o.x, rz = B.z - o.z, f = rx * fx + rz * fz, s = rx * -fz + rz * fx, hl = T.L / 2 + .55, hw = T.w + .38; if (Math.abs(f) < hl && Math.abs(s) < hw) { const df = hl - Math.abs(f), ds = hw - Math.abs(s); if (ds < df) { B.x += -fz * Math.sign(s) * ds; B.z += fx * Math.sign(s) * ds; } else { B.x += fx * Math.sign(f) * df; B.z += fz * Math.sign(f) * df; } this.last = o; return true; } } return false; }
 }

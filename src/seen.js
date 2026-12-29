@@ -106,4 +106,4 @@ function boxOf(o, k, lift) {
 const numbers = L => L.map(o => o.seenId).filter(id => id >= 0);
 const largest = q => { const s = q.scale; return s === undefined ? 1 : typeof s === 'number' ? s : Math.max(...s); };
 /** How far any part of a model reaches from the point it stands on. */
-function sizeOf(c) { let r = 0; c.root?.updateMatrixWorld(true); const from = c.root && new THREE.Vector3().setFromMatrixPosition(c.root.matrixWorld); for (const m of c.meshes) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); r = Math.max(r, g.boundingSphere.center.length() + g.boundingSphere.radius + (m.joint ? AT.setFromMatrixPosition(m.joint.matrixWorld).distanceTo(from) : 0)); } return r * 1.2 + .5; }
+export function sizeOf(c) { let r = 0; c.root?.updateMatrixWorld(true); const from = c.root && new THREE.Vector3().setFromMatrixPosition(c.root.matrixWorld); for (const m of c.meshes) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); r = Math.max(r, g.boundingSphere.center.length() + g.boundingSphere.radius + (m.joint ? AT.setFromMatrixPosition(m.joint.matrixWorld).distanceTo(from) : 0)); } return r * 1.2 + .5; }
