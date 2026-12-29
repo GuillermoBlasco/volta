@@ -106,7 +106,9 @@ export class Show {
   mug(a) { const g = THING.mug(0xe9e4d8), m = new THREE.Group(); for (const q of g) { const me = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25 })); me.position.y = -.05; me.castShadow = true; m.add(me); (this.mugs ||= []).push(me); } a.give('R', m); }
   // ---- the way there
   async arrive() {
-    const u = this.ui, q = this.q, again = this.tries > 0; u.film(true); const seen = q.made ? 'noticedMade' : 'noticed'; if (!this.memory[seen]) { const off = u.note((q.made ? MADE : NOTICE) + ' What they say here is ours, not theirs.'); await this.wait(5.5, true); off(); this.memory[seen] = true; progress.set({ ...progress.get(), [seen]: true }); await this.wait(.3); }
+    const u = this.ui, again = this.tries > 0; u.film(true);
+    const off = u.note((this.q.made ? MADE : NOTICE) + ' What they say here is ours, not theirs.');
+    await this.wait(5.5, true); off(); await this.wait(.3);
     if (!this.o.rang && !again) await this.door(); if (this.o.rang || !again) await this.up(); await this.reception();
   }
   async dip(fn) { this.ui.fade(true); await this.wait(.38); fn?.(); }
