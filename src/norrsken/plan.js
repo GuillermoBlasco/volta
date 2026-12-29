@@ -1,4 +1,4 @@
-import { revolve } from './entrance.js';
+import { revolve, terrace } from './entrance.js';
 export { FRAME, WINDOW, revolve, toWorld, toOwn, turned } from './entrance.js';
 
 /** Width of the house, where its roof line ends on the beach side, and how far each metre inland takes off that end. */
@@ -11,7 +11,7 @@ export const endAt = z => TIP - z * SLANT;
 export const LEVELS = [
   { id: -1, y: -4.3, high: 3.3, light: [1, 0.55], name: 'Inner Flow', text: 'Spa and changing rooms' },
   { id: 0, y: 0, high: 3.55, light: [1.45, 1.4], name: 'Hall', text: 'Reception, FIKA, Inner Flow' },
-  { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot, Enginy' },
+  { id: 1, y: 4.1, high: 3.3, light: [1.7, 3], name: 'First floor', text: 'Orbit, Earthshot' },
   { id: 2, y: 7.9, high: 3.3, light: [1.7, 3], name: 'Second floor', text: 'Remotely, Alinia AI, Cooltra' },
   { id: 3, y: 11.7, high: 3.3, light: [1.7, 3], name: 'Third floor', text: 'Town Hall, Library, Delfos Energy' },
   { id: 4, y: 15.6, high: 3.3, light: [1.7, 1.9], name: 'Norrsken Club', text: 'Skapa, speakeasy, lounge' },
@@ -160,7 +160,7 @@ const FIRST = {
       ['Call 1.7', 'meet', [928, 577, 975, 641], ['w', 0.5], { glass: 'w', table: 'duo', seats: 2 }],
       ['Call 1.8', 'meet', [928, 643, 975, 718], ['w', 0.5], { glass: 'w', table: 'duo', seats: 2 }],
       ['INAB', 'office', [977, 409, 1087, 718], ['s', 0.72], { glass: 's' }],
-      ['P1.08', 'office', [1090, 410, 1318, 538], ['n', 0.94], { glass: 'n' }],
+      ['P1.08', 'office', [1090, 410, 1318, 538], ['n', 0.94], { glass: 'n', largeSign: true }],
       ['P1.09', 'office', [1322, 410, 1528, 538], ['n', 0.06], { glass: 'n' }],
     ]),
   ],
@@ -453,7 +453,6 @@ export function reach(d) {
 
 /** Who works where: the company, its floor, its own desks or office, where one stands to talk to them, and where a host of theirs stands. */
 export const FIRMS = [
-  { id: 'enginy', name: 'Enginy', level: 1, room: 'P1.08', at: spot(E1, 1300, 392), yaw: Math.PI, host: { x: 84.6, z: 4.99 } },
   { id: 'remotely', name: 'Remotely', level: 2, at: spot(E3, 1040, 312), yaw: 0, host: { x: 72.02, z: 2.55 } },
   { id: 'alinia-ai', name: 'Alinia AI', level: 2, at: spot(E3, 1311, 312), yaw: 0, host: { x: 80.15, z: 2.5 } },
   { id: 'cooltra', name: 'Cooltra', level: 2, room: 'Cooltra', where: 'Office on the right, beside the washrooms', at: { x: 69.95, z: 15.35 }, yaw: Math.PI, host: { x: 69.95, z: 16.85 } },
@@ -463,7 +462,7 @@ export const FIRMS = [
 /** The ground floor. The way in is the revolving door on the city side; FIKA has a door of its own to the beach. */
 export const GROUND = {
   revolve,
-  terrace: { x: 31.2, z: 0, w: 2.2 },
+  terrace,
   sign: { x: 23.6, z0: 16.6, z1: 26.2 },
   /** The gates of the hall: the line of their middles, how far apart they stand; of each machine the radius of its round post, the height of its rail, and along it from the middle the post, the reader, the hinge of its wings and its end. */
   gates: { x: 24.4, z0: 11.3, z1: 16.1, lanes: 4, step: 1.18, r: 0.085, high: 0.985, post: -0.66, reader: -0.47, hinge: 0.06, end: 0.7 },

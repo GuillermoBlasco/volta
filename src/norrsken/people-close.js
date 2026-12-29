@@ -4,7 +4,7 @@ import { FIRMS, level } from './plan.js';
 import { cast } from './people-cast.js';
 import { voices } from './people-voice.js';
 
-const ANGLES = { enginy: -.81, 'delfos-energy': Math.PI / 12 };
+const ANGLES = { 'delfos-energy': Math.PI / 12 };
 /** Metres: the hosts of a storey this far above or below are fetched, for one may take the stairs to them; a coworker this near may be spoken to in a moment; one further than this is out of mind. */
 const NEXT_STOREY = 4.6, NEAR = 4.5, GONE = 14;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,7 +59,7 @@ function portrait(house, p, eye) {
 }
 
 /**
- * People with a face of their own among the figures of the crowd. The five hosts are never figures: they are there as soon as their face is, and stay for as long as one is on their storey.
+ * People with a face of their own among the figures of the crowd. The hosts are never figures: they are there as soon as their face is, and stay for as long as one is on their storey.
  * Anybody else changes from figure to face only out of the picture or behind a dark veil. One face stands in one place at a time.
  */
 export function closeUp(house) {

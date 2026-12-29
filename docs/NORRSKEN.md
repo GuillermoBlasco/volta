@@ -1,12 +1,12 @@
 # Norrsken House Barcelona
 
-Find **Norrsken House Barcelona** on the map, at Passeig del Mare Nostrum 15. Walk to the revolving door on the city side. Press **E** to enter without ringing. The five company bells to the right still start interviews from the street.
+Find **Norrsken House Barcelona** on the map, at Passeig del Mare Nostrum 15. Press **E** at the revolving door on the city side or at the FIKA Coffee door on the beach terrace. Both doors work in both directions. To start an interview, press **E** at the brass panel to the right of either door. Both panels list the same four companies.
 
 | Floor | Where to go |
 | --- | --- |
 | −1 | Inner Flow spa: changing rooms, showers, four pools, sauna, infrared, steam, heated couches, float tank. Use a lift or the stairs by the lockers. |
 | 0 | Reception, FIKA by the beach windows, Inner Flow gym, Shala, Flow Cycle and Zendō. |
-| 1 | Enginy in P1.08, Orbit and Earthshot. |
+| 1 | Orbit and Earthshot. |
 | 2 | Turn left out of the lift. Remotely and Alinia AI are at neighbouring desks by the sea. Cooltra has a glazed office on the right of the corridor, beside the washrooms. |
 | 3 | Delfos Energy in P3.04, Town Hall and library. The steps of the Town Hall climb into the club. |
 | 4 | Norrsken Club: Skapa, speakeasy, dining room, long table, lounge, living room by the sea. |
@@ -14,7 +14,7 @@ Find **Norrsken House Barcelona** on the map, at Passeig del Mare Nostrum 15. Wa
 
 ## Check a visit
 
-1. Walk up to reception. Press **E** for the directory. At FIKA, order a flat white. Reopen the menu: the café tab should have increased by €3. This is a game counter, separate from bike hire. Sit on a free chair and stand up again.
+1. Enter from the beach. You should face the FIKA counter. Go back out and enter through the revolving door. Walk up to reception. Press **E** for the directory. At FIKA, order a flat white. Reopen the menu: the café tab should have increased by €3. This is a game counter, separate from bike hire. Sit on a free chair and stand up again.
 2. Try to walk through the closed gates. Press **E** at a reader. Only that lane should open. On the way out it opens from the inside without a tap.
 3. Walk up to any lift and select floor 2. Check that the small map changes. Use **E** under the Remotely sign to start the AI Engineer practice interview. Walk out of the interview to return to the same floor. This is a fictional exercise, not a job listing or a transcript.
 4. Check the other company signs. Walk the main stairs opposite the lifts from the ground floor to the roof, the Orbit stairs from 1 to 2, the steps of the Town Hall from 3 to 4 and the spa stairs from 0 to −1. There is no menu on any of them. Leave through the revolving door or the beach exit by FIKA. The street map and crowd should return.
@@ -28,11 +28,11 @@ The people in the case, dialogue and dollar figures are fictional, not pay data 
 
 ## The people who work there
 
-`src/norrsken/people-cast.js` says who they are: the five hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni), the staff, and Clàudia and Ferran at the pools. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
+`src/norrsken/people-cast.js` says who they are: the four hosts at their companies, six coworkers who sit about the house (Laia, Inés, Mar, Pau, Leo, Toni), the staff, and Clàudia and Ferran at the pools. All are invented. `people-lines.js` has every line and who may say it, `people.js` what one can do with them, `people-close.js` who has a face of their own at the moment, `people-voice.js` who is heard.
 
-The lift and stairs fetch the five hosts’ portraits before arrival. The nearest coworker and member of staff can use their conversation models before a chat. Other coworkers keep their full crowd mesh up to 14 m away. A person changes models out of view or behind a fade. Desk staff leave shoulder bags off the chairs. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes (`gym` in the cast, `trains` in `looks.js`).
+The lift and stairs fetch the hosts’ portraits before arrival. The nearest coworker and member of staff can use their conversation models before a chat. Other coworkers keep their full crowd mesh up to 14 m away. A person changes models out of view or behind a fade. Desk staff leave shoulder bags off the chairs. Whoever leads the stretching puts on a T-shirt, dark trousers and flat shoes (`gym` in the cast, `trains` in `looks.js`).
 
-Head coverings are part of the models, not switches on a face. To request one, set an explicit `face` in `people-cast.js` or `person` on an interview role. The automatic interview cast skips `f06` and `f10` for the five house companies. Other companies and the street crowd use their usual selection.
+Head coverings are part of the models, not switches on a face. To request one, set an explicit `face` in `people-cast.js` or `person` on an interview role. The automatic interview cast skips `f06` and `f10` for the four house companies. Other companies and the street crowd use their usual selection.
 
 Walk up to a host from ten metres, by day and at night: it must be the same person all the way. Talk, then walk off in the middle of a sentence: the card closes and the voice stops. Voices: [INTERVIEW.md](INTERVIEW.md), Voices.
 

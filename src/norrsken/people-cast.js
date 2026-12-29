@@ -4,7 +4,6 @@
  */
 export const cast = {
   remotely: { name: 'Núria', sex: 'f', age: 39, face: 'nuria', body: 'mum' },
-  enginy: { name: 'Roc', sex: 'm', age: 31, face: 'm04', body: 'office_man' },
   'alinia-ai': { name: 'Ivet', sex: 'f', age: 37, face: 'f14', body: 'mum', wear: { hair: 0x59412c, top: 0x978673, bottom: 0x35424f, shoes: 0x43332a } },
   cooltra: { name: 'Dani', sex: 'm', age: 26, face: 'm11', body: 'office_man' },
   'delfos-energy': { name: 'Bruna', sex: 'f', age: 27, face: 'f04', body: 'mum' },

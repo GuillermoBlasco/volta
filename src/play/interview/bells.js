@@ -60,5 +60,5 @@ export class Bells {
   get glow() { return this.dark ? .5 : .06; }
   night(on) { if (on === this.dark) return; this.dark = on; for (const B of this.up.values()) if (B.face) B.face.emissiveIntensity = this.glow; }
   /** The lamp of the bell answers. */
-  press(id) { const B = this.up.get(id); if (B?.panel) return B.panel.press(id); const m = B?.face; if (!m) return; m.emissiveIntensity = 1.4; setTimeout(() => { m.emissiveIntensity = this.glow; }, 700); }
+  press(id, beach) { const B = this.up.get(id); if (B?.panel) return B.panel.press(id, beach); const m = B?.face; if (!m) return; m.emissiveIntensity = 1.4; setTimeout(() => { m.emissiveIntensity = this.glow; }, 700); }
 }

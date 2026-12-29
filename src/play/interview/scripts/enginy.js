@@ -1,7 +1,7 @@
 // Enginy. Everything said here is invented; what is true about the company and the advert: work/dossiers/enginy.md
 export default {
-  company: 'enginy', name: 'Enginy', also: ['Genesy'], color: '#ff5a1f',
-  role: { title: 'Senior Product Designer', team: 'Product', url: 'https://job-boards.eu.greenhouse.io/enginy/jobs/5040281101', seen: '2026-12-25' }, room: 'loft',
+  company: 'enginy', name: 'Enginy', also: ['Genesy'], color: '#238e47',
+  role: { title: 'Senior Product Designer', team: 'Product', url: 'https://job-boards.eu.greenhouse.io/enginy/jobs/5040281101', seen: '2026-12-25' }, room: 'glass', officeFromMap: true,
   people: {
     kai: { person: 'm01k', name: 'Kai Brandt', title: 'Co-founder and CEO', voice: { gender: 'm', age: 32, accent: 'neutral European', mood: 'fast, friendly, always selling' } },
     pol: { name: 'Pol Serrat', title: 'Tech lead', invented: true, voice: { gender: 'm', age: 32, accent: 'Barcelona', mood: 'slow, ironic' } },

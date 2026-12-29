@@ -2,7 +2,7 @@
 //   hint(), key(name)   what E does at a door; src/play/foot.js asks both while she walks
 //   step(dt)            once a step of the world: puts up the signs round her
 //   jump(id)            sets her down in front of a door
-import { atEntrance, houseBell } from '../../norrsken/entrance.js';
+import { atEntrance, fikaBell, houseBell, houseCompany } from '../../norrsken/entrance.js';
 import { FIRMS } from '../../norrsken/plan.js';
 import { on } from '../bus.js'; import { isReady } from '../../outline.js'; import { progress, dreamOpen } from './progress.js'; import { PLAYS } from './plays.js'; import { Bells } from './bells.js'; import { AS } from './families.js'; import { placeOf } from './place.js';
 const SCRIPTS = new Set(PLAYS), REACH = 3.2, SEEN = 150, GONE = 210, clean = s => s.replace(/[<&]/g, ''), many = n => n === 1 ? 'One open role' : `${n} open roles`;
@@ -30,7 +30,16 @@ export class Door {
   seen(D, x, z) { return this.streets.clear(x, z, D.wx + D.nx * .6, D.wz + D.nz * .6); }
   /** The door of c as it is known now; looked up again once its house stands: the nearest real front door, and only without one a wall, moved along when another company's bell is there already. */
   door(c) {
-    let D = this.all.get(c.id); if (D?.sure || D && !isReady(c.x, c.z)) return D; const bell = houseBell(c); if (bell) { bell.level = FIRMS.find(f => f.id === c.id)?.level ?? 2; this.all.set(c.id, bell); return bell; } if (isReady(c.x, c.z)) for (const [, E] of this.entries(c.x, c.z, 34).map(E => [Math.hypot(E.x - c.x, E.z - c.z), E]).sort((a, b) => a[0] - b[0]).slice(0, 4)) if (D = this.beside(c, E)) { this.all.set(c.id, D); return D; }
+    let D = this.all.get(c.id); if (D?.sure || D && !isReady(c.x, c.z)) return D;
+    const bell = houseBell(c);
+    if (bell) { bell.level = FIRMS.find(f => f.id === c.id)?.level ?? 2; this.all.set(c.id, bell); return bell; }
+    if (c.bell) {
+      const { wx, wz, nx, nz } = c.bell;
+      D = { id: c.id, c, name: c.name, ...c.bell, x: wx + nx, z: wz + nz, yaw: Math.atan2(-nx, nz), sure: true, side: 1, leaf: true };
+      this.all.set(c.id, D);
+      return D;
+    }
+    if (isReady(c.x, c.z)) for (const [, E] of this.entries(c.x, c.z, 34).map(E => [Math.hypot(E.x - c.x, E.z - c.z), E]).sort((a, b) => a[0] - b[0]).slice(0, 4)) if (D = this.beside(c, E)) { this.all.set(c.id, D); return D; }
     D = { id: c.id, c, name: c.name, ...Door.of(this.streets, c), sure: isReady(c.x, c.z) };
     if (!D.free) for (const s of [0, 1.7, -1.7, 3.4, -3.4, 5.1, -5.1]) { const x = D.wx - D.nz * s, z = D.wz + D.nx * s; if ([...this.all.values()].some(o => o.id !== c.id && o.nx !== undefined && Math.hypot(o.wx - x, o.wz - z) < 1.5)) continue; const w = s ? wall(this.streets, x + D.nx * 1.5, z + D.nz * 1.5, -D.nx, -D.nz, 3) : { x, z, nx: D.nx, nz: D.nz }; if (!w) continue; Object.assign(D, { wx: w.x, wz: w.z, nx: w.nx, nz: w.nz, x: w.x + w.nx, z: w.z + w.nz, yaw: Math.atan2(-w.nx, w.nz) }); break; }
     if (!D.free && isReady(c.x, c.z)) for (const s of [1, -1]) if ([1.15, 1.9, 2.65].every(o => { const x = D.wx + D.nz * o * s, z = D.wz - D.nx * o * s, q = this.streets.resolve({ x: x + D.nx * .25, z: z + D.nz * .25 }, .4); return q && !q.loose && q.nx * D.nx + q.nz * D.nz > .8; })) { D.side = s; D.leaf = true; break; } // a house without a door gets one
@@ -54,8 +63,9 @@ export class Door {
     let next = null, nd = SEEN; for (const c of F.values()) { const d = Math.hypot(c.x - p.x, c.z - p.z), up = this.bells.has(c.id); if (up && d > GONE) this.bells.drop(c.id); else if (!up && d < nd && isReady(c.x, c.z)) { nd = d; next = c; } } if (next) {
       const door = this.door(next);
       if (door.house) {
-        this.houseDoors = [...F.values()].filter(c => houseBell(c)).map(c => this.door(c));
+        this.houseDoors = [...F.values()].filter(c => houseCompany(c.id)).map(c => this.door(c));
         this.houseDoors.sort((a, b) => (a.wx - b.wx) * a.nz - (a.wz - b.wz) * a.nx);
+        this.fikaDoors = this.houseDoors.map(d => ({ ...d, ...fikaBell }));
         this.bells.bank(this.houseDoors);
       } else this.bells.put(door);
     }
@@ -69,6 +79,7 @@ export class Door {
   nearby(p) {
     if (this.inside) return [];
     const distance = d => Math.hypot(d.x - p.x, d.z - p.z);
+    if (this.fikaDoors && distance(fikaBell) < 1.75 && !atEntrance(p)) return this.fikaDoors;
     const near = [...this.all.values()].filter(d => d.sure && distance(d) < REACH && !(d.house && atEntrance(p)));
     near.sort((a, b) => distance(a) - distance(b));
     return near[0]?.house && this.houseDoors ? this.houseDoors : near;
@@ -92,7 +103,7 @@ export class Door {
   }
   /** The panel of one company: its jobs, or what one could be there. */
   ring(D) {
-    if (D.house) this.bells.press(D.id);
+    if (D.house) this.bells.press(D.id, D.beach);
     this.jobs(D);
   }
   jobs(D, host) {

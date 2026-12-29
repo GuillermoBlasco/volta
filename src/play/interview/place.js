@@ -16,5 +16,6 @@ function guess(c, base, h) {
 export function placeOf(c) {
   const h = hash(c.id), base = c.room || 'loft', level = c.level ?? (c.house === 'tower' ? 11 + h % 8 : undefined) ?? { garden: 1 + h % 4, loft: h % 3, factory: h % 2, lab: h % 4, glass: 2 + h % 7 }[base] ?? 1 + h % 4, door = c.floor ? '' : level && base === 'garden' ? ` ${1 + (h >> 4) % 2}a` : '';
   const house = c.house || (level >= 9 ? 'tower' : { garden: 'eixample', loft: 'factory', factory: 'factory', lab: 'modern', glass: 'modern' }[base]), look = c.look || guess(c, base, h);
-  return { level, floor: /^(\d+(r|n|t|è|a)\b|Baixos|Entresol|Principal|Àtic|Sobreàtic)/.test(c.floor || '') && c.floor.length < 13 ? c.floor : plate(level) + (c.floor ? '' : door), house, logo: c.logo ? `./data/logos/${c.logo}` : null, look: look.window === 'tall' && house !== 'eixample' ? { ...look, window: 'gallery' } : look /* a high window of a new house is no casement */ };
+  const skyline = Number.isFinite(look.bearing) ? { x: c.x, z: c.z, bearing: look.bearing } : undefined;
+  return { level, skyline, floor: /^(\d+(r|n|t|è|a)\b|Baixos|Entresol|Principal|Àtic|Sobreàtic)/.test(c.floor || '') && c.floor.length < 13 ? c.floor : plate(level) + (c.floor ? '' : door), house, logo: c.logo ? `./data/logos/${c.logo}` : null, look: look.window === 'tall' && house !== 'eixample' ? { ...look, window: 'gallery' } : look /* a high window of a new house is no casement */ };
 }
