@@ -152,6 +152,10 @@ function relayer(renderer, stack, layer, data) {
 export class Crowd extends THREE.BatchedMesh {
   #lids;
   #ownGeometry;
+  #poseRows;
+  #slots;
+  #staging;
+  #posesPending = false;
   /** Takes ownership of a nonempty list of decoded bodies and packs the prop meshes.
    * Pass a Crowd and prop IDs instead to borrow its geometry and textures. The owner must outlive this crowd. */
   constructor(bodies, props = [], max = 240, outfits = 0) {
@@ -232,7 +236,17 @@ export class Crowd extends THREE.BatchedMesh {
   }
   #rows(max) {
     const g = this.geometry, lids = this.#lids, L = this.tex[0].image.depth;
-    this.data = new Float32Array(W * max * 4); this.placed = new Int32Array(max).fill(-9); this.turn = 0; this.bones = new THREE.DataTexture(this.data, W, max, THREE.RGBAFormat, THREE.FloatType); const M = this.maxDraw = max * 3; this.ids = new Uint32Array(M * 2); this.list = new THREE.DataTexture(this.ids, M, 2, THREE.RedIntegerFormat, THREE.UnsignedIntType); this.list.internalFormat = 'R32UI';
+    this.data = new Float32Array(W * max * 4); this.placed = new Int32Array(max).fill(-9); this.turn = 0;
+    this.#poseRows = Array.from({ length: max }, (_, i) => this.data.subarray(i * W * 4, (i + 1) * W * 4));
+    this.#slots = new Int32Array(max);
+    this.#staging = new THREE.DataTexture(new Float32Array(this.data.length), W, max, THREE.RGBAFormat, THREE.FloatType);
+    this.bones = new THREE.DataTexture(null, W, max, THREE.RGBAFormat, THREE.FloatType);
+    this.bones.source.dataReady = false;
+    this.bones.needsUpdate = true;
+    const M = this.maxDraw = max * 3;
+    this.ids = new Uint32Array(M * 2);
+    this.list = new THREE.DataTexture(new Uint32Array(M * 2), M, 2, THREE.RedIntegerFormat, THREE.UnsignedIntType);
+    this.list.internalFormat = 'R32UI';
     this.main = { s: new Int32Array(M), c: new Int32Array(M), n: 0 }; this.dark = { s: new Int32Array(M), c: new Int32Array(M), n: 0 }; this.use(this.main); this.boundingSphere = g.boundingSphere; this.boundingBox = g.boundingBox; this.frustumCulled = false; this.castShadow = this.receiveShadow = true; this.tris = 0;
     this.weave = sharedWeave ??= weave(); const uni = row => ({ pBones: { value: this.bones }, pLids: { value: lids }, pList: { value: this.list }, pRow: { value: row }, pTop: { value: L - 1 }, pCol: { value: this.tex[0] }, pAux: { value: this.tex[1] }, pWeave: { value: this.weave }, uWet: U.uWet }); const vert = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <batching_vertex>', SKIN); if (!s.vertexShader.includes('batchingMatrix = pM')) throw new Error('people shader'); };
     const m = this.material; m.userData.noStandIn = true;
@@ -278,12 +292,38 @@ export class Crowd extends THREE.BatchedMesh {
   }
   dispose() {
     if (this.#ownGeometry) this.geometry = this.#ownGeometry;
+    this.#staging.dispose();
     this.bones.dispose();
     this.list.dispose();
     super.dispose();
   }
   use(l) { this._multiDrawStarts = l.s; this._multiDrawCounts = l.c; this._multiDrawCount = l.n; }
-  onBeforeRender(renderer) { this.renderer = renderer; this.use(this.main); } onBeforeShadow(renderer) { this.renderer = renderer; this.use(this.dark); }
+  #packList(list, offset) {
+    const poses = this.#staging.image, ids = this.list.image.data;
+    for (let i = offset; i < offset + list.n; i++) {
+      const row = this.ids[i];
+      let slot = this.#slots[row];
+      if (slot < 0) {
+        this.#slots[row] = slot = poses.height++;
+        poses.data.set(this.#poseRows[row], slot * W * 4);
+      }
+      ids[i] = slot;
+    }
+  }
+  #prepare(renderer, list) {
+    this.renderer = renderer;
+    this.use(list);
+    if (!this.#posesPending || !list.n) return;
+    this.#slots.fill(-1);
+    this.#staging.image.height = 0;
+    this.#packList(this.main, 0);
+    this.#packList(this.dark, this.maxDraw);
+    renderer.copyTextureToTexture(this.#staging, this.bones);
+    this.list.needsUpdate = true;
+    this.#posesPending = false;
+  }
+  onBeforeRender(renderer) { this.#prepare(renderer, this.main); }
+  onBeforeShadow(renderer) { this.#prepare(renderer, this.dark); }
   begin() { this.turn++; this.main.n = this.dark.n = this.under.count = 0; this.tris = 0; this.wardrobe?.begin(); }
   /** Puts one drawing on the list. row: which person; part: {start, count}. */
   add(l, part, row) { if (!part.count || l.n >= this.maxDraw) return; l.s[l.n] = part.start; l.c[l.n] = part.count; this.ids[(l === this.dark ? this.maxDraw : 0) + l.n] = row; l.n++; if (l === this.main) this.tris += part.count / 3; }
@@ -295,6 +335,6 @@ export class Crowd extends THREE.BatchedMesh {
     this.under.put(X + c * mx - q * mz, Y - .002, Z + q * mx + c * mz, Math.atan2(q, c), .36, sit ? .3 : .42, .34 * k); if (push) { const z = -.78; this.under.put(X - q * z, Y - .002, Z + c * z, Math.atan2(q, c), .42, .62, .6 * k); } }
   /** pal: 11 times [r, g, b, roughness] in linear light: slots, then two colours for held things. */
   colours(row, pal) { this.data.set(pal, (row * W + PAL) * 4); }
-  end() { this.wardrobe?.update(); const u = this.under; u.visible = u.count > 0; if (u.count) { u.instanceMatrix.clearUpdateRanges(); u.instanceMatrix.addUpdateRange(0, u.count * 16); u.instanceMatrix.needsUpdate = true; u.instanceColor.clearUpdateRanges(); u.instanceColor.addUpdateRange(0, u.count * 3); u.instanceColor.needsUpdate = true; } this.bones.needsUpdate = true; this.list.needsUpdate = true; this.use(this.main); this.visible = this.main.n > 0 && this.material.visible; }
+  end() { this.wardrobe?.update(); const u = this.under; u.visible = u.count > 0; if (u.count) { u.instanceMatrix.clearUpdateRanges(); u.instanceMatrix.addUpdateRange(0, u.count * 16); u.instanceMatrix.needsUpdate = true; u.instanceColor.clearUpdateRanges(); u.instanceColor.addUpdateRange(0, u.count * 3); u.instanceColor.needsUpdate = true; } this.#posesPending = true; this.use(this.main); this.visible = this.main.n > 0 && this.material.visible; }
   copy() { return this; } raycast() {} computeBoundingSphere() {} computeBoundingBox() {}
 }
