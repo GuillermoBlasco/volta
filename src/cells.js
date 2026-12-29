@@ -70,7 +70,9 @@ export class Cells {
   }
   show(c) { c.group.visible = true; c.state = 'ready'; this.seen?.stand(c); READY[slot(c.cx, c.cz)] = 255; cover(c.cx, c.cz, c.ground); MASK.value.needsUpdate = GROUND.value.needsUpdate = true; this.stats.built++; for (const p of this.parts) p.part.shown?.(c); this.onchange?.(c, true); }
   *drop(c) {
-    for (let n = 0; n < 20 && this.seen?.leans(c); n++) yield 'wait'; this.seen?.gone(c); if (c.state === 'ready') { READY[slot(c.cx, c.cz)] = 0; cover(c.cx, c.cz, null); MASK.value.needsUpdate = GROUND.value.needsUpdate = true; this.onchange?.(c, false); } if (c.group) this.scene.remove(c.group); for (const p of c.begun.reverse()) { if (p.part.remove) yield* this.run(c, p.part.remove(c), p.name + ' off'); yield; }
+    for (let n = 0; n < 20 && this.seen?.leans(c); n++) yield 'wait'; this.seen?.gone(c); if (c.state === 'ready') { READY[slot(c.cx, c.cz)] = 0; cover(c.cx, c.cz, null); MASK.value.needsUpdate = GROUND.value.needsUpdate = true; this.onchange?.(c, false); } if (c.group) this.scene.remove(c.group);
+    for (const o of c.meshes) o.cellDropped = true;
+    for (const p of c.begun.reverse()) { if (p.part.remove) yield* this.run(c, p.part.remove(c), p.name + ' off'); yield; }
     this.fresh = this.fresh.filter(q => q[1] !== c); let n = 0; for (const o of c.meshes) { o.removeFromParent(); o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (++n % 6 === 0) yield; } c.meshes = []; c.group = c.pack = c.street = c.above = c.high = null; c.rasters = []; this.stats.dropped++;
   }
   /** Hands some shapes to the graphics card: each is in the picture for one frame with nothing in it. */
