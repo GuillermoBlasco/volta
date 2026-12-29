@@ -302,12 +302,39 @@ export function single(c) {
   const { root, J } = skeleton(c); root.meshes = []; for (const p of c.list) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = !p.mat.userData.noShadow; m.receiveShadow = true; J[p.joint].add(m); root.meshes.push(m); } root.J = J; root.tick = (t, s = {}) => c.animate?.(J, t, s); return root;
 }
 const AT = new THREE.Matrix4(), TO = new THREE.Matrix4();
+function updateInstances(attribute, n) {
+  if (attribute.updateRanges.length) attribute.clearUpdateRanges();
+  if (n > 0 && n < attribute.count) attribute.addUpdateRange(0, n * attribute.itemSize);
+  attribute.needsUpdate = true;
+}
 /** Many copies. set(list) each time the neighbourhood changes; list items: {x,y,z,yaw,scale,color,state}. yaw is a compass bearing for models whose front faces -z. */
 export class Crowd {
   constructor(scene, c, max = 64) { this.c = c; this.max = max; const { root, J } = skeleton(c); this.root = root; this.J = J; this.n = 0; this.items = []; this.meshes = c.list.map(p => { const m = new THREE.InstancedMesh(p.geo, p.mat, max); m.crowd = this; m.castShadow = !p.mat.userData.noShadow && !/brake|siren|blue/.test(p.joint); m.receiveShadow = true; m.count = 0; m.visible = false; m.joint = J[p.joint]; m.coat = p.slot === 'car' || !!p.tint; m.tinted = p.slot === 'tint' || p.slot === 'hull' || p.slot === 'canvas' || m.coat; scene.add(m); return m; }); this.col = new THREE.Color(); this.wheels(); }
   /** Vehicles stand on the slope with all their wheels; everything else stands upright on the ground at its own place. */
   wheels() { if (this.c.meta?.kind !== 'vehicle') return; const b = new THREE.Box3(); for (const m of this.meshes) if (m.joint === this.root) { m.geometry.boundingBox ?? m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); } const w = b.max.x - b.min.x, l = b.max.z - b.min.z; if (l > .5) this.lay = [l * .32, w > 1.2 ? w * .42 : 0]; }
   set(items) { this.items = items; this.pose(0, true); }
-  pose(t, force) { if (!force && !this.c.animate) return; const n = Math.min(this.items.length, this.max); for (let i = 0; i < n; i++) { const o = this.items[i]; this.root.position.set(o.x, o.y ?? 0, o.z); this.root.rotation.set(o.pitch ?? 0, -(o.yaw ?? 0), o.roll ?? 0); this.root.scale.setScalar(o.scale ?? 1); this.c.animate?.(this.J, t + (o.phase ?? 0), o.state ?? {}); this.root.updateMatrixWorld(true); const e = this.root.matrixWorld.elements, T = this.lay ? stance(e[12], e[14], o.yaw ?? 0, ...this.lay, TO) : TO.makeTranslation(0, H(e[12], e[14]), 0); for (const m of this.meshes) { AT.multiplyMatrices(T, m.joint.matrixWorld); sink(AT.elements); m.setMatrixAt(i, AT); if (m.tinted) m.setColorAt(i, m.coat ? coat(o, this.col) : this.col.set(o.color ?? 0xffffff)); } } for (const m of this.meshes) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+  pose(t, force) {
+    if (!force && !this.c.animate) return;
+    const n = Math.min(this.items.length, this.max);
+    for (let i = 0; i < n; i++) {
+      const o = this.items[i];
+      this.root.position.set(o.x, o.y ?? 0, o.z); this.root.rotation.set(o.pitch ?? 0, -(o.yaw ?? 0), o.roll ?? 0); this.root.scale.setScalar(o.scale ?? 1);
+      this.c.animate?.(this.J, t + (o.phase ?? 0), o.state ?? {}); this.root.updateMatrixWorld(true);
+      const e = this.root.matrixWorld.elements, T = this.lay ? stance(e[12], e[14], o.yaw ?? 0, ...this.lay, TO) : TO.makeTranslation(0, H(e[12], e[14]), 0);
+      let joint, lastCoat;
+      for (const m of this.meshes) {
+        if (m.joint !== joint) { joint = m.joint; AT.multiplyMatrices(T, joint.matrixWorld); sink(AT.elements); }
+        m.setMatrixAt(i, AT);
+        if (!m.tinted) continue;
+        if (m.coat !== lastCoat) { lastCoat = m.coat; if (m.coat) coat(o, this.col); else this.col.set(o.color ?? 0xffffff); }
+        m.setColorAt(i, this.col);
+      }
+    }
+    for (const m of this.meshes) {
+      m.count = n; m.visible = n > 0;
+      updateInstances(m.instanceMatrix, n);
+      if (m.instanceColor) updateInstances(m.instanceColor, n);
+    }
+  }
 }
 export const triangles = c => c.list.reduce((t, p) => t + (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3, 0);
