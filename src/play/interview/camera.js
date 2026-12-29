@@ -1,9 +1,13 @@
 // The camera of an interview: named shots worked out from where the heads are, slow moves, a hand that shakes when it goes badly, and a lens with soft focus behind.
 import * as THREE from 'three'; import { BOARD, SCREEN } from './room.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, n1 = t => Math.sin(t * 1.7) * .5 + Math.sin(t * 2.9 + 1.3) * .3 + Math.sin(t * 5.3 + 4.1) * .2;
-/** Every shot: ctx { them: head of who speaks, other, you, side (-1 | 1), all: heads of the others } -> { p, at, fov, push (metres in 10 s), drift [x, y], focus, aperture } */
+/** Every shot: ctx { them: head of who speaks, other, you, side (-1 | 1), all: heads of the others, skyline: optional window viewpoint } -> { p, at, fov, push (metres in 10 s), drift [x, y], focus, aperture } */
 export const SHOTS = {
-  wide: c => ({ p: V(2.75 * c.side, 1.95, 3.35), at: V(-.35 * c.side, 1.02, -.55), fov: 41, push: .35, drift: [-.22 * c.side, 0], aperture: .5, focus: V(0, 1.1, -.4) }),
+  wide: c => ({
+    p: V(2.75 * c.side, c.skyline ? 1.27 : 1.95, 3.35),
+    at: V(-.35 * c.side, c.skyline ? 1.08 : 1.02, -.55),
+    fov: 41, push: .35, drift: [-.22 * c.side, 0], aperture: c.skyline ? .31 : .5, focus: V(0, 1.1, -.4),
+  }),
   two: c => { const m = mid(c.all), w = Math.max(.5, spread(c.all)); return { p: V(m.x * .3 + .12 * c.side, 1.34, m.z + 1.62 + w * .62), at: V(m.x, m.y - .13, m.z), fov: 33, push: .12, drift: [.05 * c.side, 0], focus: m, aperture: 1 }; },
   them: c => { const t = c.them, d = dir(c.you, t), s = V(-d.z, 0, d.x).multiplyScalar(.17 * c.side); return { p: t.clone().addScaledVector(d, -1.5).add(s).setY(t.y + .02), at: V(t.x, t.y - .085, t.z), fov: 22, push: .09, drift: [.03 * c.side, 0], focus: t, aperture: 1.6 }; },
   close: c => { const t = c.them, d = dir(c.you, t), s = V(-d.z, 0, d.x).multiplyScalar(-.24 * c.side); return { p: t.clone().addScaledVector(d, -1.28).add(s).setY(t.y - .01), at: V(t.x, t.y - .05, t.z), fov: 18, push: .2, drift: [0, 0], focus: t, aperture: 2.4 }; },

@@ -340,7 +340,8 @@ function fit(L, F) {
       at = { n: [r.x0 + k * w, r.z0 - 0.07, 0], s: [r.x0 + k * w, r.z1 + 0.07, PI], w: [r.x0 - 0.07, r.z0 + k * d, PI / 2], e: [r.x1 + 0.07, r.z0 + k * d, -PI / 2] }[s],
       off = k > 0.5 ? -0.95 : 0.95,
       firm = FIRMS.find(q => q.level === L.id && q.room === r.name),
-      text = firm?.name || r.name;
+      text = firm?.name || r.name,
+      large = firm || r.largeSign;
     if (r.table !== 'duo')
       L.sign(
         `<rect width='100%' height='100%' fill='#1d2022'/>${word(text, text.length > 12 ? 40 : 52, '#f4f3ee')}`,
@@ -348,8 +349,8 @@ function fit(L, F) {
         L.y + 1.62,
         at[1] + (s === 'e' || s === 'w' ? off : 0),
         at[2] + PI,
-        firm ? 1.1 : 0.62,
-        firm ? 0.28 : 0.16,
+        large ? 1.1 : 0.62,
+        large ? 0.28 : 0.16,
         { fine: 300 }
       );
   }

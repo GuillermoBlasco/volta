@@ -1,12 +1,10 @@
-const hostesses = ['remotely', 'alinia-ai', 'delfos-energy'], hosts = ['enginy', 'cooltra'], women = ['laia', 'ines', 'mar'], men = ['pau', 'leo', 'toni'];
+const hostesses = ['remotely', 'alinia-ai', 'delfos-energy'], hosts = ['cooltra'], women = ['laia', 'ines', 'mar'], men = ['pau', 'leo', 'toni'];
 
 /** Everything said in the house outside the interviews. by: who of people-cast.js may say it, one or several. Change a word, and the line is silent until tools/interview-voices.mjs has made it again. */
 export const lines = [
   { id: 'remotely', by: 'remotely', text: 'Got a minute? We’re trying to work out how a bakery ordered a month’s worth of croissants before breakfast.' },
   { id: 'remotely.work', by: 'remotely', text: 'We help developers in Latin America and Europe land better-paid jobs with US companies. Our forward-deployed engineers work alongside customers. Today that means standing by a kitchen printer.' },
   { id: 'remotely.offer', by: 'remotely', text: 'One thing before you go in. If a developer negotiates a raise, that money goes to the developer. The company pays our fee separately.' },
-  { id: 'enginy', by: 'enginy', text: 'I just caught a draft that opened with “Hi, Sales Department”. Good thing it was a draft. Are you here to meet the team?' },
-  { id: 'enginy.work', by: 'enginy', text: 'We help sales teams find potential customers and write to them. I’m checking whether I’d actually reply to any of these messages.' },
   { id: 'alinia-ai', by: 'alinia-ai', text: 'Can I try a question on you? If an assistant promises a refund it can’t give, who catches it?' },
   { id: 'alinia-ai.work', by: 'alinia-ai', text: 'We check whether AI systems follow the rules. I’ve asked for the same refund six ways. On the seventh, I’m going to ask in Catalan.' },
   { id: 'cooltra', by: 'cooltra', text: 'You found us! People usually walk past our door looking for the bathrooms. Are you here for an interview?' },

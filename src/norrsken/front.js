@@ -4,7 +4,7 @@ import { L } from '../light/chunks.js';
 import { U } from '../data.js';
 import { H } from '../land.js';
 import { finished } from '../kit.js';
-import { FRAME, WINDOW, revolve, toWorld } from './entrance.js';
+import { FRAME, WINDOW, revolve, terrace, toWorld } from './entrance.js';
 import { unpack } from './unpack.js';
 
 export const metal = finished('kept', { color: 0xb9b7ad, roughness: 0.34, metalness: 0.9 });
@@ -215,6 +215,10 @@ function build(streets) {
   const view = openWindow(x, z, group.position.y);
   for (const part of [wall, door, glass]) part.traverse(o => (o.receiveShadow = true));
   wall.traverse(o => (o.castShadow = true));
-  group.add(wall, door, sign, glass, view.group);
+  const cafe = nameplate('FIKA COFFEE', 2.8, 0.6);
+  cafe.rotation.y = Math.PI;
+  cafe.position.set(terrace.x - revolve.x, 2.92, terrace.z - revolve.z - 0.16);
+  box(group, dark, cafe.position.x, cafe.position.y, cafe.position.z + 0.08, 3.05, 0.64, 0.14);
+  group.add(wall, door, sign, glass, view.group, cafe);
   return { group, rotor, ready: hallBehind(view).catch(e => console.error('The hall behind the front', e)) };
 }

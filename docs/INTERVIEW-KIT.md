@@ -37,9 +37,9 @@ Use them in places where every firm fits: "It happens to one customer in five hu
 
 - `companies.json`: `address` (street and number as the city writes them), `x z` (that house number in the city's own list), `floor`, `level`, `house`, `look`, `near: true` when only the pin was known and the nearest number stands for it, `out: true` for another town.
 - `python -I tools/addresses.py <carrerer.csv and direle.csv of Open Data BCN> <folder with one <id>.json per company>` places them. A file there: `{ id, address: { street, number, floor, cp, town, kind, source }, level, house }`. Then run `tools/firms.py <folder of looks>`: `{ id, photos, sure, look }`, the words of a look are in `docs/INTERVIEW.md`.
-- `src/buildings.js` notes every front door while it builds a house (`cell.doors`); the bell hangs beside the nearest one within 34 m. A house without a door gets a glass one.
+- `src/buildings.js` notes every front door while it builds a house (`cell.doors`); the bell hangs beside the nearest one within 34 m. A house without a door gets a glass one. If the nearest door is across the street, `bell` can give the sign position `wx, wz` on the correct wall and its outward unit normal `nx, nz`.
 - `src/play/interview/place.js` makes up what nobody knows: storey, plate, kind of house, an office in the colour of the company. Always the same for the same company.
-- Offices seen on pictures: 34 companies. The pictures were only looked at.
+- Enginy is at [Aticco Diagrame](https://aticco.com/en/coworking-glories/), Carrer de Pere IV, 105. The window frames, pale floor and view towards Torre Glòries follow the building photos. The room layout and floor are estimates. For a `city` view in the 22@, `look.bearing` sets the view from the company pin in degrees clockwise from north. The skyline covers only the sector towards the hills. Set `officeFromMap: true` in a script to use the same office in standalone previews.
 
 ## New jobs
 

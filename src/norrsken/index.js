@@ -4,7 +4,7 @@ import { U } from '../data.js';
 import { LOOK } from '../light/finish.js';
 import { Stage } from '../inside/stage.js';
 import { breath } from '../transit/kit/breath.js';
-import { atEntrance, FRAME, revolve, toOwn, toWorld, turned } from './entrance.js';
+import { atEntrance, FRAME, revolve, terrace, toOwn, toWorld, turned } from './entrance.js';
 import { movingDoors } from './doors.js';
 import { houseFront } from './front.js';
 import { HouseFloors } from './walk.js';
@@ -16,9 +16,10 @@ import { floorMap } from './map.js';
 import { inSight } from './sight.js';
 
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-const entrance = toWorld(revolve.x, revolve.z + 2.45);
+const entrance = toWorld(revolve.x, revolve.z + 2.45),
+  fika = toWorld(terrace.x, terrace.z - 2.45);
 /** Where one comes out, far enough from the glass that the eye behind her is out of it too: by the revolving door, by FIKA on the beach side. */
-const outside = { city: toWorld(revolve.x, revolve.z + 5.6), beach: toWorld(31.2, -4.6) };
+const outside = { city: toWorld(revolve.x, revolve.z + 5.6), beach: toWorld(terrace.x, terrace.z - 4.6) };
 
 export class Norrsken {
   constructor(below) {
@@ -38,6 +39,14 @@ export class Norrsken {
       icon: 'door',
       label: 'Norrsken House Barcelona',
       data: { text: 'Walk up to the revolving door and press E. The company bells are on the right.' },
+    });
+    this.G.gps?.add({
+      id: 'norrsken-fika',
+      x: fika[0],
+      z: fika[1],
+      icon: 'door',
+      label: 'FIKA · Norrsken House',
+      data: { text: 'Cross the terrace and press E at the café door. The company bells are on the right.' },
     });
     this.veil = document.createElement('div');
     this.veil.style.cssText = 'position:fixed;inset:0;background:#12100e;transition:opacity .15s;opacity:0;pointer-events:none';
@@ -77,7 +86,7 @@ export class Norrsken {
     if (this.inside && !this.on) this.end();
     if (distance > 165) return;
     if (distance < 7) this.front.rotor.rotation.y += dt * (this.busy ? 1.8 : 0.48);
-    if (distance < 52 && !this.loading && !this.failed) this.need().catch(() => {});
+    if (!this.loading && !this.failed && (distance < 52 || Math.hypot(p.x - fika[0], p.z - fika[1]) < 52)) this.need().catch(() => {});
   }
 
   need() {
@@ -137,20 +146,23 @@ export class Norrsken {
     }
   }
 
-  async enter() {
+  async enter(side = atEntrance(this.foot.pos)) {
     const F = this.foot;
-    if (this.on || this.busy || !F.on || F.away) return;
+    const ready = () => F.on && !F.away && atEntrance(F.pos) === side;
+    if (!side || this.busy || !ready()) return;
     this.busy = true;
     F.glide();
     this.ui.hint('Entering Norrsken House…');
     try {
       await this.need();
-      if (F.away || !F.on || !atEntrance(F.pos)) return;
+      if (!ready()) return;
       await this.fade(() => {
-        if (F.away || !F.on || !atEntrance(F.pos)) return;
+        if (!ready()) return;
         this.outsideView = F.view;
         F.view = 0;
-        this.stand(0, ...this.house.levels.get(0).info.marks.enter, 0.75);
+        const { marks } = this.house.levels.get(0).info;
+        if (side === 'beach') this.stand(0, marks.terrace[0], marks.terrace[1] + 1, Math.PI);
+        else this.stand(0, ...marks.enter, 0.75);
         this.b.mode = 'below';
         this.inside = true;
         this.members = membersOf(this);
@@ -160,8 +172,8 @@ export class Norrsken {
         this.G.sound.one('gear', 0.12, { rate: 0.6 });
         this.ui.toast(
           'Norrsken House',
-          'Walk around the sofas to reception. Tap your card at the glass gates.',
-          'FIKA is by the beach windows. Lifts and stairs are past the gates; both go up to the roof.',
+          side === 'beach' ? 'Welcome to FIKA. Follow the windows to your right for reception.' : 'Walk around the sofas to reception. FIKA is by the beach windows.',
+          'Tap your card at the glass gates for the lifts and stairs to the roof.',
           5500
         );
       });
@@ -209,7 +221,9 @@ export class Norrsken {
   action() {
     if (this.busy) return null;
     if (this.on) return this.visit.action();
-    if (!this.foot.away && atEntrance(this.foot.pos)) return ['Enter Norrsken House · Revolving door', () => this.enter()];
+    if (this.foot.away) return;
+    const side = atEntrance(this.foot.pos);
+    if (side) return [side === 'beach' ? 'Enter Norrsken House · FIKA' : 'Enter Norrsken House · Revolving door', () => this.enter(side)];
   }
   hint() {
     const action = this.action();
