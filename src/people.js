@@ -6,8 +6,8 @@ import { Grid, greenGroup } from './streets.js';
 import { reachFrom } from './sticky.js';
 import { Crowd, loadBody } from './people/crowd.js'; import { solve, stride } from './people/pose.js'; import { things } from './people/things.js'; import { CAST, palette, IDS, AREAS, MIX, looks } from './people/cast.js';
 import { OUTFITS, outfitFile } from './people/wardrobe.js';
-const MAX = 220, SEE = 95, GONE = 118, TAU = Math.PI * 2; let made = null; // the bodies are shared with the album
-export const bodies = () => made ||= Promise.all(IDS.map(id => loadBody(id).catch(e => { console.error(e); return null; }))).then(L => L.filter(Boolean));
+const MAX = 220, SEE = 95, GONE = 118, TAU = Math.PI * 2;
+export const bodies = () => Promise.all(IDS.map(id => loadBody(id).catch(e => { console.error(e); return null; }))).then(L => L.filter(Boolean));
 
 export class People {
   constructor(scene, streets) {
@@ -15,7 +15,7 @@ export class People {
     // the album looks for passers-by by these four names; everyone counts as one of them
     this.walkers = ['ped_man', 'ped_woman', 'ped_city', 'ped_young'].map(id => ({ id, size: 1.75, a: { items: [], meshes: [] }, get list() { return this.a.items; }, place() {}, draw() {} })); this.kind = Object.fromEntries(this.walkers.map(w => [w.id, w]));
   }
-  async load(say) { const L = await bodies(); this.crowd = new Crowd(L.map(b => ({ ...b })), things(), 240, 32); this.B = Object.fromEntries(this.crowd.bodies.map(b => [b.id, b])); this.ids = IDS.filter(i => this.B[i]); this.scene.add(this.crowd); this.walkers[0].a.meshes.push(this.crowd); say?.(); return this; }
+  async load(say) { this.crowd = new Crowd(await bodies(), things(), 240, 32); this.B = Object.fromEntries(this.crowd.bodies.map(b => [b.id, b])); this.ids = IDS.filter(i => this.B[i]); this.scene.add(this.crowd); this.walkers[0].a.meshes.push(this.crowd); say?.(); return this; }
   /** Where people stop in a cell: beside its street furniture (c.L) and at its painted crossings (x, z, road direction, road width, 1 for a zebra). */
   *add(c) {
     const L = c.L, S = this.s, cross = c.pack.get('cross').subarray(0, c.pack.head.cross * 5), mine = c.people = []; let nth = 0; const base = (c.cx + 64) * 128 + c.cz + 64, note = (g, o, x, z) => { g.add(o, x, z, x, z); mine.push([g, o, x, z]); }, add = (o, lx, lz, turn, how) => { const f = [Math.sin(o.yaw), -Math.cos(o.yaw)], x = o.x - f[1] * lx - f[0] * lz, z = o.z + f[0] * lx - f[1] * lz; note(this.spots, { x, z, yaw: o.yaw + turn, id: base * 65536 + ++nth, ...how }, x, z); }; yield;
