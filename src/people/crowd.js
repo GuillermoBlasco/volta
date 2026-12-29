@@ -144,14 +144,32 @@ class Under extends THREE.InstancedMesh {
   raycast() {}
 }
 export class Crowd extends THREE.BatchedMesh {
-  /** bodies: from loadBody; props: [{ geo with uv, bone }] drawn with flat colours; max: people. */
+  #lids;
+  #ownGeometry;
+  /** Takes ownership of a nonempty list of decoded bodies and packs the prop meshes.
+   * Pass a Crowd and prop IDs instead to borrow its geometry and textures. The owner must outlive this crowd. */
   constructor(bodies, props = [], max = 240, outfits = 0) {
-    super(1, 3, 3, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85 })); const { size: T, fine: F } = bodies[0]; this.name = 'people'; this.max = max; this.bodies = bodies; const nv = bodies.reduce((s, b) => s + b.n, 0) + props.reduce((s, p) => s + p.geo.attributes.position.count, 0) + outfits * OUTFIT_VERTICES, ni = bodies.reduce((s, b) => s + b.i.length, 0) + props.reduce((s, p) => s + p.geo.index.count, 0) + outfits * OUTFIT_INDICES;
+    super(1, 3, 3, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85 }));
+    this.name = 'people';
+    this.max = max;
+    if (bodies instanceof Crowd) {
+      const source = bodies;
+      this.#ownGeometry = this.geometry;
+      this.geometry = source.geometry;
+      this.tex = source.tex;
+      this.#lids = source.#lids;
+      this.bodies = source.bodies;
+      this.items = Object.fromEntries(props.map(id => [id, { ...source.items[id] }]));
+    } else this.#pack(bodies, props, outfits);
+    this.#rows(max);
+  }
+  #pack(bodies, props, outfits) {
+    const { size: T, fine: F } = bodies[0]; this.bodies = bodies; const nv = bodies.reduce((s, b) => s + b.n, 0) + props.reduce((s, p) => s + p.geo.attributes.position.count, 0) + outfits * OUTFIT_VERTICES, ni = bodies.reduce((s, b) => s + b.i.length, 0) + props.reduce((s, p) => s + p.geo.index.count, 0) + outfits * OUTFIT_INDICES;
     const pages = new Map();
     for (const body of bodies) if (body.portrait) pages.set(body.portrait.id, body.portrait);
     const layers = new Map();
     let G = { detail: new Uint16Array(nv * 4), p: new Float32Array(nv * 3), n: new Int8Array(nv * 4), uv: new Uint16Array(nv * 2), b: new Uint8Array(nv * 4), w: new Uint8Array(nv * 4) }, I = new Uint32Array(ni); let v = 0, q = 0; const L = bodies.length + outfits + pages.size + 1; let A = new Uint8Array(T * T * 4 * L), X = new Uint8Array(F * F * 4 * L); this.parts = []; const cut = (n, at) => { const o = { start: at * 4, count: n }; return o; };
-    const lids = new THREE.DataTexture(new Uint8Array(33 * L * 4), 33, L);
+    const lids = this.#lids = new THREE.DataTexture(new Uint8Array(33 * L * 4), 33, L);
     lids.magFilter = lids.minFilter = THREE.LinearFilter;
     lids.needsUpdate = true;
     this.material.addEventListener('dispose', () => lids.dispose());
@@ -204,6 +222,9 @@ export class Crowd extends THREE.BatchedMesh {
         }
       });
     }
+  }
+  #rows(max) {
+    const g = this.geometry, lids = this.#lids, L = this.tex[0].image.depth;
     this.data = new Float32Array(W * max * 4); this.placed = new Int32Array(max).fill(-9); this.turn = 0; this.bones = new THREE.DataTexture(this.data, W, max, THREE.RGBAFormat, THREE.FloatType); const M = this.maxDraw = max * 3; this.ids = new Uint32Array(M * 2); this.list = new THREE.DataTexture(this.ids, M, 2, THREE.RedIntegerFormat, THREE.UnsignedIntType); this.list.internalFormat = 'R32UI';
     this.main = { s: new Int32Array(M), c: new Int32Array(M), n: 0 }; this.dark = { s: new Int32Array(M), c: new Int32Array(M), n: 0 }; this.use(this.main); this.boundingSphere = g.boundingSphere; this.boundingBox = g.boundingBox; this.frustumCulled = false; this.castShadow = this.receiveShadow = true; this.tris = 0;
     this.weave = sharedWeave ??= weave(); const uni = row => ({ pBones: { value: this.bones }, pLids: { value: lids }, pList: { value: this.list }, pRow: { value: row }, pTop: { value: L - 1 }, pCol: { value: this.tex[0] }, pAux: { value: this.tex[1] }, pWeave: { value: this.weave }, uWet: U.uWet }); const vert = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <batching_vertex>', SKIN); if (!s.vertexShader.includes('batchingMatrix = pM')) throw new Error('people shader'); };
@@ -247,6 +268,12 @@ export class Crowd extends THREE.BatchedMesh {
       vert(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CUTOUT}`).replace('#include <map_fragment>', 'surface();');
     }; d.customProgramCacheKey = () => 'people-depth';
+  }
+  dispose() {
+    if (this.#ownGeometry) this.geometry = this.#ownGeometry;
+    this.bones.dispose();
+    this.list.dispose();
+    super.dispose();
   }
   use(l) { this._multiDrawStarts = l.s; this._multiDrawCounts = l.c; this._multiDrawCount = l.n; }
   onBeforeRender() { this.use(this.main); } onBeforeShadow() { this.use(this.dark); }
