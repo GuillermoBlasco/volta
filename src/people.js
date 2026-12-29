@@ -28,8 +28,8 @@ export class People {
   constructor(scene, streets) {
     this.scene = scene; this.s = streets; this.p = []; this.np = MAX; this.k = 1; this.density = 1; this.touch = null; this.walkingOver = []; this.cells = new Map(); this.taken = new Set(); this.cam = null; this.ring = 0; this.t = 0; this.areas = AREAS.map(([a, b, r, k]) => [...project(a, b), r, k]); this.sites = new Grid(48); this.spots = new Grid(48); this.cross = new Grid(24); this.used = new Map(); this.blocks = new Map(); this.free = Array.from({ length: 240 }, (_, i) => 239 - i);
     this.offscreen = new Map();
-    const before = scene.onBeforeRender;
-    scene.onBeforeRender = (renderer, scene, camera, target) => {
+    const before = scene?.onBeforeRender;
+    if (before) scene.onBeforeRender = (renderer, scene, camera, target) => {
       before.call(scene, renderer, scene, camera, target);
       if (this.offscreen.size) this.reveal(camera);
     };
