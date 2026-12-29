@@ -30,7 +30,11 @@ _Avoid_: health
 
 **Dare**: A rival’s invitation to race from a red light.
 
-**Chase**: The police after the player, from the owner's call to an escape or an arrest.
+**Season**: Seven rivals who each offer three goals and a signature race paint.
+
+**Showdown**: Two races against one rival. Win both legs to earn that rival’s race paint.
+
+**Chase**: The police after the player, from a report or encounter to an escape or an arrest.
 _Avoid_: pursuit
 
 **Heat**: How seriously the police take a chase, 1 to 5. The bike has its own, with stars.
@@ -69,7 +73,8 @@ _Avoid_: pursuit
 
 - A **taxi trip** has one deadline for both stops. A crash or a late arrival means one star, regardless of passenger preferences.
 - A **race gathering** clears when the cars line up on the grid. A **dare** starts at the light instead.
-- Pulling a driver out of a car starts a **chase**. Taking a parked car does not.
+- Completing any two of a rival’s three **season** goals unlocks that rival’s **showdown**. Race paint changes the player’s own car only during a race.
+- Pulling a driver out of a car starts a **chase**. Taking a parked car does not. A race patrol can start a **chase** above 120 km/h. Crossing the finish line does not end it.
 - A fresh player car takes three hard hits as **dents** alone. Later hits add **wear**. At full **wear**, the car catches fire and the driver must leave.
 - Both the road and the pavement can be laid with **setts**.
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
