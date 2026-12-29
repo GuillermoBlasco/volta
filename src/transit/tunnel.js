@@ -65,7 +65,9 @@ export class Tunnels {
     for (const [p, c] of this.on) if (!want.has(p) && c.mesh) { const b = this.locate(this.P[p], x, z); if (b.r > REACH + 60) { this.home.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh.material.dispose(); this.on.delete(p); } }
     for (const p of want) if (!this.on.has(p)) { const o = this.P[p]; let wait = false; for (const s of this.stops) if (Math.hypot(s.x - x, s.z - z) < REACH + 500 && s.stop.station && halves.get(s.stop.station) == null) { half(s.stop.station); if (halves.get(s.stop.station) === null) wait = true; } if (wait) continue; const c = { mesh: null }; this.on.set(p, c); this.build(o, c); }
   }
-  async build(o, c) { /* a piece ends at stations far from her: their platforms must be known before it is cut */ for (const s of this.stops) { if (!s.stop.station) continue; const b = this.locate(o, s.x, s.z); if (!b || b.r > 90) continue; half(s.stop.station); for (let i = 0; i < 150 && halves.get(s.stop.station) === null; i++) await new Promise(q => setTimeout(q, 20)); }
+  async build(o, c) { /* a piece ends at stations far from her: their platforms must be known before it is cut */
+    await breath();
+    for (const s of this.stops) { if (!s.stop.station) continue; const b = this.locate(o, s.x, s.z); if (!b || b.r > 90) continue; half(s.stop.station); for (let i = 0; i < 150 && halves.get(s.stop.station) === null; i++) await new Promise(q => setTimeout(q, 20)); }
     const m = await this.mesh(o); if (!m) { c.mesh = new THREE.Mesh(); return; } this.home.add(m); c.mesh = m; c.o = o; }
   async mesh(o) {
     const it = this.make(o);
