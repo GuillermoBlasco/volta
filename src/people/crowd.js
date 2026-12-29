@@ -146,6 +146,8 @@ class Under extends THREE.InstancedMesh {
 export class Crowd extends THREE.BatchedMesh {
   #lids;
   #ownGeometry;
+  /** Takes ownership of a nonempty list of decoded bodies and packs the prop meshes.
+   * Pass a Crowd and prop IDs instead to borrow its geometry and textures. The owner must outlive this crowd. */
   constructor(bodies, props = [], max = 240, outfits = 0) {
     super(1, 3, 3, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85 }));
     this.name = 'people';
