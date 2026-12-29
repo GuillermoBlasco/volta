@@ -36,7 +36,7 @@ After a wreck, take another car with `E` or use **Tesla Summon** (`N` or the car
 
 ## The chase
 
-`src/drive/chase/`. It begins when a driver has been pulled out of a car, or a police car has been rammed.
+`src/drive/chase/`. It begins when a driver has been pulled out of a car, a police car has been rammed, or a driver passes a visible [race patrol](RACES.md) above 120 km/h.
 
 | State | |
 |---|---|
@@ -45,7 +45,11 @@ After a wreck, take another car with `E` or use **Tesla Summon** (`N` or the car
 | `search` | They have lost it and look round the last place. If the cooldown runs out, it is over |
 | `escaped`, `busted` | The result |
 
-`LEVELS` holds everything that depends on the heat: police cars at once, how far they see, how long the search takes, how often there is a roadblock. The heat rises with time and with every police car that is wrecked.
+Heat rises with time and with each police car wrecked. `LEVELS` sets the number of cars, sight range, search time and roadblock interval. At heat 1 cars follow. At 2 they brake in front, at 3 they attack from the side, and at 4 they work in pairs. A rolling wall flashes its brakes before slowing. At 5 the police can cut you off. A helicopter has 25 seconds of fuel. Overhead cover breaks its view.
+
+**Calling backup.** Break the marked caller’s sight for three seconds to delay the next group by ten seconds. During cooldown, offscreen units give a directional pulse instead of an exact map position.
+
+**Gaps.** Aim for the striped light barriers between cars. Upright teeth mark the ends of the spike strip. Dispatch calls the hazardous side and warns of side attacks. The radio programme dips during speech. Captions work without a local speech voice. Near a trap, each lit notch predicts one car in the fall zone. At one-third busted, arcs show the space around your car.
 
 | File | What |
 |---|---|
@@ -55,6 +59,8 @@ After a wreck, take another car with `E` or use **Tesla Summon** (`N` or the car
 | `traps.js` | Scaffolds, sewer pipes and a very large ensaïmada that come down on whoever drives behind. Each looks for a clear place along its street once that is built |
 | `places.js` | Where traps and hideouts are |
 | `radio.js` | What the police say |
+| `backup.js`, `tactics.js`, `wall.js` | Backup calls, heat tactics and rolling walls |
+| `awareness.js`, `compass.js`, `helicopter.js` | Trap count, nearby obstacles, search pulses and air support |
 | `board.js` | What is on the screen |
 
 **Hideouts** cool the chase three times as fast, and mend the car once nobody is after it. **Changing cars** out of sight helps too: they look for the old one.

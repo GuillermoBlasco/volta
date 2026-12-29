@@ -132,7 +132,7 @@ export class Drive {
     if (bird.on) { this.bike.pos.set(g.x, 0, g.z); this.pigeon.back(summon); } this.walk.begin(true); if (!this.walk.free) return;
     if (!summon && from !== 'pigeon') this.glide(own ? .7 : 1.1);
     if (!own) this.mine.damage?.mend(this.mine); this.car = null; this.body = this.mine; this.looks = this.tesla; this.out = false; this.stand(g.x, g.z, g.yaw); this.seat();
-    this.details ??= Promise.all([this.tesla.equip(this.prepare), this.races.ready(), ...this.extras.map(q => q.ready?.())]).catch(e => console.error(e));
+    this.details ??= Promise.all([this.tesla.equip(this.prepare), ...this.extras.map(q => q.ready?.())]).catch(e => console.error(e));
   }
   /** Behind the wheel of somebody else's car. v: the vehicle of the traffic; body: how it drives. */
   board(v, body) { this.hot ??= new HotLook(this.scene, this.streets); this.car = v; this.body = body; this.looks = this.hot; this.glide(.7); this.stand(body.x, body.z, body.yaw); this.seat(); }
