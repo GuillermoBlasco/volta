@@ -12,6 +12,8 @@ The rider can use both the road and the pavement. The surface under a tyre and t
 
 **Level crossing**: A place where a street and a railway cross at the same height.
 
+**Breakable street furniture**: Lamps, bollards, parked bikes and other small objects that give way to the player's car, slowing it slightly without causing dents or wear.
+
 **Dent**: How deep a car is pushed in at one of eight places round it. It can be seen, but does not slow the car.
 _Avoid_: damage, for this alone
 
