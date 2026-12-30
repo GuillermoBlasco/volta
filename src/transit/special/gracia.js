@@ -17,7 +17,7 @@ const island = (open, wall) => sides({ floor: STUDS, edge: PALE, grooves: false,
 export function facts(f) {
   const p = f.parts[0], base = { ...p, high: 5.6, bare: true, columns: null, shape: 'box', layout: 'island', look: null }, look = (o, w) => async (P, cut, g) => { P.strips[0].wall = 0; await island(o, w)(P, cut, g); await boards(P, [-.3, .35], () => red(P)); };
   // tracks as the timetable lists them: 0 and 1 in the middle, 2 and 3 (L7) outside
-  f.parts = [{ ...base, pair: [0, 2], platform: [10.2], open: [-1, BAND], look: look(-1, 6.3) }, { ...base, pair: [1, 3], platform: [3.5], open: [-1, BAND], look: look(-1, 0) }]; f.halls[0].part = 0;
+  f.parts = [{ ...base, pair: [0, 2], platform: [10.2], open: [-1, BAND], look: look(-1, 6.3) }, { ...base, pair: [1, 3], platform: [3.5], open: [-1, BAND], look: look(-1, 0) }]; f.halls[0].part = 0; f.halls[0].office = 'no';
 }
 /** She cannot walk through the white wall, nor through the columns. */
 export async function annex(k, S) { for (const [i, wall] of [[0, 6.3], [1, 0]]) { const P = S.parts[i], q = P.strips[0], F = S.floors, y = P.y, near = q.x0, x = wall ? near + 2.55 : (q.x0 + q.x1) / 2; F.in(P.zone); for (let z = -P.half + 3; z < P.half - 1; z += 5) { if (!wall && Math.abs(z) > P.half - 8) continue; const c = [[x - .4, z - .4], [x + .4, z - .4], [x + .4, z + 1.35], [x - .4, z + 1.35]]; for (let j = 0; j < 4; j++) F.fence(P.way, c[j], c[(j + 1) % 4], y, y + 3); } if (wall) { const a = near + wall, b = a + .5, z0 = -P.half + 15, z1 = P.half - 12, c = [[a, z0], [b, z0], [b, z1], [a, z1]]; for (let j = 0; j < 4; j++) F.fence(P.way, c[j], c[(j + 1) % 4], y, y + 3); } } S.floors.in(null);}
