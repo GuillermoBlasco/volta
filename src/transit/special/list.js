@@ -44,4 +44,5 @@ export const OWN = {
   badal: 'more',
   'ernest-lluch': 'more',
   'el-coll-la-teixonera': 'more',
+  gavarra: 'more',
 };
