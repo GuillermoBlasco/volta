@@ -114,4 +114,12 @@ export const OWN = {
   provencana: 'more',
   llefia: 'more',
   'la-salut': 'more',
+  'casa-de-l-aigua': 'more',
+  'torre-baro-vallbona': 'more',
+  'ciutat-meridiana': 'more',
+  'can-cuias': 'more',
+  'parc-de-montjuic': 'more',
+  'vallvidrera-inferior': 'more',
+  'vallvidrera-superior': 'more',
+  'carretera-de-les-aigues': 'more',
 };
