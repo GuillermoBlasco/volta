@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'magoria-la-campana': 'more',
+  'ildefons-cerda': 'more',
 };
