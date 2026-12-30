@@ -125,6 +125,7 @@ The game’s own code is [MIT](LICENSE). Data and third-party assets have separa
 |---|---|
 | Buildings | Dirección General del Catastro |
 | Terrain, woods and landmark measurements | [ICGC](https://www.icgc.cat), CC BY 4.0 |
+| When people are at home, up and asleep, for the lights in the windows | [Idescat, Enquesta de l'ús del temps 2024](https://www.idescat.cat/pub/?id=eut&n=22033), published 18 December 2025; reuse with the source named |
 | Shops, trees, house numbers, signs, Bicing stations, terraces, bicycle racks and protected buildings | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
 | Metro and buses | Font: TMB, dades actualitzades el 23/11/2026; AMB; FGC, CC BY 4.0 |
 | Third-party 3D models in `public/data/m/` | CC BY 4.0 or CC0. See [src/credits/](src/credits/) |
