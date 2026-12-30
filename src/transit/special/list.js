@@ -38,4 +38,5 @@ export const OWN = {
   'port-comercial-la-factoria': 'more',
   ecoparc: 'more',
   'zal-riu-vell': 'more',
+  foneria: 'more',
 };
