@@ -38,4 +38,5 @@ export const OWN = {
   padua: 'more',
   'el-putxet': 'more',
   'reina-elisenda': 'more',
+  'sant-gervasi': 'more',
 };
