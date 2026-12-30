@@ -42,4 +42,5 @@ export const OWN = {
   entenca: 'more',
   'sant-pau-dos-de-maig': 'more',
   badal: 'more',
+  'ernest-lluch': 'more',
 };
