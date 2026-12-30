@@ -1,0 +1,90 @@
+import { usual, close, LETTERS } from './usual.js'; import { dice } from './stage.js'; import { free } from './hall.js'; import { Way } from '../../kit/shape.js'; import { STEEL } from '../../kit/surface.js'; import { signs, hang } from '../../kit/signs.js';
+
+/** The points of a flat round vault from its right foot over the crown to its left foot, and its height over any x. */
+export function vaulted(x0, x1, spring, crown, n = 24) {
+  const m = (x0 + x1) / 2, w = (x1 - x0) / 2, rise = crown - spring, R = (w * w + rise * rise) / (2 * rise), y0 = crown - R, g = Math.asin(Math.min(1, w / R));
+  return { line: Array.from({ length: n + 1 }, (_, i) => { const t = g - 2 * g * i / n; return [m + Math.sin(t) * R, y0 + Math.cos(t) * R]; }), top: x => y0 + Math.sqrt(Math.max(0, R * R - (x - m) ** 2)) };
+}
+
+/** For `roof` of usual(): plaster from wall to wall with a pale seam every few metres. The vault is kept in st.vault. */
+export const plaster = ({ spring = 3.05, crown = 5.5, color = '#a39d90', seam = '#c9c4b8', every = 5.2, wide = .05 } = {}) => (s, st, sides, x0, x1) => {
+  const { half } = st, V = st.vault = vaulted(x0 - .02, x1 + .02, spring, crown), skin = st.mat('concrete', color, { size: [0, 0] }), pale = st.mat('concrete', seam, { size: [0, 0] });
+  st.skin(s, null, V.line, -half, half, skin); for (let z = -half + every / 2; z < half; z += every) st.skin(s, null, V.line.map(([x, y]) => [x, y - .012]), z - wide, z + wide, pale);
+};
+
+/** Steel bars from the wall to the lamps over the rim, on rods from the roof, with the grey plates and white boxes of the signals on some of them. */
+export function frames(s, st, a, { y = 3.24, every = 4.4, u0 = .5, u1 = a.W - .05, color = '#747a7e', seed = 3, boxes = .45, off = 0, top = st.vault.top } = {}) {
+  const f = st.mat('paint', color, { gloss: .35 }), plate = st.mat('paint', '#5d6367', { gloss: .3 }), white = st.mat('paint', '#d9d8d2', { gloss: .4 }), r = dice(seed + a.d);
+  for (let z = -st.half + every * .6 + off; z < st.half; z += every) { st.box(s, a, u0, u1, y, y + .09, z - .045, z + .045, f); for (const u of [u0 + .35, u1 - .7]) s.rod([st.X(a, u), y + .09, z], [st.X(a, u), top(st.X(a, u)) + .02, z], .016, st.dark, 5);
+    const u = u0 + .9 + r() * Math.max(.1, u1 - u0 - 2.2); if (r() < boxes) { st.box(s, a, u - .24, u + .24, y + .08, y + .5, z - .02, z + .02, plate); for (const e of [-.11, .11]) st.box(s, a, u + e - .085, u + e + .085, y + .2, y + .38, z + .02, z + .1, white); } else if (r() < .6) st.box(s, a, u - .3, u + .3, y - .07, y - .01, z - .06, z + .06, white); }
+}
+
+/** A round duct of coiled sheet along a platform, held by hoops. */
+export function duct(s, st, a, { u = 2.3, y = 4.1, r = .36, z0 = -st.half + 1.5, z1 = st.half - 1.5, color = '#8a8f91', hoops = 4.4 } = {}) {
+  const f = st.mat('wave', color, { gloss: .5, size: [16, .35] }), x = st.X(a, u); s.rod([x, y, z0], [x, y, z1], r, f, 20, r, true); for (let z = z0 + 1; z < z1; z += hoops) { s.rod([x, y, z - .03], [x, y, z + .03], r + .02, st.dark, 20, r + .02, true); s.rod([x, y + r, z], [x, st.vault ? st.vault.top(x) + .02 : st.H, z], .014, st.dark, 5); }
+}
+
+/** A flat tray for cables along a platform. */
+export function cables(s, st, a, { u = 3.1, y = 3.9, w = .34, h = .1, color = '#8f9495', every = 4.4 } = {}) { const f = st.mat('paint', color, { gloss: .35 }), top = st.vault ? st.vault.top : () => st.H; st.box(s, a, u - w / 2, u + w / 2, y, y + h, -st.half, st.half, f); for (let z = -st.half + 1.2; z < st.half; z += every) for (const e of [-w / 2 + .02, w / 2 - .02]) s.rod([st.X(a, u + e), y + h, z], [st.X(a, u + e), top(st.X(a, u + e)) + .02, z], .01, st.dark, 4); }
+
+/** Tiled piers that stand out of the wall, and between them the long bench on its tiled foot. L: [[z of the pier, its width], ...]; bench: { color, h, deep, thick, foot }, skip: stretches without a bench. */
+export function piers(R, st, a, L, { tile, out = .24, top = 2.3, bench = null, skip = [] } = {}) {
+  const S = st.S, F = S.floors, P = st.P, taken = [...L.map(([z, w]) => [z - w / 2, z + w / 2]), ...a.mod]; R.solid(s => { for (const [z, w] of L) if (!st.gone(a, z - w / 2, z + w / 2)) st.box(s, a, a.W - out, a.W + .02, 0, top, z - w / 2, z + w / 2, tile, 'y'); });
+  if (!bench) return; const { h = .46, deep = .52, thick = .09, foot = tile, inset = .08 } = bench, top2 = bench.finish; for (const [p, q] of st.left(a, -st.half + 1.2, st.half - 1.2, [...taken, ...skip])) { if (q - p < 1.4) continue; const z0 = p + .06, z1 = q - .06;
+    R.solid(s => { st.box(s, a, a.W - deep, a.W, h - thick, h, z0, z1, top2, 'X'); st.box(s, a, a.W - deep + inset, a.W, 0, h - thick, z0 + inset, z1 - inset, foot, 'yY'); }); st.sits(a, z0, z1, a.W - deep * .5, h, .9); F.in(P.zone); F.fence(P.way, [st.X(a, a.W - deep), z0], [st.X(a, a.W - deep), z1], P.y, P.y + h); for (const z of [z0, z1]) F.fence(P.way, [st.X(a, a.W - deep), z], [st.X(a, a.W), z], P.y, P.y + h); }
+}
+
+/** The tall grey beam that carries the lamps over the rim, seen from the platform above the line of light. */
+export function beam(s, st, a, { u = .62, w = .2, y0 = 3.07, y1 = 3.34, color = '#8c9194', u2 = null } = {}) { st.box(s, a, u - w / 2, (u2 ?? u) + w / 2, y0, y1, -st.half + .3, st.half - .3, st.mat('paint', color, { gloss: .4 })); }
+
+/** The lamp behind the upper edge of the cabinet with the plans. */
+export function crest(R, st, a, { u = a.W - .5, y = 2.6, color = '#fff0cf' } = {}) { const g = st.mat('glow', color, { glow: 3.4 }), k = st.dark; if (a.mod[0]) R.solid(s => { const [z0, z1] = a.mod[0]; st.box(s, a, u - .07, u - .02, y, y + .04, z0 + .12, z1 - .12, g); st.box(s, a, u - .1, u, y + .04, y + .11, z0, z1, k); }); }
+
+/** The band with the name where there is no wall behind it: a box over the rim, hung from the frames, that faces the platform. */
+export function overRim(R, st, a, { u = .24, y = 2.42, h = .36, strip = .22 } = {}) {
+  const b = { rim: st.X(a, u), d: -a.d, W: 0, to: a.to, stops: a.stops }, back = st.mat('paint', '#8c9194', { gloss: .4 }), top = y + h + strip + .12;
+  R.solid(s => { beam(s, st, a, { u: u + .18, w: .3, y0: top, y1: top + .12 }); st.skin(s, a, [[u - .06, y], [u - .06, top]], -st.half, st.half, back); st.skin(s, a, [[u + .12, y], [u - .06, y]], -st.half, st.half, st.dark); }); st.band(R, b, { at: [0, y], h, strip, lean: 0, thick: .06 });
+}
+
+/** What stands on a platform is shut to her: middle, half width, half length. */
+export function shut(st, x, z, w, d, h = 2) { const { S, P } = st, F = S.floors, c = [[x - w, z - d], [x + w, z - d], [x + w, z + d], [x - w, z + d]]; F.in(P.zone); for (let i = 0; i < 4; i++) F.fence(P.way, c[i], c[(i + 1) % 4], P.y, P.y + h); }
+
+/** Steel pillars that grow thinner towards the top, as obelisks. */
+export function obelisks(R, st, x, Z, { foot = .2, head = .085, h = 3.26 } = {}) { const f = st.S.finishes.add({ ...STEEL, sheet: 2, size: [400, 400], gap: 0, color: '#c2c2bd' }); for (const z of Z) { R.solid(s => { const p = (w, y) => [[x - w, y, z + w], [x + w, y, z + w], [x + w, y, z - w], [x - w, y, z - w]], A = p(foot, 0), B = p(head, h); for (let i = 0; i < 4; i++) s.quad(A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i], f); }); shut(st, x, z, foot, foot); } }
+
+/** Benches in the middle of a platform: a wooden board on two steel feet, with arm rests. */
+export function islandBenches(R, st, x, Z, { l = 1.15, color = '#b98a4c' } = {}) {
+  const { S, P } = st, wood = st.mat('wood', color, { gloss: .6 }), steel = st.mat('metal', '#a9adad', { gloss: .8 });
+  for (const m of Z) { R.solid(s => { s.box(x - .26, .4, m - l, x + .26, .47, m + l, wood); for (const e of [-.5, .5]) { s.box(x - .05, .02, m + e - .05, x + .05, .4, m + e + .05, steel); s.box(x - .2, 0, m + e - .1, x + .2, .03, m + e + .1, steel, 'y'); s.pipe([[x - .24, .47, m + e], [x - .24, .66, m + e], [x + .24, .66, m + e], [x + .24, .47, m + e]], .014, steel, 6); } }); shut(st, x, m, .26, l, .47);
+    for (const e of [-1, 1]) { const [px, pz] = P.way.out(x + e * .12, m); S.seats.push({ ...S.world(px, P.y, pz, e * Math.PI / 2 + P.way.at(-m).yaw), high: .47, zone: P.zone }); } }
+}
+
+/** The post for help on an island: black below, yellow above. */
+export function helpPosts(R, st, x, Z) { const r = signs.sos(st.S.sheet), y = st.mat('paint', '#f0c400', { gloss: .55 }); for (const z of Z) { R.solid(s => { s.box(x - .16, 0, z - .16, x + .16, .7, z + .16, st.dark, 'y'); s.box(x - .16, .7, z - .16, x + .16, 2.1, z + .16, y, 'y'); }); R.pic(s => { for (const e of [-1, 1]) hang(s, r, x, 1, z + e * .165, .2, 1, e > 0 ? 0 : Math.PI, .2); }); shut(st, x, z, .18, .18); } }
+
+/** Green posts for old paper and light things of the network that stand at the wall. */
+export function green(R, st, a, z, { u = a.W - .02, w = .52, h = 1.5, deep = .3 } = {}) { const f = st.mat('paint', '#1f7a3a', { gloss: .5 }), k = st.mat('paint', '#12381e', { gloss: .4 }); R.solid(s => { st.box(s, a, u - deep, u, 0, h, z - w / 2, z + w / 2, f, 'y'); st.box(s, a, u - deep - .004, u - deep, h * .62, h * .84, z - w * .36, z + w * .36, k); }); }
+
+/** More shapes for a zone the kit has built, under the same light as its first room. */
+export function onto(K, S, zone, fn) { const was = S.zones.get(zone)?.[0]; if (!was) return; const s = new K.Shape(); fn(s); if (!s.size) return; const m = new K.THREE.Mesh(s.geometry(), was.material); m.userData.land = null; m.userData.zone = zone; m.updateMatrix(); m.matrixAutoUpdate = false; S.zones.get(zone).push(m); S.group.add(m); }
+
+/** The passages with stairs between the platforms and a hall of the kit: [{ zone, way, w: half width, y(s), len }, ...], s in metres from the platform. */
+export function climbs(K, S, id) {
+  const h = S.plans?.find(q => q.id === id), R = h && S.built?.[h.zone]; if (!R) return []; return h.ports.map((p, i) => { const [, a, b] = p.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]), y0 = h.P.y, dy = R.y - y0; return { zone: p.zone, way: new Way([a, b]), w: R.ports[i][1], len, y: s => y0 + dy * Math.max(0, Math.min(1, (s - 1.2) / Math.max(.01, len - 2))) }; });
+}
+
+/** Upright faces along a wall for which place(u, y) gives the corners: fn(u0, u1, put) says what stands there, put([[u, y] x 4], finish) lays one piece, its corners counter-clockwise. */
+export const sheets = (s, place) => (P, f, o) => s.quad(...P.map(([u, y]) => place(u, y)), f, { uv: P, ...o });
+/** All free pieces of upright wall in a hall of the kit, its row of gates included: { R, zone, faces: [{ wall, length, place }, ...] }; place(u, y) as sheets() wants it, e metres off the wall. */
+export function faces(S, id, e = .012) {
+  const h = S.plans?.find(q => q.id === id), R = h && S.built?.[h.zone], G = S.rooms?.get(id); if (!R) return null; const L = [], put = (wall, a, b, place) => { if (b - a > .4) L.push({ wall, length: b - a, place }); };
+  for (const [a, b] of free(R, 'left')) put('left', a, b, (u, y) => [R.x0 + e, R.y + y, b - u]); for (const [a, b] of free(R, 'right')) put('right', a, b, (u, y) => [R.x1 - e, R.y + y, a + u]); for (const [a, b] of free(R, 'in')) put('in', a, b, (u, y) => [b - u, R.y + y, -e]);
+  let x = R.x0; for (const to of [...R.far.slice().sort((p, q) => p - q), null]) { const b = to === null ? R.x1 : to - 1.3, a = x; put('far', a, b, (u, y) => [a + u, R.y + y, -R.Lh + e]); x = to + 1.3; }
+  if (G?.nG > 0) for (const [a, b] of [[R.x0, G.g0 - .13], [G.g0 + G.nG * G.pitch + .13, R.x1]]) if (b - a > 2.1 && !h.open) { put('row', a, b, (u, y) => [b - u, R.y + y, R.gz - .1 - e]); put('row', a, b, (u, y) => [a + u, R.y + y, R.gz + .1 + e]); }
+  return { R, zone: h.zone, faces: L };
+}
+
+/** The way out and the way of the trains, for the boxes that hang across a platform. */
+export const outs = (sheet, ...streets) => streets.map(t => LETTERS.out(sheet, t, 0));
+
+export { usual, close, LETTERS, dice };
