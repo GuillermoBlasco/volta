@@ -24,6 +24,7 @@ export const OWN = {
   tetuan: 'more',
   encants: 'more',
   'bac-de-roda': 'more',
+  'sant-marti': 'more',
   'hospital-clinic': 'more',
   'el-carmel': 'more',
   torrassa: 'more',
