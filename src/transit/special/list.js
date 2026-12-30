@@ -40,4 +40,5 @@ export const OWN = {
   'placa-del-centre': 'more',
   tarragona: 'more',
   'poble-sec': 'more',
+  vallcarca: 'more',
 };
