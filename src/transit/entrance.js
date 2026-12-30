@@ -90,7 +90,7 @@ export class Entrances {
     if (m) return this.descend(m);
     this.waiting = d;
     if (!b.stations.has(d.station)) this.held.add(d.station);
-    b.need(d.station).then(S => {
+    b.hasten(d.station).then(S => {
       if (this.waiting !== d) return;
       this.waiting = null;
       const mouth = S.mouths.find(q => q.id === d.id);

@@ -4,7 +4,7 @@
 //   below    only this world is drawn
 import { MetroPlan } from './map.js';
 import * as THREE from 'three'; import { U, clamp, lerp } from '../data.js'; import { L } from '../light/chunks.js'; import { LOOK } from '../light/finish.js'; import { H } from '../land.js'; import { sunMap } from '../lean.js';
-import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath } from './kit/shape.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js';
+import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath, hurry } from './kit/breath.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js';
 
 /** How a picture is developed under the ground. */
 export const EXPOSURE = 1.3, INSIDE = { con: 1.5, sat: .98, cool: .3, warm: .1, bloom: .05, key: .43, open: 1 };
@@ -72,6 +72,8 @@ export class Below {
   // ---- stations
   /** Loads and builds a station beside the game; resolves with { id, floors, group, mouths } when it can be walked. */
   need(id) { let s = this.stations.get(id); if (!s) { this.stations.set(id, s = this.build(id)); s.catch(e => { console.error('station ' + id, e); this.stations.delete(id); }); } return s; }
+  /** A station somebody waits for: it comes before all that is being made for the street. covered: nothing of the world is in sight meanwhile. */
+  async hasten(id, covered = false) { const { firsts } = this.G; this.waits = (this.waits || 0) + 1; firsts.haste(this.scene); hurry(covered || 'waited'); try { return await this.need(id); } finally { if (!--this.waits) { firsts.haste(null); hurry(false); } } }
   async build(id) { const kit = await import('./kit/index.js'), S = await kit.build(id, this); S.group.updateMatrixWorld(true); await this.ship(S); await this.ready(S.group); this.scene.add(S.group); S.platformLevels = platformLevels(S.floors); this.mouths.push(...S.mouths || []); S.live = true; S.cars = this.cars; this.here.add(S); if (S.lifts?.length) this.lifts?.add(S); S.enter?.(); emit('station', { id, on: true }); return S; }
   drop(id) { const s = this.stations.get(id); if (!s) return; this.stations.delete(id); s.then(S => { S.live = false; this.here.delete(S); this.lifts?.drop(S); S.exit?.(); this.scene.remove(S.group); this.mouths = this.mouths.filter(m => !S.mouths?.includes(m)); S.dispose(); emit('station', { id, on: false }); }); }
   /** Before anything is seen it is drawn once in secret: src/transit/above.js. */
@@ -81,7 +83,7 @@ export class Below {
 
   // ---- in and out
   /** Straight to a place under the ground, without the way down: spawning, tests. entrance: { station } or { floors, x, z, y, yaw }. */
-  async enter(e) { const S = e.floors ? e : await this.need(e.station), at = e.x !== undefined ? e : S.start; if (!this.foot.active) this.foot.leave('drop'); this.foot.land(S.floors, at.x, at.z, at.y, at.yaw); emit('below', { on: true, station: S.id }); return S; }
+  async enter(e) { const S = e.floors ? e : await this.hasten(e.station, true), at = e.x !== undefined ? e : S.start; if (!this.foot.active) this.foot.leave('drop'); this.foot.land(S.floors, at.x, at.z, at.y, at.yaw); emit('below', { on: true, station: S.id }); return S; }
   /** Back on the pavement, before an entrance { x, z, yaw }. */
   leave(e) { const p = e || this.foot.pos; this.foot.land(null, p.x, p.z, undefined, p.yaw); emit('below', { on: false }); }
 
