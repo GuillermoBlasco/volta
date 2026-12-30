@@ -41,4 +41,5 @@ export const OWN = {
   joanic: 'more',
   'alfons-x': 'more',
   'guinardo-hospital-de-sant-pau': 'more',
+  llucmajor: 'more',
 };
