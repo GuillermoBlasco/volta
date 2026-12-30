@@ -38,4 +38,5 @@ export const OWN = {
   'torre-baro-vallbona': 'more',
   'ciutat-meridiana': 'more',
   'can-cuias': 'more',
+  'parc-de-montjuic': 'more',
 };
