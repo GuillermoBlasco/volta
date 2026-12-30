@@ -132,8 +132,8 @@ export const COMMON = { uMirror: v(blank), uMir: v(new THREE.Vector4()), uTime: 
 export class Finishes {
   constructor() { this.u = v(four(FINISHES * 3)); this.m = new Map(); this.n = 0; }
   add(o = {}) {
-    const key = JSON.stringify(o), had = this.m.get(key); if (had !== undefined) return had; if (this.n >= FINISHES) { console.warn('station: too many finishes'); return 0; } const i = this.n++, a = this.u.value, C = new THREE.Color(o.color ?? '#b8b6ae'), J = new THREE.Color(o.joint ?? '#8d8a82'), [w, h] = o.size || [30, 30];
-    a[i * 3].set(C.r, C.g, C.b, KIND[o.kind] ?? 0); a[i * 3 + 1].set(J.r, J.g, J.b, o.gloss ?? .2); a[i * 3 + 2].set(o.kind === 'glow' ? o.glow ?? 6 : w / 100, h / 100, (o.gap ?? .3) / 200, o.sheet ? 2 + o.sheet : o.mix ? 2 : o.bond ? 1 : 0); this.m.set(key, i); return i;
+    const said = JSON.stringify(o), known = this.m.get(said); if (known !== undefined) return known; const C = new THREE.Color(o.color ?? '#b8b6ae'), J = new THREE.Color(o.joint ?? '#8d8a82'), [w, h] = o.size || [30, 30], V = [C.r, C.g, C.b, KIND[o.kind] ?? 0, J.r, J.g, J.b, o.gloss ?? .2, o.kind === 'glow' ? o.glow ?? 6 : w / 100, h / 100, (o.gap ?? .3) / 200, o.sheet ? 2 + o.sheet : o.mix ? 2 : o.bond ? 1 : 0];
+    const key = V.join(), had = this.m.get(key); /* what looks the same is the same, however it was said */ if (had !== undefined) { this.m.set(said, had); return had; } if (this.n >= FINISHES) { console.warn('station: too many finishes'); return 0; } const i = this.n++; for (const k of [0, 1, 2]) this.u.value[i * 3 + k].set(...V.slice(k * 4, k * 4 + 4)); this.m.set(said, i); this.m.set(key, i); return i;
   }
 }
 let bare, mapped;
