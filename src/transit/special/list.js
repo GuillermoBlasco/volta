@@ -43,4 +43,5 @@ export const OWN = {
   'ciutat-de-la-justicia': 'more',
   provencana: 'more',
   llefia: 'more',
+  'la-salut': 'more',
 };
