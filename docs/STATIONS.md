@@ -2,7 +2,7 @@
 
 Written by `node tools/transit/list.mjs` from the survey, the timetable and the code; do not edit by hand.
 
-163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 121 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
+163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 130 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
 
 ## L1
 
@@ -260,16 +260,16 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | Espanya | L1 L3 | side platforms, island platform | 3 lifts, 7 stairs | [own file](../src/transit/special/espanya.js) | L1 is a great white vault of 1926 in a curve, its side arches cut into it like chapels and framed by grey concrete ribs with stepped, jagged edges, half art deco, half … |
-| Magòria La Campana |  | island platform | 1 lift, 1 escalator, 1 stair | survey and kit | One level: from the street straight to the island through the gates. |
-| Ildefons Cerdà |  | side platforms | by train (beyond the map) | survey and kit | The hall hangs like a balcony behind glass over the tracks. |
+| Magòria La Campana |  | island platform | 1 lift, 1 escalator, 1 stair | [own file](../src/transit/special/magoria-la-campana.js) | One level: from the street straight to the island through the gates. |
+| Ildefons Cerdà |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/ildefons-cerda.js) | The hall hangs like a balcony behind glass over the tracks. |
 | Europa / Fira | L9 | two floors of track, side platforms | by train (beyond the map) | survey and kit | The only box with the tracks one above the other: hall to upper platform 11.5 m, upper to lower platform 5.3 m. |
-| Gornal |  | side platforms | by train (beyond the map) | survey and kit | Lemon walls under a black ceiling. |
-| Sant Josep |  | side platforms | by train (beyond the map) | survey and kit | Tubes of light across the platform instead of along it. |
-| L'Hospitalet Av. Carrilet |  | island platform | by train (beyond the map) | survey and kit | A big hollow with four tracks: stairs with yellow steps drop from the hall like bridges. |
-| Almeda |  | side platforms | by train (beyond the map) | survey and kit | A clear wide barrel over two tracks. |
-| Cornellà Riera |  | side platforms | by train (beyond the map) | survey and kit | Green-yellow tiles. |
-| Sant Boi |  | platforms on both sides | by train (beyond the map) | survey and kit | Open air; globe lamps in a row. |
-| Molí Nou - Ciutat Cooperativa |  | island platform | by train (beyond the map) | survey and kit | A round glass hall standing over the tracks. |
+| Gornal |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/gornal.js) | Lemon walls under dark concrete and a black ribbed ceiling. |
+| Sant Josep |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/sant-josep.js) | Pairs of lamps across the platform instead of along it. |
+| L'Hospitalet Av. Carrilet |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/lhospitalet-av-carrilet.js) | Four tracks and two islands shaped like lenses. |
+| Almeda |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/almeda.js) | A smooth slate-blue barrel over both tracks. |
+| Cornellà Riera |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/cornella-riera.js) | Yellow-green tiles under a dark barrel. |
+| Sant Boi |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/sant-boi.js) | Open air on a bend, three tracks. |
+| Molí Nou - Ciutat Cooperativa |  | island platform | by train (beyond the map) | [own file](../src/transit/special/moli-nou-ciutat-cooperativa.js) | One platform between two tracks, a roof like a gull with an arch along its back. |
 
 ## L12
 
