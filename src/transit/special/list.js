@@ -38,4 +38,5 @@ export const OWN = {
   urgell: 'more',
   hostafrancs: 'more',
   glories: 'more',
+  navas: 'more',
 };
