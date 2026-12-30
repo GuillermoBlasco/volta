@@ -48,4 +48,5 @@ export const OWN = {
   'sant-ildefons': 'more',
   'cornella-centre': 'more',
   'can-boixeres': 'more',
+  'can-vidalet': 'more',
 };
