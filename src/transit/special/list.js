@@ -42,4 +42,5 @@ export const OWN = {
   'fabra-i-puig': 'more',
   'sant-andreu': 'more',
   marina: 'more',
+  'torras-i-bages': 'more',
 };
