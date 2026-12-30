@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'les-tres-torres': 'more',
   padua: 'more',
+  'el-putxet': 'more',
 };
