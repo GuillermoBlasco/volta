@@ -58,6 +58,8 @@ void main() {
     float tilt = (n.y > .7 ? .12 : 1.) * (kind == 2 ? .004 : kind == 3 ? .05 : .014) * step(.02, gloss) * fade; n = normalize(n + tx * (h - .5) * tilt + ty * (h2 - .5) * tilt); // no two tiles hang quite straight: that is what breaks the mirrored lamps
     if (kind != 2 && kind != 23 && n.y < .7) { vec2 bev = (1. - smoothstep(vec2(C.z), vec2(C.z + .004), m)) * sign(e - .5) * fade * .35 * j; n = normalize(n + tx * bev.x + ty * bev.y); } }
   else if (kind == 4) { float a = fb(vU * vec2(.8, .5) + uSeed), b = fb(vU * 9.); c *= .72 + .36 * a + .16 * b; vec2 e = abs(fract(vU / C.xy + .5) - .5) * C.xy; if (C.x > 0.) c *= mix(1., .78, 1. - smoothstep(.004, .012 + w.x, min(e.x, e.y))); c *= 1. - .28 * smoothstep(.58, .8, fb(vec2(vU.x * 2.2, vU.y * .22) + 11.)); gloss *= .3; }
+  else if (kind == 6 && C.w > 0. && C.w < .6) { vec2 q = vU / C.w + (vec2(ns(vU / C.w * 1.7), ns(vU / C.w * 1.7 + 19.)) - .5) * .7, i = floor(q), g = fract(q); float d1 = 9., d2 = 9., id = 0., fade = 1. - smoothstep(.25, .8, w.x / C.w); for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = vec2(float(x), float(y)), r = o + vec2(h1(i + o), h1(i + o + 57.)) - g; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = h1(i + o + 13.); } else if (d < d2) d2 = d; }
+    float rim = smoothstep(.02, .02 + .09 + w.x / C.w, sqrt(d2) - sqrt(d1)), tone = id > .84 ? 1.9 : id > .62 ? 1.3 : id < .22 ? .42 : .55 + id * .8; c *= mix(1., mix(.5, tone * (.86 + .28 * fb(vU * 21. + id * 30.)), rim), fade); vec2 e = abs(fract(vU / C.xy + .5) - .5) * C.xy; c *= mix(1. - .3 * (1. - smoothstep(.2, 1., w.x / .02)), 1., smoothstep(C.z, C.z + .002 + w.x, min(e.x, e.y))); gloss *= .85 + .3 * fb(vU * 1.3); } // big chips of marble, broken
   else if (kind == 6) { vec2 q = vU / .011; float fade = 1. - smoothstep(.3, .9, w.x / .011), a = h1(floor(q)), b = h1(floor(q * .47 + 5.)); c *= 1. + fade * ((a > .72 ? .32 : a < .2 ? -.3 : 0.) + (b > .86 ? .25 : 0.)) * .8; vec2 e = abs(fract(vU / C.xy + .5) - .5) * C.xy; float j = smoothstep(C.z, C.z + .002 + w.x, min(e.x, e.y)); c *= mix(1. - .4 * (1. - smoothstep(.2, 1., w.x / .02)), 1., j); vec2 id = floor(vU / C.xy + .5); c *= .96 + .08 * h1(id); gloss *= .75 + .5 * fb(vU * 1.3); }
   else if (kind == 7) { vec2 q = fract(vU / C.x) - .5; float d = length(q) * C.x, r = C.x * .3, fade = 1. - smoothstep(.2, .7, w.x / C.x), up = 1. - smoothstep(r - .003, r + .003 + w.x, d); n = normalize(n + (tx * q.x + ty * q.y) * 2.2 * fade * smoothstep(r * .5, r, d) * (1. - smoothstep(r, r * 1.2, d))); c *= mix(1., mix(.8, 1.08, up), fade); }
   else if (kind == 9) { float s = C.x, e = abs(fract(vU.x / s) - .5) * 2., fade = 1. - smoothstep(.3, .8, w.x / s); c *= mix(.7, mix(.3, 1.1, smoothstep(.3, .6, e)), fade); metal = .7; }
@@ -130,12 +132,12 @@ const v = x => ({ value: x }), four = n => Array.from({ length: n }, () => new T
 /** What all rooms share: the time, the light of the sky at a stairway, and where people stand. */
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 export const COMMON = { uMirror: v(blank), uMir: v(new THREE.Vector4()), uTime: v(0), uSky: v(new THREE.Vector3(1, 1.05, 1.15)), uBlob: v(four(12)) };
-/** The table of finishes of one station. add(o) -> number; o: { kind, color, joint, gloss, size: [cm, cm], gap (cm), bond, glow }. */
+/** The table of finishes of one station. add(o) -> number; o: { kind, color, joint, gloss, size: [cm, cm], gap (cm), bond, glow, chip: how big the broken pieces in a terrazzo are (cm) }. */
 export class Finishes {
   constructor() { this.u = v(four(FINISHES * 3)); this.m = new Map(); this.n = 0; }
   add(o = {}) {
     const key = JSON.stringify(o), had = this.m.get(key); if (had !== undefined) return had; if (this.n >= FINISHES) { console.warn('station: too many finishes'); return 0; } const i = this.n++, a = this.u.value, C = new THREE.Color(o.color ?? '#b8b6ae'), J = new THREE.Color(o.joint ?? '#8d8a82'), [w, h] = o.size || [30, 30];
-    a[i * 3].set(C.r, C.g, C.b, KIND[o.kind] ?? 0); a[i * 3 + 1].set(J.r, J.g, J.b, o.gloss ?? .2); a[i * 3 + 2].set(o.kind === 'glow' ? o.glow ?? 6 : w / 100, h / 100, (o.gap ?? .3) / 200, o.sheet ? 2 + o.sheet : o.mix ? 2 : o.bond ? 1 : 0); this.m.set(key, i); return i;
+    a[i * 3].set(C.r, C.g, C.b, KIND[o.kind] ?? 0); a[i * 3 + 1].set(J.r, J.g, J.b, o.gloss ?? .2); a[i * 3 + 2].set(o.kind === 'glow' ? o.glow ?? 6 : w / 100, h / 100, (o.gap ?? .3) / 200, o.sheet ? 2 + o.sheet : o.chip ? o.chip / 100 : o.mix ? 2 : o.bond ? 1 : 0); this.m.set(key, i); return i;
   }
 }
 let bare, mapped;
