@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   horta: 'more',
   vilapicina: 'more',
+  'virrei-amat': 'more',
 };
