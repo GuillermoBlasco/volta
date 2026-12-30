@@ -21,9 +21,9 @@ export function facts(f) {
 }
 /** She cannot walk through the white wall, nor through the columns. */
 export async function annex(k, S) { for (const [i, wall] of [[0, 6.3], [1, 0]]) { const P = S.parts[i], q = P.strips[0], F = S.floors, y = P.y, near = q.x0, x = wall ? near + 2.55 : (q.x0 + q.x1) / 2; F.in(P.zone); for (let z = -P.half + 3; z < P.half - 1; z += 5) { if (!wall && Math.abs(z) > P.half - 8) continue; const c = [[x - .4, z - .4], [x + .4, z - .4], [x + .4, z + 1.35], [x - .4, z + 1.35]]; for (let j = 0; j < 4; j++) F.fence(P.way, c[j], c[(j + 1) % 4], y, y + 3); } if (wall) { const a = near + wall, b = a + .5, z0 = -P.half + 15, z1 = P.half - 12, c = [[a, z0], [b, z0], [b, z1], [a, z1]]; for (let j = 0; j < 4; j++) F.fence(P.way, c[j], c[(j + 1) % 4], y, y + 3); } } S.floors.in(null);}
-/** The hall lies over the end of the tracks: a broad stair drops to tracks 1 and 3, and a passage beside it leads down to 2 and 4. */
+/** The hall lies over the end of the tracks: a broad stair drops to tracks 1 and 3, and a passage beside it leads down to 2 and 4: over track 2 on the level of the hall, then between the two. */
 export const halls = plan({
   look: { wall: [{ from: 0, to: 3, kind: 'panel', color: '#e6e3da', joint: '#a9a7a2', gloss: .55, size: [120, 235] }], floor: STUDS, roof: { kind: 'paint', color: '#d5d2c8' }, step: '#8d8a84' },
   rooms: { main: { hall: true, ends: 0, at: [-1496, -1412] } },
-  ways: [{ from: { part: 1, at: [-1496.5, -1392], end: true }, to: 'main:left', w: 1.6, esc: true, lead: 1 }],
+  ways: [{ from: { part: 1, at: [-1496.5, -1392], end: true }, to: 'main:left', w: 1.5, esc: true, lead: 1, via: [[-1505.4, -1403.6]] }],
 });

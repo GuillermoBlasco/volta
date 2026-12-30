@@ -1,7 +1,7 @@
 // What the stations of L4 share. Its halls lie across the tracks behind an end of the platforms, a storey up, and stairs climb to them along the walls. The four under the Carrer Pujades (1977) are one design in four colours of tile: the hall is a gallery there, open to the trains, under a roof of slats, cream over the platforms and black over the tracks.
 import { Stage, LETTERS, dice, finish } from './stage.js'; import { usual, close } from './usual.js'; import { Hall, doors, head, ahead, long, way, route, flights, passage, Way, stairs, rail, escalator } from './hall.js'; import { signs } from '../../kit/signs.js'; import { breath } from '../../kit/breath.js';
 
-const turned = w => ({ at: s => { const o = w.at(-s); return { x: o.x, z: o.z, yaw: o.yaw + Math.PI }; }, bends: (a, b) => w.bends(-b, -a), out: (x, z) => w.out(-x, -z) });
+const turned = w => ({ at: s => { const o = w.at(-s); return { x: o.x, z: o.z, yaw: o.yaw + Math.PI }; }, side: (x, s) => -w.side(-x, -s), bends: (a, b) => w.bends(-b, -a), out: (x, z) => w.out(-x, -z) });
 
 /** The end e (-1 or 1) of the platforms of P as one sees it who walks out of it: -z leads away from the trains, +x is the right hand. inn(x, z) brings a point of the station there, sides are the platforms right (d 1) and left (d -1). */
 export function outward(P, e) {
