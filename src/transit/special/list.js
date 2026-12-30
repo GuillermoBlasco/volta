@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'magoria-la-campana': 'more',
   'ildefons-cerda': 'more',
+  gornal: 'more',
 };
