@@ -40,6 +40,8 @@ On the lifts and platforms of the four towers, and in the air (`src/jump/jump.js
 
 On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). Beside a parked motorbike, or a scooter that has stopped in the traffic, E takes that one (`src/drive/moto/`, docs/MOTORBIKE.md); the keys are those of the car, V shows chase and her own eyes. I offers food to deliver (`src/drive/delivery/`, docs/DELIVERY.md) where a car offers taxi fares: 1–3 choose a round and later the next address, X drops it, on foot too. With a gamepad X boosts and Y is slow motion.
 
+At the car pound (`src/drive/parking/`, docs/PARKING.md), E gets a towed car back. Until then N only says where it is.
+
 ## Buttons on the screen
 
 | Where | What | Same as |

@@ -62,7 +62,7 @@ export function sections(S, sp) {
  *  sec: sections() of the whole city; edges, nodes: the numbers of what lies in this cell. Words and symbols go out through say(kind, x, z, yaw, options), rubber separators through seps. */
 export function* markings({ S, gp, sec, edges, nodes, road, cross, stops, say }) {
   const P = new Paint(), cg = new Grid(32), sg = new Grid(32), halts = new Grid(32), o = {}, seps = [], bare = e => road[e] > 0 /* nobody paints lanes on setts or slabs */, right = (q, l) => [q.x - q.dz * l, q.z + q.dx * l], head = (q, way = 1) => Math.atan2(q.dx * way, -q.dz * way);
-  const rows = cross.map(c => { const q = S.nearest(c.x, c.z, 6, 6); return q && { ...c, e: q.e, sAt: q.s, one: S.one[q.e], tl: c.side[0]?.t ?? c.w / 2, tr: c.side[1]?.t ?? c.w / 2, deep: S.w[q.e] > 7 && S.rank[q.e] < 5 ? 4 : 3 }; }).filter(Boolean), age = (e, k = 0) => .19 + .15 * hash(S.name[e] || e, 61 + k), bays = [];
+  const rows = cross.map(c => { const q = S.nearest(c.x, c.z, 6, 6); return q && { ...c, e: q.e, sAt: q.s, one: S.one[q.e], tl: c.side[0]?.t ?? c.w / 2, tr: c.side[1]?.t ?? c.w / 2, deep: S.w[q.e] > 7 && S.rank[q.e] < 5 ? 4 : 3 }; }).filter(Boolean), age = (e, k = 0) => .19 + .15 * hash(S.name[e] || e, 61 + k), bays = [], blue = [];
   for (const c of rows) { c.ja = jn(S, c.e, c.sAt, 1); c.jb = jn(S, c.e, c.sAt, -1); cg.add(c, c.x, c.z, c.x, c.z); } for (const b of stops) sg.add(b, b.x, b.z, b.x, b.z);
   const clearOf = (x, z, r) => { for (const c of cg.near(x, z, r + 1)) if (Math.hypot(c.x - x, c.z - z) < r) return false; return true; };
   // between a stop line and its crossing, and in the box for motorbikes, no lane is drawn
@@ -132,9 +132,10 @@ export function* markings({ S, gp, sec, edges, nodes, road, cross, stops, say })
     P.line(a, out, .1, col, wear); tick(.05); tick(L - .05); if (type === 'moto') { const k = Math.max(1, Math.round(L / 1.05)); for (let i = 1; i < k; i++) tick(L * i / k, .08); }
     const word = (kind, s, across, o2) => { const q = at(s), c = right(q, across), f = side > 0 === SIDE > 0 ? -1 : 1; say(kind, c[0], c[1], Math.atan2(q.dx * f, -q.dz * f), { wear, ...o2 }); };
     if (type === 'moto') { const k = Math.max(1, Math.round(L / 1.05)); for (let i = 0; i < k; i += 4) { const q = at(L * (i + .5) / k), c = right(q, out * .55); say('moto', c[0], c[1], Math.atan2(q.dz * side, q.dx * side), { wear, length: .68, width: .8 }); } } // read from the road if (type === 'dum') { for (let s = 0; s + 2 <= L; s += 2) { const p = at(s), q = at(s + 2), k = Math.round(s / 2) & 1, u = right(p, k ? out : 0), v = right(q, k ? 0 : out); P.bar(u[0], u[1], v[0], v[1], .1, YELLOW, wear); } } if (type === 'taxi') for (let s = 3; s < L; s += 9) word('taxi', s, out / 2, { length: 1.1, width: 1.4 });
+    if (type === 'blue') blue.push([a, side]);
     if (!cars) bays.push({ e, line: a, side, width: 1.9, length: L, loading: type === 'dum', type });
   }
-  return { paint: P, rows, bays, seps };
+  return { paint: P, rows, bays, blue, seps };
 }
 /** The piece of a flat polyline between two distances. */
 export function cutLine(p, a, b) { if (b - a < 1) return null; const out = []; let s = 0; for (let k = 2; k < p.length; k += 2) { const x = p[k - 2], z = p[k - 1], dx = p[k] - x, dz = p[k + 1] - z, L = Math.hypot(dx, dz); if (L < 1e-6) continue; const e = s + L; if (e > a && s < b) { const t0 = Math.max(0, (a - s) / L), t1 = Math.min(1, (b - s) / L); if (!out.length) out.push(x + dx * t0, z + dz * t0); out.push(x + dx * t1, z + dz * t1); } s = e; } return out.length > 3 ? out : null; }
