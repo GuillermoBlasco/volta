@@ -50,4 +50,5 @@ export const OWN = {
   'av-carrilet': 'more',
   'rambla-just-oliveras': 'more',
   'can-serra': 'more',
+  florida: 'more',
 };
