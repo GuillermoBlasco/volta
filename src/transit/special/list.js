@@ -43,4 +43,5 @@ export const OWN = {
   'santa-rosa': 'more',
   'can-peixauet': 'more',
   'can-zam': 'more',
+  'can-tries-gornal': 'more',
 };

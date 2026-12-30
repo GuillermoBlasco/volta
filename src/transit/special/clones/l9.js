@@ -1,5 +1,5 @@
 // What the stations of L9 share beside the deep platforms and wells of ../l9.js: where a well lies in the city, pictures laid on curved walls, and the pieces of the architects who built several of them.
-import { round } from '../l9.js'; import { hang, text, arrow, chip, lozenge } from '../../kit/signs.js'; import { survey } from '../../kit/platform.js'; import { T } from '../../timetable.js';
+import { round } from '../l9.js'; import { hang, text, arrow, chip, lozenge } from '../../kit/signs.js'; import { survey } from '../../kit/platform.js'; import { hall } from '../../kit/halls.js'; import { Way } from '../../kit/shape.js'; import { stub } from './l9-box.js'; import { T } from '../../timetable.js';
 
 /** Turns both floors of a stacked station towards the well at x, z of the city, whichever way their trains run. */
 export function towards(f, id, [x, z]) { const V = survey(id, f.parts[0]); f.well = [x, z]; f.parts[0].sides = [V.A, V.B].map(t => (x - t.x) * Math.cos(t.yaw) + (z - t.z) * Math.sin(t.yaw) > 0 ? 1 : -1); }
@@ -75,4 +75,10 @@ export function glassRound(S, { way, Z, r, Y, N, lit }, { low, g0 = 0, g1 = 2 * 
 export function bollards(S, { way, Z, Y, N, lit, end, half, lane, f, F, zone }) {
   const post = f.add({ kind: 'metal', color: '#6d6458', gloss: .7 }), red = f.add({ kind: 'paint', color: '#d8231f', gloss: .6 }); F.in(zone);
   for (let k = 0; k < N; k++) for (const [e, y] of [[end(k), Y[k]], [-end(k), Y[k + 1]]]) { const u = e * (half(k) + .9); S.room(lit(k), s => s.along(way, () => { for (const x of [lane(k) - 1.62, lane(k) + 1.62]) { s.box(x - .07, y, Z(u) - .07, x + .07, y + 1.32, Z(u) + .07, post, 'y'); s.rod([x - .08, y + 1.2, Z(u)], [x - .1, y + 1.2, Z(u)], .035, red, 10, .035, true); } })); for (const x of [lane(k) - 1.62, lane(k) + 1.62]) F.fence(way, [x - .07, Z(u)], [x + .07, Z(u)], y - .1, y + 1.4); }
+}
+
+/** gatehouse() of ../l9.js for a town the map does not hold: the hall behind the way out of a well with its gates, and doorways (h.ways: [{ side, at, half }]) that end behind a shutter (stub() of l9-box.js). */
+export async function blindhouse(S, below, w, line, h, look, i = 7) {
+  const [x, z] = w.door, [ux, uz] = w.dir, P = { way: new Way([[x - ux * 10, z - uz * 10], [x + ux * 10, z + uz * 10]], -10), half: 0, y: w.y, zone: w.zone, strips: [{ x0: -1.65, x1: 1.65, wall: 1, rims: [] }], tracks: [-99], holes: [], V: { line }, part: { shape: 'open', line: line.id } }, H = await hall(S, { ...h, P, e: -1, D: [], x: 0, z: 0, top: w.y + 12 }, i, below);
+  for (const [k, q] of (h.ways || []).entries()) await stub(S, { way: H.way }, H, { x: q.side === 'left' ? H.x0 : H.x1, z: q.at, turn: q.side === 'left' ? -Math.PI / 2 : Math.PI / 2, w: q.half }, look, 'e' + k); return H;
 }
