@@ -46,4 +46,5 @@ export const OWN = {
   'can-tries-gornal': 'more',
   'les-moreres': 'more',
   'el-prat-estacio': 'more',
+  centric: 'more',
 };
