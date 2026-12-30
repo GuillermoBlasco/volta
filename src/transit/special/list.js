@@ -52,4 +52,5 @@ export const OWN = {
   'can-serra': 'more',
   florida: 'more',
   'santa-coloma': 'more',
+  'santa-eulalia': 'more',
 };
