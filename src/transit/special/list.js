@@ -39,4 +39,5 @@ export const OWN = {
   'ciutat-meridiana': 'more',
   'can-cuias': 'more',
   'parc-de-montjuic': 'more',
+  'vallvidrera-inferior': 'more',
 };
