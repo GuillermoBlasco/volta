@@ -324,7 +324,7 @@ LEVELS = 5.5  # between the two tracks of a tube with two floors
 TUBE = ('L9N', 'L9S', 'L10N', 'L10S')
 upper = lambda line, d: (d == 0) == (line == 'L10S')  # the upper floor of L9 and L10 is track 2, towards La Sagrera, the airport and the Zona Franca; the lower one track 1, towards Can Zam, Gorg, Zona Universitaria and Collblanc (signs at Foneria and Foc, captions of trenscat.cat for ten stations)
 MOVED = {  # platforms that OpenStreetMap leaves out or draws in a wrong place: metres along a compass bearing. Each has two sources that agree: TMB's own point of the station or a platform drawn in OpenStreetMap, and the place of its halls and entrances
-    'alfons-x': (79, 65), 'besos': (78, 140), 'camp-de-l-arpa': (59, 46), 'bac-de-roda': (45, 45), 'encants': (20, 46), 'entenca': (18.6, 45), 'placa-molina': (57, 304), 'trinitat-nova/L3': (34.5, 292)}
+    'alfons-x': (79, 65), 'besos': (68, 140), 'camp-de-l-arpa': (59, 46), 'bac-de-roda': (45, 45), 'encants': (20, 46), 'entenca': (18.6, 45), 'placa-molina': (57, 304), 'trinitat-nova/L3': (34.5, 292)}
 
 
 def heights(R, tr, known, stacked):
