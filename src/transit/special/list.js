@@ -49,4 +49,5 @@ export const OWN = {
   'cornella-centre': 'more',
   'can-boixeres': 'more',
   'can-vidalet': 'more',
+  'pubilla-cases': 'more',
 };
