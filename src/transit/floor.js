@@ -47,7 +47,7 @@ export class Floors {
 
   // ---- what is asked
   /** Height of one piece at x, z, or null beside it. */
-  on(q, x, z, slack = .02) {
+  on(q, x, z, slack = .04) {
     const dx = x - q.ax, dz = z - q.az, s = dx * q.ux + dz * q.uz, t = dz * q.ux - dx * q.uz; if (s < -slack || s > q.l + slack || t < -q.h - slack || t > q.h + slack) return null; if (q.y0 === q.y1) return q.y0 + (q.lift || 0);
     let u = q.flat ? (s - q.flat) / (q.l - 2 * q.flat) : s / q.l; u = Math.max(0, Math.min(1, u)); if (q.steps) u = q.y1 > q.y0 ? Math.min(1, Math.floor(u * q.steps + 1.001) / q.steps) * (u > 0 ? 1 : 0) : Math.floor(u * q.steps + .001) / q.steps; return q.y0 + (q.y1 - q.y0) * u;
   }
