@@ -14,7 +14,7 @@ import { forOwner } from './names.js';
 import { Stores } from './stores.js';
 import { CHAINS, LOGOS } from './chains.js';
 import { LOGO } from './brands.js';
-import { RAILS } from './rail.js'; import { mixed, flatOf, spanOf, shapeOf, FLAT } from './rooms.js';
+import { RAILS } from './rail.js'; import { mixed, flatOf, spanOf, shapeOf, FLAT } from './rooms.js'; import { LAMPS, homeUniforms } from './homes.js';
 
 const CELL = 32, UNIT = .004, FINE = 935, NEAR0 = 60, LEAST = 38, MOST = 78, FAR0 = 185, HK = 1 / UNIT;
 /** What a part may be made of. wall, trim, frame and tint take their colour from the building or the placement; the rest keep their own. */
@@ -49,6 +49,8 @@ const R4 = [0, 0, 0, 0];
 /** Does the wall turn somewhere under this part? Then it goes round the corner with the wall instead of standing off it like a ruler. */
 const bends = (f, x0, x1) => { for (let i = 1; i < f.S.length - 1; i++) if (f.S[i] > x0 + .03 && f.S[i] < x1 - .03) return true; return false; }, on = {};
 const BALCONY = new Set(['balcony', 'bcn_balcony', 'bcnv_balcony_small', 'bcnm_terrace']);
+/** Glazed bays: their glass carries the number of the room behind (1 to 255) and its own place in the bay, 5 m to 255. */
+const BAY = new Set(['bcn_tribuna', 'bay']), across = (v, low) => Math.max(0, Math.min(255, Math.round((v - low) * 51)));
 /** The window that opens on a balcony whose floor is y high at x along the front: the numbers of its flat and of its room and the shape of the window, as the wall shader has them; null if there is none, or if nobody lives here. */
 function opensOn(f, x, y) {
   if (f.plot.purpose) return null;
@@ -56,11 +58,11 @@ function opensOn(f, x, y) {
   return null;
 }
 function stamp(f, q, detail) {
-  const c = compile(q.id, detail, q.o), { P, N, C, S, U, W, J } = c, I = q.turn ? c.I : c.off; f.at(q.x, at); const { nx, nz, tx, tz } = at, bent = f.S.length > 2 && !q.turn && bends(f, q.x + Math.min(c.lo, -c.hi) * (q.scale || 1), q.x + Math.max(c.hi, -c.lo) * (q.scale || 1)), z0 = q.z || 0, sx = q.flip ? -1 : 1, sc = q.scale || 1, ca = Math.cos(q.turn || 0), sa = Math.sin(q.turn || 0), a = brg(at), cls = q.far || large(q) ? (z0 < -.02 || q.stay ? 2 : 1) : z0 < -.02 || q.stay ? 3 : 0, room = BALCONY.has(q.id) ? opensOn(f, q.x, q.y) : null, id = room ? room[1] : Math.floor(f.rnd(Math.round(q.x * 40 + q.y * 977)) * 255); ink.room(c.n, I.length); const base = ink.n; let last = 99, lc = -1;
+  const c = compile(q.id, detail, q.o), { P, N, C, S, U, W, J } = c, I = q.turn ? c.I : c.off; f.at(q.x, at); const { nx, nz, tx, tz } = at, bent = f.S.length > 2 && !q.turn && bends(f, q.x + Math.min(c.lo, -c.hi) * (q.scale || 1), q.x + Math.max(c.hi, -c.lo) * (q.scale || 1)), z0 = q.z || 0, sx = q.flip ? -1 : 1, sc = q.scale || 1, ca = Math.cos(q.turn || 0), sa = Math.sin(q.turn || 0), a = brg(at), cls = q.far || large(q) ? (z0 < -.02 || q.stay ? 2 : 1) : z0 < -.02 || q.stay ? 3 : 0, room = BALCONY.has(q.id) ? opensOn(f, q.x, q.y) : null, pane = BAY.has(q.id) ? Math.max(1, opensOn(f, q.x, q.y)?.[1] ?? Math.floor(f.rnd(Math.round(q.x * 40 + q.y * 977)) * 255)) : 0, id = room ? room[1] : Math.floor(f.rnd(Math.round(q.x * 40 + q.y * 977)) * 255); ink.room(c.n, I.length); const base = ink.n; let last = 99, lc = -1;
   if (bent && ROUND.has(q.id)) return wrap(f, q, c, { z0, sx, sc, cls, id });
   for (let i = 0; i < c.n; i++) { const j = i * 3; let x = P[j] * sx * sc, z = P[j + 2] * sc, u = N[j] * sx, w = N[j + 2]; if (sa) { const t = x * ca + z * sa; z = z * ca - x * sa; x = t; const s = u * ca + w * sa; w = w * ca - u * sa; u = s; } z += z0; const y = P[j + 1] * sc + q.y; const cc = C[j] << 16 | C[j + 1] << 8 | C[j + 2]; if (S[i] !== last || cc !== lc) { last = S[i]; lc = cc; resolve(f, last, C[j], C[j + 1], C[j + 2], last < 0 ? q[TINT[-last]] : 0, R4); }
     if (bent) { const X = q.x + x, t = Math.min(f.W - 1e-4, Math.max(1e-4, X)), e = X - t; f.at(t, on); ink.v(on.x + on.tx * e + on.nx * z, y, on.z + on.tz * e + on.nz * z, z, on.tx * u + on.nx * w, N[j + 1], on.tz * u + on.nz * w, W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], brg(on), cls, S[i] === 29 ? U[i * 2] : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : 128); continue; }
-    ink.v(at.x + tx * x + nx * z, y, at.z + tz * x + nz * z, z, tx * u + nx * w, N[j + 1], tz * u + nz * w, room && S[i] !== 29 ? room[0] : W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], a, cls, S[i] === 29 ? U[i * 2] : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : room ? 129 + room[2] : 128); } // 129 and more: a window of this shape opens on it
+    ink.v(at.x + tx * x + nx * z, y, at.z + tz * x + nz * z, z, tx * u + nx * w, N[j + 1], tz * u + nz * w, pane && S[i] === 16 ? pane : room && S[i] !== 29 ? room[0] : W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], a, cls, S[i] === 29 ? U[i * 2] : pane && S[i] === 16 ? across(x, -2.5) : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : pane && S[i] === 16 ? across(y - q.y, 0) : room ? 129 + room[2] : 128); } // 129 and more: a window of this shape opens on it
   if (sx < 0) for (let i = 0; i < I.length; i += 3) { ink.ix[ink.m++] = base + I[i]; ink.ix[ink.m++] = base + I[i + 2]; ink.ix[ink.m++] = base + I[i + 1]; } else for (let i = 0; i < I.length; i++) ink.ix[ink.m++] = base + I[i];
   for (let i = 0; i < J.length; i += 3) ink.late.push(base + J[i], base + J[i + (sx < 0 ? 2 : 1)], base + J[i + (sx < 0 ? 1 : 2)]);
 }
@@ -176,7 +178,7 @@ export class Relief {
 function reliefMat(T, signTex) {
   const m = new THREE.MeshStandardMaterial({ roughness: .9 }); based(m); m.name = 'relief'; m.alphaToCoverage = true; /* letters without a board */ m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, surfaces(T), { tSign: { value: signTex }, uTime: U.uTime, uReach: { value: REACH } }, LOGO);
+    Object.assign(s.uniforms, surfaces(T), homeUniforms(), { tSign: { value: signTex }, uTime: U.uTime, uReach: { value: REACH } }, LOGO);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aD, aI; attribute vec4 aC, aM; varying vec3 rC, rW, rN, rO; flat varying vec3 rK; varying vec2 rU; uniform vec3 uReach; vec4 ub(vec4 v) { return v + step(v, vec4(-.5)) * 256.; }')
       .replace('#include <begin_vertex>', `vec3 transformed = position; { vec4 c = ub(aC), m = ub(aM); float cls = mod(m.y, 4.), an = m.x / 256. * 6.2831853; vec3 w = (modelMatrix * vec4(position, 1.)).xyz; float d = distance(w.xz, cameraPosition.xz), f = cls > 2.5 ? 0. : cls > .5 ? smoothstep(uReach.y * .757, uReach.y * .995, d) : smoothstep(uReach.x * .69, uReach.x * .97, d);
         if (cls < 1.5) transformed.xz -= vec2(cos(an), sin(an)) * aD * f * .95; else if (cls < 2.5) transformed.y -= 0.; rC = c.rgb / 255.; rK = vec3(c.w, m.z, floor(m.y / 4.) * 128. + aI); rU = m.zw / 255.; rW = w - vec3(0., modelMatrix[3].y, 0.); rN = normalize(normal); rO = vec3(aD * UNIT_M, cos(an), sin(an)); }`.replace('UNIT_M', UNIT.toFixed(4)));
@@ -184,14 +186,25 @@ function reliefMat(T, signTex) {
       void board(vec3 base, vec4 nB, vec3 tg, vec3 n); void logo(vec3 base, vec4 nB, vec3 tg, vec3 n); void panel(vec3 base, vec4 nB, float lit, float lampOn); void chemist(); void rails(); void slats(vec3 base, float nb, bool leaf); // in shops.js, brands.js and rail.js, like lived()
       #define THIN
       varying vec3 rC, rW, rN, rO; flat varying vec3 rK; varying vec2 rU; uniform sampler2D tSign; uniform vec3 uReach; vec3 fCol, fEmis, fN; float fRough, fMetal, fGlass, fStreet, fSunny = 0., fA = 1.; vec3 fHouse = vec3(.3, .26, .215); ${SKIN}
+#define vWp rW
+${LAMPS}
+#undef vWp
+
 ${SOAK}
+      /** Lamplight behind the glass of a bay: its curtains, and between them the living room, seen from where the pane stands before the wall. */
+      void glazed(float cl, float own, vec3 v) {
+        float who = rNum(own, 50.3), id = (floor(own) + .5) / 256.; if (uNight < .05) return; float lit = atHome(who, 0., id) * darkEnough(id, uNight); if (lit < .01) return; lampsOf(who, 0., id); vec3 wn = vec3(normalize(rO.yz), 0.).xzy, c = vec3(.42, .36, .28), tint = srgb(rC) / max(.05, max(rC.r, max(rC.g, rC.b)));
+        int layer = layerOf(0, 0, id); float px = max(length(dFdx(rW)), length(dFdy(rW))), near = mod(rK.z + 256., 256.) > .5 ? uRooms * smoothstep(.05, .035, px) : 0.; vec3 far = lampLight() * (uRooms > .5 ? homeMean(layer, id) : c), shine = far;
+        if (near > 0.) { vec3 rd = vec3(dot(v, vec3(wn.z, 0., -wn.x)), v.y, dot(v, wn)); homeRoom(vec3(rU.x * 5. - 2.5, rU.y * 5., clamp(.9 - rO.x, 0., .9)), 2., 2.95, rd, layer, id, px, 0., shine); shine = mix(far, shine, near); }
+        fEmis += mix(shine, lampLight() * fCol * 1.5, cl) * tint * lit * (.35 + .65 * rNum(id, 6.1)) * uNight * .42;
+      }
       /** What stands on a balcony is lit by the window behind it: its floor, and the side of the rail that looks at the house. rO: how far from the wall, and which way the wall faces. */
       void balcony() { int shape = int(rU.y * 255. + .5) - 129; if (uNight < .05 || rK.x > 14.5 || shape < 0 || shape > 5) return; float side = rN.y > .6 ? .9 : max(0., -dot(normalize(rN).xz, normalize(rO.yz))) * .7; if (side < .02) return; fEmis += fCol * windowLight((mod(rK.z, 256.) + .5) / 256., (floor(rK.y + .5) + .5) / 256., shape) * side * 1.6 / (1. + 2. * rO.x * rO.x); }
       void relief() { fEmis = vec3(0.); fMetal = 0.; fGlass = 0.; fStreet = 0.; float k = floor(rK.x + .5); vec3 base = srgb(rC), n = normalize(rN); vec3 tg = abs(n.y) > .75 ? vec3(1., 0., 0.) : normalize(vec3(n.z, 0., -n.x)); vec2 p = abs(n.y) > .75 ? rW.xz : vec2(dot(rW, tg), rW.y); fN = n;
         float aa = max(fwidth(p.x), fwidth(p.y)) * .7 + 1e-4, far = smoothstep(.04, .22, aa); vec4 nA = texture2D(tNoise, p / 17.), nB = texture2D(tNoise, p / 3.1);
         if (k < 10.5) { vec3 q; fCol = skin(k, base, p, nA, nB, abs(n.y) > .75 ? .12 : .36, far, q, fRough); if (uWet > .01) fCol = soaked(fCol, k, n.y < -.4 ? .15 : .75); fN = normalize(n + (tg * q.x + cross(n, tg) * q.y) * .8); fCol *= n.y < -.6 ? .72 : n.y > .6 ? mix(1., .74, nB.g) : 1.; if (k > 6.5 && k < 7.5) fMetal = .3; }
         else if (k < 11.5) { fCol = base * (.86 + .22 * nB.r); fRough = .34; } else if (k < 12.5) { fCol = base * (.8 + .3 * nB.r); fRough = .38; fMetal = .8; } else if (k < 13.5) { fCol = base; fRough = .26; fMetal = 1.; } else if (k < 14.5) { fCol = base * (.85 + .25 * nB.r); fRough = .8; } else if (k < 15.5) { fCol = base * (.88 + .2 * nB.g); fRough = .96; fEmis = fCol * .03 * uDay; }
-        else if (k < 16.5) { float cl = smoothstep(.02, -.02, abs(fract(p.x / 1.37 + rK.y * 7.7) - .5) - .12 - .3 * h1(floor(p.x / 1.37 + rK.y * 7.7), rK.y)) * step(.35, h1(rK.y, 6.)); fCol = mix(base * .12, vec3(.42, .4, .35) * (.68 + .32 * sin(p.x * 55. + 3. * sin(p.x * 13.))), cl * .75); fRough = .06; fGlass = 1.; n = normalize(n + (tg * (textureLod(tNoise, p * vec2(.52, .33), 2.6).r - .5) + vec3(0., textureLod(tNoise, p * vec2(.52, .33), 2.6).g - .5, 0.)) * .06); fN = n; vec3 v = normalize(rW - landEye), r = reflect(v, n); float o = max(.06, length(r.xz)); fStreet = 1. - smoothstep(12., 16., rW.y + r.y / o * 15.); float who = h1(rK.y, 3.), room = h1(rK.y, 4.); fEmis = vec3(atHome(who, 0., room)); lampsOf(who, 0., room); fEmis *= lampLight() * mix(.13, .2 * fCol.r / .3, cl) * (.75 + .5 * h1(floor(p.x * 1.4), rK.y)) * uNight; }
+        else if (k < 16.5) { float bay = mod(rK.z + 256., 256.), own = bay > .5 ? bay : rK.y, cl = smoothstep(.02, -.02, abs(fract(p.x / 1.37 + own * 7.7) - .5) - .12 - .3 * h1(floor(p.x / 1.37 + own * 7.7), own)) * step(.35, h1(own, 6.)); fCol = mix(base * .12, vec3(.42, .4, .35) * (.68 + .32 * sin(p.x * 55. + 3. * sin(p.x * 13.))), cl * .75); fRough = .06; fGlass = 1.; n = normalize(n + (tg * (textureLod(tNoise, p * vec2(.52, .33), 2.6).r - .5) + vec3(0., textureLod(tNoise, p * vec2(.52, .33), 2.6).g - .5, 0.)) * .06); fN = n; vec3 v = normalize(rW - landEye), r = reflect(v, n); float o = max(.06, length(r.xz)); fStreet = 1. - smoothstep(12., 16., rW.y + r.y / o * 15.); glazed(cl * .75, own, v); }
         else if (k < 17.5) { fCol = base; fRough = .4; fEmis = base * mix(.16, 3.1, uNight); } else if (k < 18.5) { vec2 c = vec2(p.x, abs(n.y) > .75 ? p.y : p.y * 1.1) / vec2(.28, .22); float row = floor(c.y), u = c.x + mod(row, 2.) * .5; vec2 f = fract(vec2(u, c.y)); fCol = base * mix(.72 + .5 * h1(floor(u), row), 1., far) * (1. - (1. - far) * .5 * max(step(f.y, .09), step(f.x, .05))); fRough = .6; }
         else if (k < 19.5) board(base, nB, tg, n);
         else if (k < 20.5) { fCol = base * (.6 + .8 * texture2D(tNoise, rW.xz * 1.7 + rW.y).a); fRough = .85; fEmis = fCol * .06 * uDay; }
