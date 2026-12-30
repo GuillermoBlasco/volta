@@ -51,7 +51,7 @@ async function climb(st, d) {
 
 /** The hall lies across all four tracks: dark metal overhead with long lines of light, wells with blue bars round the moving stairs, ten gates, and behind them, level with the floor, the way into the metro. */
 async function hall(st) {
-  const { S } = st, zone = 'h0', F = S.floors, f = n => st.f(n), y = FLOOR, lid = st.mat('panel', '#55595b', { joint: '#2c2e30', size: [120, 300], gap: .5, gloss: .5 }), rows = [-15.6, -11, -6.4, -1.8, 3.6, 8, 12.2]; F.in(zone);
+  const { S } = st, zone = 'h0', F = S.floors, f = n => st.f(n), y = FLOOR, lid = st.mat('panel', '#7d8183', { joint: '#2c2e30', size: [120, 300], gap: .5, gloss: .5 }), rows = [-15.6, -11, -6.4, -1.8, 3.6, 8, 12.2]; F.in(zone);
   const R = st.room({ zone, floor: y, x0: -SIDE, x1: SIDE, z0: -24.6, z1: END, h: H, amb: [.13, .13, .127], room: [[.09, .09, .092], [.2, .2, .14], [.05, .05, .05]] }); R.light.tubes = rows.map(z => [-11.4, st.y + H - .08, z, 11.4, st.y + H - .08, z, -1.25, .03]);
   const floors = [[-SIDE, FRONT, SIDE, WELL[0]], [-5.05, WELL[0], 5.05, WELL[1]], [6.65, WELL[0], SIDE, WELL[1]], [-SIDE, WELL[0], -6.65, WELL[1]], [-SIDE, WELL[1], SIDE, END], [8.75, -24.6, SIDE, FRONT], [-SIDE, -24.6, -8.75, FRONT], [6.6, -21.2, 8.75, FRONT], [-8.75, -21.2, -6.6, FRONT]];
   R.solid(s => { for (const q of floors) st.studs(s, ...q, y); s.ceil(-SIDE, FRONT, SIDE, END, H, lid); for (const e of [-1, 1]) s.ceil(Math.min(e * 6.6, e * SIDE), -24.6, Math.max(e * 6.6, e * SIDE), FRONT, H, lid); for (const z of rows) for (let x = -11.4; x < 11; x += 1.55) s.box(x, H - .02, z - .06, x + 1.52, H - .005, z + .06, f('lamp'), 'Y');

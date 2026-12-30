@@ -30,7 +30,7 @@ function under(st, R0) {
 
 /** The hall over the tracks. In front of the gates one looks down along the platforms; behind them the stairs open in the floor. */
 async function hall(st) {
-  const { S } = st, zone = 'h0', F = S.floors, f = n => st.f(n), roof = st.mat('panel', '#54575a', { joint: '#2f3133', size: [120, 60], gap: .5, gloss: .4 }), y = FLOOR, slant = [50, 54.4, 61, 67, 74]; F.in(zone);
+  const { S } = st, zone = 'h0', F = S.floors, f = n => st.f(n), roof = st.mat('panel', '#84888b', { joint: '#2f3133', size: [120, 60], gap: .5, gloss: .4 }), y = FLOOR, slant = [50, 54.4, 61, 67, 74]; F.in(zone);
   const R = st.room({ zone, floor: y, x0: -BAY, x1: BAY, z0: FRONT, z1: END, h: H, amb: [.13, .13, .128], room: [[.1, .1, .105], [.24, .23, .2], [.05, .05, .05]] });
   R.light.tubes = slant.map(z => [-9.6, st.y + H - .1, z - 1.6, 9.6, st.y + H - .1, z + 1.6, -1.4, .05]);
   const solidFloor = [[-BAY, FRONT, BAY, FOOT + 2.4], [-STAIR[0], FOOT + 2.4, STAIR[0], HEAD], [-BAY, HEAD, BAY, END], [WELL, FOOT + 2.4, BAY, HEAD], [-BAY, FOOT + 2.4, -WELL, HEAD]];

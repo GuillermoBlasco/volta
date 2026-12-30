@@ -39,4 +39,5 @@ export const OWN = {
   gornal: 'more',
   'sant-josep': 'more',
   'lhospitalet-av-carrilet': 'more',
+  almeda: 'more',
 };
