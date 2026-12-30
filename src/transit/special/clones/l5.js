@@ -13,7 +13,7 @@ export const plaster = ({ spring = 3.05, crown = 5.5, color = '#a39d90', seam = 
 };
 
 /** Steel bars from the wall to the lamps over the rim, on rods from the roof, with the grey plates and white boxes of the signals on some of them. */
-export function frames(s, st, a, { y = 3.24, every = 4.4, u0 = .5, u1 = a.W - .05, color = '#747a7e', seed = 3, boxes = .45, off = 0, top = st.vault.top } = {}) {
+export function frames(s, st, a, { y = 3.24, every = 4.4, u0 = .5, u1 = a.W - .05, color = '#747a7e', seed = 3, boxes = .45, off = 0, top = st.vault?.top || (() => st.H) } = {}) {
   const f = st.mat('paint', color, { gloss: .35 }), plate = st.mat('paint', '#5d6367', { gloss: .3 }), white = st.mat('paint', '#d9d8d2', { gloss: .4 }), r = dice(seed + a.d);
   for (let z = -st.half + every * .6 + off; z < st.half; z += every) { st.box(s, a, u0, u1, y, y + .09, z - .045, z + .045, f); for (const u of [u0 + .35, u1 - .7]) s.rod([st.X(a, u), y + .09, z], [st.X(a, u), top(st.X(a, u)) + .02, z], .016, st.dark, 5);
     const u = u0 + .9 + r() * Math.max(.1, u1 - u0 - 2.2); if (r() < boxes) { st.box(s, a, u - .24, u + .24, y + .08, y + .5, z - .02, z + .02, plate); for (const e of [-.11, .11]) st.box(s, a, u + e - .085, u + e + .085, y + .2, y + .38, z + .02, z + .1, white); } else if (r() < .6) st.box(s, a, u - .3, u + .3, y - .07, y - .01, z - .06, z + .06, white); }
@@ -26,6 +26,19 @@ export function duct(s, st, a, { u = 2.3, y = 4.1, r = .36, z0 = -st.half + 1.5,
 
 /** A flat tray for cables along a platform. */
 export function cables(s, st, a, { u = 3.1, y = 3.9, w = .34, h = .1, color = '#8f9495', every = 4.4 } = {}) { const f = st.mat('paint', color, { gloss: .35 }), top = st.vault ? st.vault.top : () => st.H; st.box(s, a, u - w / 2, u + w / 2, y, y + h, -st.half, st.half, f); for (let z = -st.half + 1.2; z < st.half; z += every) for (const e of [-w / 2 + .02, w / 2 - .02]) s.rod([st.X(a, u + e), y + h, z], [st.X(a, u + e), top(st.X(a, u + e)) + .02, z], .01, st.dark, 4); }
+
+/** Upright fields along the wall of a platform, one after the other and again from the first: L [[metres, finish, how far it stands out], ...]. */
+export function fields(s, st, a, L, { y0 = 0, y1 = 2.28, from = -st.half, off = 0 } = {}) { let z = from; for (let i = off; z < st.half - .01; i++) { const [w, f, out = 0] = L[i % L.length], e = Math.min(st.half, z + w); for (const [p, q] of st.left(a, z, e, a.mod)) { if (out) st.box(s, a, a.W - out, a.W + .01, y0, y1, p, q, f, 'y'); else st.skin(s, a, [[a.W, y0], [a.W, y1]], p, q, f); } z = e; } }
+
+/** A lift of steel and glass that stands on the platform against its wall. */
+export function cage(R, st, a, z, { l = 1.9, deep = 1.75, h = 2.75, steel = '#8f9497' } = {}) {
+  const f = st.S.finishes.add({ ...STEEL, sheet: 2, size: [400, 400], gap: 0, color: steel }), g = st.mat('plain', '#1d2427', { gloss: 1 }), u0 = a.W - deep, F = st.S.floors, P = st.P;
+  R.solid(s => { for (const [p, q] of [[z - l / 2, z - l / 2 + .22], [z + l / 2 - .22, z + l / 2]]) st.box(s, a, u0, u0 + .2, 0, h, p, q, f, 'y'); st.box(s, a, u0 + .02, a.W, h - .5, h, z - l / 2, z + l / 2, f); st.box(s, a, u0 + .05, a.W, .12, h - .5, z - l / 2 + .04, z + l / 2 - .04, g, 'yY'); st.box(s, a, u0, a.W, 0, .12, z - l / 2, z + l / 2, f, 'y'); for (const e of [-.02, .02]) st.box(s, a, u0 + .03, u0 + .05, .12, 2.15, z + e - .012, z + e + .012, f); });
+  R.pic(s => st.pic(s, a, LETTERS.out(st.S.sheet, '', 0), z - .7, z + .7, [u0 - .012, h - .42], [u0 - .012, h - .2], .45)); F.in(P.zone); for (const [p, q] of [[[a.W, z - l / 2], [u0, z - l / 2]], [[u0, z - l / 2], [u0, z + l / 2]], [[u0, z + l / 2], [a.W, z + l / 2]]]) F.fence(P.way, [st.X(a, p[0]), p[1]], [st.X(a, q[0]), q[1]], P.y, P.y + 3);
+}
+
+/** Puts halls at the end of the platforms where they really are: { <id of the hall>: -1 or 1 }, for stations whose doors all lie nearer to one end. To be called while the platforms are made. */
+export const atEnds = (S, P, E) => { for (const h of S.facts.halls || []) if (E[h.id]) Object.assign(h, { P, e: E[h.id] }); return P; };
 
 /** Tiled piers that stand out of the wall, and between them the long bench on its tiled foot. L: [[z of the pier, its width], ...]; bench: { color, h, deep, thick, foot }, skip: stretches without a bench. */
 export function piers(R, st, a, L, { tile, out = .24, top = 2.3, bench = null, skip = [] } = {}) {

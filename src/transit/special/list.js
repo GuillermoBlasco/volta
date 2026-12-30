@@ -38,4 +38,5 @@ export const OWN = {
   vilapicina: 'more',
   'virrei-amat': 'more',
   congres: 'more',
+  'camp-de-l-arpa': 'more',
 };
