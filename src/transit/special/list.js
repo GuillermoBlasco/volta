@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'casa-de-l-aigua': 'more',
   'torre-baro-vallbona': 'more',
+  'ciutat-meridiana': 'more',
 };
