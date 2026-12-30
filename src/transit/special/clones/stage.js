@@ -133,10 +133,12 @@ export class Stage {
   }
 
   // ---- where she walks
+  /** The floor of one platform strip. */
+  ground(q, top) { this.S.floors.lay(this.way, q.x0, this.half, q.x1, -this.half, this.y, this.y, { top, sound: 'stone' }); }
   /** Floors, rims and walls of the platforms, and where people stand. inset: how far things on the wall come out. */
   walk({ inset = 0, top = 3.2 } = {}) {
     const { S, P, way, y, half, cut } = this, F = S.floors; F.in(this.zone);
-    for (const q of P.strips) { F.lay(way, q.x0, half, q.x1, -half, y, y, { top, sound: 'stone' }); for (const r of q.rims) { const x = r < 0 ? q.x0 + .02 : q.x1 - .02; F.fence(way, [x, half], [x, -half], y - .3, y + 2, { edge: true }); }
+    for (const q of P.strips) { this.ground(q, top); for (const r of q.rims) { const x = r < 0 ? q.x0 + .02 : q.x1 - .02; F.fence(way, [x, half], [x, -half], y - .3, y + 2, { edge: true }); }
       if (q.wall && !q.open) { const x = (q.wall > 0 ? q.x1 : q.x0) - q.wall * inset, E = [-half, half]; for (const h of cut) if (h.side === q.wall) E.push(h.z0, h.z1); E.sort((a, b) => a - b); for (let k = 1; k < E.length; k++) if (E[k] - E[k - 1] > .02 && !cut.some(h => h.side === q.wall && h.z0 < E[k] - .01 && h.z1 > E[k - 1] + .01)) F.fence(way, [x, E[k - 1]], [x, E[k]], y - .2, y + 4); }
       for (const e of [-1, 1]) { let x = q.x0; for (const c of [...cut.filter(c => c.end === e && c.x0 >= q.x0 - .5 && c.x1 <= q.x1 + .5).sort((a, b) => a.x0 - b.x0), null]) { F.fence(way, [x, e * half], [c ? c.x0 : q.x1, e * half], y - .2, y + 4); if (c) x = c.x1; } }
       for (let i = 0; i < 9; i++) { const w = q.wall ? (q.wall > 0 ? q.x1 - .95 : q.x0 + .95) : (q.x0 + q.x1) / 2 + (i % 2 ? .9 : -.9), [px, pz] = way.out(w + ((i * 37) % 10 / 10 - .5) * .7, -half + 6 + i * (2 * half - 12) / 8); S.spots.push({ ...S.world(px, y, pz, 0), side: q.wall || (i % 2 ? 1 : -1), part: this.line.id, zone: this.zone }); } }
