@@ -43,4 +43,5 @@ export const OWN = {
   'guinardo-hospital-de-sant-pau': 'more',
   llucmajor: 'more',
   'via-julia': 'more',
+  'el-maresme-forum': 'more',
 };
