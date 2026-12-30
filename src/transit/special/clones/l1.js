@@ -1,12 +1,29 @@
 // What the stations of L1 share: vaults over the tracks, fat air ducts, wall fields between piers, and halls for the stations beyond the edge of the street map.
-import { hall } from '../../kit/halls.js'; import { breath } from '../../kit/shape.js'; import { usual, close, dice, LETTERS } from './usual.js'; import { dressing } from './halls.js';
+import { hall } from '../../kit/halls.js'; import { breath } from '../../kit/shape.js'; import { usual, close, dice, LETTERS } from './usual.js'; import { dressing } from './halls.js'; import { drinks } from './signs.js';
 
 const RED = '#d42a1a';
-/** usual() for a station of L1: its band is orange red, and `mouth` says how the tunnel opens at both ends ([{ x, r, ys, ry }], see Stage.mouth). */
+/** usual() for a station of L1: its band is orange red (`red` for another shade, where lamps hang close to it); `mouth` says how the tunnel opens at both ends ([{ x, r, ys, ry }], see Stage.mouth); `lamps(a)` gives each side its own rows of tubes [[u or -(metres from the wall), y, power, warm, { w, color, bare, z: [from, to] }], ...] in place of `rows`, at most ten in all. */
 export function nave(K, S, P, cut, o) {
-  const made = usual(K, S, { ...P, V: { ...P.V, line: { ...P.V.line, color: RED } } }, cut, o), { st } = made;
+  const made = usual(K, S, { ...P, V: { ...P.V, line: { ...P.V.line, color: o.red ?? RED } } }, cut, o.lamps ? { ...o, tray: null } : o), { st, R } = made;
   if (o.mouth) { const draw = st.mouth.bind(st); st.mouth = (s, e, x0, x1, y1, f) => draw(s, e, x0, x1, y1, f, o.mouth.map(h => ({ ...h }))); }
+  if (o.lamps) {
+    const { half } = st, rows = st.sides.flatMap(a => o.lamps(a).map(([u, ...rest]) => [st.X(a, u < 0 ? a.W + u : u), ...rest]));
+    const reach = look => look?.z ?? [-half + .3, half - .3];
+    R.light.tubes = rows.map(([x, y, p, warm = .06, look]) => { const [z0, z1] = reach(look); return [x, st.y + y, z1, x, st.y + y, z0, p, warm]; });
+    R.solid(s => { for (const [x, y, , , look = {}] of rows) if (!look.bare) st.tray(s, x, y, ...reach(look), { w: .1, color: '#4b4d4d', hang: x => st.vault?.(x) ?? st.H, ...look }); });
+  }
   return made;
+}
+
+/** The side of an island seen from its middle: what is set on it at [-u, y] stands u metres in from the rim and faces the people on the island. */
+export const inward = a => ({ ...a, d: -a.d });
+/** Nobody walks through what stands on an island between x0 and x1, z0 and z1, h metres high. */
+export function solid(st, x0, z0, x1, z1, h = 1) { const F = st.S.floors, c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; F.in(st.zone); for (let i = 0; i < 4; i++) F.fence(st.way, c[i], c[(i + 1) % 4], st.y, st.y + h); }
+/** A machine that sells drinks, in the middle of an island, its front towards +z or -z (e). */
+export function vendor(R, st, x, z, e = 1) {
+  const body = st.mat('paint', '#85888a', { gloss: .6 }), r = drinks(st.S.sheet), w = .46, d = .4, u = e > 0 ? [r[0], r[2]] : [r[2], r[0]];
+  R.solid(s => s.box(x - w, .03, z - d, x + w, 1.95, z + d, body, 'y')); R.pic(s => { const Z = z + e * (d + .004), q = [[x - w, .06, Z], [x + w, .06, Z], [x + w, 1.93, Z], [x - w, 1.93, Z]], uv = [[u[0], r[1]], [u[1], r[1]], [u[1], r[3]], [u[0], r[3]]]; s.quad(...(e > 0 ? q : [q[1], q[0], q[3], q[2]]), 0, { k: .6, uv: e > 0 ? uv : [uv[1], uv[0], uv[3], uv[2]] }); });
+  solid(st, x - w, z - d, x + w, z + d, 2);
 }
 
 /** Halls that still have the white gates of the eighties: `dress` of the station's file. columns: where round grey pillars stand, [[u, v], ...]. */
@@ -42,6 +59,14 @@ export function duct(s, st, x, y, r, { f, seam, grille = null, piece = 2.6, z0 =
     if (grille && i % 2) s.box(x - .24, y - r - .1, z + .7, x + .24, y - r + .03, z + 1.7, grille);
     if (hang) s.rod([x, y + r, z], [x, hang(x), z], .012, seam, 5);
   }
+}
+
+/** The yellow column for help that stands free on an island. */
+export function help(R, st, x, z) {
+  const yellow = st.mat('paint', '#f0c400', { gloss: .55 }), black = st.mat('paint', '#131313', { gloss: .55 }), r = LETTERS.sos(st.S.sheet);
+  R.solid(s => { s.rod([x, 0, z], [x, .5, z], .13, black, 16); s.rod([x, .5, z], [x, 2.2, z], .13, yellow, 16); s.box(x - .07, 1, z + .1, x + .07, 1.55, z + .16, black); s.box(x - .3, 2.2, z - .13, x + .3, 2.52, z + .13, yellow); });
+  R.pic(s => { for (const e of [-1, 1]) { const Z = z + e * .134, q = [[x - .27, 2.23, Z], [x + .27, 2.23, Z], [x + .27, 2.49, Z], [x - .27, 2.49, Z]], uv = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]; s.quad(...(e > 0 ? q : [q[1], q[0], q[3], q[2]]), 0, { k: .7, uv }); } });
+  solid(st, x - .15, z - .15, x + .15, z + .15, 2.2);
 }
 
 /** Splits the free pieces of a wall into fields of about `wide` metres with piers `pier` wide between them: put(z0, z1) draws a field, post(z0, z1) a pier. */

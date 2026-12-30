@@ -37,4 +37,5 @@ export const OWN = {
   rocafort: 'more',
   urgell: 'more',
   hostafrancs: 'more',
+  glories: 'more',
 };
