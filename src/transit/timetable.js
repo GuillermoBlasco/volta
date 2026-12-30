@@ -78,12 +78,27 @@ function gone(R, i, u) {
 }
 const out = { d: 0, v: 0 };
 
+/** The second of its profile at which a run is at metre `m`: the inverse of `gone`; at a stop, the second it arrives. */
+export function secondAt(R, m) {
+  const at = R.P.at, last = at.length - 1; if (!R.arr) ready(R);
+  let i = 0; while (i < last - 1 && at[i + 1] <= m) i++;
+  const D = at[i + 1] - at[i], d = clamp(m - at[i], 0, D), S = R.arr[i + 1] - R.dep[i], V = R.v[i], A = R.a[i];
+  if (d === 0) return R.arr[i]; if (d === D || !A) return R.arr[i + 1];
+  const w = V / A, up = V * w / 2;
+  return R.dep[i] + (d < up ? Math.sqrt(2 * d / A) : d > D - up ? S - Math.sqrt(2 * (D - d) / A) : w / 2 + d / V);
+}
+
+const behind = new Set();
+/** Lets a run go on `seconds` behind its printed times, or, while `hand` is given, by that driver's hand alone: `hand.move(run, s)` then sets its place. */
+export function delay(r, seconds, hand = null) { r.late = seconds; r.hand = hand; if (hand || seconds) behind.add(r); else behind.delete(r); }
+export const delayed = () => behind;
+
 class Run {
-  constructor(id, R, g, day, start) { this.id = id; this.R = R; this.line = R.P.line; this.pattern = R.P; this.dir = R.P.dir; this.headsign = R.P.headsign || R.P.to; this.to = R.P.to; this.day = day; this.start = start; this.i = 0; this.m = 0; this.v = 0; this.stop = null; this.open = 0; this.x = this.z = NaN; this.u = 0; this.key = null; }
+  constructor(id, R, g, day, start) { this.late = 0; this.hand = null; this.id = id; this.R = R; this.line = R.P.line; this.pattern = R.P; this.dir = R.P.dir; this.headsign = R.P.headsign || R.P.to; this.to = R.P.to; this.day = day; this.start = start; this.i = 0; this.m = 0; this.v = 0; this.stop = null; this.open = 0; this.x = this.z = NaN; this.u = 0; this.key = null; }
   /** The stops still to come, with the second (of the clock's day) at which it arrives. */
   get next() { const L = []; for (let i = this.i + 1; i < this.pattern.stops.length; i++) L.push({ stop: this.pattern.stops[i], s: this.base + this.R.arr[i] }); return L; }
   /** The second at which it leaves the stop where it stands. */
-  get leaves() { return this.stop && this.i < this.pattern.stops.length - 1 ? this.base + this.R.dep[this.i] : null; }
+  get leaves() { return this.hand ? this.hand.leaves : this.stop && this.i < this.pattern.stops.length - 1 ? this.base + this.R.dep[this.i] : null; }
   move(u) {
     const R = this.R, P = this.pattern, n = P.stops.length; this.u = u; let i = this.i; if (u < R.arr[i]) i = 0; while (i < n - 1 && u >= R.arr[i + 1]) i++; this.i = i;
     if (u < R.dep[i] || i === n - 1) {
@@ -127,9 +142,10 @@ export function runs(clock, filter = null) {
     if (work.done && s >= work.done.from) { finish(work.done); work = null; }
   }
   const L = [], f = typeof filter === 'function' ? filter : null, F = f ? null : filter, C = F?.near;
-  for (const r of shelf.runs) {
-    const k = r.line.kind, u = s - r.off - r.start; if (u < -LEAD[k] || u > r.R.end + TAIL[k] || F?.kind && !F.kind.includes(k) || F?.op && F.op !== r.line.op || F?.line && F.line !== r.line.id) continue;
-    r.base = r.off + r.start; r.move(u); if (C) { const p = place(r); if (Math.hypot(p.x - C.x, p.z - C.z) > C.r) continue; } if (f && !f(r)) continue; L.push(r);
+  for (const r of behind) r.off = (midnight(r.day) - midnight(day)) / 1000;
+  for (const r of behind.size ? new Set([...shelf.runs, ...behind]) : shelf.runs) {
+    const k = r.line.kind, u = s - r.off - r.start - r.late; if (!r.hand && (u < -LEAD[k] || u > r.R.end + TAIL[k]) || F?.kind && !F.kind.includes(k) || F?.op && F.op !== r.line.op || F?.line && F.line !== r.line.id) continue;
+    r.base = r.off + r.start + r.late; if (r.hand) r.hand.move(r, s); else r.move(u); if (C) { const p = place(r); if (Math.hypot(p.x - C.x, p.z - C.z) > C.r) continue; } if (f && !f(r)) continue; L.push(r);
   }
   return L;
 }
@@ -137,14 +153,14 @@ export const run = (clock, id) => runs(clock).find(r => r.id === id) || null;
 
 /** The next departures from a stop, a station or a list of stops: [{ run, line, dir, headsign, to, stop, s, wait }], s in seconds of the clock's day. */
 export function departures(where, clock, n = 6, filter = null) {
-  if (!T.ready) return []; const S = Array.isArray(where) ? where : typeof where === 'string' ? T.stations.get(where)?.stops || [T.byId.get(where)].filter(Boolean) : where.stops || [where], m0 = midnight(clock.day), L = [], live = {};
+  if (!T.ready) return []; const S = Array.isArray(where) ? where : typeof where === 'string' ? T.stations.get(where)?.stops || [T.byId.get(where)].filter(Boolean) : where.stops || [where], m0 = midnight(clock.day), L = [], live = {}, held = new Map([...behind].map(r => [r.id, r.base - r.off - r.start])), most = Math.max(0, ...held.values());
   for (let k = -1; k < 5; k++) {
     const d = dayAfter(clock.day, k), off = (midnight(d) - m0) / 1000; if (L.length >= n && off > L[n - 1].s) break;
     for (const stop of S) for (let j = 0; j < stop.at.length; j += 2) {
       const P = stop.at[j], i = stop.at[j + 1]; if (filter && !filter(P)) continue; const on = live[P.line.op + k] ??= new Set(services(P.line.op, d));
       for (const R of P.profiles) for (const g of R.groups) {
-        if (!on.has(g.sv)) continue; if (!R.arr) ready(R); const a = clock.s - off - R.dep[i], Q = g.starts; let lo = 0, hi = Q.length; while (lo < hi) { const q = lo + hi >> 1; Q[q] < a ? lo = q + 1 : hi = q; }
-        for (let c = 0; lo < Q.length && c < n; lo++, c++) { let twin = 0; while (lo - twin > 0 && Q[lo - twin - 1] === Q[lo]) twin++; const s = off + Q[lo] + R.dep[i]; if (L.length >= n * 3 && s > L[n - 1].s) break; L.push({ run: `${P.line.op}.${P.line.id}.${d}.${Q[lo]}.${R.id}${g.sv ? '.' + g.sv : ''}${twin ? '+' + twin : ''}`, line: P.line, dir: P.dir, headsign: P.headsign || P.to, to: P.to, stop, s, wait: s - clock.s }); }
+        if (!on.has(g.sv)) continue; if (!R.arr) ready(R); const a = clock.s - off - R.dep[i] - most, Q = g.starts; let lo = 0, hi = Q.length; while (lo < hi) { const q = lo + hi >> 1; Q[q] < a ? lo = q + 1 : hi = q; }
+        for (let c = 0; lo < Q.length && c < n; lo++, c++) { let twin = 0; while (lo - twin > 0 && Q[lo - twin - 1] === Q[lo]) twin++; const run = `${P.line.op}.${P.line.id}.${d}.${Q[lo]}.${R.id}${g.sv ? '.' + g.sv : ''}${twin ? '+' + twin : ''}`, s = off + Q[lo] + R.dep[i] + (held.get(run) || 0); if (s < clock.s) continue; if (L.length >= n * 3 && s > L[n - 1].s) break; L.push({ run, line: P.line, dir: P.dir, headsign: P.headsign || P.to, to: P.to, stop, s, wait: s - clock.s }); }
         if (L.length > 400) { L.sort((a, b) => a.s - b.s); L.length = Math.max(n, 1); }
       }
     }

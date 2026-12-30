@@ -75,6 +75,17 @@ In `special/` itself lie stations only: the kit loads them by name, so the build
 - Aboard, she is no obstacle for the traffic, her bus is never dropped, and one that stands in a knot of cars squeezes out of it after 12 s.
 - Tests: `node tools/transit/buses.mjs drive | look | stops | inside | ride | far | kinds | edge | perf`.
 
+## Driving a train: `src/transit/drive/`
+B on a platform takes the train that stands there, else the next one of that track (the clock goes on to its arrival); on board it takes the train she rides. Every metro and FGC line can be driven, the funiculars not.
+- `trip.js` puts a driver's hand on a run of the timetable: `delay(run, 0, trip)` in `timetable.js`, after which `run.m`, `v`, `stop`, `open` and `leaves` come from the hand and everything that reads a run (drawing, people, sound, boards, live map) follows. `move()` only writes the state down, `step()` alone moves the train. Only this computer sees it: for others the train keeps its times.
+- `motion.js` is the train itself: a handle with four steps of power and four of brake, limited jerk, falling pull above 36 km/h, slopes, and the train protection. It warns 3 km/h above the permitted speed and brakes at 6. The permitted speed comes from the line, the bends of the track, the train ahead and, with stop assist on, the next stop. No stretch is slower than the timetable needs.
+- `spacing.js` keeps the others apart: the train ahead limits the player, those behind wait (`run.late`) and win back about four seconds a minute. The departure boards show it.
+- Doors open within 2 m of the mark (.6 m on L9 and L10, where the platform has doors). They shut at the earliest six seconds before the printed departure and once people are in.
+- Leaving gives the run back with the delay it has. The same happens if she leaves the train in any other way.
+- `cab.js` builds the driver's cab from the face of the series (`face` in `stock/fronts.js`), `screens.js` draws its three screens, `mark.js` the board and the signal where the front has to stop, `hud.js` what stands on the screen. The coarse desk and the driver of the far train carry `cab: 1` in the ink and vanish while the player drives (`manned`).
+- Events: `drivetrain { on, line }`, `trainstop { line, station, error, late, end }`.
+- `node tools/transit/drive.mjs [station line to series]` drives by keys in the game; `STOPS=n`, pictures in `OUT`.
+
 ## The card: `src/transit/card.js`
 A T-mobilitat card in her hand. `await tap(reader)`: the hand lifts the card to the reader, one beep, green light, glass opens. No money, no balance, no way to fail. TMB: in only; the way out opens by itself. FGC: in and out. Bus: the reader beside the driver. `emit('tap', { op, station | line })`.
 
@@ -107,7 +118,7 @@ The survey writes the facts (`work/transit/facts/<id>.json`), the kit builds fro
 |---|---|
 | CORE | `src/transit/{index,below,floor,card,entrance,doors,lifts,riders,echo}.js`, `src/transit/kit/`, movement in `src/play/foot.js` |
 | TIME | `tools/transit*.py`, `tools/transit-check.mjs`, `public/data/transit/`, `src/transit/{clock,timetable,live,live-air}.js`, `src/play/day.js`, the line on the map |
-| TRAINS | `src/transit/{trains,tunnel,ride,aboard,say,country,stage}.js`, `src/transit/stock/` (`docs/TRAINS.md`) |
+| TRAINS | `src/transit/{trains,tunnel,ride,aboard,say,country,stage}.js`, `src/transit/drive/`, `src/transit/stock/` (`docs/TRAINS.md`) |
 | BUSES | `src/transit/{buses,busride}.js`, `src/transit/bus/`, buses in `src/traffic.js`, `src/models/parada_bus.js` |
 | WALK | how a walk begins and ends (`src/play/walk.js`, the menu, the first screen), `src/play/edge.js` (the city's edge), `src/play/spawn.js`, `src/play/trip.js` and `src/transit/journey.js` (go there by metro) |
 
