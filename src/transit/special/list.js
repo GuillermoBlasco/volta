@@ -41,4 +41,5 @@ export const OWN = {
   'sant-gervasi': 'more',
   'placa-molina': 'more',
   'la-bonanova': 'more',
+  'muntaner': 'more',
 };
