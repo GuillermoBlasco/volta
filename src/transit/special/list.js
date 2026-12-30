@@ -40,4 +40,5 @@ export const OWN = {
   'reina-elisenda': 'more',
   'sant-gervasi': 'more',
   'placa-molina': 'more',
+  'la-bonanova': 'more',
 };
