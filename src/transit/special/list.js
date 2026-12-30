@@ -39,4 +39,5 @@ export const OWN = {
   mercabarna: 'more',
   'parc-logistic': 'more',
   singuerlin: 'more',
+  'esglesia-major': 'more',
 };
