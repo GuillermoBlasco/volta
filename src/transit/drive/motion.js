@@ -11,8 +11,7 @@ const curve = (d, b = WATCH) => Math.sqrt(2 * b * Math.max(0, d));
  * One train under a driver's hand, along one track. Metres and m/s; `m` is the front of the train.
  *
  * The train protection always holds: it warns above the permitted speed, then brakes until the speed is right again.
- * With `assist` on, the next stop belongs to what it protects, so the train cannot run through a station,
- * and a handle at neutral or in the brake range brings the front exactly to the mark.
+ * With `assist` on, the train brakes by itself in time, whatever the handle says, and its front stands exactly at the mark.
  */
 export class Motion {
   /** `limit(m)` is the speed allowed for the whole train with its front at `m`; `slope(m)` rises forwards. */
@@ -62,9 +61,11 @@ export class Motion {
 
   /** The braking that brings the front to the mark, once it is worth beginning; 0 while it is not. */
   brakeToMark(gap) {
-    if (!this.assist || this.notch > 0 && !this.cutting || this.notch === EMERGENCY || gap <= 0 || this.v < .05) return 0;
+    if (!this.assist || this.notch === EMERGENCY || gap <= 0 || this.v < .05) return 0;
     const need = this.v * this.v / (2 * gap);
-    return need > (this.assisting ? .05 : ASSIST) ? Math.min(need, 1.25) : 0;
+    if (need < (this.assisting ? .05 : ASSIST)) return 0;
+    this.notch = Math.min(0, this.notch);
+    return Math.min(need, 1.25);
   }
 
   wish(free, hold) {

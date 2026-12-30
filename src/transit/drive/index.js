@@ -22,7 +22,7 @@ export class Driver {
     this.canvas = document.createElement('canvas'); [this.canvas.width, this.canvas.height] = SHEET;
     this.hud = new Hud(trains.G.ui.root, name => this.act(name)); this.foot.more.unshift({ key: k => this.key(k), hint: () => '' });
     this.shot = { from: [0, 0, 0], at: [0, 0, 0], fov: 52 }; this.t = { look: 9, draw: 9, hold: 0, warn: 0 };
-    this.taps = []; addEventListener('keydown', e => { const way = STEP[e.code]; if (this.trip && way && !e.repeat) this.taps.push(way); });
+    this.taps = []; addEventListener('keydown', e => { const way = STEP[e.code]; if (!this.trip || e.repeat) return; if (way) this.taps.push(way); if (e.code === 'KeyC') this.act('assist'); });
     on('clock', () => { const s = now().s, d = this.trip && this.s !== undefined ? s - this.s : 0; if (this.trip && Math.abs(d) > 2) { if (!this.waiting) this.trip.shifted(d); this.s = s; } this.waiting = false; });
   }
   get run() { return this.trip?.run || null; }
@@ -115,7 +115,7 @@ export class Driver {
   /** Before the trains are laid on their tracks. */
   step(dt) {
     recover(dt); if (this.wanted) this.await(dt); const t = this.trip; if (!t) return; const f = this.foot; if (f.car !== this.view?.carriers[0] || f.act?.name !== 'drive') { this.release(); return; }
-    const clock = now(), M = t.motion, H = this.t, gone = Math.max(0, Math.min(.25, clock.s - this.s)); this.s = clock.s; this.handle(dt); if (f.I.skid && !this.skid) this.act('assist'); this.skid = f.I.skid;
+    const clock = now(), M = t.motion, H = this.t, gone = Math.max(0, Math.min(.25, clock.s - this.s)); this.s = clock.s; this.handle(dt);
     if ((H.look += dt) > LOOK) { H.look = 0; const n = neighbours(t.run, clock); M.ahead = authority(n.front, lengthOf); holdBack(t.run, n.rear, clock, lengthOf); }
     for (let left = gone; left > 0; left -= 1 / 60) t.step(Math.min(left, 1 / 60), clock.s);
     if (M.warning && (H.warn -= dt) < 0) { H.warn = .45; f.sound.m?.ping?.(M.cutting ? 1560 : 1180, .12, .05, 'square'); } if (this.said && (this.said.t -= dt) < 0) this.said = null;
