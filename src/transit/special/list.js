@@ -39,4 +39,5 @@ export const OWN = {
   maragall: 'more',
   clot: 'more',
   'trinitat-nova': 'more',
+  'vall-d-hebron': 'more',
 };
