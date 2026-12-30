@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'les-tres-torres': 'more',
+  padua: 'more',
 };
