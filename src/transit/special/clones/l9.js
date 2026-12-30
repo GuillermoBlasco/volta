@@ -27,6 +27,10 @@ export const PIC = {
   board: (S, to, lines, a = 0) => S.sheet.put('board' + to + a, 420, 90, (g, w, h) => { g.fillStyle = '#121416'; g.fillRect(0, 0, w, h); arrow(g, 40, h / 2, 20, a); let x = 80; for (const l of lines) x += chip(g, x, 22, 44, l) + 8; text(g, to, x + 8, h * .53, 32, { w: 500, max: w - x - 20 }); }),
 };
 
+/** The painted bracket one waits behind, two feet in it; and the arrow of those who get off. Alpha: only the paint is there. */
+export const wait = S => S.sheet.put('wait', 200, 260, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#2f8fd8'; g.lineWidth = 17; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w - 6, 14); g.lineTo(60, 14); g.quadraticCurveTo(14, 14, 14, 60); g.lineTo(14, h - 60); g.quadraticCurveTo(14, h - 14, 60, h - 14); g.lineTo(w - 6, h - 14); g.stroke(); g.fillStyle = '#2f8fd8'; for (const y of [104, 150]) { g.beginPath(); g.ellipse(112, y, 27, 12, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(76, y, 10, 9, 0, 0, 7); g.fill(); } });
+export const off = S => S.sheet.put('off', 120, 120, (g, w, h) => { g.clearRect(0, 0, w, h); arrow(g, 60, 60, 46, Math.PI, '#ee7d2f'); });
+
 /** The stations of Tomàs Morató: ivory panels bent with the tunnel and ribs of steel between them, a stone bench in long blocks, a vault with oval holes, white dots shining behind the track. */
 const IVORY = { kind: 'panel', color: '#ebe5d8', joint: '#a9a498', gloss: .5, size: [240, 400], gap: .4 }, GRANITE = { kind: 'granite', color: '#26282c', joint: '#0f1012', gloss: .95, size: [60, 60], gap: .25 };
 /** Ceramic with level ribs, ivory and grey, for walls whose uv runs along them. */

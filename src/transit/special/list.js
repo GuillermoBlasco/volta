@@ -49,4 +49,5 @@ export const OWN = {
   centric: 'more',
   'parc-nou': 'more',
   'mas-blau': 'more',
+  'aeroport-t2': 'more',
 };
