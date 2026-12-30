@@ -53,4 +53,5 @@ export const OWN = {
   florida: 'more',
   'santa-coloma': 'more',
   'santa-eulalia': 'more',
+  'mercat-nou': 'more',
 };
