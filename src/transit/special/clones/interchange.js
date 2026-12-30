@@ -18,7 +18,7 @@ export const toOther = (here, room) => ({ from: { point: end(-65), dir: 225, sea
 /** The platforms of another station in the frame of S, measured and not drawn: what a hall lies along that both stations build. part: what of its facts gives the measures. */
 export async function neighbour(S, id, part) { for (const [i, t] of T.tracks.entries()) if (t.stops.some(s => s.stop.station === id)) { track(i); await breath(); } return platform(S, part, survey(id, part), S.sheet, 'x' + id); }
 /** Where a point of the frame lies along a way, near its place z: [x, z]. */
-export const seat = (way, z, p) => { const o = way.at(-z), c = Math.cos(o.yaw), s = Math.sin(o.yaw), dx = p[0] - o.x, dz = p[1] - o.z; return [dx * c + dz * s, z + dz * c - dx * s]; };
+export const seat = (way, z, p) => { const o = way.at(-z), c = Math.cos(o.yaw), s = Math.sin(o.yaw), dx = p[0] - o.x, dz = p[1] - o.z; return [way.plan(dx * c + dz * s, -z), z + dz * c - dx * s]; };
 /** A grille across an opening at x of a way, z[0] to z[1], that is drawn and bars the way for as long as open() says no. */
 export function shutter(K, S, way, { x, z: [z0, z1], y, high, zone, open }) {
   const F = S.floors, bars = new K.THREE.Group(), zinc = S.finishes.add({ kind: 'paint', color: '#8c9092', gloss: .4 }), m = (z0 + z1) / 2; F.in(zone); const bar = F.wall(way.out(x, z0), way.out(x, z1), y - .2, y + 3, { gate: true, open: 0 });

@@ -7,7 +7,7 @@ const RAD = Math.PI / 180, PORT = 2 /* metres of passage the kit puts before a h
 const LOOK = { wall: [{ from: 0, to: 3, kind: 'tile', color: '#d9d7ce', joint: '#96938a', size: [30, 15], gloss: .7 }], floor: { kind: 'stone', color: '#6b6966', joint: '#464442', gloss: .5, size: [60, 40], gap: .2 }, roof: { kind: 'paint', color: '#d5d2c8', gloss: .15 } };
 
 /** Where a point lies along a way: x to its right, z = -s as everywhere along ways. */
-function along(way, p) { let best = 0, near = 1e9; for (let s = way.s0; s <= way.s1; s += .25) { const o = way.at(s), d = Math.hypot(o.x - p[0], o.z - p[1]); if (d < near) { near = d; best = s; } } const o = way.at(best); return { x: (p[0] - o.x) * Math.cos(o.yaw) + (p[1] - o.z) * Math.sin(o.yaw), z: -best }; }
+function along(way, p) { let best = 0, near = 1e9; for (let s = way.s0; s <= way.s1; s += .25) { const o = way.at(s), d = Math.hypot(o.x - p[0], o.z - p[1]); if (d < near) { near = d; best = s; } } const o = way.at(best); return { x: way.plan((p[0] - o.x) * Math.cos(o.yaw) + (p[1] - o.z) * Math.sin(o.yaw), best), z: -best }; }
 
 /** The straight stretches between the corners C of Way.round(C, r), as [from, to] in metres of that way; null where nothing straight is left. */
 function legs(C, r, way) {

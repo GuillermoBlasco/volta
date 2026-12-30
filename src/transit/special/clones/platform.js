@@ -1,6 +1,6 @@
 // Platforms put together piece by piece, for stations that are to look like themselves: a station's own file says in look(b) what stands where, b knows how. Takes the place of kit/platform.js (same answer, same `finish`), so halls, trains and signs work as everywhere.
 // Along the way of the part: -z is where its first track leads, x to its right, y 0 the platform. "side" is a strip of platform: q.wall 1 (its wall is at the right) or -1.
-import * as THREE from 'three'; import { T, point } from '../../timetable.js'; import { Shape, Way, breath } from '../../kit/shape.js'; import { Finishes } from '../../kit/surface.js'; import { hang, signs, Screen, plainStreet } from '../../kit/signs.js'; import { band, strip, stops, drinks } from './signs.js';
+import * as THREE from 'three'; import { T } from '../../timetable.js'; import { Shape, breath } from '../../kit/shape.js'; import { between } from '../../kit/platform.js'; import { Finishes } from '../../kit/surface.js'; import { hang, signs, Screen, plainStreet } from '../../kit/signs.js'; import { band, strip, stops, drinks } from './signs.js';
 
 const wide = l => l === 'L1' ? 1.62 : /^(L6|L7|S|L8|R|FGC)/.test(l) ? 1.48 : 1.44, gauge = l => l === 'L1' ? 1.674 : 1.435, mm = (a, b) => [Math.min(a, b), Math.max(a, b)];
 
@@ -12,7 +12,7 @@ const STUFF = {
 
 export const clone = look => (S, part, V, sheet, zone) => {
   const line = V.line, half = (part.length || 90) / 2, fr = S.frame, y = V.A.y - fr.y, mid = V.B ? V.B.side / 2 : 0, rim = wide(line.id), Wd = [].concat(part.platform || 3.4), F = S.floors, lay = part.layout;
-  const P = [], c0 = Math.cos(-fr.yaw), s0 = Math.sin(-fr.yaw); for (let s = -half - 30; s <= half + 30.1; s += 4) { const p = point(V.A.W, V.A.m + s, {}), x = p.x + Math.cos(p.yaw) * mid - fr.x, z = p.z + Math.sin(p.yaw) * mid - fr.z; P.push([x * c0 - z * s0, x * s0 + z * c0]); } const way = new Way(P, -half - 30);
+  const way = between(V, half, rim, fr);
   const xA = -mid, tracks = V.B ? [Math.min(xA, mid), Math.max(xA, mid)] : [0], last = tracks[tracks.length - 1], strips = [];
   if (lay === 'island') { strips.push({ x0: tracks[0] + rim, x1: last - rim, wall: 0, rims: [-1, 1] }); if (part.wings) strips.push({ x0: last + rim, x1: last + rim + part.wings[1], wall: 1, rims: [-1] }, { x0: tracks[0] - rim - part.wings[0], x1: tracks[0] - rim, wall: -1, rims: [1] }); } else if (lay === 'inner') strips.push({ x0: tracks[0] + rim, x1: tracks[0] + rim + Wd[0], wall: 1, rims: [-1] }, { x0: last - rim - (Wd[1] || Wd[0]), x1: last - rim, wall: -1, rims: [1] }); /* back to back between the tracks */ else { if (lay === 'both' && last - tracks[0] > 2 * rim + (part.slim ? 1.5 : 2)) strips.push({ x0: tracks[0] + rim, x1: last - rim, wall: 0, rims: [-1, 1] }); if (lay !== 'single' || part.side !== -1) { const a = last + rim; strips.push({ x0: a, x1: a + (Wd[lay === 'both' ? 2 : 0] || Wd[0]), wall: 1, rims: [-1] }); } if (lay === 'single' ? part.side < 0 : V.B) { const a = tracks[0] - rim; strips.push({ x0: a - (Wd[lay === 'both' ? 0 : 1] || Wd[0]), x1: a, wall: -1, rims: [1] }); } }
   const X0 = Math.min(tracks[0] - rim - .9, ...strips.map(q => q.x0)), X1 = Math.max(last + rim + .9, ...strips.map(q => q.x1)), h = part.high || 4.4, fin = o => S.finishes.add(typeof o === 'string' ? STUFF[o] : o);
