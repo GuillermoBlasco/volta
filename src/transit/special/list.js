@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   rocafort: 'more',
   urgell: 'more',
+  hostafrancs: 'more',
 };
