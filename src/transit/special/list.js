@@ -47,4 +47,5 @@ export const OWN = {
   'baro-de-viver': 'more',
   'hospital-de-bellvitge': 'more',
   bellvitge: 'more',
+  'av-carrilet': 'more',
 };
