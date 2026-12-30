@@ -39,9 +39,12 @@ Behind a window stands one of 23 furnished rooms, lit by lamps that differ from 
 
 - **The trick**: light adds up. `tools/blender/rooms.py` models the rooms and bakes each as its *paint* (colours without light) and its *lamps* (the light of three lamps, one in each of red, green and blue: 0 ceiling, 1 floor, wall or bedside lamp, 2 screen or strip). The game multiplies each lamp by a colour and a strength and adds them up: one more look at a picture for any mix of filament bulbs, warm to cold LEDs, old tubes, coloured strips and television. Alpha holds how deep each dot lies and where the walls may be painted anew.
 
-  ![Rooms: ceiling lamp, small lamp and screen alone, then all of them, then a late evening](night-rooms-look.webp)
+  ![The rooms: paint alone, ceiling lamp, small lamp and screen alone, then all of them, then a late evening](night-rooms-look.webp)
 
 - **What a building is for** (`PURPOSE` in `src/facade/rooms.js`) comes from the Cadastre and OpenStreetMap: see "What the buildings are for" in [MAP.md](MAP.md). It decides the rooms (`MAKEUP`) and the hours (`atPlace()` in `rhythm.js`): schools empty at five, wards never go dark, hotel guests put their lights out one by one. **How old it is** (`ERA`) picks among the rooms of a home: patterned tiles and cornices before 1940, plain rooms since.
+
+  ![At 18:00 and 21:00: a hospital, the sales floors of a shop, offices, a hotel](rooms-by-use-look.webp)
+
 - **A room fits its window.** The wall knows the height of the sill and of the storey, and the room takes both. The *shape* of the window (`SHAPE`, `shapeOf()`) decides what a home shows: small ones are bathrooms, those with a sill bedrooms, kitchens or studies, those down to the floor living rooms or bedrooms. Two neighbouring windows of a flat may look into *one* room 7 m wide (`spanOf()`), and offices, classrooms and shops of all sorts run behind as many windows as 7 m hold, or behind a whole front of glass.
 - **Files**: `src/facade/rooms.js` lists the rooms and holds the sums that JavaScript and the shaders must agree on, `src/facade/homes.js` fetches and draws them, `lampsOf()` and `lampsAt()` there choose the lamps. `gLamp`, `gSide`, `gScreen` are then the *mean* light of each, for every picture is scaled to a mean of 1.
 - **By size on the screen, not by mode**: from a dot of about 3 cm (a window some 36 dots wide) `homeRoom()` follows the view into the picture by its depth, so that furniture shifts as one moves past. Farther off a window has one colour, the smallest copy of the same picture under the same lamps (`homeMean()`), so nothing jumps on the way. The far town only takes the mix of bulb colours.
