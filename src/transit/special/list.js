@@ -38,4 +38,5 @@ export const OWN = {
   'maria-cristina': 'more',
   'les-corts': 'more',
   'placa-del-centre': 'more',
+  tarragona: 'more',
 };
