@@ -2,9 +2,9 @@
 // A room is baked once (tools/blender/rooms.py) as its paint and as the light of three lamps, one in each of red, green and blue. Light adds up, so any lamp can be switched, dimmed and coloured here for the price of one more look at a picture.
 import * as THREE from 'three';
 import { U } from '../data.js';
-import { NAMES, KINDS, SIZE, BOX, EYE, RANGE, FLAT } from './rooms.js';
+import { NAMES, run, SIZE, TALL, DEEP, EYE, RANGE, FLAT } from './rooms.js';
 
-const N = NAMES.length, [W, H] = SIZE, blank = () => { const t = new THREE.DataArrayTexture(new Uint8Array(N * 8), 1, 1, N * 2); t.needsUpdate = true; return t; };
+const KINDS = [0, 1, 2, 3, 4].map(k => run(k, 1)), BOX = [2, TALL / 2, DEEP], N = NAMES.length, [W, H] = SIZE, blank = () => { const t = new THREE.DataArrayTexture(new Uint8Array(N * 8), 1, 1, N * 2); t.needsUpdate = true; return t; };
 /** tHomes: layer i the paint of room i, with how deep each dot lies in alpha; layer N + i its three lamps, with where the walls are painted in alpha. uRooms: 1 when they may be shown. */
 const uniforms = { tHomes: { value: null }, uRooms: { value: 0 }, uClock: U.uTime };
 export const homeUniforms = () => { uniforms.tHomes.value ??= blank(); return uniforms; };
