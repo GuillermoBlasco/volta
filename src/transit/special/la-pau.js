@@ -43,6 +43,6 @@ export const halls = plan({
   rooms: { mig: { at: [3001.6, -4055], dir: 160.5, size: [16.4, 5], y: ['L4', 0], high: 3.2 }, dalt: { at: [3006.3, -4041.9], dir: 160.5, size: [9, 2.6], y: -4.4, high: 2.85 }, guipuscoa: { hall: true, at: [3001.9, -4036.4], dir: 160.5, y: -4.4 } },
   ways: [
     { from: { part: 'L2', at: [2992.2, -4066], end: true }, to: 'mig:back:5.3', w: 1.9, esc: true, lead: .3 }, { from: { part: 'L2', at: [3002.2, -4069.5], end: true }, to: 'mig:back:-5.3', w: 1.9, esc: true, lead: .3 },
-    { from: 'mig:right:0', to: { part: 'L4', at: [2976.5, -4039.4], end: true }, w: 1.5 }, { from: 'mig:far:0', to: 'dalt:back:0', w: 3.2, esc: 2, lead: .3 }, { from: 'dalt:far:2.4', to: 'guipuscoa', w: 1.5 },
+    { from: 'mig:right:0', to: { part: 'L4', at: [2976.5, -4039.4], end: true }, w: 1.5 }, { from: 'mig:far:0', to: 'dalt:back:0', w: 3.2, esc: 2, lead: .3 }, { from: 'dalt:far', to: 'guipuscoa', w: 1.5 },
   ],
 });

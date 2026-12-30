@@ -45,8 +45,8 @@ export const halls = plan({
     alc: { at: [-2741.5, 1292], dir: 270, size: [16.5, 7], y: ['L1', 5.2], look: { floor: PALE } }, alcolea: { hall: true, at: [-2725.6, 1292], dir: 90, y: -4.1 }, riego: { hall: true, ends: 'L1', at: [-2620, 1292] },
   },
   ways: [
-    { from: 'mig:far:0', to: 'l5', w: 1.5, esc: true }, ...[[-2889.5, 1247.9, 9.3, 'left'], [-2929.9, 1268.5, 9.3, 'right'], [-2895.8, 1235.5, -9.3, 'left'], [-2936.3, 1256.1, -9.3, 'right']].map(([x, z, v, d]) => ({ from: `mig:${d}:${v}`, to: { part: 'L5', at: [x, z] }, w: 1.5, esc: true, up: -1, leadTo: 2.35 })),
+    { from: 'mig:far', to: 'l5', w: 1.5, esc: true }, ...[[-2889.5, 1247.9, 9.3, 'left'], [-2929.9, 1268.5, 9.3, 'right'], [-2895.8, 1235.5, -9.3, 'left'], [-2936.3, 1256.1, -9.3, 'right']].map(([x, z, v, d]) => ({ from: `mig:${d}:${v}`, to: { part: 'L5', at: [x, z] }, w: 1.5, esc: true, up: -1, leadTo: 2.35 })),
     { from: 'mig:left:0', to: 'pas:back:0', w: 1.6, esc: true, lead: .8, look: { wall: [{ from: 0, to: 3, ...SNOW }] } }, { from: 'pas:far:0', to: 'alc:far:3', w: 1.5, via: [[-2855.2, 1267.2], [-2808.7, 1287.9]], long: { w: 2.1, high: 2.7, floor: { ...SAND, size: [10, 10], gap: .4 }, roof: NIGHT, wall: [[0, .12, NIGHT], [.12, 2.05, BOARD], [2.05, 2.7, NIGHT]], lamps: [[-.35, 2.5, 1.5, .16]], glow: [[-.35, 2.56, .12, 1.5, .02, NIGHT]], amb: [.05, .048, .044], room: [[.02, .02, .02], [.2, .19, .17], [.06, .055, .045]], more: strewn } },
-    { from: { part: 'L1', at: [-2722, 1288], end: true }, to: 'alc:back:4.6', w: 1.4 }, { from: { part: 'L1', at: [-2722, 1297], end: true }, to: 'alc:back:-4.6', w: 1.4, esc: true }, { from: 'alc:back:0', to: 'alcolea', w: 1.4 },
+    { from: { part: 'L1', at: [-2722, 1288], end: true }, to: 'alc:back:4.6', w: 1.4 }, { from: { part: 'L1', at: [-2722, 1297], end: true }, to: 'alc:back:-4.6', w: 1.4, esc: true }, { from: 'alc:back', to: 'alcolea', w: 1.4 },
   ],
 });

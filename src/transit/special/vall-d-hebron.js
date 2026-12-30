@@ -38,8 +38,8 @@ export const halls = plan({
   },
   ways: [
     { from: { part: 'L5', at: O, end: true }, to: 'p0:far:2.7', w: 1.9, esc: true, lead: .4, via: [[...at(-10.4, .4), 5.2], [...at(-14.5, 2.7), 5.2]] },
-    { from: 'p0:far:-2.7', to: 'e1:back:-2.7', ...FLIGHT }, { from: 'e1:back:2.7', to: 'w2:far:2.7', ...FLIGHT }, { from: 'w2:far:-2.7', to: 'e3:back:-2.7', ...FLIGHT }, { from: 'e3:back:2.7', to: 'w4:far:2.7', ...FLIGHT }, { from: 'w4:far:-2.7', to: 'e5:back:-2.7', ...FLIGHT }, { from: 'e5:far:-2', to: 'muntanya', w: 1.5 },
+    { from: 'p0:far:-2.7', to: 'e1:back:-2.7', ...FLIGHT }, { from: 'e1:back:2.7', to: 'w2:far:2.7', ...FLIGHT }, { from: 'w2:far:-2.7', to: 'e3:back:-2.7', ...FLIGHT }, { from: 'e3:back:2.7', to: 'w4:far:2.7', ...FLIGHT }, { from: 'w4:far:-2.7', to: 'e5:back:-2.7', ...FLIGHT }, { from: 'e5:far', to: 'muntanya', w: 1.5 },
     { from: 'e3:far:0', to: { part: 'L3', at: [-2307.2, -4230.1], side: -1 }, w: 1.7 },
-    { from: { part: 'L5', at: at(91, 0), end: true }, to: 'q0:back:-5', w: 1.9, esc: true, lead: .3 }, { from: 'q0:back:6', to: 'm1:far:-2.6', w: 2.4, esc: 2, lead: .4 }, { from: 'm1:back:0', to: { part: 'L3', at: [-2302.4, -4204], side: 1 }, w: 1.6 }, { from: 'm1:far:2.8', to: 'mar', w: 1.5, esc: true, lead: .4 },
+    { from: { part: 'L5', at: at(91, 0), end: true }, to: 'q0:back:-5', w: 1.9, esc: true, lead: .3 }, { from: 'q0:back:6', to: 'm1:far:-2.6', w: 2.4, esc: 2, lead: .4 }, { from: 'm1:back:0', to: { part: 'L3', at: [-2302.4, -4204], side: 1 }, w: 1.6 }, { from: 'm1:far', to: 'mar', w: 1.5, esc: true, lead: .4 },
   ],
 });

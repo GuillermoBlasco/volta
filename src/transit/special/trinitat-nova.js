@@ -45,7 +45,7 @@ export const halls = plan({
   },
   ways: [
     { from: { part: 'L3', at: [1166.8, -6940.4], end: true }, to: 'r1:far:2.7', w: 2.4, esc: 2, via: [[...at(24, 2), 0], [...at(4.4, -.1), 0]] }, { from: 'r1:far:-2.7', to: 'r2:back:-5.4', w: 2.4, esc: 2, lead: .3 }, { from: 'r2:back:5.5', to: 'ped:left:0', w: 2.4, esc: 2, lead: .3, via: [[...at(-13, 5.5), 8.5], [1108.6, -6957.4, 8.5]] },
-    { from: 'ped:far:0', to: 'pedrosa', w: 1.5 }, { from: { part: 'L4', at: [1071.2, -6941.7], end: true }, to: 'ped:back:0', w: 1.9, esc: true, via: [[1080.8, -6952.4, 3.52], [1086.5, -6948.2, 3.52]] },
-    { from: { part: 'L3', at: E3, end: true }, to: 'p1:back:-3', w: 2.4, esc: 2, lead: .3 }, { from: 'p1:back:3', to: 'p2:far:0', w: 2.4, esc: 2, lead: .3 }, { from: 'p2:back:0', to: 'palamos', w: 1.9, esc: true, lead: .3 },
+    { from: 'ped:far', to: 'pedrosa', w: 1.5 }, { from: { part: 'L4', at: [1071.2, -6941.7], end: true }, to: 'ped:back:0', w: 1.9, esc: true, via: [[1080.8, -6952.4, 3.52], [1086.5, -6948.2, 3.52]] },
+    { from: { part: 'L3', at: E3, end: true }, to: 'p1:back:-3', w: 2.4, esc: 2, lead: .3 }, { from: 'p1:back:3', to: 'p2:far:0', w: 2.4, esc: 2, lead: .3 }, { from: 'p2:back', to: 'palamos', w: 1.9, esc: true, lead: .3 },
   ],
 });
