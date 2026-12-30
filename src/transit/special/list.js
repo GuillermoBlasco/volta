@@ -50,4 +50,5 @@ export const OWN = {
   'parc-nou': 'more',
   'mas-blau': 'more',
   'aeroport-t2': 'more',
+  fira: 'more',
 };
