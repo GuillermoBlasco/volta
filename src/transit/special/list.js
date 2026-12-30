@@ -40,4 +40,5 @@ export const OWN = {
   clot: 'more',
   'trinitat-nova': 'more',
   'vall-d-hebron': 'more',
+  gorg: 'more',
 };
