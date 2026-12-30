@@ -1,7 +1,7 @@
 // Foc, by Toyo Ito: everything is white, with pale green eggs in which old fairs of the city appear; the locks and the lift cores shine bottle green.
 import { GREEN, LOCK, adorn, along, egg, eggs, floors, level, lobby, repaint, street } from './clones/l10.js'; import { well } from './l9.js'; import { hang } from '../kit/signs.js'; import { STEEL } from '../kit/surface.js';
 const WHITE = { kind: 'panel', color: '#eceae5', joint: '#bdbbb4', size: [120, 90], gap: .3, gloss: .45 }, PALE = { kind: 'tile', color: '#d9d6cc', joint: '#aaa79c', size: [120, 60], gap: .3, gloss: .6 }, SLATS = { kind: 'panel', color: '#8b8f91', joint: '#0b0b0c', gloss: .3, size: [30, 900], gap: 12 }, CORE = { kind: GREEN[0], color: GREEN[1], ...GREEN[2] };
-export function facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: [-1, 1], look: eggs() }); f.lit = true; f.halls = f.halls.map(h => ({ ...h, tall: 3.8, wide: 13, gates: 7, machines: 3, wall: [{ from: 0, to: 5, ...WHITE }], floor: PALE, ceiling: SLATS })); }
+export function facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: [-1, 1], look: eggs() }); f.lit = true; f.halls = f.halls.map(h => ({ ...h, high: 3.8, wide: 13, gates: 7, machines: 3, wall: [{ from: 0, to: 5, ...WHITE }], floor: PALE, ceiling: SLATS })); }
 export async function halls(K, S, below) {
   const D = street(S), [lo, up] = floors(S); repaint(S, LOCK, GREEN[1], GREEN[2].joint);
   const w = S.well = await well(S, { P: [lo, up], at: along(lo, -36), r: 13, top: level(S, D), flights: 5, hood: 4.4, wall: WHITE, floor: PALE, beam: { ...STEEL, color: '#b4b4ad', size: [240, 90] }, lid: SLATS, plain: true, amb: [.2, .2, .2], room: [[.2, .2, .2], [.42, .42, .41], [.24, .24, .23]],
