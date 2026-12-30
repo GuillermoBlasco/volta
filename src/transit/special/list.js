@@ -34,4 +34,5 @@ export const OWN = {
   sarria: 'more',
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
+  'casa-de-l-aigua': 'more',
 };
