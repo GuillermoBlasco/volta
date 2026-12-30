@@ -42,7 +42,7 @@ export const halls = plan({
   look: { wall: [PLASTER], floor: BROWN, roof: NIGHT },
   rooms: {
     l5: { hall: true, at: [-2897.8, 1282], dir: 153, y: -4.3 }, mig: { at: [-2912.9, 1252], dir: 153, size: [5, 23.4], y: ['L5', 7.9], high: 2.9, look: { wall: [{ from: 0, to: 3, ...AMBER }], floor: SAND } }, pas: { at: [-2898.6, 1244.8], dir: 114, size: [5, 5.4], y: ['L1', 5.2], look: { wall: [{ from: 0, to: 3, ...SNOW }], floor: SAND } },
-    alc: { at: [-2741.5, 1292], dir: 270, size: [16.5, 7], y: ['L1', 5.2], look: { floor: PALE } }, alcolea: { hall: true, at: [-2725.6, 1292], dir: 90, y: -4.1 }, riego: { hall: true, ends: 'L1', at: [-2620, 1292] },
+    alc: { at: [-2741.5, 1292], dir: 270, size: [16.5, 7], y: ['L1', 5.2], look: { floor: PALE } }, alcolea: { hall: true, at: [-2723.9, 1292], dir: 90, y: -4.1 }, riego: { hall: true, ends: 'L1', at: [-2620, 1292] },
   },
   ways: [
     { from: 'mig:far', to: 'l5', w: 1.5, esc: true }, ...[[-2889.5, 1247.9, 9.3, 'left'], [-2929.9, 1268.5, 9.3, 'right'], [-2895.8, 1235.5, -9.3, 'left'], [-2936.3, 1256.1, -9.3, 'right']].map(([x, z, v, d]) => ({ from: `mig:${d}:${v}`, to: { part: 'L5', at: [x, z] }, w: 1.5, esc: true, up: -1, leadTo: 2.35 })),
