@@ -26,10 +26,21 @@ Every lit material takes part without being changed. three.js builds all its lit
 
 - **The figures** are what people in the city of Barcelona do at the start of each hour: Idescat, *Enquesta de l'ús del temps* 2024, table 22033. The survey does not ask when shops, bars, signs and office cleaners put their lights out: `SHOPS`, `BARS`, `SIGNS` and `CLEANERS` are estimates.
 - **A home** is a number that all windows of one flat share. From it follow the hours at which its people come home, go to bed and get up, so a flat goes dark together. Each window is also a room (`roomOf`): living rooms are lit while somebody is up, kitchens mostly at mealtimes, bedrooms round bedtime and on waking. At dusk every lamp comes on at its own degree of darkness (`darkEnough`).
+- **Lamps**: which of them burn follows the hour too (`uIndoors`): ceiling lamps at dinner, screens and small lamps later, the bedside lamp last. See "Lamps in homes".
 - **In a shader** put `RHYTHM` on lines of its own and ask `atHome(home, room, id)` or `atWork(storey, id)`. Every lit material already has the three uniforms. Far houses (`horizon.js`) only take the mean share, `uWake.w`.
 - **Shops** go dark or let the shutter down when they close. Their light on the pavement lies in the town map, which is drawn again, a cell at a time, when enough of them have closed (`Town.tick`).
-- **Always on**: street lamps, vehicles, floodlit landmarks and the doors of houses. Traffic thins out to three in ten late at night (`city.traffic`); racers and police are not counted in it.
+- **Always on**: street lamps, vehicles, floodlit landmarks and the doors of houses. Late at night traffic thins out to three in ten (`city.traffic`) and people on foot to one in twenty (`city.walkers`); racers and police are not counted in it.
 - **To check it**: `node tools/night.mjs out.png "lat,lon,y,yaw,pitch,fov"` photographs a place with no light, with every window lit and through the night, and counts the lit windows. Take a view from above: from the pavement trees and passers-by spoil the count.
+
+## Lamps in homes
+Behind a window of a home stands one of twelve furnished rooms, lit by lamps that differ from flat to flat. No light is worked out while the game runs.
+
+- **The trick**: light adds up. `tools/blender/rooms.py` models the rooms and bakes each as its *paint* (colours without light) and its *lamps* (the light of three lamps, one in each of red, green and blue: 0 ceiling, 1 floor or bedside lamp, 2 screen or strip). The game multiplies each lamp by a colour and a strength and adds them up: one more look at a picture for any mix of filament bulbs, warm to cold LEDs, old tubes, coloured strips and television. Alpha holds how deep each dot lies and where the walls may be painted anew.
+- **Files**: `src/facade/rooms.js` lists the rooms, `src/facade/homes.js` fetches and draws them, `lampsOf()` there chooses the lamps of a window. `gLamp`, `gSide`, `gScreen` are then the *mean* light of each, for every picture is scaled to a mean of 1.
+- **By size on the screen, not by mode**: from a dot of about 3 cm (a window some 36 dots wide) `homeRoom()` follows the view into the picture by its depth, so that furniture shifts as one moves past. Farther off a window has one colour, the smallest copy of the same picture under the same lamps (`homeMean()`), so nothing jumps on the way. The far town only takes the mix of bulb colours. Low graphics never show or fetch rooms.
+- **Light that leaves the window** (`windowLight()`) falls on the thickness of the wall, and on the floor and the rail of a balcony. A balcony is another mesh than the wall: `stamp()` in `relief.js` gives it the numbers of its flat and room, worked out by `mixed()` in whole numbers on both sides. On the pavement an upstairs window adds about 0.2 lux to the ten or more of the street lamps, so that is left out.
+- **Rooms are fetched** at the first dark hour, some 300 KB, and take 22 MB on the graphics card. Until then, and in the film, windows show the plain room of `roomLook()`.
+- **A new room**: write a function with `@room` in `rooms.py`, add its name to `rooms.js` beside its kind, run `blender -b --factory-startup -P tools/blender/rooms.py -- <name>` and `node tools/rooms.mjs`, and look at `work/rooms/sheet.png`. Only shapes of our own: no maker's furniture, no brands.
 
 ## From the scene to the screen
 `Finish.picture` does this for every picture. Each step has a file of its own in `src/light/`.

@@ -41,7 +41,7 @@ import { tibidabo } from './tibidabo/gate.js';
 import { harbour, harbourPlan } from './harbour/index.js';
 import { Game } from './game.js'; import { Street } from './play/react.js';
 import { EntranceQueue } from './inside/queue.js';
-import { Gps } from './play/gps.js'; import { Pigeon } from './pigeon/index.js'; import { Play } from './play/index.js'; import { Snatch } from './play/snatch.js'; import { wake } from './play/day.js'; import { Foot } from './play/foot.js'; import { Walk } from './play/walk.js'; import { Ghosts } from './play/ghosts.js'; import { Drive } from './drive/index.js'; import { After } from './play/interview/after.js'; import { Door } from './play/interview/door.js';
+import { Gps } from './play/gps.js'; import { Pigeon } from './pigeon/index.js'; import { Play } from './play/index.js'; import { Snatch } from './play/snatch.js'; import { wake } from './play/day.js'; import { furnish } from './facade/homes.js'; import { Foot } from './play/foot.js'; import { Walk } from './play/walk.js'; import { Ghosts } from './play/ghosts.js'; import { Drive } from './drive/index.js'; import { After } from './play/interview/after.js'; import { Door } from './play/interview/door.js';
 import { setNoise, materials } from './kit.js';
 import { Horizon } from './horizon.js'; import { FarGround } from './far-ground.js';
 import { Pace, startingQuality } from './pace.js'; import { Press } from './squeeze.js'; import { rooms } from './facade/shops.js'; import { LOGO } from './facade/brands.js'; import { pic } from './green/forest.js';
@@ -115,7 +115,7 @@ function quality(k, self) {
     traffic.density = +ui.saved.city * q.cars;
     traffic.detail = !finish.remembers || native ? 1 : clamp(finish.inner.y / 900, .65, 1);
   }
-  props?.clutter?.quality(finish.level); quality.k = k;
+  props?.clutter?.quality(finish.level); furnish(finish.level > 0); quality.k = k;
 }
 function put(g, yaw) { // join the side of the road that traffic keeps to
   let dx = g.dx, dz = g.dz; const h = Math.atan2(dx, -dz); if (!streets.one[g.e] && yaw !== undefined && Math.cos(h - yaw * Math.PI / 180) < 0) { dx = -dx; dz = -dz; } const off = streets.parking ? streets.parking.lane(g.e, g.s, dx * g.dx + dz * g.dz < 0 ? -1 : 1) : streets.one[g.e] ? 0 : -SIDE * (streets.w[g.e] / 4 + .6); bike.place(g.x + dz * off, g.z - dx * off, Math.atan2(dx, -dz)); traffic.clear(); props.last = null; if (mode !== 'load') arrive(g.x, g.z); }

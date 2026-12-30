@@ -1,7 +1,7 @@
 import { Frustum, Matrix4, Sphere } from 'three';
 import { H, under } from './land.js';
 import { approaching } from './together/give-way.js';
-import { crowdAt } from './people/tourists.js';
+import { crowdAt } from './people/tourists.js'; import { city } from './light/rhythm.js';
 import { onIsland } from './models/placa_francesc_macia.js';
 import { BUILT } from './transit/doors.js'; import { U, hash, clamp, damp, angleTo, project } from './data.js'; import { SIDE } from './city.js';
 import { KERB } from './ground.js'; import { L as LIGHT } from './light/chunks.js';
@@ -154,7 +154,8 @@ export class People {
   }
   update(dt, B, t, on, cars) {
     const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on || this.hush) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
-    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * (U.uNight.value > .5 ? .72 : 1) * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t);
+    const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * city.walkers * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t);
+    if (L.length > want + 6) this.trimIn ??= 1; // the pavements empty late in the evening
     if (this.trimIn != null) {
       if (L.length <= want) this.trimIn = null;
       else if (this.cam?.isPerspectiveCamera && (this.trimIn -= dt) <= 0) this.trimCrowd(B, want);

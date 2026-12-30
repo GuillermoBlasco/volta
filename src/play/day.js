@@ -1,5 +1,5 @@
 // The light of the day. It follows the one clock of the city (src/transit/clock.js) and the true sun over Barcelona on that date. Only the meter of the hire still runs faster: one second at the screen is DAY.speed seconds of it.
-import { TIMES, blend } from '../sky.js'; import { hour, sun, sunTimes, text, go, now, moment } from '../transit/clock.js'; import { on } from './bus.js'; import { beat } from '../light/rhythm.js';
+import { TIMES, blend } from '../sky.js'; import { hour, sun, sunTimes, text, go, now, moment } from '../transit/clock.js'; import { on } from './bus.js'; import { beat } from '../light/rhythm.js'; import { lightUp } from '../facade/homes.js';
 export const DAY = { speed: 30 };
 const ORIGIN = structuredClone(TIMES), FILM = /[?&]film/.test(globalThis.location?.search || '');
 const STEP_MS = 10 * 60 * 1000;
@@ -40,7 +40,7 @@ export class Day {
     this.since += dt; if (this.since < .5) return; this.since = 0; this.look(false);
   }
   look(all) {
-    if (!this.on) return; beat(this.hour); const [key, T] = lightAt(this.hour), S = this.sky, L0 = this.lit, moved = !L0 || Math.abs(L0.az - T.az) + Math.abs(L0.el - T.el) > .25, other = !L0 || Math.abs(L0.exp - T.exp) + Math.abs(L0.si - T.si) / 9 + Math.abs(L0.night - T.night) > .02;
+    if (!this.on) return; beat(this.hour); lightUp(); const [key, T] = lightAt(this.hour), S = this.sky, L0 = this.lit, moved = !L0 || Math.abs(L0.az - T.az) + Math.abs(L0.el - T.el) > .25, other = !L0 || Math.abs(L0.exp - T.exp) + Math.abs(L0.si - T.si) / 9 + Math.abs(L0.night - T.night) > .02;
     if (all || key !== S.key || other) { this.lit = T; if (key !== this.key) { Object.assign(TIMES[this.key], ORIGIN[this.key]); this.key = this.saved.time = key; } Object.assign(TIMES[key], T); S.change(key); return; }
     if (moved && S.lean(T.az, T.el)) this.lit = { ...this.lit, az: T.az, el: T.el };
   }
