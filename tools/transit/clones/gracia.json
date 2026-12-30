@@ -15,8 +15,9 @@
  "narrow": {
   "photo": "P131023023.jpg",
   "walk": 0,
-  "s": 13,
+  "s": 11.5,
   "back": true,
+  "pitch": -16,
   "f": 24
  },
  "p13": {
