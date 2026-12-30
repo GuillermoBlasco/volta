@@ -11,7 +11,7 @@ export const homeUniforms = () => { uniforms.tHomes.value ??= blank(); return un
 
 let asked = false, here = false, allowed = true, part = 1;
 /** Level of graphics: 0 shows no furnished rooms at all, 1 fetches them at half the size, a quarter of the memory. */
-export function furnish(level) { const on = +level > 0; if (!asked) part = +level === 1 ? 2 : 1; allowed = on; uniforms.uRooms.value = here && on ? 1 : 0; }
+export function furnish(level) { const on = +level > 0; const want = +level === 1 ? 2 : 1; if (!asked) part = want; else if (here && on && want < part) { part = want; asked = false; } /* sharper graphics were chosen: once more, at full size */ allowed = on; uniforms.uRooms.value = here && on ? 1 : 0; }
 /** Fetches the rooms, at the first dark hour and only once; by day they are too dim to be worth it. Until they are here, and if they never come, windows show the plain room. */
 export function lightUp() {
   if (asked || !allowed || U.uNight.value < .3) return; asked = true;
@@ -74,7 +74,7 @@ int kindAt(int purpose, float id) { float r = rNum(id, 24.6); ${Object.entries(M
  *  The picture knows how deep each dot lies, so the view is followed into it step by step, and furniture shifts as it should when one moves past. */
 vec3 homeRoom(vec3 at, float wide, float high, vec3 rd, int layer, float id, float px, float blur, out vec3 glow) {
   float n = float(layer), turn = rNum(id, 26.3) < .5 ? -1. : 1., kx = HALF[layer] / wide, ky = ${f(TALL)} / high; vec3 box = vec3(HALF[layer], ${f(TALL / 2)}, ${f(DEEP)}), o = vec3(at.x * turn * kx, at.y * ky - box.y, at.z), d = vec3(rd.x * turn * kx, rd.y * ky, max(-rd.z, .04));
-  o.xy = clamp(o.xy, .01 - box.xy, box.xy - .01); vec3 e = (mix(vec3(-box.xy, 0.), box, step(0., d)) - o) / (d + vec3(equal(d, vec3(0.))) * 1e-5); float T = min(min(e.x, e.y), e.z), t = T, was = 0., eye = length(vWp - landEye), size = ${f(SIZE[0] / 2)} / box.x;
+  o.xy = clamp(o.xy, .01 - box.xy, box.xy - .01); vec3 e = (mix(vec3(-box.xy, 0.), box, step(0., d)) - o) / (d + vec3(equal(d, vec3(0.))) * 1e-5); float T = min(min(e.x, e.y), e.z), t = T, was = 0., eye = length(vWp - landEye), size = float(textureSize(tHomes, 0).x) * .5 / box.x;
 #define ROOM_UV(p) (vec2(p.x / box.x, -p.y / box.y) * ${f(EYE / 2)} / (${f(EYE)} + p.z) + .5)
 #define ROOM_Z(p) (texelFetch(tHomes, ivec3(clamp(ivec2(ROOM_UV(p) * vec2(dots)), ivec2(0), dots - 1), int(n)), m0).a * box.z) /* never blended: between a sofa and the wall behind it there is nothing */
   float lod = clamp(log2(px * size * .8), 0., 3.); int m0 = int(lod + .5); ivec2 dots = textureSize(tHomes, m0).xy;
