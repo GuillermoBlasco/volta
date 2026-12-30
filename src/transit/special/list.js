@@ -37,4 +37,5 @@ export const OWN = {
   horta: 'more',
   vilapicina: 'more',
   'virrei-amat': 'more',
+  congres: 'more',
 };
