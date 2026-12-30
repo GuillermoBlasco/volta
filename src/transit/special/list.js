@@ -40,4 +40,5 @@ export const OWN = {
   'zal-riu-vell': 'more',
   foneria: 'more',
   foc: 'more',
+  'ciutat-de-la-justicia': 'more',
 };
