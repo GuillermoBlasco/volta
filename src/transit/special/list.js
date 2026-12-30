@@ -37,4 +37,5 @@ export const OWN = {
   'magoria-la-campana': 'more',
   'ildefons-cerda': 'more',
   gornal: 'more',
+  'sant-josep': 'more',
 };
