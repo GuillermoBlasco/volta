@@ -27,7 +27,7 @@ import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { STARTS, SIGHTS } from './places.js'; import { start as home } from './agency/homes.js';
 import { Reader, maker, standing } from './heritage.js';
-import { districtsReady } from './district.js';
+import { districtsReady } from './district.js'; import { usesReady } from './uses.js';
 import { World, forget, early, footprints } from './world.js';
 import { Life } from './life.js';
 import { Port } from './port/index.js';
@@ -41,7 +41,7 @@ import { tibidabo } from './tibidabo/gate.js';
 import { harbour, harbourPlan } from './harbour/index.js';
 import { Game } from './game.js'; import { Street } from './play/react.js';
 import { EntranceQueue } from './inside/queue.js';
-import { Gps } from './play/gps.js'; import { Pigeon } from './pigeon/index.js'; import { Play } from './play/index.js'; import { Snatch } from './play/snatch.js'; import { wake } from './play/day.js'; import { Foot } from './play/foot.js'; import { Walk } from './play/walk.js'; import { Ghosts } from './play/ghosts.js'; import { Drive } from './drive/index.js'; import { After } from './play/interview/after.js'; import { Door } from './play/interview/door.js';
+import { Gps } from './play/gps.js'; import { Pigeon } from './pigeon/index.js'; import { Play } from './play/index.js'; import { Snatch } from './play/snatch.js'; import { wake } from './play/day.js'; import { furnish } from './facade/homes.js'; import { Foot } from './play/foot.js'; import { Walk } from './play/walk.js'; import { Ghosts } from './play/ghosts.js'; import { Drive } from './drive/index.js'; import { After } from './play/interview/after.js'; import { Door } from './play/interview/door.js';
 import { setNoise, materials } from './kit.js';
 import { Horizon } from './horizon.js'; import { FarGround } from './far-ground.js';
 import { Pace, startingQuality } from './pace.js'; import { Press } from './squeeze.js'; import { rooms } from './facade/shops.js'; import { LOGO } from './facade/brands.js'; import { pic } from './green/forest.js';
@@ -115,7 +115,7 @@ function quality(k, self) {
     traffic.density = +ui.saved.city * q.cars;
     traffic.detail = !finish.remembers || native ? 1 : clamp(finish.inner.y / 900, .65, 1);
   }
-  props?.clutter?.quality(finish.level); quality.k = k;
+  props?.clutter?.quality(finish.level); furnish(finish.level); quality.k = k;
 }
 function put(g, yaw) { // join the side of the road that traffic keeps to
   let dx = g.dx, dz = g.dz; const h = Math.atan2(dx, -dz); if (!streets.one[g.e] && yaw !== undefined && Math.cos(h - yaw * Math.PI / 180) < 0) { dx = -dx; dz = -dz; } const off = streets.parking ? streets.parking.lane(g.e, g.s, dx * g.dx + dz * g.dz < 0 ? -1 : 1) : streets.one[g.e] ? 0 : -SIDE * (streets.w[g.e] / 4 + .6); bike.place(g.x + dz * off, g.z - dx * off, Math.atan2(dx, -dz)); traffic.clear(); props.last = null; if (mode !== 'load') arrive(g.x, g.z); }
@@ -131,7 +131,7 @@ function act(k) {
   if (play?.snatch?.key(k)) return;
   if (foot.key(k)) return;
   if (mode === 'docked' && k === 'use') return A.hire(); if (mode === 'photo' && (k === 'hop' || k === 'use')) return A.snap(); if (mode !== 'ride') return; if (k === 'finger') return pigeon?.on ? undefined : play.press(k); if (k === 'bell') { sound.bell(); traffic.people.bell(bike.pos.x, bike.pos.z); bike.hero?.bell(); play.rung(); } if (k === 'hop') I.hop = true; if (k === 'view') bike.setView(bike.view ? 0 : 1); if (k === 'recover') { const g = streets.nearest(bike.pos.x, bike.pos.z, 400, 6); if (g) put(g, bike.yaw * 180 / Math.PI); }
-  if (k === 'time') { const o = ['now', 'morning', 'noon', 'golden', 'night'], c = o[(o.indexOf(ui.saved.clock) + 1) % 5]; A.when(c); ui.save(); ui.toast(`${{ now: 'Now', morning: 'Morning', noon: 'Midday', golden: 'Golden hour', night: 'Night' }[c]}, ${play.day.text}`, '', '', 1600); } if (k === 'use' && dock && !fly) { if (!game.dock(dock)) return ui.toast('No free docking point', 'Try the next dock along.', '', 2500); const J = game.job; if (J?.dock === dock) { const f = game.finish(); if (f) game.receipt.done = f; } mode = 'docked'; bike.rider(false); ui.riding(false); ui.hint(''); } if (k === 'drop' && game.job) { game.stop(); ui.toast('Job dropped', '', '', 1600); }
+  if (k === 'time') { const o = ['now', 'morning', 'noon', 'golden', 'night', 'late'], c = o[(o.indexOf(ui.saved.clock) + 1) % o.length]; A.when(c); ui.save(); ui.toast(`${{ now: 'Now', morning: 'Morning', noon: 'Midday', golden: 'Golden hour', night: 'Night', late: 'Late night' }[c]}, ${play.day.text}`, '', '', 1600); } if (k === 'use' && dock && !fly) { if (!game.dock(dock)) return ui.toast('No free docking point', 'Try the next dock along.', '', 2500); const J = game.job; if (J?.dock === dock) { const f = game.finish(); if (f) game.receipt.done = f; } mode = 'docked'; bike.rider(false); ui.riding(false); ui.hint(''); } if (k === 'drop' && game.job) { game.stop(); ui.toast('Job dropped', '', '', 1600); }
 }
 let dock = null, W = { street: '', cross: '', hood: '' }, clock = 0, tW = 0, tD = 0, tS = 0;
 const bus = (e, v) => { sound.event(e, v); if (e === 'bump' && v > 2.6) play?.struck(v); };
@@ -168,7 +168,7 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !import.meta.env?.PROD; // asking every program for its errors makes the graphics card finish it first
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .08, 9000); finish = new Finish(renderer); finish.remembers = !FILM; let got = 0; const total = 1.5e6, on = n => { got += n; ui.progress(Math.min(.6, got / total * .6), 'Unfolding the map'); };
   const fronts = Promise.all([loadBrands(), loadFronts()]); /* on their way beside the map */ const T = makeTextures(); T.wall = wallSurface(); /* brick and stone are unpacked beside all the rest */ setNoise(T.noise); early(); // work that needs no map is done while the map is on its way
-  await districtsReady; const berths = FILM ? null : harbourPlan(); const land = loadLand(), [sp, parked, zones] = await Promise.all([loadPack('./data/streets.json', on), fetch('./data/parked.json').then(r => r.json()), fetch('./data/zones.json').then(r => r.json()), loadArt()]); await land; mapHere(); ui.progress(.62, 'Mixing brick, stone and tarmac'); await wait(); sky = new Sky(renderer, scene, T.noise); await document.fonts?.ready; await fronts;
+  await Promise.all([districtsReady, usesReady]); const berths = FILM ? null : harbourPlan(); const land = loadLand(), [sp, parked, zones] = await Promise.all([loadPack('./data/streets.json', on), fetch('./data/parked.json').then(r => r.json()), fetch('./data/zones.json').then(r => r.json()), loadArt()]); await land; mapHere(); ui.progress(.62, 'Mixing brick, stone and tarmac'); await wait(); sky = new Sky(renderer, scene, T.noise); await document.fonts?.ready; await fronts;
   scene.userData.berths = await berths;
   ground = buildGround(sp.head, T, scene); streets = new Streets(sp, ground); city = new Houses(streets, T, { tex: makeSigns() }, scene, renderer); cells = new Cells(scene, streets, sp.head, parked.cells, { top: WALL_H, col: COL }); cells.seen = new Seen(scene, camera, renderer);
   const s = home(ui.saved.play) || STARTS[0], [x, z] = project(s[1], s[2]);
