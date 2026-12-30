@@ -42,4 +42,5 @@ export const OWN = {
   foc: 'more',
   'ciutat-de-la-justicia': 'more',
   provencana: 'more',
+  llefia: 'more',
 };
