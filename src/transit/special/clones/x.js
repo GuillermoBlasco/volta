@@ -131,7 +131,7 @@ class Layout {
       for (const b of strips.slice(i + 1)) { const to = D.get(b.node); if (!to || b.P === a.P || a.P.V.line === b.P.V.line && S.well?.doors.some(q => q.P === a.P)) continue; S.links.push({ from: a.P.zone, to: b.P.zone, side: a.q.wall || 1, sideTo: b.q.wall || 1, halls: [], length: Math.round(to.d), paid: this.paid(to.steps), zones: [a.P.zone, ...new Set(to.steps.flatMap(([w]) => [w.A.zone, w.zone, w.B.zone]).filter(z => z !== a.P.zone && z !== b.P.zone)), b.P.zone], pts: W(this.points(to.steps)) }); } }
     for (const w of this.ways) if (!w.kit) (S.routes2 ||= []).push({ kit: 1, zones: [w.A.zone, w.zone, w.B.zone], y0: w.A.y, pts: W(this.points([[w, true]])) });
     for (const a of strips) { const to = this.reach(a.node).get('away'); if (to) (S.beyond ||= []).push({ from: a.P.zone, to: to.steps.at(-1)[0].o.next, paid: this.paid(to.steps), pts: W(this.points(to.steps)) }); }
-    const tour = S.links.slice().sort((a, b) => b.length - a.length)[0]; if (tour) S.tour = tour.pts;
+    const tour = S.links.slice().sort((a, b) => b.length - a.length)[0]; if (tour) S.tour = tour.pts; else { const [a, b] = strips, to = b && this.reach(a.node).get(b.node); if (to) S.tour = W(this.points(to.steps)); /* from one platform of the only line round to its other */ }
   }
   /** Lit posters on what the openings leave of the walls of a landing. */
   async posters(p) {
