@@ -2,7 +2,7 @@
 import { Stage, dice, LETTERS } from './clones/stage.js'; import { Hall, doors, head, long, way, route, flights, Way, finish, stairs, rail, escalator } from './clones/hall.js'; import { signs } from '../kit/signs.js';
 
 const UP = 3.5, HEAD = -53, BACK = -64, TOP = 5.2; // the gallery: its height over the platforms, its front and its back wall
-const M = S => ({ relief: finish(S, 'relief', '#c49c5a', { joint: '#72766f', size: [20, 10], gloss: .55 }), marble: finish(S, 'marble', '#74291b', { joint: '#d6c3b2', size: [60, 60], gloss: .8 }), granite: finish(S, 'stone', '#151617', { joint: '#0d0e0f', size: [60, 40], gap: .25, gloss: 1.6 }), black: finish(S, 'concrete', '#121213', { size: [0, 0] }), steel: finish(S, 'metal', '#a9aba9', { gloss: .7 }), dark: finish(S, 'paint', '#1a1b1c', { gloss: .25 }), white: finish(S, 'tile', '#e9e8e2', { joint: '#bdbcb4', size: [30, 30], gap: .25, gloss: .7 }) });
+const M = S => ({ relief: finish(S, 'relief', '#a5844b', { joint: '#5f655f', size: [20, 10], gloss: .55 }), marble: finish(S, 'marble', '#552a20', { joint: '#bfa996', size: [60, 60], gloss: .8 }), granite: finish(S, 'stone', '#151617', { joint: '#0d0e0f', size: [60, 40], gap: .25, gloss: 1.6 }), black: finish(S, 'concrete', '#121213', { size: [0, 0] }), steel: finish(S, 'metal', '#a9aba9', { gloss: .7 }), dark: finish(S, 'paint', '#1a1b1c', { gloss: .25 }), white: finish(S, 'tile', '#e9e8e2', { joint: '#bdbcb4', size: [30, 30], gap: .25, gloss: .7 }) });
 
 export async function halls(K, S) {
   const P = S.parts[0], F = S.floors, D = doors(S), m = M(S), x0 = P.strips.find(q => q.wall < 0).x0, x1 = P.strips.find(q => q.wall > 0).x1, sheet = S.sheet, out = (x, z) => P.way.out(x, z), GZ = -57.7;

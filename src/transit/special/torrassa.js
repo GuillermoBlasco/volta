@@ -9,6 +9,6 @@ export function facts(f) { f.lit = true;
 /** One hall over the western end of L1 for both lines; from its paid side a dark way and one flight of stairs lead down to the head of the round well of the L9. */
 export const halls = plan({
   look: { wall: [{ from: 0, to: 2.35, kind: 'panel', color: '#2b2d30', joint: '#0b0c0c', gloss: .9, size: [120, 235], gap: .5 }, { from: 2.35, to: 3, kind: 'panel', color: '#d6d5d1', joint: '#8f8d89', gloss: .4, size: [120, 120] }], floor: { kind: 'granite', color: '#3a3c40', joint: '#1b1c1e', gloss: .92, size: [60, 60], gap: .25 }, roof: { kind: 'concrete', color: '#1b1a19', size: [0, 0] }, step: '#4a4c50' },
-  rooms: { vestibul: { hall: true, ends: 'L1', at: [-4522, 2066] }, pou: { well: { P: [1, 2], at: 10, r: 13, top: .6, flights: 3, bands: k => k < 2 ? [[2.5, { ...STEEL, color: '#a9a9a3', size: [150, 250] }], [99, null]] : null, columns: [[7.5, -8.8, .6], [7.5, 6, .6]], bells: [[-5, -8], [5, -10], [9, 0]] } } },
+  rooms: { vestibul: { hall: true, ends: 'L1', at: [-4522, 2066] }, pou: { well: { P: [1, 2], at: -10, r: 13, top: .6, flights: 3, bands: k => k < 2 ? [[2.5, { ...STEEL, color: '#a9a9a3', size: [150, 250] }], [99, null]] : null, columns: [[7.5, -8.8, .6], [7.5, 6, .6]], bells: [[-5, -8], [5, -10], [9, 0]] } } },
   ways: [{ from: 'vestibul:left', to: 'pou', w: 2, esc: 2, up: -1 }],
 });

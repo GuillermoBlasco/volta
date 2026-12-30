@@ -34,7 +34,7 @@ export function facts(f) {
 export const dress = dressing({ palamos: { more: (k, d, fin) => { const g = fin({ kind: 'glow', color: '#dfeaf2', glow: 1.6 }); for (const x of [d.x0 + .03, d.x1 - .03]) for (let z = -5.6; z > 1 - d.Lh; z -= 1.5) { const p = [[x, d.y + .9, z], [x, d.y + .9, z - 1.4], [x, d.y + 2.7, z - 1.4], [x, d.y + 2.7, z]]; if (x < 0) p.reverse(); k.quad(...p, g); } } } });
 
 /** Along and across the well between L3 and the hall of Pedrosa, in metres from its middle. */
-const O = [1130, -6961], U = [.9241, .3822], at = (u, v) => [O[0] + u * U[0] - v * U[1], O[1] + u * U[1] + v * U[0]], DIR = 112.5, E3 = [1259.2, -6902.3], east = (u, v) => [E3[0] + u * .9245 - v * .3811, E3[1] + u * .3811 + v * .9245];
+const O = [1130, -6961], U = [.9241, .3822], at = (u, v) => [O[0] + u * U[0] - v * U[1], O[1] + u * U[1] + v * U[0]], DIR = 112.5, E3 = [1227.2, -6915.2], east = (u, v) => [E3[0] + u * .9245 - v * .3811, E3[1] + u * .3811 + v * .9245];
 const LIT = { wall: [{ from: 0, to: 1, kind: 'panel', color: '#3a3c3e', joint: '#1a1b1c', gloss: .7, size: [240, 100] }, { from: 1, to: 3, kind: 'panel', color: '#e3e8ea', joint: '#5a5d5f', gloss: .8, size: [240, 100], gap: .5 }], floor: BLACK, roof: { kind: 'panel', color: '#3b3c3d', joint: '#1d1e1f', gloss: .35, size: [120, 120] }, step: '#8d8f90' };
 export const halls = plan({
   look: LIT,
@@ -44,7 +44,7 @@ export const halls = plan({
     p1: { at: east(16.2, 3), dir: DIR, size: [11.6, 4.4], y: ['L3', 6.9], high: 3.2 }, p2: { at: east(-3, 6), dir: DIR, size: [6, 3.6], y: ['L3', 13.8], high: 3 },
   },
   ways: [
-    { from: { part: 'L3', at: [1166.8, -6940.4], end: true }, to: 'r1:far:2.7', w: 2.4, esc: 2, via: [[...at(24, 2), 0], [...at(4.4, -.1), 0]] }, { from: 'r1:far:-2.7', to: 'r2:back:-5.4', w: 2.4, esc: 2, lead: .3 }, { from: 'r2:back:5.5', to: 'ped:left:0', w: 2.4, esc: 2, lead: .3, via: [[...at(-13, 5.5), 8.5], [1108.6, -6957.4, 8.5]] },
+    { from: { part: 'L3', at: [1134.8, -6953.3], end: true }, to: 'r1:far:2.7', w: 2.4, esc: 2, lead: .5 }, { from: 'r1:far:-2.7', to: 'r2:back:-5.4', w: 2.4, esc: 2, lead: .3 }, { from: 'r2:back:5.5', to: 'ped:left:0', w: 2.4, esc: 2, lead: .3, via: [[...at(-13, 5.5), 8.5], [1108.6, -6957.4, 8.5]] },
     { from: 'ped:far', to: 'pedrosa', w: 1.5 }, { from: { part: 'L4', at: [1071.2, -6941.7], end: true }, to: 'ped:back:0', w: 1.9, esc: true, via: [[1080.8, -6952.4, 3.52], [1086.5, -6948.2, 3.52]] },
     { from: { part: 'L3', at: E3, end: true }, to: 'p1:back:-3', w: 2.4, esc: 2, lead: .3 }, { from: 'p1:back:3', to: 'p2:far:0', w: 2.4, esc: 2, lead: .3 }, { from: 'p2:back', to: 'palamos', w: 1.9, esc: true, lead: .3 },
   ],

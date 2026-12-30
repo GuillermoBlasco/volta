@@ -62,8 +62,8 @@ export class Below {
     const S = F.floor && [...this.here].find(q => q.floors === F.floor);
     if (!S) return null;
     const lines = new Set((S.facts.parts || []).flatMap(q => q.line.split('/')));
-    const level = S.platformLevels.get(F.floor.now) ?? 1;
-    return { street: S.facts.name, hood: [`Floor -${level}`, ...lines].join(' · '), cross: '', two: true };
+    const level = S.aloft ? /^p/.test(F.floor.now) ? '+1' : '0' : '-' + (S.platformLevels.get(F.floor.now) ?? 1);
+    return { street: S.facts.name, hood: [`Floor ${level}`, ...lines].join(' · '), cross: '', two: true };
   }
   /** TRAINS, BUSES and others: { update(dt) before she moves, frame(dt, camera) before a picture }. */
   use(part) { this.parts.push(part); return part; }

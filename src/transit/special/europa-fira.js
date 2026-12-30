@@ -43,16 +43,16 @@ export const dress = dressing({ muntanya: { beams: { f: SOFFIT, every: 2.4, h: .
 const nineAt = (a, r) => [-3678.2 + a * .682 - r * .731, 3274.9 + a * .731 + r * .682];
 const STAIRS = { wall: [{ from: 0, to: 3, ...RAW }], floor: PLANK, roof: SOFFIT, step: '#8f8e86' };
 /** The underpass lies over the tracks of L9: the gates of the FGC open at its end, those of the metro in its side. Behind these two broad flights go down, one back under the other, to a hall along the upper platform; from either end of that hall one more flight leads on to the lower. */
-export const halls = plan({
+export const halls = plan(S => { const [lower, upper] = [0, 1].sort((a, b) => S.parts[a].y - S.parts[b].y), towards = i => i ? -1 : 1; /* both platforms lie on the side of the FGC, right of the one track and left of the other */ return {
   look: STAIRS,
   rooms: {
     pas: { at: nineAt(2, -3), dir: 137, size: [10, 40], y: ['L8', 4.7], high: 3.3, door: 2.6, look: { wall: [{ from: 0, to: 4, ...FAIR }], floor: POLISHED, roof: LATHS }, more: railway, light: { amb: [.05, .052, .054], room: [[.06, .06, .06], [.22, .22, .22], [.12, .12, .12]] } },
     fgc: { hall: true, ends: 'L8', at: [-3705, 3255] }, muntanya: { hall: true, at: nineAt(15.9, 16.4), dir: 47, y: ['L8', 4.7], port: 2.3 },
-    repla: { at: nineAt(17.5, 35), dir: 227, size: [13, 5], y: [1, 5.95], high: 3.2 }, fons: { at: nineAt(17, 9.6), dir: 227, size: [26, 7], y: [1, 0], high: 3.7, look: { ...STAIRS, wall: [{ from: 0, to: 2.9, ...BLACK }, { from: 2.9, to: 4, ...RAW }] }, ads: true },
+    repla: { at: nineAt(17.5, 35), dir: 227, size: [13, 5], y: [upper, 5.95], high: 3.2 }, fons: { at: nineAt(17, 9.6), dir: 227, size: [26, 7], y: [upper, 0], high: 3.7, look: { ...STAIRS, wall: [{ from: 0, to: 2.9, ...BLACK }, { from: 2.9, to: 4, ...RAW }] }, ads: true },
   },
   ways: [
     { from: 'fgc:right:-8', to: 'pas:back:0', w: 2, look: { wall: [{ from: 0, to: 3, ...GREY }], floor: TILE, roof: LATHS } }, { from: 'muntanya:far', to: 'pas:right:12', w: 1.3 },
-    { from: 'muntanya', to: 'repla:back:3.5', w: 2.3, esc: 2, lead: .5 }, { from: 'repla:back:-3', to: 'fons:far:-3.5', w: 2.3, esc: 2, lead: .6 }, ...[8, 17, 26].map(a => ({ from: { part: 1, at: nineAt(a, 5.4), side: -1 }, to: `fons:back:${17 - a}`, w: 1.9 })),
-    ...[[-11, 'right'], [45, 'left']].map(([a, side]) => ({ from: `fons:${side}:0`, to: { part: 0, at: nineAt(a, 5.4), side: 1 }, w: 1.6, esc: true, via: [nineAt(a, 9.6)] })),
+    { from: 'muntanya', to: 'repla:back:3.5', w: 2.3, esc: 2, lead: .5 }, { from: 'repla:back:-3', to: 'fons:far:-3.5', w: 2.3, esc: 2, lead: .6 }, ...[8, 17, 26].map(a => ({ from: { part: upper, at: nineAt(a, 5.4), side: towards(upper) }, to: `fons:back:${17 - a}`, w: 1.9 })),
+    ...[[-11, 'right'], [45, 'left']].map(([a, side]) => ({ from: `fons:${side}:0`, to: { part: lower, at: nineAt(a, 5.4), side: towards(lower) }, w: 1.6, esc: true, via: [nineAt(a, 9.6)] })),
   ],
-});
+}; });
