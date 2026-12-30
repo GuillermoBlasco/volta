@@ -86,6 +86,12 @@ export function climbs(K, S, id) {
   const h = S.plans?.find(q => q.id === id), R = h && S.built?.[h.zone]; if (!R) return []; return h.ports.map((p, i) => { const [, a, b] = p.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]), y0 = h.P.y, dy = R.y - y0; return { zone: p.zone, way: new Way([a, b]), w: R.ports[i][1], len, y: s => y0 + dy * Math.max(0, Math.min(1, (s - 1.2) / Math.max(.01, len - 2))) }; });
 }
 
+/** Sheets of one finish on both walls of the stairs between the platforms and a hall of the kit. */
+export function lining(K, S, id, f, high = 2.36) { for (const c of climbs(K, S, id)) onto(K, S, c.zone, s => s.along(c.way, () => { const M = [0, 1.2, c.len - .8, c.len], w = c.w - .012; for (let i = 1; i < M.length; i++) { const [a, b] = [M[i - 1], M[i]], A = c.y(a), B = c.y(b); if (b - a < .05) continue; s.quad([-w, A, -a], [-w, B, -b], [-w, B + high, -b], [-w, A + high, -a], f, { uv: [[a, 0], [b, 0], [b, high], [a, high]] }); s.quad([w, B, -b], [w, A, -a], [w, A + high, -a], [w, B + high, -b], f, { uv: [[-b, 0], [-a, 0], [-a, high], [-b, high]] }); } })); }
+
+/** The flat end of a shape that is drawn along a platform: from its outline [[u, y], ...] back to u1, at z, seen from the side of e. */
+export function cheek(s, st, a, pts, u1, z, e, f) { for (let i = 1; i < pts.length; i++) { const [u, y] = pts[i - 1], [v, t] = pts[i], q = [[st.X(a, u), y, z], [st.X(a, u1), y, z], [st.X(a, u1), t, z], [st.X(a, v), t, z]]; if (a.d * e < 0) q.reverse(); s.quad(...q, f, { k: .7 }); } }
+
 /** Upright faces along a wall for which place(u, y) gives the corners: fn(u0, u1, put) says what stands there, put([[u, y] x 4], finish) lays one piece, its corners counter-clockwise. */
 export const sheets = (s, place) => (P, f, o) => s.quad(...P.map(([u, y]) => place(u, y)), f, { uv: P, ...o });
 /** All free pieces of upright wall in a hall of the kit, its row of gates included: { R, zone, faces: [{ wall, length, place }, ...] }; place(u, y) as sheets() wants it, e metres off the wall. */
