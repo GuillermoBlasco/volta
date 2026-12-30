@@ -1,5 +1,5 @@
-// The straight way under the Carrer del Rosselló that ties Diagonal (L3, L5) and Provença (FGC) together, 326 m from end to end. The part between L5 and the railway belongs to both stations: each builds all of it, and she changes from one to the other in its middle (x.js, `next`).
-import { T } from '../../timetable.js'; import { signs } from '../../kit/signs.js';
+// Places that two stations share. First the straight way under the Carrer del Rosselló that ties Diagonal (L3, L5) and Provença (FGC) together, 326 m from end to end. The part between L5 and the railway belongs to both stations: each builds all of it, and she changes from one to the other in its middle (x.js, `next`).
+import { T, track } from '../../timetable.js'; import { signs } from '../../kit/signs.js'; import { platform, survey } from '../../kit/platform.js'; import { breath } from '../../kit/shape.js';
 const C = [-932.5, -831.4], R = Math.SQRT1_2;
 /** n metres along the street from the middle of the L5 platforms towards the Besòs, e metres to the right of that. */
 export const rossello = (n, e) => [C[0] + (n + e) * R, C[1] + (e - n) * R];
@@ -14,3 +14,14 @@ export const cove = (w, walks) => ({ w, high: 2.95, floor: { kind: 'stone', colo
 const line = (S, id, to, name) => signs.way(S.sheet, T.lines.find(l => l.id === id), to, name), end = n => rossello(n, 2);
 /** The shared passage as one of a plan's `ways`. here: 'metro' or 'fgc', room: the wall of that station's landing before it. */
 export const toOther = (here, room) => ({ from: { point: end(-65), dir: 225, sea: HIGH.metro, room: here === 'metro' && room }, to: { point: end(-158.25), dir: 45, sea: HIGH.fgc, room: here === 'fgc' && room }, w: 1.6, next: here === 'metro' ? 'provenca' : 'diagonal', long: { ...cove(3.3, true), signs: S => [line(S, 'L5', 'Vall d\'Hebron', 'Diagonal'), line(S, 'L6', 'Sarrià', 'Provença')] } });
+
+/** The platforms of another station in the frame of S, measured and not drawn: what a hall lies along that both stations build. part: what of its facts gives the measures. */
+export async function neighbour(S, id, part) { for (const [i, t] of T.tracks.entries()) if (t.stops.some(s => s.stop.station === id)) { track(i); await breath(); } return platform(S, part, survey(id, part), S.sheet, 'x' + id); }
+/** Where a point of the frame lies along a way, near its place z: [x, z]. */
+export const seat = (way, z, p) => { const o = way.at(-z), c = Math.cos(o.yaw), s = Math.sin(o.yaw), dx = p[0] - o.x, dz = p[1] - o.z; return [dx * c + dz * s, z + dz * c - dx * s]; };
+/** A grille across an opening at x of a way, z[0] to z[1], that is drawn and bars the way for as long as open() says no. */
+export function shutter(K, S, way, { x, z: [z0, z1], y, high, zone, open }) {
+  const F = S.floors, bars = new K.THREE.Group(), zinc = S.finishes.add({ kind: 'paint', color: '#8c9092', gloss: .4 }), m = (z0 + z1) / 2; F.in(zone); const bar = F.wall(way.out(x, z0), way.out(x, z1), y - .2, y + 3, { gate: true, open: 0 });
+  bars.add(S.room({ box: [x - 4, y, z0, x + 4, y + 3, z1], tubes: [[x - 2, y + 2.9, m, x + 2, y + 2.9, m, 1, .04]], amb: [.1, .1, .1], zone }, k => k.along(way, () => { for (let z = z0 + .1; z < z1; z += .17) k.box(x - .012, y + .04, z, x + .012, y + high - .1, z + .025, zinc, 'yY'); for (const h of [.06, high / 2 - .1, high - .15]) k.box(x - .03, y + h, z0, x + .03, y + h + .06, z1, zinc); }))); S.group.add(bars); F.in(null);
+  S.ticks.push(() => { const up = open(); bar.open = up ? 1 : 0; bars.visible = !up; });
+}

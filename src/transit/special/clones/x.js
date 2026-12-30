@@ -15,6 +15,13 @@ function legs(C, r, way) {
   return C.slice(1).map((q, i) => { const p = C[i], l = dist(p, q), n = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], a = -along(way, add(p, n, cut[i])).z, b = -along(way, add(q, n, -cut[i + 1])).z; return b - a > .3 ? [a, b] : null; });
 }
 
+/** The change of floor between two stations that build the same place. From three doors before `zone` on the other one, `next`, is asked for; once it stands, whoever stands in `zone` where gone([x, z]) is true (in the frame of S) goes on upon its floor. A station beyond the street map has no doors to be held by and stays until she boards a train. Gives a function that tells whether it stands. */
+export function handOver(S, below, { next, zone, gone }) {
+  const F = S.floors, { x, z, yaw } = S.frame, c = Math.cos(yaw), s = Math.sin(yaw), other = () => [...below.here || []].find(q => q.id === next && q.live); let asked = false, close = null;
+  S.ticks.push(() => { const foot = below.foot; if (!below.need || foot?.floor !== F) return; close ??= F.round(zone, 3); if (close.has(F.now) && !asked) { asked = true; if (T.stations.get(next)?.inside !== false) below.doors?.held?.add(next); below.need(next).catch(() => {}).finally(() => { asked = false; }); } if (F.now !== zone) return; const dx = foot.pos.x - x, dz = foot.pos.z - z; if (gone([dx * c + dz * s, dz * c - dx * s])) { const o = other(); if (o) foot.land(o.floors); } });
+  return other;
+}
+
 class Layout {
   constructor(S, below, o) {
     const f = S.frame, c = Math.cos(f.yaw), s = Math.sin(f.yaw); Object.assign(this, { S, below, o, places: new Map(), ways: [], F: S.floors, look: { ...LOOK, ...o.look } });
@@ -103,7 +110,7 @@ class Layout {
   share(w) {
     const { S, F, below } = this, len = w.way.s1, away = w.A.node === 'away' ? 0 : len, gone = away ? s => s > len / 2 + 1 : s => s < len / 2 - 1, fin = q => S.finishes.add(q), wide = w.o.long.w || w.half, y = w.y(away); F.in(w.zone); F.wall(w.way.out(-wide, -Math.abs(away - .3)), w.way.out(wide, -Math.abs(away - .3)), y - .2, y + 3);
     S.room({ box: [-wide, y, -len, wide, y + 3, 0], tubes: [[-wide, y + 2.6, -Math.abs(away - 1.6), wide, y + 2.6, -Math.abs(away - 1.6), 1, .04]], amb: [.08, .08, .08], room: [[.1, .1, .1], [.3, .3, .3], [.1, .1, .1]] }, k => k.along(w.way, () => { const z = -Math.abs(away - .25), steel = fin({ kind: 'metal', color: '#9a9fa0', gloss: .7 }), pane = fin({ kind: 'glow', color: '#aebcc0', glow: .5 }); const top = (w.o.long.high || 2.7) - .02; k.box(-w.half, y, z - .04, w.half, y + top, z + .04, pane, 'xXyY'); for (const x of [-w.half, 0, w.half]) k.box(x - .05, y, z - .07, x + .05, y + top, z + .07, steel, 'yY'); for (const h of [.02, 1.0, 2.36]) k.box(-w.half, y + h, z - .07, w.half, y + h + .06, z + .07, steel, 'xX'); })); F.in(null);
-    let asked = false, close = null; S.ticks.push(() => { const foot = below.foot; if (!below.need || foot?.floor !== F) return; close ??= F.round(w.zone, 3); if (close.has(F.now) && !asked) { asked = true; below.doors?.held?.add(w.o.next); below.need(w.o.next).catch(() => {}).finally(() => { asked = false; }); } if (F.now !== w.zone) return; const s = -along(w.way, this.local([foot.pos.x, foot.pos.z])).z; if (!gone(s)) return; for (const other of below.here) if (other.id === w.o.next && other.live) foot.land(other.floors); });
+    handOver(S, below, { next: w.o.next, zone: w.zone, gone: p => gone(-along(w.way, p).z) });
   }
 
   /** A room without gates where passages meet. */
