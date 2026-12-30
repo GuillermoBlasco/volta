@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'zona-franca': 'more',
+  'port-comercial-la-factoria': 'more',
 };
