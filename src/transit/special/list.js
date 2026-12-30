@@ -21,6 +21,7 @@ export const OWN = {
   'ciutadella-vila-olimpica': 'more',
   'sant-antoni': 'more',
   monumental: 'more',
+  tetuan: 'more',
   'hospital-clinic': 'more',
   'el-carmel': 'more',
   torrassa: 'more',
