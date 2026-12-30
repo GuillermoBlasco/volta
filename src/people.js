@@ -134,11 +134,12 @@ export class People {
       return true;
     };
   }
-  trimCrowd(B, want) {
-    const away = this.outOfSight(B, 22, 3);
+  /** Sends idle passers-by away until only `want` are left: a few at a time and only where nobody looks; with atOnce everybody too many, for the clock has jumped and the light changes with it. */
+  trimCrowd(B, want, atOnce = false) {
+    const away = atOnce ? () => true : this.outOfSight(B, 22, 3);
     const idle = p => (p.ambient || p.how === 'sight') && !p.gone && !p.ctl && !p.g && !p.fallen &&
       !p.road && !p.hop && !p.over && p.mode !== 'cross' && !this.inScene?.(p) && away(p);
-    let left = Math.min(6, this.p.length - want);
+    let left = Math.min(atOnce ? Infinity : 6, this.p.length - want);
     for (let i = this.p.length - 1; i >= 0 && left; i--) {
       const p = this.p[i];
       if (p.team) {
@@ -155,6 +156,7 @@ export class People {
   update(dt, B, t, on, cars) {
     const C = this.crowd; if (!C) return; this.t += dt; this.clock = t; this.cars = cars; this.B0 = this.left || B; const L = this.p, S = this.s; if (!on || this.hush) { C.visible = false; for (const w of this.walkers) w.a.items.length = 0; this.touch = null; return; }
     const want = Math.round(Math.min(MAX, 128 * this.crowdAt(B.x, B.z) * Math.min(1, this.density) * city.walkers * (U.uWet.value > .25 ? .8 : 1))), cold = L.length < Math.min(24, want * .3) && !(this.soft > this.t);
+    if (this.leaps !== city.leaps) { this.leaps = city.leaps; if (L.length > want) this.trimCrowd(B, want, true); }
     if (L.length > want + 6) this.trimIn ??= 1; // the pavements empty late in the evening
     if (this.trimIn != null) {
       if (L.length <= want) this.trimIn = null;

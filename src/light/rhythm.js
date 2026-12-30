@@ -53,10 +53,11 @@ export function rhythmAt(h) {
 
 /** For the shaders: uHomes = home, kitchen, abed, soon. uWake = risen, before, 1 to light every window (test pictures only), mean share of lit homes. uTrade = offices, shops, bars, signs. uIndoors = ceiling lamps, free, screens. */
 export const R = { uHomes: { value: new Vector4() }, uWake: { value: new Vector4() }, uTrade: { value: new Vector4() }, uIndoors: { value: new Vector4() } };
-/** The city as it is now. */
-export const city = {};
+/** The city as it is now. leaps: how often the clock has jumped by more than half an hour, as it does when another time is chosen in the menu. */
+export const city = { leaps: 0 };
 /** Sets the lights of the city to a state, or to an hour. */
 export function beat(at) {
+  if (typeof at === 'number') { const far = Math.abs(wrap(at - (city.hour ?? at) + 12) - 12); if (far > .5) city.leaps++; city.hour = at; }
   const s = Object.assign(city, { all: 0 }, typeof at === 'number' ? rhythmAt(at) : at);
   R.uHomes.value.set(s.home, s.kitchen, s.abed, s.soon); R.uWake.value.set(s.risen, s.before, s.all || 0, s.lit); R.uTrade.value.set(s.offices, s.shops, s.bars, s.signs); R.uIndoors.value.set(s.ceiling ?? .8, 0, s.screens ?? .2, 0);
 }
