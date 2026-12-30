@@ -14,7 +14,7 @@ import { forOwner } from './names.js';
 import { Stores } from './stores.js';
 import { CHAINS, LOGOS } from './chains.js';
 import { LOGO } from './brands.js';
-import { RAILS } from './rail.js'; import { mixed, flatOf, FLAT } from './rooms.js';
+import { RAILS } from './rail.js'; import { mixed, flatOf, spanOf, shapeOf, FLAT } from './rooms.js';
 
 const CELL = 32, UNIT = .004, FINE = 935, NEAR0 = 60, LEAST = 38, MOST = 78, FAR0 = 185, HK = 1 / UNIT;
 /** What a part may be made of. wall, trim, frame and tint take their colour from the building or the placement; the rest keep their own. */
@@ -49,9 +49,10 @@ const R4 = [0, 0, 0, 0];
 /** Does the wall turn somewhere under this part? Then it goes round the corner with the wall instead of standing off it like a ruler. */
 const bends = (f, x0, x1) => { for (let i = 1; i < f.S.length - 1; i++) if (f.S[i] > x0 + .03 && f.S[i] < x1 - .03) return true; return false; }, on = {};
 const BALCONY = new Set(['balcony', 'bcn_balcony', 'bcnv_balcony_small', 'bcnm_terrace']);
-/** The window that opens on a balcony whose floor is y high at x along the front: the numbers of its flat and of its room, as the wall shader has them; null if there is none. */
+/** The window that opens on a balcony whose floor is y high at x along the front: the numbers of its flat and of its room and the shape of the window, as the wall shader has them; null if there is none, or if nobody lives here. */
 function opensOn(f, x, y) {
-  for (const q of f.L.floors) if (q.kind === 'windows' && q.n) for (let r = 0; r < (q.repeat || 1); r++) if (Math.abs(y - q.y - r * q.lh) < .7) { const i = Math.floor((x - q.x0) / q.bw), house = Math.round(f.seed % 997); return i < 0 || i >= q.n ? null : [mixed(house, FLAT + flatOf(i, q.n), q.i + r), mixed(house, i, q.i + r)]; }
+  if (f.plot.purpose) return null;
+  for (const q of f.L.floors) if (q.kind === 'windows' && q.n) for (let r = 0; r < (q.repeat || 1); r++) if (Math.abs(y - q.y - r * q.lh) < .7) { const i = Math.floor((x - q.x0) / q.bw), house = Math.round(f.seed % 997); if (i < 0 || i >= q.n) return null; const [a, many] = spanOf(i, q.n, house, q.i + r, q.bw); return [mixed(house, FLAT + flatOf(i, q.n), q.i + r), mixed(house, a, q.i + r), shapeOf(q.win.w / 2, q.win.h, q.win.sill, many > 1)]; }
   return null;
 }
 function stamp(f, q, detail) {
@@ -59,7 +60,7 @@ function stamp(f, q, detail) {
   if (bent && ROUND.has(q.id)) return wrap(f, q, c, { z0, sx, sc, cls, id });
   for (let i = 0; i < c.n; i++) { const j = i * 3; let x = P[j] * sx * sc, z = P[j + 2] * sc, u = N[j] * sx, w = N[j + 2]; if (sa) { const t = x * ca + z * sa; z = z * ca - x * sa; x = t; const s = u * ca + w * sa; w = w * ca - u * sa; u = s; } z += z0; const y = P[j + 1] * sc + q.y; const cc = C[j] << 16 | C[j + 1] << 8 | C[j + 2]; if (S[i] !== last || cc !== lc) { last = S[i]; lc = cc; resolve(f, last, C[j], C[j + 1], C[j + 2], last < 0 ? q[TINT[-last]] : 0, R4); }
     if (bent) { const X = q.x + x, t = Math.min(f.W - 1e-4, Math.max(1e-4, X)), e = X - t; f.at(t, on); ink.v(on.x + on.tx * e + on.nx * z, y, on.z + on.tz * e + on.nz * z, z, on.tx * u + on.nx * w, N[j + 1], on.tz * u + on.nz * w, W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], brg(on), cls, S[i] === 29 ? U[i * 2] : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : 128); continue; }
-    ink.v(at.x + tx * x + nx * z, y, at.z + tz * x + nz * z, z, tx * u + nx * w, N[j + 1], tz * u + nz * w, room && S[i] !== 29 ? room[0] : W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], a, cls, S[i] === 29 ? U[i * 2] : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : room ? 129 : 128); } // 129: a window opens on this
+    ink.v(at.x + tx * x + nx * z, y, at.z + tz * x + nz * z, z, tx * u + nx * w, N[j + 1], tz * u + nz * w, room && S[i] !== 29 ? room[0] : W?.[i] || 0, R4[0], R4[1], R4[2], R4[3], a, cls, S[i] === 29 ? U[i * 2] : id, S[i] === 29 ? U[i * 2 + 1] : S[i] === 21 ? 0 : room ? 129 + room[2] : 128); } // 129 and more: a window of this shape opens on it
   if (sx < 0) for (let i = 0; i < I.length; i += 3) { ink.ix[ink.m++] = base + I[i]; ink.ix[ink.m++] = base + I[i + 2]; ink.ix[ink.m++] = base + I[i + 1]; } else for (let i = 0; i < I.length; i++) ink.ix[ink.m++] = base + I[i];
   for (let i = 0; i < J.length; i += 3) ink.late.push(base + J[i], base + J[i + (sx < 0 ? 2 : 1)], base + J[i + (sx < 0 ? 1 : 2)]);
 }
@@ -185,7 +186,7 @@ function reliefMat(T, signTex) {
       varying vec3 rC, rW, rN, rO; flat varying vec3 rK; varying vec2 rU; uniform sampler2D tSign; uniform vec3 uReach; vec3 fCol, fEmis, fN; float fRough, fMetal, fGlass, fStreet, fSunny = 0., fA = 1.; vec3 fHouse = vec3(.3, .26, .215); ${SKIN}
 ${SOAK}
       /** What stands on a balcony is lit by the window behind it: its floor, and the side of the rail that looks at the house. rO: how far from the wall, and which way the wall faces. */
-      void balcony() { if (uNight < .05 || rK.x > 14.5 || abs(rU.y * 255. - 129.) > .3) return; float side = rN.y > .6 ? .9 : max(0., -dot(normalize(rN).xz, normalize(rO.yz))) * .7; if (side < .02) return; fEmis += fCol * windowLight((mod(rK.z, 256.) + .5) / 256., (floor(rK.y + .5) + .5) / 256., false) * side * 1.6 / (1. + 2. * rO.x * rO.x); }
+      void balcony() { int shape = int(rU.y * 255. + .5) - 129; if (uNight < .05 || rK.x > 14.5 || shape < 0 || shape > 5) return; float side = rN.y > .6 ? .9 : max(0., -dot(normalize(rN).xz, normalize(rO.yz))) * .7; if (side < .02) return; fEmis += fCol * windowLight((mod(rK.z, 256.) + .5) / 256., (floor(rK.y + .5) + .5) / 256., shape) * side * 1.6 / (1. + 2. * rO.x * rO.x); }
       void relief() { fEmis = vec3(0.); fMetal = 0.; fGlass = 0.; fStreet = 0.; float k = floor(rK.x + .5); vec3 base = srgb(rC), n = normalize(rN); vec3 tg = abs(n.y) > .75 ? vec3(1., 0., 0.) : normalize(vec3(n.z, 0., -n.x)); vec2 p = abs(n.y) > .75 ? rW.xz : vec2(dot(rW, tg), rW.y); fN = n;
         float aa = max(fwidth(p.x), fwidth(p.y)) * .7 + 1e-4, far = smoothstep(.04, .22, aa); vec4 nA = texture2D(tNoise, p / 17.), nB = texture2D(tNoise, p / 3.1);
         if (k < 10.5) { vec3 q; fCol = skin(k, base, p, nA, nB, abs(n.y) > .75 ? .12 : .36, far, q, fRough); if (uWet > .01) fCol = soaked(fCol, k, n.y < -.4 ? .15 : .75); fN = normalize(n + (tg * q.x + cross(n, tg) * q.y) * .8); fCol *= n.y < -.6 ? .72 : n.y > .6 ? mix(1., .74, nB.g) : 1.; if (k > 6.5 && k < 7.5) fMetal = .3; }

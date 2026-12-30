@@ -36,7 +36,8 @@ const along = (L, h) => { const n = h < 4 ? h + 24 : h; let i = 0; while (i < L.
 const abed = h => { const n = wrap(h); return n >= 14 && n < 20 ? 0 : n >= 20 || n < 3 ? share('asleep', n) : n < 5 ? share('asleep', 3) + (1 - share('asleep', 3)) * (n - 3) / 2 : 1; };
 const risen = h => { const n = wrap(h); return n < 4 || n >= 14 ? 0 : (1 - share('asleep', n)) * clamp01((n - 4) * 2); };
 
-const ROOMS = { street: [.5, 0, .4, 0, .1], yard: [.2, .35, .3, .15, 0] };
+/** How often a living room, kitchen, bedroom, bathroom and study lie behind a window: roomOf() below, over all shapes of window on the street, and on the yard. */
+const ROOMS = { street: [.54, .06, .3, .02, .08], yard: [.2, .35, .3, .15, 0] };
 /** The part of all windows of homes that is lit in this state of the city: what the shader's atHome() comes to on average. side: 'street' or 'yard'. */
 export function homesLit(s, side = 'street') {
   const up = Math.max(1 - s.soon, 0) + s.risen - Math.max(1 - s.soon, 0) * s.risen, turn = Math.max(0, s.soon - s.abed) + Math.max(0, s.risen - s.before), either = (a, b) => a + b - a * b;
@@ -75,8 +76,8 @@ export const RHYTHM = /* glsl */`
 #define RHYTHM_PARS
 uniform vec4 uHomes, uWake, uTrade, uIndoors, uPlaces; float rTurn = 0.; // 1 where atHome() found somebody going to bed or just up
 float rNum(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
-/** 0 living room, 1 kitchen, 2 bedroom, 3 bathroom, 4 study. The living rooms look at the street, kitchens and bathrooms at the yard. */
-float roomOf(float id, bool yard) { float r = rNum(id, 8.7); return yard ? (r < .35 ? 1. : r < .5 ? 3. : r < .8 ? 2. : 0.) : r < .5 ? 0. : r < .9 ? 2. : 4.; }
+/** 0 living room, 1 kitchen, 2 bedroom, 3 bathroom, 4 study, by the shape of the window (SHAPE in src/facade/rooms.js): small ones are bathrooms, wide ones and those that share a room are living rooms, kitchens look at the yard. */
+float roomOf(float id, int shape) { float r = rNum(id, 8.7); return shape == 0 ? (r < .7 ? 3. : 1.) : shape == 1 ? (r < .1 ? 0. : r < .4 ? 1. : r < .85 ? 2. : 4.) : shape == 2 ? (r < .5 ? 0. : r < .92 ? 2. : 4.) : shape == 3 ? 0. : shape == 4 ? (r < .35 ? 1. : r < .5 ? 3. : r < .8 ? 2. : 0.) : r < .8 ? 0. : 2.; }
 float atHome(float home, float room, float id) {
   float here = step(rNum(home, 1.7), uHomes.x), bed = rNum(home, 2.9), wake = rNum(home, 4.3), q = rNum(id, 5.1), risen = step(wake, uWake.x);
   float up = max(step(uHomes.w, bed), risen), turn = max(step(uHomes.z, bed) * step(bed, uHomes.w), risen * step(uWake.y, wake));

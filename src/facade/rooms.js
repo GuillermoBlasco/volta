@@ -28,3 +28,13 @@ export const FLAT = 900;
 export const mixed = (house, which, storey) => { let h = Math.imul(house, 374761393) + Math.imul(which, 668265263) + Math.imul(storey, 2246822519) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return (h ^ h >>> 16) & 255; };
 /** How many flats share the n windows of a storey on one side of a house, and which of them window i belongs to. */
 export const flatOf = (i, n) => Math.floor(i * Math.max(1, Math.floor((2 * n + 3) / 6)) / n);
+/** The shape of a window decides what lies behind it: small or high up, with a sill, down to the floor, one of several that share a room, on a yard, very wide. */
+export const SHAPE = { small: 0, sill: 1, tall: 2, shared: 3, yard: 4, wide: 5 };
+const { fround } = Math;
+export const shapeOf = (half, high, sill, shared) => shared ? 3 : fround(half) < fround(.4) || fround(high) < fround(.9) || fround(sill) > fround(1.45) ? 0 : fround(half) >= fround(1.1) ? 5 : fround(high) > fround(1.9) && fround(sill) < fround(.6) ? 2 : 1;
+/** Which windows of a flat look into the same room as window i of n, with `bay` metres from one to the next: [the first of them, how many]. */
+export const PAIR = 300, NEAR = 3.3;
+export function spanOf(i, n, house, storey, bay) {
+  const flats = Math.max(1, Math.floor((2 * n + 3) / 6)), flat = Math.floor(i * flats / n), from = Math.floor((flat * n + flats - 1) / flats), to = Math.floor(((flat + 1) * n + flats - 1) / flats), a = from + (i - from >> 1) * 2;
+  return a + 1 < to && fround(bay) <= fround(NEAR) && mixed(house, PAIR + a, storey) < 140 ? [a, 2] : [i, 1];
+}
