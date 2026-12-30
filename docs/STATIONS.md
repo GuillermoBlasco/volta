@@ -2,7 +2,7 @@
 
 Written by `node tools/transit/list.mjs` from the survey, the timetable and the code; do not edit by hand.
 
-162 stations of the metro and of the FGC lines inside the city, 111 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 90 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
+163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 121 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
 
 ## L1
 
@@ -67,14 +67,14 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | Zona Universitària | L9 | side platforms, two floors of track | 1 lift, 1 escalator, 4 stairs | [own file](../src/transit/special/zona-universitaria.js) | L9S lies at the bottom of a wide round shaft; an oval eye with black fins opens to its white curved well. |
-| Palau Reial |  | side platforms | 1 lift, 1 escalator, 2 stairs | survey and kit | Upright ribbed concrete panels whose ribs bend at mid height into chevrons, like arrows; the mark of the 1975 line. |
-| Maria Cristina |  | side platforms | 2 stairs, 1 escalator, 1 lift | survey and kit | Upright ribbed concrete panels whose ribs bend at mid height into chevrons, like arrows; the mark of the 1975 line. |
-| Les Corts |  | side platforms | 2 stairs, 1 lift | survey and kit | Beige concrete panels with fine upright waves, broken by corners of small cream tile where the stairs come down. |
-| Plaça del Centre |  | side platforms | 2 stairs, 1 lift | survey and kit | Walls are a dark relief: square and oblong blocks of nearly black concrete at several depths, like a tangle of drawers. |
+| Palau Reial |  | side platforms | 1 lift, 1 escalator, 2 stairs | [own file](../src/transit/special/palau-reial.js) | Upright ribbed concrete panels 1.25 m wide whose ribs bend at mid height; the points of two panels meet, so that every pair draws the rhombus of the metro. |
+| Maria Cristina |  | side platforms | 2 stairs, 1 escalator, 1 lift | [own file](../src/transit/special/maria-cristina.js) | Upright ribbed concrete panels whose ribs bend at mid height; the points of two panels meet and draw the rhombus of the metro. |
+| Les Corts |  | side platforms | 2 stairs, 1 lift | [own file](../src/transit/special/les-corts.js) | Concrete panels with fine upright waves like the grain of wood, in blocks of beige and dark brown. |
+| Plaça del Centre |  | side platforms | 2 stairs, 1 lift | [own file](../src/transit/special/placa-del-centre.js) | Beside the openings the wall is a dark relief: square and oblong blocks of nearly black concrete at several depths. |
 | Sants Estació | L5 | side platforms | 4 stairs, 2 lifts, 2 escalators | [own file](../src/transit/special/sants-estacio.js) | On L3 a long ochre-yellow panel runs along the platform and folds out into a bench. |
-| Tarragona |  | side platforms | 4 stairs, 1 lift | survey and kit | Smooth pale beige marble walls, plain and calm, long stone benches. |
+| Tarragona |  | side platforms | 4 stairs, 1 lift | [own file](../src/transit/special/tarragona.js) | Smooth pale beige marble walls, plain and calm, long stone benches. |
 | Espanya | L1 L8 | side platforms, island platform | 3 lifts, 7 stairs | [own file](../src/transit/special/espanya.js) | L1 is a great white vault of 1926 in a curve, its side arches cut into it like chapels and framed by grey concrete ribs with stepped, jagged edges, half art deco, half … |
-| Poble Sec |  | side platforms | 3 stairs, 1 lift | survey and kit | Walls of rosy-beige marble in narrow upright slabs. |
+| Poble Sec |  | side platforms | 3 stairs, 1 lift | [own file](../src/transit/special/poble-sec.js) | Walls of rosy-beige marble in narrow upright slabs. |
 | Paral·lel | FM L2 | side platforms, platforms on both sides | 4 stairs, 1 lift | [own file](../src/transit/special/paral-lel.js) | Four tracks lie side by side: the two inner platforms are one broad floor, so changing from L3 to L2 is a walk across. |
 | Drassanes |  | side platforms | 4 lifts, 1 stair | [own file](../src/transit/special/drassanes.js) | Wall, bench and floor of the platforms are one white moulded shell, like the inside of a boat or a train (rebuilt 2008 to 2009). |
 | Liceu |  | side platforms | 4 stairs, 2 lifts | [own file](../src/transit/special/liceu.js) | The walls are backlit glass printed with thousands of plane-tree leaves, green, ochre and a few red, denser at the top and thinning to white below: the Rambla above … |
@@ -83,14 +83,14 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Diagonal | L5 | side platforms | 4 escalators, 2 lifts, 3 stairs | [own file](../src/transit/special/diagonal.js) | Three stations tied together by two long moving walkways: L3, L5 and Provenca of the FGC. |
 | Fontana |  | side platforms | 1 lift | [own file](../src/transit/special/fontana.js) | The only way in is a small building on Gran de Gracia at street level: pale stone blocks, folded grey metal roof like a sail over the door. |
 | Lesseps |  | side platforms | 1 stair, 1 lift, 1 escalator | [own file](../src/transit/special/lesseps.js) | The curved white wall panels follow the vault and are banded in greens: pale mint below, white above, single panels in full leaf green #6cbf45 behind the seats; the … |
-| Vallcarca |  | side platforms | 3 stairs, 1 lift | survey and kit | Walls of brown-gold travertine with thin stone benches. |
-| Penitents |  | side platforms | 2 stairs, 1 lift | survey and kit | Walls of red-brown speckled granite; around the lifts the wall is plain white tile #e6e4dc 60 x 40. |
+| Vallcarca |  | side platforms | 3 stairs, 1 lift | [own file](../src/transit/special/vallcarca.js) | Walls of broken brown-gold marble in big angular pieces, with long thin stone benches. |
+| Penitents |  | side platforms | 2 stairs, 1 lift | [own file](../src/transit/special/penitents.js) | Deeper than its neighbours: hall, middle level, platforms, and the stairs fold back on themselves. |
 | Vall d'Hebron | L5 | side platforms, island platform | 3 lifts, 2 escalators | survey and kit | L5 lies 41.5 m down: one goes down a great open shaft by five flights, passing L3 on the way. |
-| Montbau |  | side platforms | 1 lift, 1 escalator, 1 stair | survey and kit | Walls of red-brown granite. |
-| Mundet |  | island platform | 2 stairs, 1 escalator, 1 lift | survey and kit | The track walls are a grid of dark concrete blocks, each with a panel of horizontal slots, like a wall of loudspeakers. |
-| Valldaura |  | island platform | 1 lift, 1 escalator | survey and kit | Tall steel cones stand down the middle of the platform like ship funnels, each in a white oval bench. |
-| Canyelles |  | island platform | 1 lift, 1 escalator, 1 stair | survey and kit | A line of light runs low along both track walls and makes the trains glow from below. |
-| Roquetes |  | island platform | 3 lifts, 1 escalator, 1 stair | survey and kit | The deepest station of the city when it opened, 50 m down: nobody walks, seven big lifts (23 people each, 2 m a second) go down two round shafts and wait for the trains. |
+| Montbau |  | side platforms | 1 lift, 1 escalator, 1 stair | [own file](../src/transit/special/montbau.js) | Walls of red-brown broken marble, dark flat panels on steel struts over the platforms. |
+| Mundet |  | island platform | 2 stairs, 1 escalator, 1 lift | [own file](../src/transit/special/mundet.js) | The track walls are a grid of dark concrete blocks, each with a panel of horizontal slots, like a wall of loudspeakers. |
+| Valldaura |  | island platform | 1 lift, 1 escalator | [own file](../src/transit/special/valldaura.js) | Tall steel cones stand down the middle of the platform like ship funnels, each in a white oval bench. |
+| Canyelles |  | island platform | 1 lift, 1 escalator, 1 stair | [own file](../src/transit/special/canyelles.js) | Both halls are balconies: from the platform one sees the stairs climb into them, from the gates one looks down on the trains. |
+| Roquetes |  | island platform | 3 lifts, 1 escalator, 1 stair | [own file](../src/transit/special/roquetes.js) | The deepest station of the city when it opened, 50 m down: nobody walks, seven big lifts (23 people each, 2 m a second) go down two round shafts and wait for the trains. |
 | Trinitat Nova | L4 L11 | island platform | 2 stairs, 1 lift | survey and kit | L4 and L11 share one island: a narrow glass corridor with platform doors on both sides is the little driverless L11, only two cars long. |
 
 ## L4
@@ -193,22 +193,22 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | La Sagrera | L1 L5 L9 | island platform, two floors of track | 4 lifts, 3 escalators, 2 stairs | [own file](../src/transit/special/la-sagrera.js) | The well of L9 is a rectangle, 38 by 19 m and 37 m deep, all mirror-like steel with slanting lines of light. |
 | Onze de Setembre | L9 | two floors of track | 1 escalator, 1 lift | survey and kit | The well is lined with glass bricks lit from behind and rises above the square as a glowing glass drum. |
 | Bon Pastor | L9 | two floors of track | 1 escalator, 1 lift | survey and kit | The hall opens upward into a square lantern of glass bricks, bright as day. |
-| Llefià |  | two floors of track | by train (beyond the map) | survey and kit | The station has a round house of its own on the street: a drum of grey sheet, a wreath of slanting steel struts carries the roof edge. |
-| La Salut |  | two floors of track | by train (beyond the map) | survey and kit | Its well is not round but a rectangle of 26 by 35 m, the only one. |
+| Llefià |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/llefia.js) | The station has a round house of its own on the street: a drum of grey sheet, a wreath of slanting steel struts carries the roof edge. |
+| La Salut |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/la-salut.js) | Its well is not round but a rectangle of 26 by 35 m, the only one. |
 | Gorg | L2 | island platform, side platforms | by train (beyond the map) | survey and kit | The L10 lies on top, the L2 below it at a right angle: from the island platform two glass-railed wells go straight down, one to each platform of the L2. |
 
 ## L10 Sud
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| ZAL / Riu Vell |  | island platform | 3 lifts | survey and kit | End of the line, on a viaduct over carrer A. |
-| Ecoparc |  | island platform | 3 lifts | survey and kit | Viaduct station; just south of it tracks fan out to the depot of L9 and L10. |
-| Port Comercial / La Factoria |  | island platform | 3 lifts | survey and kit | Viaduct station before the old Seat works and the port. |
-| Zona Franca |  | island platform | 3 lifts | survey and kit | First station of the viaduct after the tunnel mouth under Montjuïc. |
-| Foc |  | two floors of track | 2 escalators, 2 lifts | survey and kit | Toyo Ito: everything white, egg-shaped photographs of fairs of the 19th to the 21st century in pale green, also on the curved vault over the platform. |
-| Foneria |  | two floors of track | 2 escalators, 2 lifts | survey and kit | Rings of light hang over the hall and lead down the well; arches of light stand along the platform. |
-| Ciutat de la Justícia |  | two floors of track | by train (beyond the map) | survey and kit | Rings of light over the halls, arches of light along the platform, bare tunnel segments with red numbers. |
-| Provençana |  | two floors of track | by train (beyond the map) | survey and kit | Rings of light, mirrored in the dark floor; arches of light along the platform. |
+| ZAL / Riu Vell |  | island platform | 3 lifts | [own file](../src/transit/special/zal-riu-vell.js) | End of the line, on a viaduct over carrer A. |
+| Ecoparc |  | island platform | 3 lifts | [own file](../src/transit/special/ecoparc.js) | Viaduct station; just south of it tracks fan out to the depot of L9 and L10. |
+| Port Comercial / La Factoria |  | island platform | 3 lifts | [own file](../src/transit/special/port-comercial-la-factoria.js) | Viaduct station before the car works and the port. |
+| Zona Franca |  | island platform | 3 lifts | [own file](../src/transit/special/zona-franca.js) | First station of the viaduct after the tunnel mouth under Montjuïc. |
+| Foc |  | two floors of track | 2 escalators, 2 lifts | [own file](../src/transit/special/foc.js) | Toyo Ito: everything white, egg-shaped photographs of fairs of the 19th to the 21st century in pale green, also on the curved vault over the platform. |
+| Foneria |  | two floors of track | 2 escalators, 2 lifts | [own file](../src/transit/special/foneria.js) | Rings of light hang over the hall and lead down the well; arches of light stand along the platform. |
+| Ciutat de la Justícia |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/ciutat-de-la-justicia.js) | Rings of light over the halls, arches of light along the platform, bare tunnel segments with red numbers. |
+| Provençana |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/provencana.js) | Rings of light, mirrored in the dark floor; arches of light along the platform. |
 | Can Tries / Gornal | L9 | two floors of track | by train (beyond the map) | survey and kit | Black and white hall under hanging bell lamps, a lift tower clad in green glass in its middle. |
 | Torrassa | L1 L9 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/torrassa.js) | L1 is a wide low hall with a red floor under black beams. |
 | Collblanc | L5 L9 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/collblanc.js) | Two worlds: L5 in cream, bent like the hull of a boat (Sánchez-Piulachs, 1999); L9 and L10 56 m down in black and white with orange. |
@@ -217,10 +217,10 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Can Cuiàs |  | side platforms | by train (beyond the map) | survey and kit | Built into a slope: both halls are level with a street, one above the other. |
-| Ciutat Meridiana |  | one platform | 1 lift, 1 escalator | survey and kit | The deepest of the old network: 50 m, by three quick lifts in a round well 15 m across. |
-| Torre Baró / Vallbona |  | side platforms | 4 lifts | survey and kit | The only station of L11 above the ground: a curved see-through roof over the tracks lets in the sky. |
-| Casa de l'Aigua |  | one platform | 1 lift | survey and kit | Glass tiles in the floor look like pebbles under clear water, after the water works beside it. |
+| Can Cuiàs |  | one platform | by train (beyond the map) | [own file](../src/transit/special/can-cuias.js) | Built into a slope: both halls are level with a street, one above the other. |
+| Ciutat Meridiana |  | one platform | 1 lift, 1 escalator | [own file](../src/transit/special/ciutat-meridiana.js) | The deepest of the old network: 50 m, by three quick lifts in a round well 15 m across. |
+| Torre Baró / Vallbona |  | side platforms | 4 lifts | [own file](../src/transit/special/torre-baro-vallbona.js) | The only station of L11 above the ground: a curved see-through roof over the tracks lets in the sky. |
+| Casa de l'Aigua |  | one platform | 1 lift | [own file](../src/transit/special/casa-de-l-aigua.js) | Glass tiles in the floor look like pebbles under clear water, after the water works beside it. |
 | Trinitat Nova | L3 L4 | island platform | 2 stairs, 1 lift | survey and kit | L4 and L11 share one island: a narrow glass corridor with platform doors on both sides is the little driverless L11, only two cars long. |
 
 ## Funicular de Montjuïc
@@ -228,7 +228,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | Paral·lel | L2 L3 | side platforms, platforms on both sides | 4 stairs, 1 lift | [own file](../src/transit/special/paral-lel.js) | Four tracks lie side by side: the two inner platforms are one broad floor, so changing from L3 to L2 is a walk across. |
-| Parc de Montjuïc |  | platforms on both sides | 1 lift | survey and kit | The platforms are stairs: twenty broad landings beside a sloping train. |
+| Parc de Montjuïc |  | platforms on both sides | 1 lift | [own file](../src/transit/special/parc-de-montjuic.js) | The platforms are stairs: twenty broad landings beside a sloping train. |
 
 ## L6
 
@@ -282,5 +282,6 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Vallvidrera Inferior |  | platforms on both sides | 1 lift | survey and kit | Wood and light from above. |
-| Vallvidrera Superior |  | platforms on both sides | 1 lift | survey and kit | The most beautiful FGC house: melon-shaped openings edged in brick, irons like branches. |
+| Vallvidrera Inferior |  | platforms on both sides | 1 lift | [own file](../src/transit/special/vallvidrera-inferior.js) | Wood and light from above. |
+| Carretera de les Aigües |  | one platform |  | [own file](../src/transit/special/carretera-de-les-aigues.js) | The balcony road over Barcelona passes here: runners and cyclists get off. |
+| Vallvidrera Superior |  | platforms on both sides | 1 lift | [own file](../src/transit/special/vallvidrera-superior.js) | The most beautiful FGC house: melon-shaped openings edged in brick, irons like branches. |
