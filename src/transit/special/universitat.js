@@ -1,7 +1,12 @@
 // Universitat: L1 in signal red over a floor like black glass, one direction above the other; L2 two tubes of dented metal between pale stone and flaking plaster; one very large hall of grey terrazzo.
-import { clone } from './clones/platform.js'; import { shell } from './clones/panels.js'; import { dressing, DIM } from './clones/halls.js';
+import { clone } from './clones/platform.js'; import { shell } from './clones/panels.js'; import { dressing, DIM } from './clones/halls.js'; import { plan, pierce } from './clones/x.js';
 const RED = { kind: 'panel', color: '#a31522', joint: '#5e0c14', gloss: .75, size: [120, 195], gap: .3 }, WHITE = { kind: 'paint', color: '#dcdbd6', gloss: .55 }, BLOCK = { kind: 'stone', color: '#a7a6a1', joint: '#4b4a47', gloss: .6, size: [120, 45], gap: .3, bond: true }, EDGE = { kind: 'stone', color: '#d2cbba', joint: '#8b867a', gloss: 1, size: [60, 75], gap: .2 }, GUIDE = { kind: 'stone', color: '#cfc7b4', joint: '#4a463d', gloss: .6, size: [7.4, 40], gap: 1 };
-export function facts(f) { f.parts[0].high = 3.9; f.parts[1].high = 3.95; for (const h of f.halls) Object.assign(h, { things: ['screen', 'advert', 'info', 'plan', 'advert', 'bin'], light: DIM, ceiling: { kind: 'paint', color: '#1b1b1b', gloss: .35 }, floor: { kind: 'terrazzo', color: '#6c6c69', joint: '#565653', gloss: 1.7, size: [120, 120], gap: .1 }, wall: [{ from: 0, to: 3, kind: 'stone', color: '#bdb8aa', joint: '#6b675d', gloss: .4, size: [90, 45], bond: true }] }); }
+const HALL = { floor: { kind: 'terrazzo', color: '#6c6c69', joint: '#565653', gloss: 1.7, size: [120, 120], gap: .1 }, wall: [{ from: 0, to: 3, kind: 'stone', color: '#bdb8aa', joint: '#6b675d', gloss: .4, size: [90, 45], bond: true }], roof: { kind: 'paint', color: '#1b1b1b', gloss: .35 }, step: '#6f6e69' };
+/** Track 2 of L1 lies on the level of the hall and next to it, track 1 a storey lower on the same side; the platforms of L2 stand back to back between its two tubes. Three rows of gates lead into the one great hall. */
+export function facts(f) {
+  Object.assign(f.parts[0], { high: 3.95, sides: [1, -1] }); Object.assign(f.parts[1], { high: 3.95, layout: 'inner', platform: [2.4, 2.4] }); const gran = f.halls[0];
+  f.halls = [['pelai', ['E.12501', 'E.12502'], 6], ['placa', ['E.21201', 'E.1021201'], 6], ['sant-antoni', ['E.21211'], 4]].map(([id, entrances, gates]) => ({ ...gran, id, entrances, gates, things: ['screen', 'advert', 'info', 'plan', 'advert', 'bin'], light: DIM, ceiling: HALL.roof, floor: HALL.floor, wall: HALL.wall }));
+}
 async function red(b) {
   const q = b.sides[0], H = b.half, rim = b.at(q, { r: .95 }), w = b.at(q, { w: 0 }), s = q.wall; b.light([[rim, 2.98, -2.3, .05], [b.at(q, { w: .4 }), 2.86, -1.15, .05], [rim, 2.98, .16, .05], [b.at(q, { w: .9 }), 2.4, .22, .05]], { amb: [.028, .027, .027], room: [.012, .13, .02], high: 3.9 });
   await b.floor({ main: { kind: 'stone', color: '#121417', joint: '#040405', gloss: 1.95, size: [40, 40], gap: .14 }, edge: .78, grooves: [.30, .40, .66], guide: [2.1, 2.55], edgeFin: EDGE, guideFin: GUIDE, lip: .3 }); await b.track({ mids: false, pit: { kind: 'bed', color: '#26221e' } }); await b.ceiling(3.9, 'black');
@@ -21,7 +26,23 @@ async function l2(b) {
   await b.ends({ f: BLOCK, top: 4, mouth: 3.3 }); await b.signs({ y: 2.42, x: 1.5 });
 }
 export const platform = clone((b, part) => (part.line === 'L1' ? red : l2)(b));
-/** The orange dish in the ceiling of the hall. */
-const dish = (k, d, fin) => { const m = (d.x0 + d.x1) / 2; k.ceil(m - 2.6, -d.Lh + 1.2, m + 2.6, d.gz - 1.6, d.y + d.hh - .14, fin({ kind: 'paint', color: '#b5611f', gloss: .5 })); };
-export const dress = dressing({ '*': { more: dish, piers: { f: RED, w: .5, d: .24 } } });
+/** The orange dish in the ceiling of the great hall, and its long rows of lamps on their way to the trains. */
+const dish = (k, d, fin) => k.ceil(-d.w / 2 + 2, -d.l * .62, d.w / 2 - 2, -d.l * .4, d.y + d.high - .13, fin({ kind: 'paint', color: '#b5611f', gloss: .5 }));
+export const dress = dressing({ '*': { piers: { f: RED, w: .5, d: .24 } } });
+/** e metres along L1 towards Catalunya from the middle of its platforms, s metres to the side of the hall. */
+const at = (e, s) => [-494.5 + e * .909 + s * .416, 146.1 - e * .416 + s * .909], UP = 5.25;
+const ways = plan({
+  look: HALL,
+  rooms: {
+    gran: { at: at(-8.8, 16.6), dir: 65.4, size: [15, 48.6], y: ['L1', UP], high: 3.4, light: DIM, more: dish }, inter: { at: [-504.4, 194.4], dir: 5.2, size: [17, 8], y: ['L1', 0], high: 3 },
+    pelai: { hall: true, at: at(18, 15), dir: 65.4, y: ['L1', UP] }, placa: { hall: true, at: at(-35.6, 16), dir: 245.4, y: ['L1', UP] }, 'sant-antoni': { hall: true, at: [-506.6, 211], dir: 185.2, y: ['L1', UP] },
+  },
+  ways: [
+    { from: { part: 'L2', at: [-507.2, 213], end: true }, to: 'inter:back:-2.8', w: 1.05, lead: .3 }, { from: { part: 'L2', at: [-504, 213], end: true }, to: 'inter:back:2.8', w: 1.05, lead: .3 },
+    { from: 'inter:far:-6', to: { part: 0, at: at(-24, 6.1), side: 1 }, w: 1.7 }, { from: 'inter:far:4.4', to: 'gran:right:-13', w: 2.6, esc: 2, lead: .4 },
+    ...[-20, 9].map(e => ({ from: { part: 1, at: at(e, 6.1), side: -1 }, to: `gran:left:${e + 8.8}`, w: 1.9, look: { ...HALL, wall: [{ from: 0, to: 3, ...RED }] } })),
+    { from: 'gran:far', to: 'pelai', w: 1.5 }, { from: 'gran:back', to: 'placa', w: 1.5 }, { from: 'gran:right:-19.6', to: 'sant-antoni', w: 1.5, via: [[-511.6, 190]] },
+  ],
+});
+export async function halls(K, S, below) { await ways(K, S, below); await pierce(S, S.parts[2], [-26, -6, 14, 32], { wall: { ...BLOCK }, floor: { kind: 'terrazzo', color: '#3a3c3f', joint: '#242628', gloss: 1.75, size: [60, 60], gap: .15 } }); }
 export const sheet = 3232; // height of the drawn sheet: what the lettering needs, for it goes to the graphics card in one piece
