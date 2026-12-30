@@ -49,4 +49,5 @@ export const OWN = {
   bellvitge: 'more',
   'av-carrilet': 'more',
   'rambla-just-oliveras': 'more',
+  'can-serra': 'more',
 };
