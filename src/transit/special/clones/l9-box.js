@@ -53,7 +53,7 @@ export async function bay(S, P, plan, { d, z0, z1, deep }, { floor, wall, slab, 
   F.lay(way, Math.min(X, W - d * .1), z1, Math.max(X, W - d * .1), z0, y, y, { top: up }); for (const [p, q] of walls) F.fence(way, p, q, y - .2, y + 4); if (columns) for (let z = z0 + columns.every / 2; z < z1; z += columns.every) for (const [Z, h] of [[zone, y], ['h0', y + plan.deck]]) { F.in(Z); const r = columns.size / 2, c = [[W - r, z - r], [W + r, z - r], [W + r, z + r], [W - r, z + r]]; for (let k = 0; k < 4; k++) F.fence(way, c[k], c[(k + 1) % 4], h - .1, h + 3); } await breath();
 }
 /** One climb from a platform: solid cheeks, rails, stairs with a landing half-way, escalators, and the parapet round its opening above. */
-async function climb(S, P, H, plan, a, i, m) {
+export async function climb(S, P, H, plan, a, i, m) {
   const { way, y } = P, F = S.floors, L = run(plan.deck), rise = plan.deck, zone = 's' + i, turn = a.dir < 0 ? 0 : Math.PI, sg = a.dir < 0 ? 1 : -1, h = opening(plan, a), xm = (h.x0 + h.x1) / 2, light = P.light, flat = 1.4, l = (L - .1 - flat) / 2, at = u => u <= l ? rise / 2 * u / l : u <= l + flat ? rise / 2 : u >= L - .1 ? rise : rise / 2 + rise / 2 * (u - l - flat) / l;
   F.link(P.zone, zone); F.link(zone, H.zone); F.in(zone);
   if (a.stairs) { const w = (a.stairs[1] - a.stairs[0]) / 2, x = (a.stairs[0] + a.stairs[1]) / 2, n = Math.round(rise / 2 / .165), g = l / n, r = rise / 2 / n, rails = a.rails || (w > 1.1 ? [-w + .06, 0, w - .06] : [-w + .06, w - .06]);

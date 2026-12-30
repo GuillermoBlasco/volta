@@ -38,4 +38,5 @@ export const OWN = {
   'onze-de-setembre': 'more',
   mercabarna: 'more',
   'parc-logistic': 'more',
+  singuerlin: 'more',
 };
