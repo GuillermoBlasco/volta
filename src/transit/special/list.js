@@ -48,4 +48,5 @@ export const OWN = {
   'el-prat-estacio': 'more',
   centric: 'more',
   'parc-nou': 'more',
+  'mas-blau': 'more',
 };
