@@ -41,4 +41,5 @@ export const OWN = {
   foneria: 'more',
   foc: 'more',
   'ciutat-de-la-justicia': 'more',
+  provencana: 'more',
 };
