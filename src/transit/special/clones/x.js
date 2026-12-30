@@ -25,7 +25,7 @@ class Layout {
   part(id) { return typeof id === 'number' ? this.S.parts[id] : this.S.parts.find(P => P.part.line.split('/').includes(id)); }
   /** A height as a plan gives it: ['L1', 4.2] is 4.2 m over the platforms of L1, -6 is 6 m under the street. */
   level(y, at) { return Array.isArray(y) ? this.part(y[0]).y + y[1] : this.ground(at) + y; }
-  finish(look) { const f = q => this.S.finishes.add(q), L = { ...this.look, ...look }, wall = L.wall.map(w => [w.from, w.to, f({ kind: w.kind, color: w.color, joint: w.joint, gloss: w.gloss ?? .45, size: w.size, gap: w.gap, bond: w.bond, sheet: w.sheet })]); wall[0][0] = 0; wall.at(-1)[1] = 9; return { wall, floor: f(L.floor), roof: f(L.roof) }; }
+  finish(look) { const f = q => this.S.finishes.add(q), L = { ...this.look, ...look }, wall = L.wall.map(w => [w.from, w.to, f({ kind: w.kind, color: w.color, joint: w.joint, gloss: w.gloss ?? .45, size: w.size, gap: w.gap, bond: w.bond, sheet: w.sheet })]); wall[0][0] = 0; wall.at(-1)[1] = 9; return { wall, floor: f(L.floor), roof: f(L.roof), step: L.step }; }
 
   /** Takes the halls and landings in; nothing is built yet. */
   settle() {
@@ -126,6 +126,6 @@ export const toLines = (sheet, lines, out) => sheet.put('to' + lines.map(l => l.
 /**
  * Halls and passages by plan, for `halls` in a station's own file. Places are [x, z] in metres of the game, directions degrees of the compass.
  * o.rooms: { name: { at, dir, y, size: [across, along], high, look, more } } are landings; with `hall: true` it is a hall with gates (its facts under the same name), `at` the middle of the wall one enters by from the trains, `dir` the way out, `port` half the width of its door, `hand: 'right'` if that door is at the right. `ends: 'L1'` leaves it to the kit, at the end of these platforms nearest to `at`.
- * o.ways: [{ from, to, w: half its width, via: [[x, z, height over its start], ...], esc: moving stairs beside the steps, look, long: a look for corridor.js }]. Ends: a room by name ('mig', 'mig:far:1.5' for a wall and a place on it), a hall ('nord' its door, 'nord:left' and 'nord:right' its sides before the gates) or an opening in a platform { part, at, side, end }.
+ * o.ways: [{ from, to, w: half its width, via: [[x, z, height over its start], ...], esc: moving stairs beside the steps, look: { wall, floor, roof, step: the colour of its stairs }, long: a look for corridor.js }]. Ends: a room by name ('mig', 'mig:far:1.5' for a wall and a place on it), a hall ('nord' its door, 'nord:left' and 'nord:right' its sides before the gates) or an opening in a platform { part, at, side, end }.
  */
 export const plan = o => async (K, S, below) => { const L = new Layout(S, below, typeof o === 'function' ? o(S) : o); L.settle(); L.join(); await L.halls(); await L.passages(); await L.landings(); L.lay(); await L.boards(); };
