@@ -31,8 +31,8 @@ function under(st, R0) {
 /** The hall over the tracks. In front of the gates one looks down along the platforms; behind them the stairs open in the floor. */
 async function hall(st) {
   const { S } = st, zone = 'h0', F = S.floors, f = n => st.f(n), roof = st.mat('panel', '#54575a', { joint: '#2f3133', size: [120, 60], gap: .5, gloss: .4 }), y = FLOOR, slant = [50, 54.4, 61, 67, 74]; F.in(zone);
-  const R = st.room({ zone, floor: y, x0: -BAY, x1: BAY, z0: FRONT, z1: END, h: H, amb: [.085, .085, .084], room: [[.1, .1, .105], [.24, .23, .2], [.05, .05, .05]] });
-  R.light.tubes = slant.map(z => [-9.6, st.y + H - .1, z - 1.6, 9.6, st.y + H - .1, z + 1.6, 1.25, .05]);
+  const R = st.room({ zone, floor: y, x0: -BAY, x1: BAY, z0: FRONT, z1: END, h: H, amb: [.13, .13, .128], room: [[.1, .1, .105], [.24, .23, .2], [.05, .05, .05]] });
+  R.light.tubes = slant.map(z => [-9.6, st.y + H - .1, z - 1.6, 9.6, st.y + H - .1, z + 1.6, -1.4, .05]);
   const solidFloor = [[-BAY, FRONT, BAY, FOOT + 2.4], [-STAIR[0], FOOT + 2.4, STAIR[0], HEAD], [-BAY, HEAD, BAY, END], [WELL, FOOT + 2.4, BAY, HEAD], [-BAY, FOOT + 2.4, -WELL, HEAD]];
   R.solid(s => { for (const [x0, z0, x1, z1] of solidFloor) st.studs(s, x0, z0, x1, z1, y); s.ceil(-BAY, FRONT, BAY, END, H, roof); for (const z of slant) { const N = 11; for (let i = 0; i < N; i++) { const g = (t, e) => [-9.6 + 19.2 * t + e * .01, H - .02, z - 1.6 + 3.2 * t + e * .07], a = i / N + .003, b = (i + 1) / N - .003; s.quad(g(a, -1), g(b, -1), g(b, 1), g(a, 1), f('lamp')); } } for (let x = -9; x < 10; x += 3.6) for (let z = FRONT + 1.6; z < END; z += 5.2) s.rod([x, H, z], [x, H - .015, z], .1, f('soft'), 14, .1, true);
     st.tiled(s, [BAY, 53.4], [BAY, END], y, H); st.tiled(s, [BAY, FRONT], [BAY, 49.2], y, H); st.tiled(s, [-BAY, END], [-BAY, 51.2], y, H); st.tiled(s, [-BAY, 48.6], [-BAY, FRONT], y, H); st.tiled(s, [BAY, END], [-BAY, END], y, H); st.tiled(s, [4, FRONT], [BAY, FRONT], y, H); st.tiled(s, [-BAY, FRONT], [-7.3, FRONT], y, H); s.wall([BAY, 49.2], [BAY, 53.4], y + 2.55, H, st.tiles); s.wall([-BAY, 51.2], [-BAY, 48.6], y + 2.4, H, st.tiles);

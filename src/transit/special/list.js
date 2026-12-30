@@ -38,4 +38,5 @@ export const OWN = {
   'ildefons-cerda': 'more',
   gornal: 'more',
   'sant-josep': 'more',
+  'lhospitalet-av-carrilet': 'more',
 };
