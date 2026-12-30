@@ -39,4 +39,5 @@ export const OWN = {
   poblenou: 'more',
   'selva-de-mar': 'more',
   joanic: 'more',
+  'alfons-x': 'more',
 };
