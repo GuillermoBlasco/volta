@@ -45,4 +45,5 @@ export const OWN = {
   'via-julia': 'more',
   'el-maresme-forum': 'more',
   'besos-mar': 'more',
+  besos: 'more',
 };
