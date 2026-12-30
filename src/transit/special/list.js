@@ -37,4 +37,5 @@ export const OWN = {
   'zona-franca': 'more',
   'port-comercial-la-factoria': 'more',
   ecoparc: 'more',
+  'zal-riu-vell': 'more',
 };
