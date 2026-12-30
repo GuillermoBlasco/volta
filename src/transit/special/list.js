@@ -37,4 +37,5 @@ export const OWN = {
   bogatell: 'more',
   llacuna: 'more',
   poblenou: 'more',
+  'selva-de-mar': 'more',
 };
