@@ -240,7 +240,7 @@ export class Drive {
       if (blow > .4) this.struck(blow, t, what);
     };
     for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, contact); } this.boost.undo(c); if (this.fell) { const blow = this.fell; this.fell = 0; if (this.theft.motos.thrown(blow)) return; }
-    if (worst > .8) this.view.shake(worst); tunnels.below || this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
+    if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
   }
   /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
   map(dt) {
@@ -261,7 +261,7 @@ export class Drive {
     if (this.body.light) this.fell = Math.max(this.fell || 0, blow);
   }
   /** Tells the rest of the game where the car is. */
-  tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; const away = this.on && this.streets.tunnels.below ? 1e6 : 0; /* nobody up in the street brakes for a car below it */ o.x = c.x + away; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; o.hl = c.hl; o.hw = c.hw; if (this.on) this.traffic.riders[0] = o; if (this.car) this.looks.carry(this.car, c, this.brake); }
+  tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; const away = this.on && this.streets.tunnels.below ? 1e6 : 0; /* nobody up in the street brakes for a car below it */ o.x = c.x + away; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; o.bore = c.bore; o.below = c.below; o.hl = c.hl; o.hw = c.hw; if (this.on) this.traffic.riders[0] = o; if (this.car) this.looks.carry(this.car, c, this.brake); }
   /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */
   beside(dt, at) {
     this.radio.update(dt);
@@ -275,13 +275,13 @@ export class Drive {
       this.hud.parked(this.canUseDoors, doors);
     }
     if (this.out) this.tesla.own?.step(dt, this.mine, 0, 0);
-    for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
+    for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; T.divers = []; if (this.on && this.body.below) T.divers.push({ ...this.outline, x: this.body.x, drive: true }); this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
     this.summon.step(dt);
-    for (const v of T.loose) T.riders.push({ x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
+    for (const v of T.loose) (v.below ? T.divers : T.riders).push({ bore: v.bore, below: v.below, x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone, ...this.chase.units]) T.riders.push(r.outline);
     for (const v of T.patrol) { const k = T.types[v.t]; T.riders.push({ x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: k.L / 2, hw: k.w, v: v.v, drive: true }); }
     if (this.out) { const { x, z, fx, fz, hl, hw } = this.mine; T.riders.push({ x, z, fx, fz, hl, hw, v: 0, drive: true }); }
-    if (this.hushed) this.leap.blocked = false; else if (this.on || T.loose.length || this.chase.units.length) this.leap.update(dt, [...(this.on && !this.streets.tunnels.below ? [this.body] : []), ...T.loose.map(v => v.loose).filter(b => b.speed > 1.5), ...this.chase.units.map(u => u.body).filter(b => b.speed > 1.5)]); T.eye = this.on ? this.body : null;
+    if (this.hushed) this.leap.blocked = false; else if (this.on || T.loose.length || this.chase.units.length) this.leap.update(dt, [...(this.on && !this.body.below ? [this.body] : []), ...T.loose.map(v => v.loose).filter(b => b.speed > 1.5 && !b.below), ...this.chase.units.map(u => u.body).filter(b => b.speed > 1.5)]); T.eye = this.on ? this.body : null;
   }
   /** In a race there is only the road: nobody walks about until it is over. Afterwards people come back from round the corners. */
   hush(on) { if (on === !!this.hushed) return; this.hushed = on; const P = this.traffic.people; P.clear(); P.hush = on; P.soft = P.t + 14; }
