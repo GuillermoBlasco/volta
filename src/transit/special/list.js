@@ -41,4 +41,5 @@ export const OWN = {
   tarragona: 'more',
   'poble-sec': 'more',
   vallcarca: 'more',
+  penitents: 'more',
 };
