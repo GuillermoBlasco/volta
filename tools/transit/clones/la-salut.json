@@ -1,8 +1,7 @@
 {
- "platform": {"part": 1, "p": [-2.3, 1.6, 30], "yaw": -6, "pitch": 4, "f": 25, "photo": "2023-1.jpg"},
- "doors": {"part": 1, "p": [-2.2, 1.6, 8], "yaw": -14, "pitch": 2, "f": 25, "photo": "P100421023.jpg"},
- "galleries": {"zone": "w0", "p": [22, 4.3, -4], "yaw": 90, "pitch": 34, "f": 25, "photo": "P100421028.jpg"},
- "stairs": {"zone": "w0", "p": [26, 4.3, -4], "yaw": -90, "pitch": 4, "f": 25, "photo": "P100421029.jpg"},
- "head": {"zone": "w0", "p": [21, 29.5, -5], "yaw": 88, "pitch": 10, "f": 25, "photo": "P100421051.jpg"},
+ "platform": {"part": 0, "p": [2.3, 1.6, -30], "yaw": 174, "pitch": 4, "f": 25, "photo": "2023-1.jpg"},
+ "doors": {"part": 0, "p": [2.2, 1.6, -8], "yaw": 166, "pitch": 2, "f": 25, "photo": "P100421023.jpg"},
+ "galleries": {"zone": "w0", "p": [22, 9.8, -4], "yaw": 90, "pitch": 34, "f": 25, "photo": "P100421028.jpg"},
+ "stairs": {"zone": "w0", "p": [26, 9.8, -4], "yaw": -90, "pitch": 4, "f": 25, "photo": "P100421029.jpg"},
  "hall": {"hall": "h7", "f": 25, "far": 6.5, "side": 0, "photo": "P100421035.jpg"}
 }
