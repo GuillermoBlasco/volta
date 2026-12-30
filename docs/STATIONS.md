@@ -2,7 +2,7 @@
 
 Written by `node tools/transit/list.mjs` from the survey, the timetable and the code; do not edit by hand.
 
-163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 130 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
+163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 147 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
 
 ## L1
 
@@ -156,14 +156,14 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Can Zam |  | island platform | by train (beyond the map) | survey and kit | The only island platform of the line: 101 m long, end of the line, glass doors on both sides. |
-| Singuerlín |  | two floors of track | by train (beyond the map) | survey and kit | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
-| Església Major |  | two floors of track | by train (beyond the map) | survey and kit | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
+| Can Zam |  | island platform | by train (beyond the map) | [own file](../src/transit/special/can-zam.js) | The only island platform of the line: 101 m long, end of the line, glass doors on both sides. |
+| Singuerlín |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/singuerlin.js) | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
+| Església Major |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/esglesia-major.js) | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
 | Fondo | L1 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/fondo.js) | The platform of via 2 opens straight into the round well of L9, 25 m across and 48.7 m deep. |
-| Santa Rosa |  | two floors of track | by train (beyond the map) | survey and kit | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
-| Can Peixauet |  | two floors of track | by train (beyond the map) | survey and kit | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
-| Bon Pastor | L10 | two floors of track | 1 escalator, 1 lift | survey and kit | The hall opens upward into a square lantern of glass bricks, bright as day. |
-| Onze de Setembre | L10 | two floors of track | 1 escalator, 1 lift | survey and kit | The well is lined with glass bricks lit from behind and rises above the square as a glowing glass drum. |
+| Santa Rosa |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/santa-rosa.js) | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
+| Can Peixauet |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/can-peixauet.js) | Orange enamel, brushed steel and polished grey stone: the family look of the four shaft stations of Santa Coloma. |
+| Bon Pastor | L10 | two floors of track | 1 escalator, 1 lift | [own file](../src/transit/special/bon-pastor.js) | The hall opens upward into a square lantern of glass bricks, bright as day. |
+| Onze de Setembre | L10 | two floors of track | 1 escalator, 1 lift | [own file](../src/transit/special/onze-de-setembre.js) | The well is lined with glass bricks lit from behind and rises above the square as a glowing glass drum on columns. |
 | La Sagrera | L1 L5 L10 | island platform, two floors of track | 4 lifts, 3 escalators, 2 stairs | [own file](../src/transit/special/la-sagrera.js) | The well of L9 is a rectangle, 38 by 19 m and 37 m deep, all mirror-like steel with slanting lines of light. |
 
 ## L9 Sud
@@ -171,17 +171,17 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | Aeroport T1 |  | island platform | by train (beyond the map) | [own file](../src/transit/special/aeroport-t1.js) | One hall 17 m wide with a wall of glass doors on either side and grey square pillars down the middle. |
-| Aeroport T2 |  | side platforms | by train (beyond the map) | survey and kit | High and white: walls of glowing glass rise from the platform to the roof, 8 m. |
-| Mas Blau |  | side platforms | by train (beyond the map) | survey and kit | Frames of dark GREEN terrazzo (#4a5a3c, coarse grain): columns and the floor strip between them form portals across the cream hall. |
-| Parc Nou |  | side platforms | by train (beyond the map) | survey and kit | Frames of GREY terrazzo (#7d7a74, black and white grain) across the cream hall. |
-| Cèntric |  | side platforms | by train (beyond the map) | survey and kit | Frames of RED-BROWN terrazzo (#8a4630): a row of thick square pillars stands along the platform, the floor between them in the same stone. |
-| El Prat Estació |  | side platforms | by train (beyond the map) | survey and kit | A wide panel lit from behind in the wall: a collage of upright strips like cut wood and earth, from white over honey to orange (#c98a3c). |
-| Les Moreres |  | side platforms | by train (beyond the map) | survey and kit | Panels lit from behind with details of pictures of El Prat. |
-| Mercabarna |  | side platforms | 1 escalator, 1 lift | survey and kit | The station looks unfinished on purpose, "more geology than building": the wall behind the platform is raw earth-coloured concrete, lumpy like rock. |
-| Parc Logístic |  | side platforms | 2 escalators, 1 lift | survey and kit | Raw diaphragm walls with streaks of lime, a hall as long as the station. |
-| Fira |  | side platforms | by train (beyond the map) | survey and kit | Toyo Ito: giant round shapes in two blues flow over floor AND steps. |
+| Aeroport T2 |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/aeroport-t2.js) | High and white: walls of glowing glass rise from the platform to the roof, 8 m. |
+| Mas Blau |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/mas-blau.js) | Frames of dark GREEN terrazzo (#4a5a3c, coarse grain): columns and the floor strip between them form portals across the cream hall. |
+| Parc Nou |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/parc-nou.js) | Frames of GREY terrazzo (#7d7a74, black and white grain) across the cream hall. |
+| Cèntric |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/centric.js) | Frames of RED-BROWN terrazzo (#8a4630): a row of thick square pillars stands along the platform, the floor between them in the same stone. |
+| El Prat Estació |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/el-prat-estacio.js) | A wide panel lit from behind in the wall: a collage of upright strips like cut wood and earth, from white over honey to orange (#c98a3c). |
+| Les Moreres |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/les-moreres.js) | Panels lit from behind with details of pictures of El Prat. |
+| Mercabarna |  | side platforms | 1 escalator, 1 lift | [own file](../src/transit/special/mercabarna.js) | The station looks unfinished on purpose, "more geology than building": the wall behind the platform is raw earth-coloured concrete, lumpy like rock. |
+| Parc Logístic |  | side platforms | 2 escalators, 1 lift | [own file](../src/transit/special/parc-logistic.js) | Raw diaphragm walls with streaks of lime, a hall as long as the station. |
+| Fira |  | side platforms | by train (beyond the map) | [own file](../src/transit/special/fira.js) | Toyo Ito: giant round shapes in two blues flow over floor AND steps. |
 | Europa / Fira | L8 | two floors of track, side platforms | by train (beyond the map) | survey and kit | The only box with the tracks one above the other: hall to upper platform 11.5 m, upper to lower platform 5.3 m. |
-| Can Tries / Gornal | L10 | two floors of track | by train (beyond the map) | survey and kit | Black and white hall under hanging bell lamps, a lift tower clad in green glass in its middle. |
+| Can Tries / Gornal | L10 | two floors of track | by train (beyond the map) | [own file](../src/transit/special/can-tries-gornal.js) | Black and white hall under hanging bell lamps, a lift tower clad in green glass in its middle. |
 | Torrassa | L1 L10 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/torrassa.js) | L1 is a wide low hall with a red floor under black beams. |
 | Collblanc | L5 L10 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/collblanc.js) | Two worlds: L5 in cream, bent like the hull of a boat (Sánchez-Piulachs, 1999); L9 and L10 56 m down in black and white with orange. |
 | Zona Universitària | L3 | side platforms, two floors of track | 1 lift, 1 escalator, 4 stairs | [own file](../src/transit/special/zona-universitaria.js) | L9S lies at the bottom of a wide round shaft; an oval eye with black fins opens to its white curved well. |
@@ -191,8 +191,8 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | La Sagrera | L1 L5 L9 | island platform, two floors of track | 4 lifts, 3 escalators, 2 stairs | [own file](../src/transit/special/la-sagrera.js) | The well of L9 is a rectangle, 38 by 19 m and 37 m deep, all mirror-like steel with slanting lines of light. |
-| Onze de Setembre | L9 | two floors of track | 1 escalator, 1 lift | survey and kit | The well is lined with glass bricks lit from behind and rises above the square as a glowing glass drum. |
-| Bon Pastor | L9 | two floors of track | 1 escalator, 1 lift | survey and kit | The hall opens upward into a square lantern of glass bricks, bright as day. |
+| Onze de Setembre | L9 | two floors of track | 1 escalator, 1 lift | [own file](../src/transit/special/onze-de-setembre.js) | The well is lined with glass bricks lit from behind and rises above the square as a glowing glass drum on columns. |
+| Bon Pastor | L9 | two floors of track | 1 escalator, 1 lift | [own file](../src/transit/special/bon-pastor.js) | The hall opens upward into a square lantern of glass bricks, bright as day. |
 | Llefià |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/llefia.js) | The station has a round house of its own on the street: a drum of grey sheet, a wreath of slanting steel struts carries the roof edge. |
 | La Salut |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/la-salut.js) | Its well is not round but a rectangle of 26 by 35 m, the only one. |
 | Gorg | L2 | island platform, side platforms | by train (beyond the map) | survey and kit | The L10 lies on top, the L2 below it at a right angle: from the island platform two glass-railed wells go straight down, one to each platform of the L2. |
@@ -209,7 +209,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Foneria |  | two floors of track | 2 escalators, 2 lifts | [own file](../src/transit/special/foneria.js) | Rings of light hang over the hall and lead down the well; arches of light stand along the platform. |
 | Ciutat de la Justícia |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/ciutat-de-la-justicia.js) | Rings of light over the halls, arches of light along the platform, bare tunnel segments with red numbers. |
 | Provençana |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/provencana.js) | Rings of light, mirrored in the dark floor; arches of light along the platform. |
-| Can Tries / Gornal | L9 | two floors of track | by train (beyond the map) | survey and kit | Black and white hall under hanging bell lamps, a lift tower clad in green glass in its middle. |
+| Can Tries / Gornal | L9 | two floors of track | by train (beyond the map) | [own file](../src/transit/special/can-tries-gornal.js) | Black and white hall under hanging bell lamps, a lift tower clad in green glass in its middle. |
 | Torrassa | L1 L9 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/torrassa.js) | L1 is a wide low hall with a red floor under black beams. |
 | Collblanc | L5 L9 | side platforms, two floors of track | by train (beyond the map) | [own file](../src/transit/special/collblanc.js) | Two worlds: L5 in cream, bent like the hull of a boat (Sánchez-Piulachs, 1999); L9 and L10 56 m down in black and white with orange. |
 
