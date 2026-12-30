@@ -39,4 +39,5 @@ export const OWN = {
   'el-putxet': 'more',
   'reina-elisenda': 'more',
   'sant-gervasi': 'more',
+  'placa-molina': 'more',
 };
