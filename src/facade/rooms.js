@@ -2,7 +2,7 @@
 
 /** What a building is for: Plot.purpose. */
 export const PURPOSE = { home: 0, office: 1, school: 2, health: 3, hotel: 4, shop: 5, works: 6, public: 7 };
-/** When a building was built: Plot.era. old: before 1940, middle: to 1979, late: since. */
+/** When a building was built: Plot.epoch. old: before 1940, middle: to 1979, late: since. */
 export const ERA = { old: 0, middle: 1, late: 2 }, eraOf = year => year < 1940 ? 0 : year < 1980 ? 1 : 2;
 
 /** Kinds of rooms. The first five are roomOf() in src/light/rhythm.js; a hall is a living room so wide that several windows of a flat look into it. */
