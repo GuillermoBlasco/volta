@@ -42,4 +42,5 @@ export const OWN = {
   almeda: 'more',
   'cornella-riera': 'more',
   'sant-boi': 'more',
+  'moli-nou-ciutat-cooperativa': 'more',
 };
