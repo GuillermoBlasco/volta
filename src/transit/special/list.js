@@ -27,6 +27,7 @@ export const OWN = {
   'sant-marti': 'more',
   verneda: 'more',
   'artigues-sant-adria': 'more',
+  'sant-roc': 'more',
   'hospital-clinic': 'more',
   'el-carmel': 'more',
   torrassa: 'more',
