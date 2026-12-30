@@ -54,6 +54,10 @@ Her bike is sunk below the street during a walk, not hidden: its lamp is one of 
 
 Razzmatazz, Carrer dels Almogàvers 122: dance to the beat, order at the bar. [NIGHTCLUB.md](NIGHTCLUB.md).
 
+## Studio OAK
+
+The workshop of Linus Ekenstam in Poblenou, from his own 3D model. Walk in through the open gate, cross the patio and climb to the office. [LINUS.md](LINUS.md).
+
 ## The harbour cable car
 
 On foot, press E at a red portal below the Torre de Sant Sebastià, the Torre de Jaume I or in the gardens of Miramar. The cabins keep to a timetable; T skips the wait and, on board, most of the way to the next tower. See [the cable car](CABLECAR.md).

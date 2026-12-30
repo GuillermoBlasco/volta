@@ -285,6 +285,13 @@ https://blog.sagradafamilia.org/en/stained-glass-light-colour-creation/
 https://sagradafamilia.org/en/history-of-the-temple
 https://sagradafamilia.org/en/web/guest/schedules-how-to-get
 
+----- Studio OAK, the workshop of Linus Ekenstam (public/data/linus)
+
+3D model by Linus Ekenstam (https://x.com/LinusEkenstam), used in this game with
+his permission. It is not covered by the MIT licence of the code. Ask him before
+using it elsewhere.
+Changed: simplified, packed, lit for the game, the patio made two metres longer.
+
 ----- The three cars of Salo Motors (public/data/m/sport/follet, llampec and garbi)
 
 Creative Commons Attribution 4.0 International
