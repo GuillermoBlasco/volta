@@ -37,4 +37,5 @@ export const OWN = {
   'les-tres-torres': 'more',
   padua: 'more',
   'el-putxet': 'more',
+  'reina-elisenda': 'more',
 };
