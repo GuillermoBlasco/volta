@@ -47,4 +47,5 @@ export const OWN = {
   'les-moreres': 'more',
   'el-prat-estacio': 'more',
   centric: 'more',
+  'parc-nou': 'more',
 };
