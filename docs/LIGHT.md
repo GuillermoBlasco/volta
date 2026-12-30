@@ -33,9 +33,14 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **To check it**: `node tools/night.mjs out.png "lat,lon,y,yaw,pitch,fov"` photographs a place with no light, with every window lit and through the night, and counts the lit windows. Take a view from above: from the pavement trees and passers-by spoil the count.
 
 ## Lamps in homes
+![Four views at 21:30: a front level with its windows, a narrow street, the roofs and an avenue](night-windows-look.webp)
+
 Behind a window of a home stands one of twelve furnished rooms, lit by lamps that differ from flat to flat. No light is worked out while the game runs.
 
 - **The trick**: light adds up. `tools/blender/rooms.py` models the rooms and bakes each as its *paint* (colours without light) and its *lamps* (the light of three lamps, one in each of red, green and blue: 0 ceiling, 1 floor or bedside lamp, 2 screen or strip). The game multiplies each lamp by a colour and a strength and adds them up: one more look at a picture for any mix of filament bulbs, warm to cold LEDs, old tubes, coloured strips and television. Alpha holds how deep each dot lies and where the walls may be painted anew.
+
+  ![The twelve rooms: ceiling lamp, small lamp and screen alone, then all of them, then a late evening](night-rooms-look.webp)
+
 - **Files**: `src/facade/rooms.js` lists the rooms, `src/facade/homes.js` fetches and draws them, `lampsOf()` there chooses the lamps of a window. `gLamp`, `gSide`, `gScreen` are then the *mean* light of each, for every picture is scaled to a mean of 1.
 - **By size on the screen, not by mode**: from a dot of about 3 cm (a window some 36 dots wide) `homeRoom()` follows the view into the picture by its depth, so that furniture shifts as one moves past. Farther off a window has one colour, the smallest copy of the same picture under the same lamps (`homeMean()`), so nothing jumps on the way. The far town only takes the mix of bulb colours. Low graphics never show or fetch rooms.
 - **Light that leaves the window** (`windowLight()`) falls on the thickness of the wall, and on the floor and the rail of a balcony. A balcony is another mesh than the wall: `stamp()` in `relief.js` gives it the numbers of its flat and room, worked out by `mixed()` in whole numbers on both sides. On the pavement an upstairs window adds about 0.2 lux to the ten or more of the street lamps, so that is left out.
