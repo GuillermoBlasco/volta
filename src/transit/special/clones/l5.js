@@ -1,4 +1,4 @@
-import { usual, close, LETTERS } from './usual.js'; import { dice } from './stage.js'; import { free } from './hall.js'; import { Way } from '../../kit/shape.js'; import { STEEL } from '../../kit/surface.js'; import { signs, hang } from '../../kit/signs.js';
+import { usual, close, LETTERS } from './usual.js'; import { dice } from './stage.js'; import { free, Hall } from './hall.js'; import { corridor } from './corridor.js'; import { hall } from '../../kit/halls.js'; import { Way } from '../../kit/shape.js'; import { STEEL } from '../../kit/surface.js'; import { signs, hang } from '../../kit/signs.js';
 
 /** The points of a flat round vault from its right foot over the crown to its left foot, and its height over any x. */
 export function vaulted(x0, x1, spring, crown, n = 24) {
@@ -86,6 +86,12 @@ export function climbs(K, S, id) {
   const h = S.plans?.find(q => q.id === id), R = h && S.built?.[h.zone]; if (!R) return []; return h.ports.map((p, i) => { const [, a, b] = p.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]), y0 = h.P.y, dy = R.y - y0; return { zone: p.zone, way: new Way([a, b]), w: R.ports[i][1], len, y: s => y0 + dy * Math.max(0, Math.min(1, (s - 1.2) / Math.max(.01, len - 2))) }; });
 }
 
+/** A great window of frosted glass in the longest side wall of a hall, day behind it, in a grid of steel. */
+export function daylight(K, S, id, { color = '#e6eef0', glow = .85, foot = .35, cell = [1.25, .8] } = {}) {
+  const h = faces(S, id, .03), f = h?.faces.filter(f => f.wall === 'left' || f.wall === 'right').sort((a, b) => b.length - a.length)[0]; if (!f || f.length < 2) return; const top = h.R.hh - .12, pane = S.finishes.add({ kind: 'glow', color, glow }), bar = S.finishes.add({ kind: 'metal', color: '#8f9495', gloss: .7 }), near = faces(S, id, .045).faces.find(q => q.wall === f.wall && Math.abs(q.length - f.length) < .01).place;
+  onto(K, S, h.zone, s => s.along(h.R.way, () => { const put = sheets(s, f.place), rim = sheets(s, near), a = .15, b = f.length - .15, n = Math.max(1, Math.round((b - a) / cell[0])), m = Math.max(1, Math.round((top - foot) / cell[1])); put([[a, foot], [b, foot], [b, top], [a, top]], pane); for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; rim([[u - .03, foot], [u + .03, foot], [u + .03, top], [u - .03, top]], bar); } for (let i = 0; i <= m; i++) { const y = foot + (top - foot) * i / m; rim([[a, y - .02], [b, y - .02], [b, y + .02], [a, y + .02]], bar); } }));
+}
+
 /** Sheets of one finish on both walls of the stairs between the platforms and a hall of the kit. */
 export function lining(K, S, id, f, high = 2.36) { for (const c of climbs(K, S, id)) onto(K, S, c.zone, s => s.along(c.way, () => { const M = [0, 1.2, c.len - .8, c.len], w = c.w - .012; for (let i = 1; i < M.length; i++) { const [a, b] = [M[i - 1], M[i]], A = c.y(a), B = c.y(b); if (b - a < .05) continue; s.quad([-w, A, -a], [-w, B, -b], [-w, B + high, -b], [-w, A + high, -a], f, { uv: [[a, 0], [b, 0], [b, high], [a, high]] }); s.quad([w, B, -b], [w, A, -a], [w, A + high, -a], [w, B + high, -b], f, { uv: [[-b, 0], [-a, 0], [-a, high], [-b, high]] }); } })); }
 
@@ -96,7 +102,7 @@ export function cheek(s, st, a, pts, u1, z, e, f) { for (let i = 1; i < pts.leng
 export const sheets = (s, place) => (P, f, o) => s.quad(...P.map(([u, y]) => place(u, y)), f, { uv: P, ...o });
 /** All free pieces of upright wall in a hall of the kit, its row of gates included: { R, zone, faces: [{ wall, length, place }, ...] }; place(u, y) as sheets() wants it, e metres off the wall. */
 export function faces(S, id, e = .012) {
-  const h = S.plans?.find(q => q.id === id), R = h && S.built?.[h.zone], G = S.rooms?.get(id); if (!R) return null; const L = [], put = (wall, a, b, place) => { if (b - a > .4) L.push({ wall, length: b - a, place }); };
+  const h = S.plans?.find(q => q.id === id) || Object.values(S.built || {}).find(R => R.h.id === id)?.h, R = h && S.built?.[h.zone], G = S.rooms?.get(id); if (!R) return null; const L = [], put = (wall, a, b, place) => { if (b - a > .4) L.push({ wall, length: b - a, place }); };
   for (const [a, b] of free(R, 'left')) put('left', a, b, (u, y) => [R.x0 + e, R.y + y, b - u]); for (const [a, b] of free(R, 'right')) put('right', a, b, (u, y) => [R.x1 - e, R.y + y, a + u]); for (const [a, b] of free(R, 'in')) put('in', a, b, (u, y) => [b - u, R.y + y, -e]);
   let x = R.x0; for (const to of [...R.far.slice().sort((p, q) => p - q), null]) { const b = to === null ? R.x1 : to - 1.3, a = x; put('far', a, b, (u, y) => [a + u, R.y + y, -R.Lh + e]); x = to + 1.3; }
   if (G?.nG > 0) for (const [a, b] of [[R.x0, G.g0 - .13], [G.g0 + G.nG * G.pitch + .13, R.x1]]) if (b - a > 2.1 && !h.open) { put('row', a, b, (u, y) => [b - u, R.y + y, R.gz - .1 - e]); put('row', a, b, (u, y) => [a + u, R.y + y, R.gz + .1 + e]); }
@@ -107,3 +113,37 @@ export function faces(S, id, e = .012) {
 export const outs = (sheet, ...streets) => streets.map(t => LETTERS.out(sheet, t, 0));
 
 export { usual, close, LETTERS, dice };
+
+/** The level over one end of the platforms, from where a gallery sets out into the hill: stairs up from every platform into a room without gates. to: the place its opening looks at. Gives the hall; its opening is plugs[0]. */
+export async function overlook(S, below, { id, P = S.parts[0], e, to, i, rise = 5.6, ...look }) { const h = { id, turn: true, gates: 2, D: [], P, e, x: to[0], z: to[1], top: P.y + rise + 9, depth: 9, rise, want: [{ to: id, at: to }], ...look }; (S.plans ??= []).push(h); const R = await hall(S, h, i, below); if (R) S.rooms.set(id, R); return h; }
+
+/** What corridor() and shaft() want to know of an opening: p its middle, u the way out of it. */
+export const mouthOf = h => { const q = h.plugs[0]; return { p: q.at, u: q.n, y: q.y, zone: q.zone, half: 1.3 }; };
+
+/** A gallery between two openings (corridor() with its own look). */
+export async function gallery(S, name, from, to, look) { const key = { from: name, to: name }; (S.doorways ??= new Map()).set(key, { from, to }); return corridor(S, key, look); }
+
+/**
+ * A shaft with three lifts between two lobbies of the same plan. at: the middle of the wall where the lifts stand, yaw: where they look; w: half the width of a lobby, d: how deep it is; look: { wall, floor, roof } for Hall.
+ * Gives { low, head }: low as mouthOf(), head as gatehouse() of l9.js wants the head of a well.
+ */
+export async function shaft(K, S, { zone, at, yaw, y0, y1, w = 5.4, d = 6.6, h = 3, wall, floor, roof, steel, spots = '#f4f6f4', street = '' }) {
+  const u = [Math.sin(yaw), -Math.cos(yaw)], way = new Way([at, [at[0] + u[0] * d, at[1] + u[1] * d]]), X = [-3, 0, 3], put = f => S.finishes.add(f), F = S.floors, lamp = put({ kind: 'glow', color: spots, glow: 7 }), pier = put(steel), red = put({ kind: 'paint', color: '#b9121e', gloss: .7 }), half = 1.5, both = []; let light = null;
+  for (const y of [y0, y1]) { const H = new Hall(K, S, { way, zone, y, h, rects: [[-w, -d, w, 0]], ring: [[-w, 0], [-w, -d], [w, -d], [w, 0]], gaps: [...X.map(x => ({ x, z: 0, w: 1.29, h: 2.6 })), { x: 0, z: -d, w: half, h: 2.45 }], wall: wall.map(([a, b, f]) => [a, b, put(f)]), floor: put(floor), roof: put(roof), tubes: [[-w + .8, h - .06, -d + 1.2, w - .8, h - .06, -d + 1.2, 1.1, .05], [-w + .8, h - .06, -1.5, w - .8, h - .06, -1.5, 1.2, .05]], amb: [.11, .11, .11], room: [[.1, .1, .1], [.32, .32, .31], [.06, .06, .06]] });
+    H.solid(s => { for (const x of [-1.5, 1.5]) s.box(x - .2, y, -.34, x + .2, y + h, 0, pier, 'yYZ'); for (const x of [-4.6, 4.6]) s.box(x - .2, y, -.34, x + .2, y + h, 0, pier, 'yYZ'); s.box(-w, y + 2.6, -.34, w, y + h, 0, pier, 'xXYZ'); s.box(-w, y, -d + 1.4, -w + .05, y + 2.2, -d + 3.2, red, 'x'); for (let i = 0; i < 4; i++) { const x = -w + 1.4 + i * (2 * w - 2.8) / 3; s.rod([x, y + h - .012, -d * .52], [x, y + h - .01, -d * .52], .1, lamp, 14, .1, true); } });
+    H.board(LETTERS.out(S.sheet, y === y0 ? street : '', 0), 0, y === y0 ? -2.6 : -d + 1.6, y === y0 ? Math.PI : 0, 2.3, .33, 2.5); await H.end(); light ??= H.light; both.push(...H.light.tubes); F.in(zone); for (const x of X) for (const e of [-1.29, 1.29]) F.fence(way, [x + e, 0], [x + e, .4], y - .2, y + 3); }
+  const pit = put({ kind: 'concrete', color: '#3f4346', size: [0, 0] }); F.in(zone); S.room({ ...light, box: [-w, y0, 0, w, y1 + h, 2.4], tubes: [], amb: [.12, .12, .12] }, s => s.along(way, () => { for (const x of X) for (const y of [y0, y1]) { s.wall([x - 1.29, 2.3], [x + 1.29, 2.3], y - 1, y + h, pit); s.wall([x - 1.29, 0], [x - 1.29, 2.3], y - 1, y + h, pit); s.wall([x + 1.29, 2.3], [x + 1.29, 0], y - 1, y + h, pit); } }));
+  X.forEach((x, i) => S.lifts.push({ up: i % 2 > 0, inner: ['Down to the trains', 'Up to the hall'], d: { street }, y0, y1, zone, way: new Way([way.out(x, 0), way.out(x, -2)]), light: { ...light, box: [-w, y0, -d, w, y1 + h, 0], tubes: both } })); F.in(null);
+  const p = way.out(0, -d); return { zone, way, low: { p, u, y: y0, zone, half }, head: { door: p, dir: u, y: y1, zone, pts: [] } };
+}
+
+/** A hall with gates and stairs to the street at the end of a gallery, higher than it by h.rise: door the end of the gallery, dir the way on, half the width of the stairs. */
+export async function gate(S, below, { door: [x, z], dir: [ux, uz], y, zone }, line, h, i, half = 1.95) {
+  const D = S.street.filter(d => h.entrances.includes(d.id)), P = { way: new Way([[x - ux * 10, z - uz * 10], [x + ux * 10, z + uz * 10]], -10), half: 0, y, zone, strips: [{ x0: -half, x1: half, wall: 1, rims: [] }], tracks: [-99], holes: [], V: { line }, part: { shape: 'box', line: line.id } };
+  const R = await hall(S, { ...h, P, e: -1, D, x: 0, z: 0, top: D.reduce((a, d) => a + d.top, 0) / Math.max(1, D.length) }, i, below); if (R) S.rooms.set(h.id, R); return R;
+}
+
+/** The way of people between a platform and a gallery, for halls that no stairs of the street reach: from each platform through the overlook h, some metres into the gallery g. */
+export function strolls(S, h, g, door, far = 14) { for (const p of h.ports) { const pts = [...p.pts, h.plugs[0].in, h.plugs[0].at], N = Math.min(far, g.len * .4), flip = Math.hypot(g.way.at(0).x - h.plugs[0].at[0], g.way.at(0).z - h.plugs[0].at[1]) > 2; for (let s = 1.5; s < N; s += 1.5) { const o = g.way.at(flip ? g.len - s : s); pts.push([o.x, o.z]); } S.routes.push({ door, zones: [h.P.zone, p.zone, h.zone, g.zone], part: h.P.zone, side: p.side, pts: pts.map(([x, z]) => S.world(x, 0, z)) }); } }
+/** The routes of a hall over a shaft begin on its own floor. */
+export const lift = (S, w) => { for (const r of S.routes) if (r.zones[0] === w.zone) r.pts[0].y = w.head.y + S.frame.y; S.well = { y: Math.max(S.well?.y ?? -1e9, w.head.y) }; };

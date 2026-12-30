@@ -43,4 +43,5 @@ export const OWN = {
   'sant-pau-dos-de-maig': 'more',
   badal: 'more',
   'ernest-lluch': 'more',
+  'el-coll-la-teixonera': 'more',
 };
