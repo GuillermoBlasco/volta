@@ -39,4 +39,5 @@ export const OWN = {
   hostafrancs: 'more',
   glories: 'more',
   navas: 'more',
+  'fabra-i-puig': 'more',
 };
