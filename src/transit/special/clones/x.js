@@ -67,7 +67,7 @@ class Layout {
   async halls() {
     const { S, F } = this; S.plans = []; S.rooms ??= new Map(); this.tails = new Map();
     for (const p of this.places.values()) { if (!p.h) continue;
-      const h = { ...p.h, e: -1, D: p.D, x: 0, z: 0, top: p.D.length ? p.D.reduce((a, d) => a + d.top, 0) / p.D.length : (p.y ?? p.P.y + 5) + 6, gaps: p.holes, ...(p.holes.length && { want: [] }) };
+      const h = { ...(p.r.turn && { gateAt: .5 }), ...p.h, e: -1, D: p.D, x: 0, z: 0, top: p.D.length ? p.D.reduce((a, d) => a + d.top, 0) / p.D.length : (p.y ?? p.P.y + 5) + 6, gaps: p.holes, ...(p.holes.length && { want: [] }) };
       if (p.P) { const c = p.P.way.out(0, p.e * (p.P.half + 8)); Object.assign(h, { P: p.P, e: p.e, x: p.D.length ? p.D.reduce((a, d) => a + d.lx, 0) / p.D.length : c[0], z: p.D.length ? p.D.reduce((a, d) => a + d.lz, 0) / p.D.length : c[1] }); } else { const line = this.lineOf(p); h.P = { way: new Way([add(p.mouth, p.out, -10), add(p.mouth, p.out, 10)], -10), half: 0, y: p.y, zone: p.zone + 'f', strips: [{ x0: -p.half - .15, x1: p.half + .15, wall: 1, rims: [] }], tracks: [p.r.hand === 'right' ? 99 : -99], holes: [], V: { line }, part: { shape: 'open', line: line.id } }; }
       const had = S.routes.length, R = p.R = await hall(S, h, +p.zone.slice(1), this.below); F.in(null); if (!R) { console.warn(`${S.id}: the hall ${p.id} could not be built`); continue; } S.plans.push(h); S.rooms.set(p.id, R); const routes = S.routes.slice(had); if (!p.P) S.routes.splice(had); this.tails.set(p.id, routes.filter((r, i) => routes.findIndex(q => q.door === r.door) === i)); if (p.P) this.stairs(p, h); await breath(); }
   }
