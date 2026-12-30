@@ -46,4 +46,5 @@ export const OWN = {
   'el-coll-la-teixonera': 'more',
   gavarra: 'more',
   'sant-ildefons': 'more',
+  'cornella-centre': 'more',
 };
