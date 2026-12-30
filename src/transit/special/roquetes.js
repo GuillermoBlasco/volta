@@ -1,7 +1,7 @@
 // Roquetes (2008): fifty metres down, nobody walks out. A wide dark cavern with pale shells overhead and white sofas like pieces of a flower; at both ends steel and gleaming blue, a landing, and big lifts up a round shaft to a round blue hall.
 import { cavern, nameboard, close, climb, steps3, beam, finish, LETTERS, thing, hang } from './clones/l3.js';
 import { Hall, doors, Way } from './clones/hall.js'; import { STEEL } from '../kit/surface.js';
-const X = 10.4, YS = 3.3, TOP = 7.4, LOW = 3.3, HIGH = 46;
+const X = 10.4, YS = 3.3, TOP = 7.4, HIGH = 46;
 const parts = S => { const mat = (...a) => finish(S, ...a); return { mat, blue: mat('panel', '#1c45ae', { size: [150, 330], joint: '#0f2a70', gap: .4, gloss: .95 }), steel: S.finishes.add({ ...STEEL, color: '#a3a39e', size: [120, 260] }), shine: mat('stone', '#35393c', { size: [90, 90], joint: '#24272a', gap: .12, gloss: 1.5 }), pale: mat('stone', '#a7a497', { size: [40, 40], joint: '#77746a', gap: .3, gloss: .6 }), slats: mat('slats', '#c9cbc8', { size: [20, 4], gloss: .4 }), lamp: mat('glow', '#fffdf8', { glow: 5 }), rust: mat('plain', '#1a1b1c', { gloss: .3 }) }; };
 
 /** A round room cut off by a flat wall with the lifts: s says on which side of its middle (1: x > 0). Gives the corners for a Hall and strips for its floor. */
@@ -10,8 +10,8 @@ const drum = (xc, zc, r, s) => { const c = r * .55, N = 16, al = Math.asin(.55) 
 
 export async function halls(K, S) {
   const P = S.parts[0], F = S.floors, D = doors(S), { mat, blue, steel, shine, slats, lamp } = parts(S), xc = P.way.out(0, 0)[0], clay = mat('stone', '#b3b0a6', { size: [400, 400], joint: '#8e8b82', gloss: .15 }); S.well = { y: HIGH };
-  const ends = [{ i: 0, e: 1, s: 1, r: 9, on: 11, lifts: 3, gates: 6, streets: [{ id: 'E.33811', side: 10, drop: 3.1, flat: 1.7, on: .7, r: 3, max: 3.2, look: { wall: [[0, 9, clay]] } }, { id: 'E.33812', side: 14, via: [[12, 36], [3, 49.4], [-17.6, 49.4], [-19.4, 58.6]] }, { id: 'E.1033811', side: 8, via: [[-8.5, 53.2]] }] }, { i: 1, e: -1, s: -1, r: 10.4, on: 50, lifts: 4, gates: 8, streets: [{ id: 'E.1033801', side: 2, via: [[4.4, -123.6]] }, { id: 'E.33801', side: 4, via: [[8, -111]] }] }];
-  for (const { i, e, s, r, on, lifts, gates, streets } of ends) {
+  const ends = [{ i: 0, e: 1, s: 1, r: 9, on: 11, LOW: 3.3, lifts: 3, gates: 6, streets: [{ id: 'E.33811', side: 10, drop: 3.1, flat: 1.7, on: .7, r: 3, max: 3.2, look: { wall: [[0, 9, clay]] } }, { id: 'E.33812', side: 14, via: [[12, 36], [3, 49.4], [-17.6, 49.4], [-19.4, 58.6]] }, { id: 'E.1033811', side: 8, via: [[-8.5, 53.2]] }] }, { i: 1, e: -1, s: -1, r: 10.4, on: 50, LOW: 4.1, lifts: 4, gates: 8, streets: [{ id: 'E.1033801', side: 2, via: [[4.4, -123.6]] }, { id: 'E.33801', side: 4, via: [[8, -111]] }] }];
+  for (const { i, e, s, r, on, LOW, lifts, gates, streets } of ends) {
     const a = P.way.at(-e * P.half).yaw + (e > 0 ? Math.PI : 0), c = P.way.out(0, e * P.half), O = [Math.sin(a), -Math.cos(a)], W = new Way([c, [c[0] + O[0] * 80, c[1] + O[1] * 80]]), z = t => c[1] + e * t, land = 2.6, tt = land + LOW / .55 + 1.6, w = 4.5, sz = `h${i}s0`, pz = `h${i}s1`, hz = 'h' + i, high = LOW + 3.1;
     for (const [p, q] of [[-3.3, -.45], [.45, 3.3]]) P.holes.push({ end: e, x0: p, x1: q }); F.link(P.zone, sz); F.link(sz, pz); F.link(pz, hz);
     const light = { box: [-w, 0, -tt, w, high, 0], tubes: [[-2.6, high - .12, -tt + .4, -2.6, high - .12, -.5, 1.25, .02], [2.6, high - .12, -tt + .4, 2.6, high - .12, -.5, 1.25, .02]], amb: [.055, .056, .06], room: [[.16, .16, .17], [.05, .1, .3], [.06, .06, .065]], zone: sz };
