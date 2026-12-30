@@ -40,4 +40,5 @@ export const OWN = {
   'parc-logistic': 'more',
   singuerlin: 'more',
   'esglesia-major': 'more',
+  'santa-rosa': 'more',
 };
