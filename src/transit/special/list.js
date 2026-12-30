@@ -41,4 +41,5 @@ export const OWN = {
   'parc-de-montjuic': 'more',
   'vallvidrera-inferior': 'more',
   'vallvidrera-superior': 'more',
+  'carretera-de-les-aigues': 'more',
 };

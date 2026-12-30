@@ -1,10 +1,12 @@
 """Metro, FGC and buses by the real timetable: public/data/transit/*.json (docs/TIMETABLE.md says how to renew it).
    uv run --no-project --with osmium,numpy python -I tools/transit.py osm <catalunya.osm.pbf> work/transit/rails.pkl                 once for each extract, half a minute
    uv run --no-project --with numpy,scipy,pillow python -I tools/transit.py data <raw> work/transit/rails.pkl [facts/ [tiles/]]             under two minutes
+   python3 tools/transit.py calls                                                                                                          puts the stops of CALLS into the finished files; `data` does it by itself
 <raw> holds gtfs/tmb.zip, gtfs-amb/amb.zip and gtfs-fgc/fgc.zip, read in place. facts/: the surveyors' files, for depths. tiles/: an empty folder at first, for the ICGC's heights along the lines outside the city.
 What is in the files: see `write()` at the end; src/transit/timetable.js reads them."""
 import sys, os, io, csv, json, math, heapq, pickle, zipfile, datetime, unicodedata, re, base64, zlib, time, glob
 from collections import defaultdict, Counter
+from itertools import accumulate
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -24,6 +26,7 @@ RAIL = {
     'FV': ((7910448, 7910449), 'funicular', 20, 'funicular-vallvidrera', 13)}
 SAME = {'placa-catalunya': 'catalunya', 'placa-espanya': 'espanya',  # one station of two companies
         'av-tibidabo': 'avinguda-tibidabo', 'pl-molina': 'placa-molina', 'parallel': 'paral-lel', 'l-hospitalet-av-carrilet': 'lhospitalet-av-carrilet', 'vallbona-d-anoia': 'vallbona-danoia'}  # as the surveyors' files are called
+CALLS = {'FV': dict(id='fgc:aigues', station='carretera-de-les-aigues', name='Carretera de les Aigües', at=(41.4122894, 2.1079533), runs=([0, 0, 110, 9, 61, 0], [0, 0, 61, 9, 110, 0]))}
 BOX = (-6200, -9150, 5250, 8150)  # a bus line that never comes into it is left out
 sec = lambda s: (lambda a: int(a[0]) * 3600 + int(a[1]) * 60 + int(a[2]))(s.split(':'))
 rows = lambda z, n: csv.DictReader(io.TextIOWrapper(z.open(n), 'utf-8-sig')) if n in z.namelist() else []
@@ -593,7 +596,43 @@ def main(raw, rails, facts=None, tiles=None):
         write(name, data); print(' ', len(P), 'stop lists,', len(pack['profiles']), 'profiles,', sum(len(t[2]) for t in data['trips']), 'trips')
     write('track', dict(kinds=kinds, tracks=out, pieces=pieces)); write('buspath', [[second([round(p[0] * 2) for p in P]), second([round(p[1] * 2) for p in P])] for P in shapes])
     print(len(lines), 'lines', len(stops), 'stops', len(stations), 'stations', sum(v['inside'] for v in stations.values()), 'inside', len(entrances), 'entrances; depths known', len(depth)); print('buses, stops far from the way', sorted(far, reverse=True)[:8]); print('rails, patterns that fit badly', late[:8])
+    calls()
     pickle.dump(dict(R=dict(pieces=R.pieces), tr=tr, stops=stops, stations=stations, lines=lines, cross=cross), open(Path(rails).with_name('tracks.pkl'), 'wb'))
+
+
+def calls():
+    """Adds the stops on request, which no timetable names, to net, track and rail. CALLS says where the car stands and how each direction runs and waits within its printed time, so that both cars pass in the loop. A file that has them already stays as it is."""
+    net, track, rail = (json.loads((OUT / f'{n}.json').read_text()) for n in ('net', 'track', 'rail'))
+    for line, c in CALLS.items():
+        if any(s[0] == c['id'] for s in net['stops']): continue
+        li = next(i for i, l in enumerate(net['lines']) if l['id'] == line); here = project(*c['at']); q = len(net['stops']); half = net['lines'][li]['length'] / 2
+        for t in track['tracks']:
+            if line not in t['lines'] and li not in t['lines']: continue
+            P, m = unrolled(track, t); (x, z, y), metre, yaw = nearest(P, m, here); t['stops'] = sorted([*t['stops'], [q, round(metre + half, 1)]], key=lambda s: s[1])
+            if len(net['stops']) == q: net['stops'].append([c['id'], c['name'], round(x, 1), round(z, 1), round(y + 1.05, 2), yaw, c['station']])
+        if c['station'] not in (s['id'] for s in net['stations']): net['stations'].append(dict(id=c['station'], name=c['name'], lines=[line], x=round(here[0], 1), z=round(here[1], 1), inside=True, gtfs=[]))
+        for i, p in enumerate(rail['patterns']):
+            if p[0] != li: continue
+            p[4:] = [delta([s[0] for s in track['tracks'][p[2]]['stops']]), delta([round(s[1] * 10) for s in track['tracks'][p[2]]['stops']])]
+            for f in rail['profiles']:
+                if f[0] == i: assert sum(f[1]) == sum(c['runs'][p[1]]), f'{line} now takes {sum(f[1])} s: share them out anew in CALLS'; f[1] = c['runs'][p[1]]
+    write('net', net); write('track', track); write('rail', rail)
+
+
+def unrolled(track, t):
+    """The points of a packed track in metres, and how far along it each lies."""
+    P = []
+    for i in [t['tail'], *t['pieces'], t['head']]: X = [[v / 100 for v in accumulate(accumulate(c))] for c in track['pieces'][i][:3]]; q = list(zip(*X)); q = q[::-1] if i == t['tail'] else q; P += q[1:] if P else q
+    m = [0.]; [m.append(m[-1] + math.dist(a[:2], b[:2])) for a, b in zip(P, P[1:])]; return P, m
+
+
+def nearest(P, m, at):
+    """The place on a track that lies nearest to a point: where, at which metre, and which way the track goes there."""
+    best = None
+    for a, b, s, e in zip(P, P[1:], m, m[1:]):
+        dx, dz = b[0] - a[0], b[1] - a[1]; u = max(0, min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dz) / (dx * dx + dz * dz or 1))); p = [v + (w - v) * u for v, w in zip(a, b)]; d = math.dist(p[:2], at)
+        if best is None or d < best[0]: best = (d, p, s + (e - s) * u, round(math.degrees(math.atan2(dx, -dz))) % 360)
+    return best[1:]
 
 
 def second(v):
@@ -637,4 +676,4 @@ def within(poly, x, z):
     return odd
 
 
-if __name__ == '__main__': (osm if sys.argv[1] == 'osm' else main)(*sys.argv[2:])
+if __name__ == '__main__': dict(osm=osm, calls=calls).get(sys.argv[1], main)(*sys.argv[2:])
