@@ -44,7 +44,7 @@ On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). 
 
 | Where | What | Same as |
 |---|---|---|
-| top right | time of day: Now, Morning, Midday, Golden hour, Night | T or Ride → Time of day |
+| top right | time of day: Now, Morning, Midday, Golden hour, Night, Late night | T or Ride → Time of day |
 | top right | weather: Dry, Rain | Ride → Weather |
 | top right | graphics quality: Auto, Low, Medium, High, Ultra | Ride → Graphics |
 | top right | menu and settings | Esc |
