@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'casa-de-l-aigua': 'more',
+  'torre-baro-vallbona': 'more',
 };
