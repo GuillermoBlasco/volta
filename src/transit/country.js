@@ -1,12 +1,10 @@
 // Read docs/TRAINS.md. The open country beside the railway, for the trains that come out of the hill: Collserola, the Vallès, the valley of the Llobregat. It stands in the world below, in true height, under the street's own sky.
 // Where the city's grid of heights reaches, the ground is the true one; beyond it only the height of the track is known, and hills are thought up from there. Nothing here is a survey: fields, woods and houses are of the kind that stands there, not those that stand there.
 import * as THREE from 'three';
-import { H, landUniforms } from '../land.js'; import { L } from '../light/chunks.js'; import { U } from '../data.js'; import { T, path } from './timetable.js'; import { halfOf } from './tunnel.js'; import { breath } from './kit/breath.js';
+import { H, landUniforms } from '../land.js'; import { L } from '../light/chunks.js'; import { U } from '../data.js'; import { T, path } from './timetable.js'; import { halfOf, METRE } from './tunnel.js'; import { breath } from './kit/breath.js';
 const CELL = 512, SEE = 3300, WIDE = 2400, soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const h2 = (i, j, s = 0) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return mix(mix(h2(i, j), h2(i + 1, j), u), mix(h2(i, j + 1), h2(i + 1, j + 1), u), v); }, fbm = (x, z) => noise(x, z) * .55 + noise(x * 2.03 + 17, z * 2.03) * .29 + noise(x * 4.1 + 5, z * 4.1) * .16;
-/** The valley lines run on a metre between the rails. */
-const METRE = /^(L8|S3|S4|S8|S9|R5|R6|R50|R53|R60|R63)$/;
 
 const LIGHT = `uniform vec3 uSun, uSunC, uSkyC, uHaze; uniform float uDark; vec3 lit(vec3 c, vec3 n, float open) { return c * (uSunC * max(dot(n, uSun), 0.) * open + uSkyC * (.66 + .34 * n.y) + uSunC * .07 * (1. - .6 * n.y)); }
 vec3 air(vec3 c, float d) { return mix(uHaze, c, exp(-pow(d / 2100., 1.35)) * (1. - smoothstep(2300., 3250., d))); }
