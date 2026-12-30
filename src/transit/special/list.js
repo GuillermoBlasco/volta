@@ -41,4 +41,5 @@ export const OWN = {
   navas: 'more',
   'fabra-i-puig': 'more',
   'sant-andreu': 'more',
+  marina: 'more',
 };
