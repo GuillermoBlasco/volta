@@ -4,7 +4,7 @@ const W = .85, D = .95, TALL = 2.25, SPEED = 1.3, soft = u => u * u * (3 - 2 * u
 
 export class Lifts {
   constructor(below) { this.b = below; this.F = below.foot; this.F.more.push(this); this.all = []; }
-  /** Builds the cabins of a station that has just come. */
+  /** Builds the cabins of a station that has just come. zones: [below, above] for a lift between two floors that lie in two rooms. */
   add(S) {
     for (const L of S.lifts) { if (L.car) continue; const f = S.finishes, fr = S.frame, o = L.way.at(0), yaw = o.yaw + (fr.yaw || 0), [x, z] = S.floors.out(o.x - Math.sin(o.yaw) * (W + .06), o.z + Math.cos(o.yaw) * (W + .06)); // she steps out to the cabin's right, onto the corridor
       const steel = f.add({ kind: 'metal', color: '#aab0b2', gloss: .7 }), lamp = f.add({ kind: 'glow', color: '#fff8ea', glow: 5 }), floor = f.add({ kind: 'tactile', color: '#3b3d3f', gloss: .3, size: [3, 3] }), glass = f.add({ kind: 'plain', color: '#2b3a3c', gloss: 1 }), red = f.add({ kind: 'paint', color: '#c3141b', gloss: .5 }), light = { box: [-W, 0, -D, W, TALL, D], tubes: [[-.4, TALL - .05, -.6, -.4, TALL - .05, .6, .8], [.4, TALL - .05, -.6, .4, TALL - .05, .6, .8]], amb: [.12, .12, .12] }, sky = { ...light, box: [-W - .1, 0, -D - .1, W + .1, 2.9, D + .1], day: { x: 0, y: 9, z: 0, w: 30, l: 30 } };
