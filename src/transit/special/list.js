@@ -37,4 +37,5 @@ export const OWN = {
   'palau-reial': 'more',
   'maria-cristina': 'more',
   'les-corts': 'more',
+  'placa-del-centre': 'more',
 };
