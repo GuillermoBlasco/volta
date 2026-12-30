@@ -41,4 +41,5 @@ export const OWN = {
   'trinitat-nova': 'more',
   'vall-d-hebron': 'more',
   gorg: 'more',
+  'europa-fira': 'more',
 };
