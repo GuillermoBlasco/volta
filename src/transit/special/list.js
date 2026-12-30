@@ -45,4 +45,5 @@ export const OWN = {
   'ernest-lluch': 'more',
   'el-coll-la-teixonera': 'more',
   gavarra: 'more',
+  'sant-ildefons': 'more',
 };

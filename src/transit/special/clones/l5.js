@@ -12,10 +12,16 @@ export const plaster = ({ spring = 3.05, crown = 5.5, color = '#a39d90', seam = 
   st.skin(s, null, V.line, -half, half, skin); for (let z = -half + every / 2; z < half; z += every) st.skin(s, null, V.line.map(([x, y]) => [x, y - .012]), z - wide, z + wide, pale);
 };
 
+/** For `roof` of usual() with `low`: high over the tracks, lower where the hall crosses them; its two fronts show, with lit windows w metres to each side of the middle (0: none). */
+export const crossed = ({ w = 3.3, y0 = .35, y1 = 1.95, glow = 1.1, pane = '#e9edf6', color = '#161617' } = {}) => (s, st, sides, x0, x1) => {
+  const { half, H } = st, [a, b, h] = st.low, f = st.mat('concrete', color, { size: [0, 0] }), g = st.mat('glow', pane, { glow }), k = st.mat('paint', '#1b1c1e', { gloss: .4 }); s.ceil(x0, -half, x1, a, H, f); s.ceil(x0, a, x1, b, h, f); s.ceil(x0, b, x1, half, H, f); s.wall([x1, a], [x0, a], h, H, f); s.wall([x0, b], [x1, b], h, H, f);
+  if (w) { const m = (st.P.tracks[0] + st.P.tracks.at(-1)) / 2; s.wall([m + w, a - .02], [m - w, a - .02], h + y0, h + y1, g); s.wall([m - w, b + .02], [m + w, b + .02], h + y0, h + y1, g); for (const z of [a - .05, b + .05]) { for (let x = -w; x <= w + .01; x += w / 3) s.box(m + x - .03, h + y0 - .05, z - .03, m + x + .03, h + y1 + .05, z + .03, k, 'yY'); for (const y of [h + y0, h + (y0 + y1) / 2, h + y1]) s.box(m - w, y - .025, z - .03, m + w, y + .025, z + .03, k); } }
+};
+
 /** Steel bars from the wall to the lamps over the rim, on rods from the roof, with the grey plates and white boxes of the signals on some of them. */
-export function frames(s, st, a, { y = 3.24, every = 4.4, u0 = .5, u1 = a.W - .05, color = '#747a7e', seed = 3, boxes = .45, off = 0, top = st.vault?.top || (() => st.H) } = {}) {
+export function frames(s, st, a, { y = 3.24, every = 4.4, u0 = .5, u1 = a.W - .05, color = '#747a7e', seed = 3, boxes = .45, off = 0, top = st.vault?.top || st.top } = {}) {
   const f = st.mat('paint', color, { gloss: .35 }), plate = st.mat('paint', '#5d6367', { gloss: .3 }), white = st.mat('paint', '#d9d8d2', { gloss: .4 }), r = dice(seed + a.d);
-  for (let z = -st.half + every * .6 + off; z < st.half; z += every) { st.box(s, a, u0, u1, y, y + .09, z - .045, z + .045, f); for (const u of [u0 + .35, u1 - .7]) s.rod([st.X(a, u), y + .09, z], [st.X(a, u), top(st.X(a, u)) + .02, z], .016, st.dark, 5);
+  for (let z = -st.half + every * .6 + off; z < st.half; z += every) { st.box(s, a, u0, u1, y, y + .09, z - .045, z + .045, f); for (const u of [u0 + .35, u1 - .7]) s.rod([st.X(a, u), y + .09, z], [st.X(a, u), top(st.X(a, u), z) + .02, z], .016, st.dark, 5);
     const u = u0 + .9 + r() * Math.max(.1, u1 - u0 - 2.2); if (r() < boxes) { st.box(s, a, u - .24, u + .24, y + .08, y + .5, z - .02, z + .02, plate); for (const e of [-.11, .11]) st.box(s, a, u + e - .085, u + e + .085, y + .2, y + .38, z + .02, z + .1, white); } else if (r() < .6) st.box(s, a, u - .3, u + .3, y - .07, y - .01, z - .06, z + .06, white); }
 }
 
@@ -25,7 +31,7 @@ export function duct(s, st, a, { u = 2.3, y = 4.1, r = .36, z0 = -st.half + 1.5,
 }
 
 /** A flat tray for cables along a platform. */
-export function cables(s, st, a, { u = 3.1, y = 3.9, w = .34, h = .1, color = '#8f9495', every = 4.4 } = {}) { const f = st.mat('paint', color, { gloss: .35 }), top = st.vault ? st.vault.top : () => st.H; st.box(s, a, u - w / 2, u + w / 2, y, y + h, -st.half, st.half, f); for (let z = -st.half + 1.2; z < st.half; z += every) for (const e of [-w / 2 + .02, w / 2 - .02]) s.rod([st.X(a, u + e), y + h, z], [st.X(a, u + e), top(st.X(a, u + e)) + .02, z], .01, st.dark, 4); }
+export function cables(s, st, a, { u = 3.1, y = 3.9, w = .34, h = .1, color = '#8f9495', every = 4.4 } = {}) { const f = st.mat('paint', color, { gloss: .35 }), top = st.vault ? st.vault.top : st.top; st.box(s, a, u - w / 2, u + w / 2, y, y + h, -st.half, st.half, f); for (let z = -st.half + 1.2; z < st.half; z += every) for (const e of [-w / 2 + .02, w / 2 - .02]) s.rod([st.X(a, u + e), y + h, z], [st.X(a, u + e), top(st.X(a, u + e), z) + .02, z], .01, st.dark, 4); }
 
 /** Upright fields along the wall of a platform, one after the other and again from the first: L [[metres, finish, how far it stands out], ...]. */
 export function fields(s, st, a, L, { y0 = 0, y1 = 2.28, from = -st.half, off = 0 } = {}) { let z = from; for (let i = off; z < st.half - .01; i++) { const [w, f, out = 0] = L[i % L.length], e = Math.min(st.half, z + w); for (const [p, q] of st.left(a, z, e, a.mod)) { if (out) st.box(s, a, a.W - out, a.W + .01, y0, y1, p, q, f, 'y'); else st.skin(s, a, [[a.W, y0], [a.W, y1]], p, q, f); } z = e; } }
@@ -112,7 +118,7 @@ export function faces(S, id, e = .012) {
 /** The way out and the way of the trains, for the boxes that hang across a platform. */
 export const outs = (sheet, ...streets) => streets.map(t => LETTERS.out(sheet, t, 0));
 
-export { usual, close, LETTERS, dice };
+export { usual, close, LETTERS, dice, breath };
 
 /** The level over one end of the platforms, from where a gallery sets out into the hill: stairs up from every platform into a room without gates. to: the place its opening looks at. Gives the hall; its opening is plugs[0]. */
 export async function overlook(S, below, { id, P = S.parts[0], e, to, i, rise = 5.6, ...look }) { const h = { id, turn: true, gates: 2, D: [], P, e, x: to[0], z: to[1], top: P.y + rise + 9, depth: 9, rise, want: [{ to: id, at: to }], ...look }; (S.plans ??= []).push(h); const R = await hall(S, h, i, below); if (R) S.rooms.set(id, R); return h; }
@@ -139,9 +145,12 @@ export async function shaft(K, S, { zone, at, yaw, y0, y1, w = 5.4, d = 6.6, h =
 
 /** A hall with gates and stairs to the street at the end of a gallery, higher than it by h.rise: door the end of the gallery, dir the way on, half the width of the stairs. */
 export async function gate(S, below, { door: [x, z], dir: [ux, uz], y, zone }, line, h, i, half = 1.95) {
-  const D = S.street.filter(d => h.entrances.includes(d.id)), P = { way: new Way([[x - ux * 10, z - uz * 10], [x + ux * 10, z + uz * 10]], -10), half: 0, y, zone, strips: [{ x0: -half, x1: half, wall: 1, rims: [] }], tracks: [-99], holes: [], V: { line }, part: { shape: 'box', line: line.id } };
-  const R = await hall(S, { ...h, P, e: -1, D, x: 0, z: 0, top: D.reduce((a, d) => a + d.top, 0) / Math.max(1, D.length) }, i, below); if (R) S.rooms.set(h.id, R); return R;
+  const D = S.street.filter(d => h.entrances?.includes(d.id)), P = { way: new Way([[x - ux * 10, z - uz * 10], [x + ux * 10, z + uz * 10]], -10), half: 0, y, zone, strips: [{ x0: -half, x1: half, wall: 1, rims: [] }], tracks: [-99], holes: [], V: { line }, part: { shape: 'box', line: line.id } };
+  const o = { ...h, P, e: -1, D, x: 0, z: 0, top: D.reduce((a, d) => a + d.top, 0) / Math.max(1, D.length) }, R = await hall(S, o, i, below); if (R) { S.rooms.set(h.id, R); h.base = o.base; } return R;
 }
+
+/** Shut ways out in the side walls of a hall that the kit has built with `gaps` at these places: [{ wall, at, street, rise }]. */
+export async function shutters(S, R, h, i, exits) { for (const [j, q] of exits.entries()) { const G = R.way.at(-q.at), d = q.wall === 'right' ? 1 : -1; await closed(S, { p: R.way.out(d > 0 ? R.x1 : R.x0, q.at), u: [Math.cos(G.yaw) * d, Math.sin(G.yaw) * d], y: R.y, zone: `e${i}.${j}`, from: R.zone, look: { ...h.base, step: q.step }, street: q.street, rise: q.rise }); const yaw = d > 0 ? -Math.PI / 2 : Math.PI / 2; S.floors.in(R.zone); S.room({ ...R.light, map: S.sheet.map }, s => s.along(R.way, () => hang(s, LETTERS.out(S.sheet, q.street, 0), d > 0 ? R.x1 - .03 : R.x0 + .03, R.y + 2.44, q.at, 2.1, .3, yaw, .5))); S.floors.in(null); await breath(); } }
 
 /** The way of people between a platform and a gallery, for halls that no stairs of the street reach: from each platform through the overlook h, some metres into the gallery g. */
 export function strolls(S, h, g, door, far = 14) { for (const p of h.ports) { const pts = [...p.pts, h.plugs[0].in, h.plugs[0].at], N = Math.min(far, g.len * .4), flip = Math.hypot(g.way.at(0).x - h.plugs[0].at[0], g.way.at(0).z - h.plugs[0].at[1]) > 2; for (let s = 1.5; s < N; s += 1.5) { const o = g.way.at(flip ? g.len - s : s); pts.push([o.x, o.z]); } S.routes.push({ door, zones: [h.P.zone, p.zone, h.zone, g.zone], part: h.P.zone, side: p.side, pts: pts.map(([x, z]) => S.world(x, 0, z)) }); } }
@@ -155,24 +164,24 @@ export async function closed(S, { p, u, y, zone, from, look, street, w = 1.3, ri
 
 /**
  * A hall over the tracks in the middle of the platforms: stairs behind the wall of each platform lead up to its paid end, gates across it, machines and shut ways out beyond them.
- * z: its middle along the platforms, y: its floor over them, l: its length, dir: the end (1 or -1 along z) where the stairs arrive; look { wall, floor, roof, step } finishes; esc: the sides with a moving stair; exits [{ wall: 'left' | 'right' | 'end', at, street }] at metres from the middle; more(hall, { X0, X1, z0, z1, zg }).
+ * z: its middle along the platforms, y: its floor over them, l: its length, dir: the end (1 or -1 along z) where the stairs arrive; look { wall, floor, roof, step } finishes; esc: the sides with a moving stair; exits [{ wall: 'left' | 'right' | 'end', at, street, rise, open }] at metres from the middle, open ones are given back as mouths for a gallery; gates 0: a room without them; more(hall, { X0, X1, z0, z1, zg }).
  */
 export async function midHall(K, S, { P = S.parts[0], z = 0, y = 4.9, l = 17, dir: e = 1, high = 2.9, look, wall, esc = [], gates = 5, machines = 2, exits = [], amb = [.08, .08, .078], room, tubes, zone = 'h0', more, lampPower = 1.3 }) {
   const F = S.floors, W = P.way, X0 = Math.min(...P.strips.map(q => q.x0)) - .2, X1 = Math.max(...P.strips.map(q => q.x1)) + .2, z0 = z - l / 2, z1 = z + l / 2, cx = (X0 + X1) / 2, zs = z + e * (l / 2 - 2.4), zg = z + e * (l / 2 - 6.2), run = y / .55, gaps = [], D = wall || look.wall, ends = e > 0 ? z0 : z1;
   const sides = [[1, X1], [-1, X0]].map(([d, X]) => ({ d, X, w: esc.includes(d) ? 1.75 : 1.3 })); for (const { X, w } of sides) gaps.push({ x: X, z: zs, w, h: 2.4 }); for (const q of exits) gaps.push(q.wall === 'end' ? { x: cx + q.at, z: ends, w: 1.3, h: 2.4 } : { x: q.wall === 'left' ? X0 : X1, z: z + q.at, w: 1.3, h: 2.4 });
   const n = 3, T = tubes || Array.from({ length: n }, (_, i) => { const x = X0 + (X1 - X0) * (i + .5) / n; return [x, high - .14, z0 + .5, x, high - .14, z1 - .5, lampPower, .08]; }), hall = new Hall(K, S, { way: W, zone, y, h: high, rects: [[X0, z0, X1, z1]], ring: [[X0, z1], [X0, z0], [X1, z0], [X1, z1]], gaps, wall: D, floor: look.floor, roof: look.roof, tubes: T, amb, room });
-  const gw = gates * .92, gx = e > 0 ? cx - gw / 2 : cx + gw / 2; hall.gates(gx, zg, e > 0 ? 0 : Math.PI, gates, e > 0 ? { lo: gx - X0, hi: X1 - gx - gw } : { lo: X1 - gx, hi: gx - gw - X0 }); if (machines) hall.machines(X0, zg - e * 3.2 - (e > 0 ? machines * 1.02 : 0), Math.PI / 2, machines);
+  const gw = gates * .92, gx = e > 0 ? cx - gw / 2 : cx + gw / 2; if (gates) hall.gates(gx, zg, e > 0 ? 0 : Math.PI, gates, e > 0 ? { lo: gx - X0, hi: X1 - gx - gw } : { lo: X1 - gx, hi: gx - gw - X0 }); if (machines) hall.machines(X0, zg - e * 3.2 - (e > 0 ? machines * 1.02 : 0), Math.PI / 2, machines);
   for (const { d, X } of sides) hall.guide([[cx, zg + e * 1.4], [cx, zs], [X, zs]]); hall.guide([[cx, zg - e * 1.4], [cx, ends + e * 1.2]]); for (const q of exits) { const r = LETTERS.out(S.sheet, q.street, 0); if (q.wall === 'end') hall.put(r, cx + q.at, 2.44, ends, 2.1, .3, e > 0 ? 0 : Math.PI, .5, '#101112'); else hall.put(r, q.wall === 'left' ? X0 : X1, 2.44, z + q.at, 2.1, .3, q.wall === 'left' ? Math.PI / 2 : -Math.PI / 2, .5, '#101112'); }
   { const yaw = e > 0 ? 0 : Math.PI, taken = exits.filter(q => q.wall === 'end').map(q => q.at), far = [[-4.6, () => LETTERS.plan(S.sheet, 0), 1.5, 1.6], [-2.6, () => signs.art(S.sheet, 1), 1.2, 1.75], [2.6, () => signs.art(S.sheet, 4), 1.2, 1.75], [4.6, () => signs.art(S.sheet, 2), 1.2, 1.75]]; for (const [u, r, w, h] of far) if (cx + u - w / 2 > X0 + .3 && cx + u + w / 2 < X1 - .3 && !taken.some(t => Math.abs(t - u) < 1.6 + w / 2)) hall.put(r(), cx + u, .55, ends, w, h, yaw, .45, '#141516'); }
   more?.(hall, { X0, X1, z0, z1, zg, zs, cx, e }); await hall.end();
   for (const [i, { d, X, w }] of sides.entries()) { const Xw = X - d * .2, off = w + .4, zo = zs + e * (run + off * 2 + 1.6), C = [[Xw, zo], [Xw + d * off, zo], [Xw + d * off, zs], [X, zs]].map(([x, q]) => W.out(x, q)), way = Way.round(C, 1.3), zn = `${zone}s${i}`; P.holes.push({ side: d, z0: zo - w, z1: zo + w }); F.link(P.zone, zn); F.link(zn, zone); const first = off + 1.1; passage(S, way, { h: 2.36, ...look, wall: D, y: P.y, segs: [[first, 0], [run, y], [Math.max(.3, way.s1 - first - run), 0]], w, zone: zn, esc: esc.includes(d) }); await breath(); (S.climb ??= []).push({ way, zones: [P.zone, zn, zone] }); }
-  for (const [i, q] of exits.entries()) { const [x, zz, ux, uz] = q.wall === 'end' ? [cx + q.at, ends, 0, -e] : [q.wall === 'left' ? X0 : X1, z + q.at, q.wall === 'left' ? -1 : 1, 0], a = W.out(x, zz), b = W.out(x + ux, zz + uz); await closed(S, { p: a, u: [b[0] - a[0], b[1] - a[1]], y, zone: `e0.${i}`, from: zone, look: { ...look, wall: D }, street: q.street }); await breath(); }
-  return { hall, X0, X1, z0, z1, zg, zs };
+  const mouths = []; for (const [i, q] of exits.entries()) { const [x, zz, ux, uz] = q.wall === 'end' ? [cx + q.at, ends, 0, -e] : [q.wall === 'left' ? X0 : X1, z + q.at, q.wall === 'left' ? -1 : 1, 0], a = W.out(x, zz), b = W.out(x + ux, zz + uz), u = [b[0] - a[0], b[1] - a[1]]; if (q.open) mouths.push({ p: a, u, y, zone, half: 1.3 }); else await closed(S, { p: a, u, y, zone: `e${zone.slice(1)}.${i}`, from: zone, look: { ...look, wall: D }, street: q.street, rise: q.rise }); await breath(); }
+  return { hall, X0, X1, z0, z1, zg, zs, mouths };
 }
 
 /** The halls of a station beyond the map: built by the kit at the ends of the platforms, each with its shut way to the street. L: [{ id, e, rise or share, exits: [{ wall: 'left' | 'right', at, street }] }]. */
 export async function farHalls(K, S, below, L, P = S.parts[0]) {
   S.street = []; S.links ||= []; S.plans ??= []; const all = []; for (const [i, o] of L.entries()) { const f = S.facts.halls.find(h => h.id === o.id), c = P.way.out(0, o.e * P.half), h = { ...f, ...o.look, D: [], P, e: o.e, x: c[0], z: c[1], top: P.y + (o.rise ?? 0) + 6, depth: o.rise ? 6 : 1, ...(o.rise && { rise: o.rise }), ...(o.share && { share: o.share }), gaps: [...(o.gaps || []), ...(o.exits || []).map(q => ({ wall: q.wall, at: q.at, half: 1.3 }))] }; S.plans.push(h); const R = await hall(S, h, i, below); if (!R) continue; S.rooms.set(o.id, R); all.push(R);
-    for (const [j, q] of (o.exits || []).entries()) { const G = R.way.at(-q.at), d = q.wall === 'right' ? 1 : -1; await closed(S, { p: R.way.out(d > 0 ? R.x1 : R.x0, q.at), u: [Math.cos(G.yaw) * d, Math.sin(G.yaw) * d], y: R.y, zone: `e${i}.${j}`, from: R.zone, look: { ...h.base, step: q.step }, street: q.street }); const yaw = d > 0 ? -Math.PI / 2 : Math.PI / 2; S.floors.in(R.zone); S.room({ ...R.light, map: S.sheet.map }, s => s.along(R.way, () => hang(s, LETTERS.out(S.sheet, q.street, 0), d > 0 ? R.x1 - .03 : R.x0 + .03, R.y + 2.44, q.at, 2.1, .3, yaw, .5))); S.floors.in(null); } await breath(); }
+    await shutters(S, R, h, i, o.exits || []); }
   return all;
 }
