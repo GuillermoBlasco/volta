@@ -2,7 +2,7 @@
 
 Written by `node tools/transit/list.mjs` from the survey, the timetable and the code; do not edit by hand.
 
-163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 155 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
+163 stations of the metro and of the FGC lines inside the city, 112 of them with ways down from the street of the game. The others lie beyond the edge of the map and are reached by train. 163 have a file of their own; the kit builds the rest from their survey ([TRANSIT.md](TRANSIT.md), "A station"). Interchanges stand in the list of each of their lines.
 
 ## L1
 
@@ -76,7 +76,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Espanya | L1 L8 | side platforms, island platform | 3 lifts, 7 stairs | [own file](../src/transit/special/espanya.js) | L1 is a great white vault of 1926 in a curve, its side arches cut into it like chapels and framed by grey concrete ribs with stepped, jagged edges, half art deco, half … |
 | Poble Sec |  | side platforms | 3 stairs, 1 lift | [own file](../src/transit/special/poble-sec.js) | Walls of rosy-beige marble in narrow upright slabs. |
 | Paral·lel | FM L2 | side platforms, platforms on both sides | 4 stairs, 1 lift | [own file](../src/transit/special/paral-lel.js) | Four tracks lie side by side: the two inner platforms are one broad floor, so changing from L3 to L2 is a walk across. |
-| Drassanes |  | side platforms | 2 stairs, 3 lifts | [own file](../src/transit/special/drassanes.js) | Wall, bench and floor of the platforms are one white moulded shell, like the inside of a boat or a train (rebuilt 2008 to 2009). |
+| Drassanes |  | side platforms | 1 stair, 4 lifts | [own file](../src/transit/special/drassanes.js) | Wall, bench and floor of the platforms are one white moulded shell, like the inside of a boat or a train (rebuilt 2008 to 2009). |
 | Liceu |  | side platforms | 4 stairs, 2 lifts | [own file](../src/transit/special/liceu.js) | The walls are backlit glass printed with thousands of plane-tree leaves, green, ochre and a few red, denser at the top and thinning to white below: the Rambla above … |
 | Catalunya | L1 L6 L7 | side platforms, platforms on both sides, one platform | 7 stairs, 3 lifts, 4 escalators | [own file](../src/transit/special/catalunya.js) | Below the head of the Rambla lies a round hall: black polished floor, white ceiling, a great brass chandelier like a crown with candles, a brass ring with the words … |
 | Passeig de Gràcia | L2 L4 | side platforms | 5 escalators, 3 lifts, 1 stair | [own file](../src/transit/special/passeig-de-gracia.js) | Three stations in one, 400 m from end to end, joined by a corridor of more than 250 m that every Barcelonan avoids. |
@@ -237,10 +237,10 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Catalunya | L1 L3 L7 | side platforms, platforms on both sides, one platform | 7 stairs, 3 lifts, 4 escalators | [own file](../src/transit/special/catalunya.js) | Below the head of the Rambla lies a round hall: black polished floor, white ceiling, a great brass chandelier like a crown with candles, a brass ring with the words … |
 | Provença | L7 | side platforms | 3 stairs, 2 lifts, 1 escalator | [own file](../src/transit/special/provenca.js) | Bright green help pillars (SOS, #3fa535) stand at the walls, small white spots on the ledge wash the vault with warm light. |
 | Gràcia | L7 | island platform | 1 lift, 2 stairs | [own file](../src/transit/special/gracia.js) | Sky blue columns and sky blue bands across the vault: the mark of the station. |
-| Sant Gervasi |  | side platforms | 1 stair, 1 lift | survey and kit | Lies just below Plaça Molina of L7; a stair joins platform 1 with platform 2 of Plaça Molina. |
-| Muntaner |  | platforms on both sides | 1 lift, 4 stairs | survey and kit | Three platforms for two tracks. |
-| La Bonanova |  | platforms on both sides | 1 lift, 2 stairs | survey and kit | Lemon-green tiles under a grey vault. |
-| Les Tres Torres |  | side platforms | 3 lifts, 3 stairs | survey and kit | Everything on one level just below the street: three parallel naves, trains in the middle one. |
+| Sant Gervasi |  | side platforms | 1 stair, 1 lift | [own file](../src/transit/special/sant-gervasi.js) | Lies just below Plaça Molina of L7; a stair joins platform 1 with platform 2 of Plaça Molina. |
+| Muntaner |  | platforms on both sides | 1 lift, 4 stairs | [own file](../src/transit/special/muntaner.js) | Three platforms for two tracks. |
+| La Bonanova |  | platforms on both sides | 1 lift, 2 stairs | [own file](../src/transit/special/la-bonanova.js) | Lemon-green tiles under a grey vault. |
+| Les Tres Torres |  | side platforms | 4 stairs, 2 lifts | [own file](../src/transit/special/les-tres-torres.js) | Everything on one level just below the street: three parallel naves, trains in the middle one. |
 | Sarrià | L12 | island platform | 3 stairs, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
 
 ## L7
@@ -250,9 +250,9 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Catalunya | L1 L3 L6 | side platforms, platforms on both sides, one platform | 7 stairs, 3 lifts, 4 escalators | [own file](../src/transit/special/catalunya.js) | Below the head of the Rambla lies a round hall: black polished floor, white ceiling, a great brass chandelier like a crown with candles, a brass ring with the words … |
 | Provença | L6 | side platforms | 3 stairs, 2 lifts, 1 escalator | [own file](../src/transit/special/provenca.js) | Bright green help pillars (SOS, #3fa535) stand at the walls, small white spots on the ledge wash the vault with warm light. |
 | Gràcia | L6 | island platform | 1 lift, 2 stairs | [own file](../src/transit/special/gracia.js) | Sky blue columns and sky blue bands across the vault: the mark of the station. |
-| Pl. Molina |  | side platforms | 2 stairs, 2 lifts | survey and kit | All yellow: walls and passages like a tube of lemon tiles. |
-| Pàdua |  | side platforms | 1 lift, 2 stairs | survey and kit | Cream tiled tubes: every passage is a small barrel. |
-| El Putxet |  | side platforms | 1 stair, 2 lifts | survey and kit | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
+| Pl. Molina |  | side platforms | 2 stairs, 2 lifts | [own file](../src/transit/special/placa-molina.js) | All yellow: walls and passages like a tube of lemon tiles. |
+| Pàdua |  | side platforms | 1 lift, 2 stairs | [own file](../src/transit/special/padua.js) | Cream tiled tubes: every passage is a small barrel. |
+| El Putxet |  | side platforms | 1 stair, 2 lifts | [own file](../src/transit/special/el-putxet.js) | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
 | Av. Tibidabo |  | one platform | 1 lift, 1 stair | [own file](../src/transit/special/avinguda-tibidabo.js) | End of the line under Plaça de John F. Kennedy: one track, two platforms. |
 
 ## L8
@@ -275,7 +275,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Reina Elisenda |  | side platforms | 3 lifts | survey and kit | Entrances below a road bridge. |
+| Reina Elisenda |  | side platforms | 3 lifts | [own file](../src/transit/special/reina-elisenda.js) | Entrances below a road bridge. |
 | Sarrià | L6 | island platform | 3 stairs, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
 
 ## Funicular de Vallvidrera
