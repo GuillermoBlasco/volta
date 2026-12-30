@@ -1,7 +1,8 @@
 // Guinardó | Hospital de Sant Pau, L4 (1974): brown tiles pressed with upright lines and with rings like drops falling into water, brown and cream floors, slats of cream; one comes onto both platforms from the side. The hall, new in 2009, is a black mirror with a long bright picture.
 import { tubes, sidehall, finish, LETTERS } from './clones/l4.js';
 
-const UP = 5.1, WEST = -33, EAST = -18, SOUTH = 6, ONE = 1.6, TWO = -10.2, OVER = -5.4, W = 2.05; // the hall: its floor and walls; where the stairs to each platform and the way over the tracks lie
+/** The hall: its floor and walls; where the stairs to each platform and the way over the tracks lie. */
+const UP = 5.1, WEST = -33, EAST = -18, SOUTH = 6, ONE = 1.6, TWO = -10.2, OVER = -5.4, W = 2.05;
 const tile = (S, dark) => S.finishes.add({ kind: 'tile', color: dark ? '#54463a' : '#78674f', joint: '#392e23', size: [9, 40], gap: .5, gloss: .4 }), cream = S => S.finishes.add({ kind: 'terrazzo', color: '#a8976c', size: [40, 40], joint: '#8b7c56', gap: .2, gloss: .95 }), steel = S => finish(S, 'metal', '#a9aba9', { gloss: .7 });
 /** Hills, a sun, houses, trees and the sea in flat bright colours: our own drawing of the idea, not of the picture that hangs there. */
 const mural = S => S.sheet.put('guinardo', 1700, 250, (g, w, h) => {
