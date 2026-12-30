@@ -45,4 +45,5 @@ export const OWN = {
   'torras-i-bages': 'more',
   'trinitat-vella': 'more',
   'baro-de-viver': 'more',
+  'hospital-de-bellvitge': 'more',
 };

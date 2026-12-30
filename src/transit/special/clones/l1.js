@@ -143,13 +143,24 @@ export function tiled(K, S, P, cut, o) {
   return { ...made, at, n };
 }
 
-/** Halls of a station beyond the street map, from the facts alone: at which end (`end` 1 or -1) they lie, how deep under the ground, and no door to the street. */
-export async function halls(K, S, below) {
-  const P = S.parts[0], ground = P.y + (P.part.depth || 8); S.plans = []; S.links ||= []; S.street = [];
-  for (const [i, h] of (S.facts.halls || []).entries()) {
-    const e = h.end ?? (i % 2 ? 1 : -1), [x, z] = P.way.out(0, e * (P.half + 20)), plan = { ...h, P, e, x, z, top: ground, D: [] };
-    S.plans.push(plan); const R = await hall(S, plan, i, below); if (R) S.rooms.set(h.id, R); await breath();
+/** Finishes of the stations opened in 1987 between Torrassa and Av. Carrilet: small white bricks, white mosaic, sand-coloured terrazzo, slate-grey hall tiles. */
+export const BRICK = { kind: 'tile', color: '#e6e3db', joint: '#b3afa5', size: [15, 7.5], gap: .35, gloss: .7, bond: true }, MOSAIC = { kind: 'tile', color: '#dedbd3', joint: '#4f4c45', size: [7, 7], gap: .6, gloss: .6 }, SAND = { kind: 'terrazzo', color: '#a8987a', joint: '#7d7059', size: [40, 40], gap: .12, gloss: 1.1 }, SLATE = { kind: 'tile', color: '#4c4b49', joint: '#2b2a28', size: [30, 30], gap: .4, gloss: .7 };
+/** The platforms that Florida and Can Serra have in common, tiled() with a red floor under a black vault of blocks; o changes what differs. */
+export function redFloor(K, S, P, cut, o) {
+  const mat = q => finish(S, q.kind, q.color, q), block = mat({ kind: 'concrete', color: '#57504a', size: [48, 120], gloss: .05 });
+  return tiled(K, S, P, cut, { h: 5.5, wire: 4.35, beams: 0, roof: vault({ f: block, from: 2.7, pow: 2.2 }), tile: mat(BRICK), pier: { f: mat(MOSAIC), every: 6.4, w: .72, deep: .5 }, ends: mat(BRICK), boxes: '#3b3735', bedColor: '#3b342e',
+    lamps: () => [[-.5, 2.96, -1.9, .06, { color: '#2f3031' }], [.62, 3.12, -2.3, .06, { w: .13, color: '#4b4d4e' }], [1.5, 3.9, .22, .4, { bare: true }]],
+    deck: { field: mat({ kind: 'concrete', color: '#8c2f27', size: [0, 0], gloss: 1.3 }), edge: mat({ kind: 'stone', color: '#d6d1c4', joint: '#a8a294', size: [60, 60], gap: .2, gloss: .5 }), w: .42, lines: [], guide: [1.72, 2.2], strip: mat({ kind: 'tile', color: '#d8d3c5', joint: '#6b665b', size: [40, 10], gap: .9, gloss: .5 }) },
+    band: { h: .38, strip: .2, lean: .06, out: .52 }, signAt: 2.3, ...o });
+}
+
+/** Halls of a station beyond the street map, from the facts alone: at which end they lie (`end` 1 or -1 along z), beside which platform if they lie level with it (`beside` 1 or -1), how high over the platforms (`rise`, else from their depth under the ground); no door to the street. */
+export async function halls(K, S, below, list = S.facts.halls || []) {
+  const P = S.parts[0], ground = P.y + (P.part.depth || 8); S.plans ||= []; S.links ||= []; S.street ||= []; S.rooms ??= new Map();
+  for (const h of list) {
+    const e = h.end ?? 1, [x, z] = P.way.out((h.beside || 0) * 9, e * (P.half + 20)), plan = { ...h, P, e, x, z, D: [], ...(h.rise === undefined ? { top: ground } : { top: P.y + h.rise + 4.5, depth: h.rise ? 4.5 : 1 }) };
+    const i = S.plans.length; S.plans.push(plan); const R = await hall(S, plan, i, below); if (R) S.rooms.set(h.id, R); await breath();
   }
 }
 
-export { close, dice, LETTERS };
+export { close, dice, breath, LETTERS };
