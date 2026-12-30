@@ -7,6 +7,8 @@ const LEAD = { metro: 40, rail: 60, funicular: 60, bus: 30 }, TAIL = { metro: 25
 const WINDOW = 40, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sum = d => { let a = 0; return d.map(v => a += v); };
 const breath = () => new Promise(r => setTimeout(r));
 
+/** Stations where OpenStreetMap marks the place of the trains' fronts at both ends of the platform, and not that of their middles: so many metres too far on. */
+const FRONTS = { 'mercat-nou': 45 }, ahead = stop => FRONTS[stop.station] || 0;
 export const T = { ready: false, pieces: [], kinds: [], lines: [], stops: [], stations: new Map(), entrances: [], feeds: [], tracks: [], patterns: [], profiles: [], /** The height of the street, for buses; nought until the game gives it. */ ground: null };
 let loading = null;
 
@@ -18,7 +20,7 @@ async function load(read) {
   T.stops = N.stops.map(([id, name, x, z, y, heading, station], i) => ({ i, id, name, x, z, y, heading, station: station || null, at: [] })); T.byId = new Map(T.stops.map(s => [s.id, s]));
   for (const s of N.stations) T.stations.set(s.id, { ...s, stops: [] });
   for (const s of T.stops) if (s.station) T.stations.get(s.station).stops.push(s);
-  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m })) }));
+  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m: m - ahead(T.stops[q]) })) }));
   T.days = {}; T.groups = {}; // op > service > [profile, starts]
   await take(await read('rail'), 0); await breath();
   const [B, W] = [await read('bus'), await read('buspath')]; await breath(); T.ways = W; await take(B, 1); T.ready = true; return T;
@@ -27,7 +29,7 @@ async function take(D, bus) {
   const p0 = T.patterns.length, r0 = T.profiles.length;
   for (const op in D.days) { if (T.days[op]) continue; T.days[op] = D.days[op]; T.groups[op] = new Map(); }
   D.patterns.forEach(([line, dir, way, head, stops, at]) => {
-    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; T.patterns.push(P); L.patterns.push(P);
+    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; if (!bus) P.at = P.at.map((m, i) => m - ahead(P.stops[i])); T.patterns.push(P); L.patterns.push(P);
     P.to = P.stops[P.stops.length - 1].station && T.stations.get(P.stops[P.stops.length - 1].station).name || P.stops[P.stops.length - 1].name; P.stops.forEach((s, i) => { if (i < P.stops.length - 1) s.at.push(P, i); });
   });
   if (bus) await breath();
