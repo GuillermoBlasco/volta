@@ -156,4 +156,12 @@ export const OWN = {
   'vall-d-hebron': 'more',
   gorg: 'more',
   'europa-fira': 'more',
+  'les-tres-torres': 'more',
+  padua: 'more',
+  'el-putxet': 'more',
+  'reina-elisenda': 'more',
+  'sant-gervasi': 'more',
+  'placa-molina': 'more',
+  'la-bonanova': 'more',
+  'muntaner': 'more',
 };

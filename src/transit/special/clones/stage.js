@@ -2,7 +2,7 @@
 // Places on a platform are u (metres from its rim towards the wall), y (metres above it) and z along the line, for both sides alike.
 import { breath } from '../../kit/shape.js'; import { lozenge, Screen, plainStreet, signs, hang, SANS } from '../../kit/signs.js'; import { T } from '../../timetable.js';
 
-const wide = line => /^L1$/.test(line) ? 1.62 : /^(L6|L7|S|L8|R|FGC)/.test(line) ? 1.48 : 1.44, TAU = Math.PI * 2;
+const wide = line => /^L1$/.test(line) ? 1.62 : /^(L6|L7|L8|L12|S|R|FGC)/.test(line) ? 1.48 : 1.44, TAU = Math.PI * 2;
 /** The number of a finish. Of paints and plain faces that nobody could tell apart one is enough: the table of a station is short. */
 export const finish = (S, kind, color, o = {}) => { const flat = /^(paint|plain|concrete|metal)$/.test(kind) && !(o.size?.[0] > 0), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); if (flat) { const L = S.palette ??= [], c = rgb(color), hit = L.find(q => q.kind === kind && Math.abs(q.gloss - (o.gloss ?? .2)) < .16 && q.c.every((v, i) => Math.abs(v - c[i]) < 5 + c[i] * .06)); if (hit) return hit.n; const n = S.finishes.add({ kind, color, ...o }); L.push({ kind, c, gloss: o.gloss ?? .2, n }); return n; } return S.finishes.add({ kind, color, ...o }); };
 export const dice = s => { let a = s * 4421 + 7; return () => (a = (a * 16807 + 5) % 2147483647) / 2147483647; };

@@ -2,7 +2,7 @@
 // Along the way of the part: -z is where its first track leads, x to its right, y 0 the platform. "side" is a strip of platform: q.wall 1 (its wall is at the right) or -1.
 import * as THREE from 'three'; import { T, point } from '../../timetable.js'; import { Shape, Way, breath } from '../../kit/shape.js'; import { Finishes } from '../../kit/surface.js'; import { hang, signs, Screen, plainStreet } from '../../kit/signs.js'; import { band, strip, stops, drinks } from './signs.js';
 
-const wide = l => l === 'L1' ? 1.62 : /^(L6|L7|S|L8|R|FGC)/.test(l) ? 1.48 : 1.44, gauge = l => l === 'L1' ? 1.674 : 1.435, mm = (a, b) => [Math.min(a, b), Math.max(a, b)];
+const wide = l => l === 'L1' ? 1.62 : /^(L6|L7|L8|L12|S|R|FGC)/.test(l) ? 1.48 : 1.44, gauge = l => l === 'L1' ? 1.674 : 1.435, mm = (a, b) => [Math.min(a, b), Math.max(a, b)];
 
 /** What every station has in the same colours. */
 const STUFF = {
