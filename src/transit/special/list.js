@@ -35,4 +35,7 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'placa-de-sants': 'more',
+  'la-pau': 'more',
+  maragall: 'more',
+  clot: 'more',
 };
