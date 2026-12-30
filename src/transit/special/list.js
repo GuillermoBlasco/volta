@@ -40,4 +40,5 @@ export const OWN = {
   'can-cuias': 'more',
   'parc-de-montjuic': 'more',
   'vallvidrera-inferior': 'more',
+  'vallvidrera-superior': 'more',
 };
