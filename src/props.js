@@ -1,4 +1,5 @@
 // Everything that stands on the pavement: lamps, seats, stops, stairs to the metro, trees, and the hire docks.
+import { isOpen } from './tunnel/cut.js';
 import { doors, doorsReady, inCell, stand, BUILT } from './transit/doors.js';
 import * as THREE from 'three';
 import { U, hash, project } from './data.js';
@@ -44,6 +45,8 @@ const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach(
 
 const BREAKABLE = new Set(['aparcabicis', 'patinet', 'parquimetre', 'carregador', 'armari', 'bustia', 'font_ferro', 'banc_fanal', 'escultura_columna', 'tanca_obra', 'terrassa', 'terrassa_petita']);
 
+/** Without what would hang over the ramp of a tunnel. */
+const clear = list => list.some(o => isOpen(o.x, o.z)) ? list.filter(o => !isOpen(o.x, o.z)) : list;
 export class Props {
   /** sp: streets.json. The docks are known for the whole city from the start, their bikes only where the window is. */
   constructor(sp, scene, T, streets, world) {
@@ -97,7 +100,7 @@ export class Props {
     for (const k of EARS) for (const o of L[k] || L.things[k] || []) (k in L ? this.L[k] ??= [] : this.L.things[k] ??= []).push(o);
     const give = (m, list) => {
       if (m === 'metro_entrada') list = list.filter(o => !BUILT[o.id]);
-      const q = this.crowds.get(m); if (!q || !list.length) return;
+      list = clear(list); const q = this.crowds.get(m); if (!q || !list.length) return;
       if (q.r) for (const item of list) {
         const prop = { item, fleet: q.f };
         if (m === 'semafor') prop.onBreak = () => { this.sigGrid.take(item, item.x, item.z, item.x, item.z); this.last = null; };
@@ -109,7 +112,7 @@ export class Props {
     for (const k in STREET) if (L[k]?.length) { lean(k, L[k]); for (const [m, list] of drawn(k, L[k])) { give(m, list); yield; } }
     const posts = [], bikes = [], kio = []; K.dock.forEach((d, k) => { const q = L.docks[k]; if (!q) return; const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw); d.slots = q.slots.map(([x, z], i) => { const p = at(x, z, q.yaw, { state: { light: 0 } }), b = at(x - fx * .82, z - fz * .82, q.yaw, { gone: hash(d.id, i) > .7 }); posts.push(p); bikes.push(b); return { p, b }; }); const n = d.slots.length; if (!d.slots.some(q => q.b.gone)) d.slots[n >> 1].b.gone = true; if (n > 1 && d.slots.every(q => q.b.gone)) d.slots[0].b.gone = false; const now = this.full?.get(d.id); if (now) fill(d, now.share, hash); if (q.sign) kio.push(at(...q.sign, q.yaw + Math.PI)); });
     give('bicing_dock', posts); give('bicing_bike', bikes); give('bicing_totem', kio); yield;
-    yield* this.green.add(c); yield* this.parking.add(c, L.rows); for (const [k, list] of Object.entries(L.things)) { this.thing(k, list, c); yield; } this.racks.add(c); yield;
+    yield* this.green.add(c); yield* this.parking.add(c, L.rows); for (const [k, list] of Object.entries(L.things)) { this.thing(k, clear(list), c); yield; } this.racks.add(c); yield;
     if (L.street_lamp) this.clutter.add('notice', notices(L.street_lamp.filter(oldTown)), c); this.stir(c);
   }
   *remove(c) {

@@ -14,13 +14,15 @@ export class Obstacles {
 
   /** Yields contacts without moving or breaking anything. Walls come last so nothing ends up inside a house. */
   *still(o) {
-    const S = this.streets, reach = Math.max(AROUND, o.hl + .3);
+    const S = this.streets, reach = Math.max(AROUND, o.hl + .3), T = o.player && S.tunnels;
+    if (T?.on) for (const i of T.on.inside.near(o.x, o.z, reach)) { const t = wallTouch(o, ...T.on.inside.side(i)); if (t) yield t; }
+    if (T?.below) return;
     for (const [bx, bz, dx, dz, hl, hw, , car] of S.parking?.boxes.near(o.x, o.z, reach) || []) { if (car) continue; const t = carTouch(o, { x: bx, z: bz, fx: dx, fz: dz, hl, hw }); if (t) yield t; }
     for (const q of S.parking?.stood?.near(o.x, o.z, reach) || []) { const t = carTouch(o, q); if (t) { t.parked = q; yield t; } }
     for (const q of this.heap) { const t = carTouch(o, q); if (t) yield t; }
     if (this.mine && this.mine !== o) { const t = carTouch(o, this.mine); if (t) yield t; }
     for (const q of S.posts.near(o.x, o.z, reach)) { const t = postTouch(o, ...q); if (t) { t.prop = q.prop; yield t; } }
-    for (const i of S.solid.near(o.x, o.z, reach)) { const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) { t.prop = S.wallProps?.get(i); yield t; } }
+    for (const i of S.solid.near(o.x, o.z, reach)) { if (o.player && S.mouths?.has(i)) continue; const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) { t.prop = S.wallProps?.get(i); yield t; } }
   }
 
   /** Is there room for outline o, with nobody standing or driving there? */
@@ -79,6 +81,7 @@ export class Obstacles {
   /** Yields hard contacts as [touch, vehicle or null]. Only the main collision pass collects breakables. */
   *touches(body, breakables) {
     const T = this.traffic;
+    if (body.player && this.streets.tunnels?.below) { for (const t of this.still(body)) yield [t, null]; return; }
     for (const v of T.v) {
       if (v.gone || v === T.aboard || T.types[v.t].slow || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
       const t = carTouch(body, this.outline(v)); if (t) yield [t, v];
@@ -92,14 +95,14 @@ export class Obstacles {
 
   /** Resolves contacts. tell(speed, touch, what) gets the impact speed in m/s and 'wall' or a vehicle, or the approach speed and 'prop' for a break. */
   settle(body, tell) {
-    const T = this.traffic, slid = [];
-    for (const v of T.v) {
+    const T = this.traffic, slid = [], below = body.player && this.streets.tunnels?.below;
+    if (!below) for (const v of T.v) {
       if (v.gone || !T.types[v.t].slow || Math.abs(v.x - body.x) > 6 || Math.abs(v.z - body.z) > 6) continue;
       const t = carTouch(body, this.outline(v)); if (!t) continue;
       const right = t.nx * Math.cos(v.yaw) + t.nz * Math.sin(v.yaw); this.shift(v, -(Math.sign(right) || 1) * (t.depth + .25));
     }
     const breakables = body.player && body.speed > 0 ? [] : null, met = [...this.touches(body, breakables)];
-    if (breakables && this.dockBikes && !body.light) {
+    if (breakables && !below && this.dockBikes && !body.light) {
       for (const item of this.dockBikes.grid.near(body.x, body.z, body.hl + 1)) {
         if (item.gone) continue;
         const t = postTouch(body, item.x, item.z, .5);

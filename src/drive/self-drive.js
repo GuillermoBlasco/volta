@@ -78,6 +78,7 @@ export class SelfDrive {
   }
   get active() { return !!this.goal; }
   get available() {
+    if (this.drive.streets.tunnels?.on) return false;
     const d = this.drive;
     return d.on && !d.car && !d.held && !d.leaving && !d.races.on && !d.working && !d.chase.on && !d.body.damage?.dead && !this.gps.fixed;
   }

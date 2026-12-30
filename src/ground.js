@@ -10,7 +10,7 @@ import { GROUND, ON_GROUND } from './cells.js';
 import { square } from './far-ground.js';
 import { H, lies, aloof, coarse, tile, untile, cutBeside, cutGeometry, lyingDepth } from './land.js';
 
-import { openChannel } from './harbour/channel.js';
+import { openChannel } from './harbour/channel.js'; import { carve } from './tunnel/cut.js';
 
 export const KERB = .12; export { WATER };
 const LAYER = [2, 6, 10, 14, 22]; // where road, paving, grass, gravel and sand begin in the row of a tile; 18 to 21 are kerbs and yellow lines
@@ -81,7 +81,7 @@ function* soil(c, mat) {
 }
 /** One layer of one tile. The workers cut it: coarse now, fine when the rider comes near. -> { x, z, g: its geometry as soon as it is there, make(): its mesh, shape(tol) } */
 function piece(p, n, ix, mat, x, z, size, channel) {
-  const geo = c => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.N, 3)); if (mat.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.P.length / 3 * 2), 2)); g.setIndex(new THREE.BufferAttribute(c.P.length / 3 > 65535 ? new Uint32Array(c.I) : new Uint16Array(c.I), 1)); return channel ? openChannel(g, x, z) : g; };
+  const geo = c => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.N, 3)); if (mat.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.P.length / 3 * 2), 2)); g.setIndex(new THREE.BufferAttribute(c.P.length / 3 > 65535 ? new Uint32Array(c.I) : new Uint16Array(c.I), 1)); return carve(channel ? openChannel(g, x, z) : g, x, z); };
   const q = { x, z, g: null, mesh: null, shape: tol => cutBeside(p, n, ix, x, z, tol, size, false, true).then(geo), make() { const m = new THREE.Mesh(q.g, mat); q.g = null; m.position.set(x, 0, z); m.receiveShadow = true; return m; } };
   cutBeside(p, n, Uint32Array.from(ix), x, z, coarse, size, true).then(c => { ix = c.T; q.g = geo(c); }); return q;
 }
