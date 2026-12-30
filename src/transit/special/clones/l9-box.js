@@ -42,7 +42,7 @@ export async function mezzanine(K, S, P, o) {
   const cheek = f.add(look.cheek), tread = f.add(look.tread), riser = f.add({ kind: 'plain', color: '#4b4946' }), nose = f.add({ kind: 'plain', color: '#1d1c1b', gloss: .3 }), bar = f.add(look.rail), glass = f.add({ kind: 'plain', color: '#a9d2c4', gloss: 1 }), edge = f.add({ kind: 'paint', color: '#2f8f70', gloss: .8 }), slab = f.add(look.slab || look.cheek), lamp = f.add({ kind: 'glow', color: '#fffdf8', glow: 6 }), roof = H.roof;
   if (o.lamps) { H.solid(s => { light.tubes.push(...o.tubes.map(t => [t[0], y1 + t[1], t[2], t[3], y1 + t[4], t[5], t[6] ?? 1.2, t[7] ?? .08])); o.lamps(s, { H, y: y1, f, lamp }); }); }
   H.solid(s => { for (const h of holes) { s.ceil(h.x0, h.z0, h.x1, h.z1, y1 + plan.high, roof); const lo = P.y + plan.under, W = [[[h.x0, h.z1], [h.x0, h.z0]], [[h.x1, h.z0], [h.x1, h.z1]], [[h.x0, h.z0], [h.x1, h.z0]], [[h.x1, h.z1], [h.x0, h.z1]]]; for (const [a, b] of W) s.wall(a, b, lo, y1, slab); } });
-  S.climbs = []; for (const [i, a] of plan.ways.entries()) { S.climbs.push(await climb(S, P, H, plan, a, i, { cheek, tread, riser, nose, bar, glass, edge })); await breath(); }
+  S.climbs = []; S.climbs.deck = y1; for (const [i, a] of plan.ways.entries()) { S.climbs.push(await climb(S, P, H, plan, a, i, { cheek, tread, riser, nose, bar, glass, edge })); await breath(); }
   for (const L of plan.lifts || []) { cabin(S, P, H, plan, L, f.add(look.shaft), f.add({ kind: 'metal', color: '#a4a8aa', gloss: .8 }), lamp); await breath(); }
   o.set?.(H, { f, F, y: y1 }); await H.end(); S.rooms ??= new Map(); F.in(null); return H;
 }
@@ -82,4 +82,4 @@ export async function stub(S, P, H, { x, z, turn, w = 1.6, deep = 3 }, look, zon
   const bars = f.add({ kind: 'slats', color: '#8f9496', gloss: .5, size: [9, .16] }), L = W.s1; S.room(p.light, s => s.along(W, () => s.quad([-w, H.y + 3, -L + .02], [w, H.y + 3, -L + .02], [w, H.y + 5.8, -L + .02], [-w, H.y + 5.8, -L + .02], bars, { uv: [[0, 0], [0, 2 * w], [2.8, 2 * w], [2.8, 0]] }))); F.wall(W.out(-w, -L + .15), W.out(w, -L + .15), H.y - 1, H.y + 6); F.in(null); return W;
 }
 /** The way she walks to try a station that has no door in the street: from the platform by one climb to a place of the hall and out. */
-export const tour = (S, P, k, more) => { const c = S.climbs[k]; S.tour = [[c.x, c.foot[1] - c.a.dir * 3], c.foot, c.in, c.mid, c.top, ...more].map(([x, z], i) => { const [u, v] = P.way.out(x, z); return S.world(u, i < 3 ? P.y : P.y + 5, v); }); };
+export const tour = (S, P, k, more) => { const c = S.climbs[k]; S.tour = [[c.x, c.foot[1] - c.a.dir * 3], c.foot, c.in, c.mid, c.top, ...more].map(([x, z], i) => { const [u, v] = P.way.out(x, z); return S.world(u, i < 3 ? P.y : S.climbs.deck, v); }); };

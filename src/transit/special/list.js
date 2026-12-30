@@ -42,4 +42,5 @@ export const OWN = {
   'esglesia-major': 'more',
   'santa-rosa': 'more',
   'can-peixauet': 'more',
+  'can-zam': 'more',
 };
