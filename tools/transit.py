@@ -306,10 +306,25 @@ def middles(R, t, run):
     return out
 
 
+def moved(R, t, at, names):
+    """The same middles with the platforms of MOVED where they really are."""
+    X, m = [], [0.]
+    for i in [t['tail'], *t['pieces'], t['head']]: q = R.pieces[i]['xz']; q = q[::-1] if i == t['tail'] else q; X += q[1:] if X else q
+    for a, b in zip(X, X[1:]): m.append(m[-1] + math.dist(a, b))
+    out = []
+    for v, name in zip(at, names):
+        by = MOVED.get(name) or next((MOVED[k] for l in t['lines'] for k in [f'{name}/{l}'] if k in MOVED), None)
+        if by: i = max(1, next((k for k, w in enumerate(m) if w >= v), len(m) - 1)); dx, dz = X[i][0] - X[i - 1][0], X[i][1] - X[i - 1][1]; way = dx * math.sin(math.radians(by[1])) - dz * math.cos(math.radians(by[1])); v += math.copysign(by[0], way)
+        out.append(v)
+    return out
+
+
 OVER = [('L1', 'L2'), ('L3', 'L5'), ('L6', 'L2'), ('L7', 'L2'), ('S1', 'L2'), ('S2', 'L2'), ('L6', 'L1'), ('L7', 'L1'), ('S1', 'L1'), ('S2', 'L1'), ('L5', 'L9S')]  # who passes over whom where OpenStreetMap does not say (trenscat.cat: Universitat, Diagonal; the others by their age)
 LEVELS = 5.5  # between the two tracks of a tube with two floors
 TUBE = ('L9N', 'L9S', 'L10N', 'L10S')
-upper = lambda line, d: (d == 0) != (line == 'L10S')  # the direction taken to run on the upper floor of L9 and L10; no source was found that names it
+upper = lambda line, d: (d == 0) == (line == 'L10S')  # the upper floor of L9 and L10 is track 2, towards La Sagrera, the airport and the Zona Franca; the lower one track 1, towards Can Zam, Gorg, Zona Universitaria and Collblanc (signs at Foneria and Foc, captions of trenscat.cat for ten stations)
+MOVED = {  # platforms that OpenStreetMap leaves out or draws in a wrong place: metres along a compass bearing. Each has two sources that agree: TMB's own point of the station or a platform drawn in OpenStreetMap, and the place of its halls and entrances
+    'alfons-x': (79, 65), 'besos': (78, 140), 'camp-de-l-arpa': (59, 46), 'bac-de-roda': (45, 45), 'encants': (20, 46), 'entenca': (18.6, 45), 'placa-molina': (57, 304), 'trinitat-nova/L3': (34.5, 292)}
 
 
 def heights(R, tr, known, stacked):
@@ -552,7 +567,7 @@ def main(raw, rails, facts=None, tiles=None):
     for t in tr:
         run = [R.pieces[t['tail']]['at'][-1]]
         for i in t['pieces']: run.append(run[-1] + R.pieces[i]['at'][-1])
-        t['at'] = middles(R, t, run); t['mid'] = {j: t['at'][j] for j in t['stop']}
+        t['at'] = moved(R, t, middles(R, t, run), [stops[t['stop'][j]]['station'] if j in t['stop'] else None for j in range(len(run))]); t['mid'] = {j: t['at'][j] for j in t['stop']}
         for j, q in t['stop'].items():
             F = depth.get(stops[q]['station'], {}); d = next((F[k] for l in t['lines'] for k in F if l in k.split(':')[0].split('/') or l.rstrip('NS') in k.split(':')[0].split('/') and l[-1] in 'NS'), None) or (F.get('L9') if t['lines'][0][:3] == 'L10' else None)
             if d:  # counted from the street before its doors, which on a hillside is not the ground over the platform
