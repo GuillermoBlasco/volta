@@ -44,7 +44,7 @@ export const halls = plan({
   rooms: { l10: { hall: true, at: [5375.2, -5900.2], dir: 128, y: ['L10N', 0] }, mig: { at: lower(23, 0), dir: 40.7, size: [25, 5], y: ['L2', 7], high: 2.8, look: CREAM, ads: true }, l2: { hall: true, at: lower(28.6, 4.6), dir: 40.7, y: ['L2', 7] } },
   ways: [
     { from: { part: 'L10N', at: upper(-54, 0), end: true }, to: 'l10', w: 1.5 }, { from: 'mig:far', to: 'l2', w: 1.5, look: CREAM },
-    { from: { part: 'L10N', at: upper(24, 0), pit: -1 }, to: { part: 'L2', at: lower(47, -5.95), end: true }, w: 1.5, esc: true, via: [upper(7.1, 0)] }, { from: { part: 'L10N', at: upper(-22, 0), pit: 1 }, to: { part: 'L2', at: lower(47, 5.95), end: true }, w: 1.5, esc: true, via: [upper(-4.75, 0)] },
+    { from: { part: 'L10N', at: upper(24, 0), pit: -1 }, to: { part: 'L2', at: lower(47, -5.95), end: true }, w: 1.5, esc: true, via: [upper(7.1, 0)] }, { from: { part: 'L10N', at: upper(-22, 0), pit: 1 }, to: { part: 'L2', at: lower(47, 5.95), end: true }, w: 1.5, esc: true, via: [upper(-5.6, 0)] },
     ...[1, -1].map(d => ({ from: { part: 'L2', at: lower(3, 8.2 * d), side: d }, to: `mig:back:${10.9 * d}`, w: 1.5, esc: true, look: CREAM, via: [lower(3, 10.9 * d)] })),
   ],
 });
