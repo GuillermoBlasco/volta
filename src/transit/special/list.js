@@ -37,4 +37,5 @@ export const OWN = {
   'casa-de-l-aigua': 'more',
   'torre-baro-vallbona': 'more',
   'ciutat-meridiana': 'more',
+  'can-cuias': 'more',
 };
