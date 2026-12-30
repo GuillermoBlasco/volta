@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   'palau-reial': 'more',
+  'maria-cristina': 'more',
 };
