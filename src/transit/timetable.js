@@ -7,6 +7,8 @@ const LEAD = { metro: 40, rail: 60, funicular: 60, bus: 30 }, TAIL = { metro: 25
 const WINDOW = 40, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sum = d => { let a = 0; return d.map(v => a += v); };
 const breath = () => new Promise(r => setTimeout(r));
 
+/** Stations where OpenStreetMap marks the place of the trains' fronts at both ends of the platform, and not that of their middles: so many metres too far on. */
+const FRONTS = { 'mercat-nou': 45 }, ahead = stop => FRONTS[stop.station] || 0;
 export const T = { ready: false, pieces: [], kinds: [], lines: [], stops: [], stations: new Map(), entrances: [], feeds: [], tracks: [], patterns: [], profiles: [], /** The height of the street, for buses; nought until the game gives it. */ ground: null };
 let loading = null;
 
@@ -18,7 +20,7 @@ async function load(read) {
   T.stops = N.stops.map(([id, name, x, z, y, heading, station], i) => ({ i, id, name, x, z, y, heading, station: station || null, at: [] })); T.byId = new Map(T.stops.map(s => [s.id, s]));
   for (const s of N.stations) T.stations.set(s.id, { ...s, stops: [] });
   for (const s of T.stops) if (s.station) T.stations.get(s.station).stops.push(s);
-  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m })) }));
+  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m: m - ahead(T.stops[q]) })) }));
   T.days = {}; T.groups = {}; // op > service > [profile, starts]
   await take(await read('rail'), 0); await breath();
   const [B, W] = [await read('bus'), await read('buspath')]; await breath(); T.ways = W; await take(B, 1); T.ready = true; return T;
@@ -27,7 +29,7 @@ async function take(D, bus) {
   const p0 = T.patterns.length, r0 = T.profiles.length;
   for (const op in D.days) { if (T.days[op]) continue; T.days[op] = D.days[op]; T.groups[op] = new Map(); }
   D.patterns.forEach(([line, dir, way, head, stops, at]) => {
-    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; T.patterns.push(P); L.patterns.push(P);
+    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; if (!bus) P.at = P.at.map((m, i) => m - ahead(P.stops[i])); T.patterns.push(P); L.patterns.push(P);
     P.to = P.stops[P.stops.length - 1].station && T.stations.get(P.stops[P.stops.length - 1].station).name || P.stops[P.stops.length - 1].name; P.stops.forEach((s, i) => { if (i < P.stops.length - 1) s.at.push(P, i); });
   });
   if (bus) await breath();
@@ -178,9 +180,11 @@ const piece = i => { const p = T.pieces[i]; return p.done ??= level(i, apart({ x
 const level = (i, q) => { const s = T.tracks.some(t => t.lines.includes('L12') && (t.pieces.includes(i) || t.tail === i || t.head === i)); if (s) for (let k = 0; k < q.x.length; k++) q.y[k] += 1.4 * Math.max(0, Math.min(1, 1 - (Math.hypot(q.x[k] + 3752, q.z[k] + 1312) - 90) / 420)); for (const [x, z, rail, flat, ease] of FLAT) for (let k = 0; k < q.x.length; k++) { const d = Math.hypot(q.x[k] - x, q.z[k] - z); if (d < flat + ease && Math.abs(q.y[k] - rail) < 6) { const t = Math.max(0, (d - flat) / ease); q.y[k] = rail + (q.y[k] - rail) * t * t * (3 - 2 * t); } } return q; };
 /** Stations in the open whose tracks climb and part along platforms that lie level: middle, height of the rail, how far level, how far to ease back. */
 const FLAT = [[-7673, -9013, 131.04, 84, 150]];
-/** Where OpenStreetMap draws both tracks side by side through a station whose platform really lies between them (la Sagrera, L1 and L5: 9 m wide; Tetuan with its hall between two galleries; Badalona Pompeu Fabra), or far apart where they lie close together under one roof (Encants, Bac de Roda, Sant Martí, Verneda, Artigues: less than nought): middle, way of the tracks, half the platform, how long they take to part, how far each moves to its right. */
+/** Where OpenStreetMap draws both tracks side by side through a station whose platform really lies between them (la Sagrera, L1 and L5: 9 m wide; Tetuan with its hall between two galleries; Badalona Pompeu Fabra; the middle ones of Glòries, Navas, Fabra i Puig and Sant Andreu), so close that two trains could not pass (Hostafrancs), or far apart where they lie close together under one roof (Encants, Bac de Roda, Sant Martí, Verneda, Artigues: less than nought): middle, way of the tracks, half the platform, how long they take to part, how far each moves to its right. */
 const APART = [[1423.4, -3956.4, -.032, 47, 62, 4.2], [1386.2, -3809.2, .002, 49, 55, 2.25],
-  [464.7, -872.5, .78, 48, 60, -3.8], [1049.3, -2232.2, .804, 48, 60, -1.9], [2101, -3095.5, .789, 51, 60, -2.2], [2570.7, -3560.3, .796, 51, 70, -2.95], [3326.7, -4763.6, .584, 48, 70, -2.25], [3978.4, -5190.3, .973, 48, 70, -1.85], [6208.1, -6881.2, .757, 50, 60, 2.9], [6175.8, -6847, .757, 10, 40, .15], [6240.4, -6915.4, .757, 14, 38, .55]];
+  [464.7, -872.5, .78, 48, 60, -3.8], [1049.3, -2232.2, .804, 48, 60, -1.9], [2101, -3095.5, .789, 51, 60, -2.2], [2570.7, -3560.3, .796, 51, 70, -2.95], [3326.7, -4763.6, .584, 48, 70, -2.25], [3978.4, -5190.3, .973, 48, 70, -1.85], [6208.1, -6881.2, .757, 50, 60, 2.9], [6175.8, -6847, .757, 10, 40, .15], [6240.4, -6915.4, .757, 14, 38, .55],
+  [1465, -1689.4, .111, 47, 55, 1.05], [1416.9, -3225.7, .005, 47, 60, 1.93], [1141.2, -4752.4, -.24, 47, 60, 2.2], [1767.9, -5511.1, -.03, 49, 55, .95],
+  [-2222.3, 1305.3, 1.602, 50, 110, .5]];
 function apart(q, turn) { for (const [x0, z0, yaw, half, ease, by] of APART) { const C = Math.cos(yaw), S = Math.sin(yaw), n = q.x.length, X = [], Z = []; let any = false; for (let k = 0; k < n; k++) { X[k] = q.x[k]; Z[k] = q.z[k]; const dx = X[k] - x0, dz = Z[k] - z0, u = dx * C + dz * S, v = Math.abs(dz * C - dx * S); if (v > half + ease || Math.abs(u) > 9 + v * .1) continue; const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1), dz2 = q.z[b] - q.z[a], dx2 = q.x[b] - q.x[a], s = Math.sign(-(dz2 * C - dx2 * S)), t = Math.min(1, (half + ease - v) / ease), w = turn * s * by * t * t * (3 - 2 * t); if (Math.abs(dz2 * C - dx2 * S) < .85 * Math.hypot(dx2, dz2)) continue; /* another line, crossing */ X[k] += C * w; Z[k] += S * w; any = true; } if (any) { q.was ??= [Float32Array.from(q.x), Float32Array.from(q.z)]; /* its metres stay those the timetable counts by */ for (let k = 0; k < n; k++) { q.x[k] = X[k]; q.z[k] = Z[k]; } } } return q; }
 /** Undoes the differences of differences of tools/transit.py. */
 function second(v, by) { const o = new Float32Array(v.length); let a = 0, d = 0; for (let i = 0; i < v.length; i++) { a += v[i]; d += a; o[i] = d / by; } return o; }

@@ -1,0 +1,32 @@
+// Fabra i Puig, L1, as it stands since 1998 (photographs of 2019 and 2020): three platforms in a bend, black, silver and signal red. Red shelters with backs of brushed steel along the walls, a dark mirror of metal over the middle platform.
+import { nave, close, vault, solid, LETTERS } from './clones/l1.js'; import { tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js';
+
+const GRANITE = { kind: 'granite', color: '#26292d', joint: '#50545a', size: [60, 60], gap: .2, gloss: 1.35 }, SPINE = .72;
+/** The bent back of a shelter over its seat: [metres in front of the wall, height]. */
+const BACK = [[.5, .52], [.3, .72], [.17, 1.05], [.13, 1.45], [.2, 1.85], [.36, 2.16], [.5, 2.3]];
+
+export function facts(f) { tidy(f, { ceiling: { kind: 'paint', color: '#161617' }, floor: GRANITE }); for (const h of f.halls) h.light = { amb: [.05, .05, .05], room: [[.03, .03, .03], [.2, .2, .2], [.02, .02, .02]] }; }
+export const dress = dressing({ '*': { beams: { f: { kind: 'paint', color: '#101011', gloss: .3 }, every: 2.6, h: .16, w: .3 } } });
+
+export async function stage(K, S, P, cut) {
+  const mat = (k, c, o) => S.finishes.add({ kind: k, color: c, ...o }), pale = mat('stone', '#c8c6bd', { joint: '#807e76', size: [60, 60], gap: .25, gloss: .35 }), foot = mat('paint', '#3c3f41', { gloss: .3 }), red = mat('paint', '#c4231b', { gloss: .6 }), steel = S.finishes.add({ kind: 'metal', sheet: 1, color: '#a5a8aa', joint: '#4b4d4f', size: [460, 13], gap: .35, gloss: .85 }), mirror = mat('metal', '#8b8f93', { gloss: .95 }), post = mat('paint', '#7d8c95', { gloss: .5 }), cream = mat('stone', '#d8cfb6', { joint: '#a39a82', size: [60, 60], gap: .2, gloss: .6 }), strip = mat('tile', '#cdc6b4', { joint: '#46433c', size: [40, 9], gap: 1, gloss: .45 }), black = mat('paint', '#121213', { gloss: .4 }), nord = LETTERS.out(S.sheet, 'Pg. Fabra i Puig', 1), sud = LETTERS.out(S.sheet, 'Concepció Arenal', -1);
+  const shelters = [-36, -27, -13, 12, 24, 36];
+  const { st, R } = nave(K, S, P, cut, {
+    h: 5.5, at: 2.32, wire: 4.45, beams: 0, bed: 'ballast', bedColor: '#2e2b28', amb: [.03, .03, .031], mirror: [[.02, .02, .022], [.18, .18, .18], [.02, .02, .02]],
+    lamps: a => a.wall ? [[-.5, 2.98, -2.4, .07, { color: '#5b5d5f' }]] : a.d > 0 ? [[1.75, 3.2, -2.3, .06, { w: .07, color: '#2b2c2e' }]] : [[1.35, 3.22, -2.1, .06, { w: .07, color: '#2b2c2e' }]],
+    roof: vault({ f: mat('concrete', '#2f2e2e', { size: [0, 0] }), from: 2.7, pow: 2.3, arches: { every: 4.6, w: .14, deep: .1, f: mat('concrete', '#171717', { size: [0, 0] }) }, more: (s, st) => {
+      const L = [[1.55, 3.42], [1.35, 3.3], [-1.35, 3.3], [-1.55, 3.42]], z0 = -st.half + 4, z1 = st.half - 4; st.skin(s, null, L, z0, z1, mirror); st.skin(s, null, L.map(([x, y]) => [x, y + .12]).reverse(), z0, z1, black); for (const e of [-1, 1]) st.skin(s, null, e > 0 ? [[1.55, 3.42], [1.55, 3.54]].reverse() : [[-1.55, 3.42], [-1.55, 3.54]], z0, z1, black);
+      for (let z = -st.half + 8; z < st.half - 5; z += 9) for (const o of [-.16, .16]) s.rod([SPINE, 0, z + o], [SPINE, 3.32, z + o], .055, post, 12);
+    } }),
+    deck: { field: mat(GRANITE.kind, GRANITE.color, GRANITE), edge: cream, w: .5, lines: [], guide: null }, under: { color: '#141312' },
+    wall: (s, a, L, st) => { for (const [p, q] of L) { st.skin(s, a, [[a.W, .14], [a.W, 2.32]], p, q, pale); st.skin(s, a, [[a.W - .02, 0], [a.W - .02, .14]], p, q, foot); st.skin(s, a, [[1.35, .003], [1.75, .003]], p, q, strip, { v: 1.35 }); }
+      const line = BACK.map(([d, y]) => [a.W - d, y]); for (const z of shelters) { if (st.gone(a, z - 2.4, z + 2.4) || (a.mod || []).some(m => m[0] < z + 2.4 && m[1] > z - 2.4)) continue; st.skin(s, a, line, z - 2.2, z + 2.2, steel); st.box(s, a, a.W - .86, a.W - .42, .4, .47, z - 2.2, z + 2.2, red); for (const u of [-1.9, 0, 1.9]) st.box(s, a, a.W - .8, a.W - .72, 0, .4, z + u - .03, z + u + .03, red, 'yY');
+        for (const e of [-1, 1]) { const Z = z + e * 2.24; for (const [o, turn] of [[-.05, -1], [.05, 1]]) for (let i = 1; i < line.length; i++) { const q = [[line[i - 1][0], line[i - 1][1]], [a.W, line[i - 1][1]], [a.W, line[i][1]], [line[i][0], line[i][1]]].map(([u, y]) => [st.X(a, u), y, Z + o]); s.quad(...((turn > 0) === (a.d > 0) ? q : q.reverse()), red); } st.skin(s, a, line.map(([u, y]) => [u - .012, y]), Z - .05, Z + .05, red); st.box(s, a, a.W - .5, a.W, .4, .54, Z - .05, Z + .05, red); } } },
+    band: { h: .36, strip: .2, lean: .1, out: .26 }, ends: mat('panel', '#8f9293', { joint: '#5c5f61', size: [120, 120], gap: .3, gloss: .5 }), info: a => ({ z: a.d * 3, l: 3.4, deep: .34, top: 2.6, color: '#d9d9d5' }), posters: a => a.wall ? [[-20.6, 1], [-18.9, 3], [17.2, 4], [18.9, 0]].map(([z, i]) => [z, i, { w: 1.25, h: 1.75, y: .35, glow: .75 }]) : [], hoses: a => a.wall ? [a.d * 31] : [], bins: a => a.wall ? [-32.5, 7.4, 20.6] : [], signs: a => a.wall ? [[-30, sud, nord], [29, sud, nord]] : [], screens: a => a.wall ? [] : [-11, 15], signAt: 1.4 });
+  for (const a of st.sides) if (a.wall) for (const z of shelters) if (!st.gone(a, z - 2.4, z + 2.4)) st.sits(a, z - 2, z + 2, a.W - .62, .47, .8);
+  for (const e of [-1, 1]) st.band(R, { ...st.sides.find(q => q.wall === 1 || q.d > 0), rim: SPINE, d: e, W: 1 }, { at: [-.05, 2.78], h: .36, strip: .16, thick: .05, z0: -st.half + 5, z1: st.half - 5 });
+  const plans = [LETTERS.plan(S.sheet, 0), LETTERS.plan(S.sheet, 1)]; R.solid(s => { for (const z of [-24, 21]) s.box(SPINE - .05, .78, z - 2.9, SPINE + .05, 2.62, z + 2.9, black); for (const z of [-6, 3, 32]) { s.box(-.42, .42, z - 1.6, .08, .48, z + 1.6, black); for (const u of [-1.2, 1.2]) s.box(-.2, 0, z + u - .04, -.14, .42, z + u + .04, post, 'yY'); s.pipe([[-.17, .48, z - 1.5], [-.17, .86, z - 1.5], [-.17, .86, z + 1.5], [-.17, .48, z + 1.5]], .022, post); } });
+  R.pic(s => { for (const z of [-24, 21]) for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { const r = plans[i % 2], m = z + (i - 1) * 1.9 * e, x = SPINE + e * .054, q = [[x, .86, m + e * .9], [x, .86, m - e * .9], [x, 2.54, m - e * .9], [x, 2.54, m + e * .9]]; s.quad(...q, 0, { k: .25, uv: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]] }); } });
+  for (const z of [-24, 21]) solid(st, SPINE - .05, z - 2.9, SPINE + .05, z + 2.9, 2.4); for (const z of [-6, 3, 32]) solid(st, -.42, z - 1.6, .08, z + 1.6, .8); for (let z = -st.half + 8; z < st.half - 5; z += 9) solid(st, SPINE - .06, z - .22, SPINE + .06, z + .22, 2.4);
+  await close(st);
+}
