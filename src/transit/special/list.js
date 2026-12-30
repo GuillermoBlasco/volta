@@ -39,4 +39,5 @@ export const OWN = {
   ecoparc: 'more',
   'zal-riu-vell': 'more',
   foneria: 'more',
+  foc: 'more',
 };
