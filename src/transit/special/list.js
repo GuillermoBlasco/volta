@@ -29,6 +29,7 @@ export const OWN = {
   'artigues-sant-adria': 'more',
   'sant-roc': 'more',
   'pep-ventura': 'more',
+  'badalona-pompeu-fabra': 'more',
   'hospital-clinic': 'more',
   'el-carmel': 'more',
   torrassa: 'more',
