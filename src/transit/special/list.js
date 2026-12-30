@@ -44,4 +44,5 @@ export const OWN = {
   'can-peixauet': 'more',
   'can-zam': 'more',
   'can-tries-gornal': 'more',
+  'les-moreres': 'more',
 };
