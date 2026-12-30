@@ -1,7 +1,7 @@
 import { usual, close, LETTERS } from './usual.js'; import { dice, finish } from './stage.js'; import { free, Hall } from './hall.js'; import { corridor } from './corridor.js'; import { hall, passage } from '../../kit/halls.js'; import { Way, breath } from '../../kit/shape.js'; import { STEEL } from '../../kit/surface.js'; import { signs, hang } from '../../kit/signs.js';
 
 /** The points of a flat round vault from its right foot over the crown to its left foot, and its height over any x. */
-export function vaulted(x0, x1, spring, crown, n = 24) {
+function vaulted(x0, x1, spring, crown, n = 24) {
   const m = (x0 + x1) / 2, w = (x1 - x0) / 2, rise = crown - spring, R = (w * w + rise * rise) / (2 * rise), y0 = crown - R, g = Math.asin(Math.min(1, w / R));
   return { line: Array.from({ length: n + 1 }, (_, i) => { const t = g - 2 * g * i / n; return [m + Math.sin(t) * R, y0 + Math.cos(t) * R]; }), top: x => y0 + Math.sqrt(Math.max(0, R * R - (x - m) ** 2)) };
 }
@@ -114,9 +114,6 @@ export function faces(S, id, e = .012) {
   if (G?.nG > 0) for (const [a, b] of [[R.x0, G.g0 - .13], [G.g0 + G.nG * G.pitch + .13, R.x1]]) if (b - a > 2.1 && !h.open) { put('row', a, b, (u, y) => [b - u, R.y + y, R.gz - .1 - e]); put('row', a, b, (u, y) => [a + u, R.y + y, R.gz + .1 + e]); }
   return { R, zone: h.zone, faces: L };
 }
-
-/** The way out and the way of the trains, for the boxes that hang across a platform. */
-export const outs = (sheet, ...streets) => streets.map(t => LETTERS.out(sheet, t, 0));
 
 export { usual, close, LETTERS, dice, breath };
 
