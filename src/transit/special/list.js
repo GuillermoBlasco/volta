@@ -35,4 +35,5 @@ export const OWN = {
   'avinguda-tibidabo': 'more',
   'sant-cugat-centre': 'more',
   horta: 'more',
+  vilapicina: 'more',
 };
