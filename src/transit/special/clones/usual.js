@@ -4,7 +4,7 @@ import { Stage, dice, LETTERS } from './stage.js';
 /**
  * o: { h: height of the roof, deck, under (for Stage), rows [[u or -(metres from the wall), y, power], ...], amb, mirror, wall(s, a, pieces): draws the wall for [[z0, z1], ...] from 0 to at; at, band {} or null, above: finish over the band, roof(s, st) or finish, beams, wire: height, bed, bedColor,
  *      up: light of the lamps that reaches the roof; street: the way out named over the band; split: { finish, holes [[z0, z1, y0, y1], ...], half } a wall between the two tracks, each side then has a room of its own; fields(a) -> [[z0, z1, u0, u1, finish], ...] on the floor; bars: height of steel bars across the platform;
- *      across: finish of a wall beyond a track without platform, ends: finish, info(a) -> { z, ... } or null, benches(a) -> [[z0, z1, {}], ...], posters(a) -> [[z, i, {}], ...], hoses(a), bins(a), signs(a) -> [[z, r, r2], ...], screens(a) -> [z, ...], tray: colour }
+ *      open: no walls at the ends, for a station in the open air; across: finish of a wall beyond a track without platform, ends: finish, info(a) -> { z, ... } or null, benches(a) -> [[z0, z1, {}], ...], posters(a) -> [[z, i, {}], ...], hoses(a), bins(a), signs(a) -> [[z, r, r2], ...], screens(a) -> [z, ...], tray: colour }
  * Gives { st, R }; then add, and `await close(st)`.
  */
 export function usual(K, S, P, cut, o = {}) {
@@ -24,7 +24,7 @@ export function usual(K, S, P, cut, o = {}) {
     if (o.split) R.solid(s => divide(s, st, sides[0], o.split, H)); if (o.bars) for (const a of sides) R.solid(s => bars(s, st, a, o.bars, H));
     for (const a of sides) if (o.fields) R.solid(s => { for (const [z0, z1, u0, u1, f] of o.fields(a)) st.skin(s, a, [[u0, .0015], [u1, .0015]], z0, z1, f, { v: u0 }); });
     // both ends: walls over the platforms with the ways of the halls, dark arches for the trains
-    R.solid(s => { const f = o.ends ?? black, wide = tracks.length > 1 ? Math.abs(tracks[1] - tracks[0]) : 0, ry = Math.min(2.1, H - 1.75); for (const e of [-1, 1]) { for (const a of sides) { const u1 = a.wall ? a.W + .02 : a.W; st.end(s, a, e, f, { y1: Math.min(H, 3), u1 }); st.end(s, a, e, black, { y1: H, y0: Math.min(H, 3), u1 }); }
+    if (!o.open) R.solid(s => { const f = o.ends ?? black, wide = tracks.length > 1 ? Math.abs(tracks[1] - tracks[0]) : 0, ry = Math.min(2.1, H - 1.75); for (const e of [-1, 1]) { for (const a of sides) { const u1 = a.wall ? a.W + .02 : a.W; st.end(s, a, e, f, { y1: Math.min(H, 3), u1 }); st.end(s, a, e, black, { y1: H, y0: Math.min(H, 3), u1 }); }
       if (wide && wide < 5) st.mouth(s, e, tracks[0] - st.rim, tracks[1] + st.rim, H, black, [{ x: (tracks[0] + tracks[1]) / 2, r: wide / 2 + 1.44, ys: 1.5, ry }]); else for (const t of tracks) { const a = o.split && sides[0], left = a ? null : st.sides.some(q => Math.abs(q.rim + st.rim - t) < .1), right = a ? null : st.sides.some(q => Math.abs(q.rim - st.rim - t) < .1), p = a ? [a.rim, mid + a.d * th].sort((p, q) => p - q) : [left ? t - st.rim : t - st.rim - .75, right ? t + st.rim : t + st.rim + .75]; st.mouth(s, e, ...p, H, black, [{ x: t, r: 1.42, ys: 1.7, ry: Math.min(1.7, H - 1.95) }]); } } });
   }
   return { st, R };
