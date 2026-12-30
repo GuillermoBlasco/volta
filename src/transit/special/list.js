@@ -122,4 +122,13 @@ export const OWN = {
   'vallvidrera-inferior': 'more',
   'vallvidrera-superior': 'more',
   'carretera-de-les-aigues': 'more',
+  'magoria-la-campana': 'more',
+  'ildefons-cerda': 'more',
+  gornal: 'more',
+  'sant-josep': 'more',
+  'lhospitalet-av-carrilet': 'more',
+  almeda: 'more',
+  'cornella-riera': 'more',
+  'sant-boi': 'more',
+  'moli-nou-ciutat-cooperativa': 'more',
 };
