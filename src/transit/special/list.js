@@ -51,4 +51,5 @@ export const OWN = {
   'rambla-just-oliveras': 'more',
   'can-serra': 'more',
   florida: 'more',
+  'santa-coloma': 'more',
 };
