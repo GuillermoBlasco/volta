@@ -7,8 +7,8 @@ const LEAD = { metro: 40, rail: 60, funicular: 60, bus: 30 }, TAIL = { metro: 25
 const WINDOW = 40, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sum = d => { let a = 0; return d.map(v => a += v); };
 const breath = () => new Promise(r => setTimeout(r));
 
-/** Stations where OpenStreetMap marks the place of the trains' fronts at both ends of the platform, and not that of their middles: so many metres too far on. */
-const FRONTS = { 'mercat-nou': 45 }, ahead = stop => FRONTS[stop.station] || 0;
+/** Stations where OpenStreetMap marks the place of the trains' fronts at both ends of the platform, and not that of their middles: so many metres too far on. `station > end of the track`: where it marks the wrong place for the trains of one direction only (Gorg, L2: under the island of L10, 71 m short of their platform). */
+const FRONTS = { 'mercat-nou': 45, 'gorg > paral-lel': -70.8 }, ahead = (stop, end) => FRONTS[`${stop.station} > ${end.station}`] ?? FRONTS[stop.station] ?? 0;
 export const T = { ready: false, pieces: [], kinds: [], lines: [], stops: [], stations: new Map(), entrances: [], feeds: [], tracks: [], patterns: [], profiles: [], /** The height of the street, for buses; nought until the game gives it. */ ground: null };
 let loading = null;
 
@@ -20,7 +20,7 @@ async function load(read) {
   T.stops = N.stops.map(([id, name, x, z, y, heading, station], i) => ({ i, id, name, x, z, y, heading, station: station || null, at: [] })); T.byId = new Map(T.stops.map(s => [s.id, s]));
   for (const s of N.stations) T.stations.set(s.id, { ...s, stops: [] });
   for (const s of T.stops) if (s.station) T.stations.get(s.station).stops.push(s);
-  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m: m - ahead(T.stops[q]) })) }));
+  await breath(); const K = await read('track'); await breath(); T.pieces = K.pieces; T.kinds = K.kinds; T.tracks = K.tracks.map((t, i) => ({ ...t, id: i, stops: t.stops.map(([q, m]) => ({ stop: T.stops[q], m: m - ahead(T.stops[q], T.stops[t.stops.at(-1)[0]]) })) }));
   for (const [line, x, z, up, flat, , stops] of LIFTED) if (stops) for (const s of new Set(T.tracks.filter(t => t.lines.includes(line)).flatMap(t => t.stops.map(q => q.stop)))) if (s.y !== undefined && Math.hypot(s.x - x, s.z - z) < flat) s.y += up;
   T.days = {}; T.groups = {}; // op > service > [profile, starts]
   await take(await read('rail'), 0); await breath();
@@ -30,7 +30,7 @@ async function take(D, bus) {
   const p0 = T.patterns.length, r0 = T.profiles.length;
   for (const op in D.days) { if (T.days[op]) continue; T.days[op] = D.days[op]; T.groups[op] = new Map(); }
   D.patterns.forEach(([line, dir, way, head, stops, at]) => {
-    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; if (!bus) P.at = P.at.map((m, i) => m - ahead(P.stops[i])); T.patterns.push(P); L.patterns.push(P);
+    const L = T.lines[line], P = { id: T.patterns.length, line: L, dir, headsign: D.heads[head], way, bus: !!bus, stops: sum(stops).map(i => T.stops[i]), at: Float32Array.from(sum(at), v => bus ? v : v / 10), profiles: [], path: null }; if (!bus) P.at = P.at.map((m, i) => m - ahead(P.stops[i], T.tracks[way].stops.at(-1).stop)); T.patterns.push(P); L.patterns.push(P);
     P.to = P.stops[P.stops.length - 1].station && T.stations.get(P.stops[P.stops.length - 1].station).name || P.stops[P.stops.length - 1].name; P.stops.forEach((s, i) => { if (i < P.stops.length - 1) s.at.push(P, i); });
   });
   if (bus) await breath();
@@ -179,9 +179,10 @@ const spread = v => { let d = 0, a = 0; return Float32Array.from(v, (q, i) => i 
 const piece = i => { const p = T.pieces[i]; return p.done ??= level(i, apart({ x: second(p[0], 100), z: second(p[1], 100), y: second(p[2], 100), about: p[3] }, T.tracks.some(t => t.tail === i) ? -1 : 1)); };
 /** Where the depths guessed for two lines contradict what one sees: line, place, how far up its rail comes, how far round it holds, how far to ease back, whether the platforms move with it. At Sarria the shuttle L12 shares an island with the trains to town; at Gorg L10 lies a storey above L2, not under it. */
 const LIFTED = [['L12', -3752, -1312, 1.4, 90, 420], ['L10N', 5331.9, -5937.7, 5, 75, 380, true], ['L2', 5285.3, -5883.7, -2.55, 75, 330, true]];
-const level = (i, q) => { for (const [line, x, z, up, flat, ease] of LIFTED) if (T.tracks.some(t => t.lines.includes(line) && (t.pieces.includes(i) || t.tail === i || t.head === i))) for (let k = 0; k < q.x.length; k++) q.y[k] += up * Math.max(0, Math.min(1, 1 - (Math.hypot(q.x[k] - x, q.z[k] - z) - flat) / ease)); for (const [x, z, rail, flat, ease] of FLAT) for (let k = 0; k < q.x.length; k++) { const d = Math.hypot(q.x[k] - x, q.z[k] - z); if (d < flat + ease && Math.abs(q.y[k] - rail) < 6) { const t = Math.max(0, (d - flat) / ease); q.y[k] = rail + (q.y[k] - rail) * t * t * (3 - 2 * t); } } return q; };
-/** Stations in the open whose tracks climb and part along platforms that lie level: middle, height of the rail, how far level, how far to ease back. */
-const FLAT = [[-7673, -9013, 131.04, 84, 150], [-5189.7, -2808.6, 286.04, 7.5, 24]];
+const serves = (line, i) => T.tracks.some(t => t.lines.includes(line) && (t.pieces.includes(i) || t.tail === i || t.head === i));
+const level = (i, q) => { for (const [line, x, z, up, flat, ease] of LIFTED) if (serves(line, i)) for (let k = 0; k < q.x.length; k++) q.y[k] += up * Math.max(0, Math.min(1, 1 - (Math.hypot(q.x[k] - x, q.z[k] - z) - flat) / ease)); for (const [x, z, rail, flat, ease, line] of FLAT) if (!line || serves(line, i)) for (let k = 0; k < q.x.length; k++) { const d = Math.hypot(q.x[k] - x, q.z[k] - z); if (d < flat + ease && (line || Math.abs(q.y[k] - rail) < 6)) { const t = Math.max(0, (d - flat) / ease); q.y[k] = rail + (q.y[k] - rail) * t * t * (3 - 2 * t); } } return q; };
+/** Stations whose tracks climb and part along platforms that lie level (Gorg: the two of L2, one of which passed close under the floor of L10): middle, height of the rail, how far level, how far to ease back, of which line alone. */
+const FLAT = [[-7673, -9013, 131.04, 84, 150], [-5189.7, -2808.6, 286.04, 7.5, 24], [5285.3, -5883.7, -9.71, 85, 200, 'L2']];
 /** Where OpenStreetMap draws both tracks side by side through a station whose platform really lies between them (la Sagrera, L1 and L5: 9 m wide; Gorg, L10: 11 m; Can Zam: 9 m; Tetuan with its hall between two galleries; Badalona Pompeu Fabra; the middle ones of Glòries, Navas, Fabra i Puig and Sant Andreu), so close that two trains could not pass (Hostafrancs), or far apart where they lie close together under one roof (Encants, Bac de Roda, Sant Martí, Verneda, Artigues: less than nought), or not quite level with each other beside a straight island (ZAL, Ecoparc, Magòria): middle, way of the tracks, half the platform, how long they take to part, how far each moves to its right: a number, or a list of them from the back of the platform to its front where that changes along it. */
 const APART = [[2384.5, -7850, -.026, 60, 80, [2.29, 2.1, 1.92, 2.08, 2.28]], [-3084.4, 7025.1, .434, 65, 50, [-.09, -.21, -.34, -.15, -.02]], [-2753, 6310, .431, 65, 60, [-.43, -.05]], [-2601.3, 2164.4, -2.348, 66, 60, [.47, .17, .08, .14, .23]],
   [1423.4, -3956.4, -.032, 47, 62, 4.2], [1386.2, -3809.2, .002, 49, 55, 2.25],
