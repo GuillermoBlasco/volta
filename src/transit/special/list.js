@@ -37,4 +37,5 @@ export const OWN = {
   'bon-pastor': 'more',
   'onze-de-setembre': 'more',
   mercabarna: 'more',
+  'parc-logistic': 'more',
 };
