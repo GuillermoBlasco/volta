@@ -13,7 +13,7 @@ export function studioPlot(streets, city) {
     *add(cell) {
       const { own } = cell.pack.head; if (!own || !cell.pack.get('gid').subarray(0, own).includes(GONE[0])) return;
       streets.wall(...toWorld(GATE.left, 0.1), ...toWorld(GATE.right, 0.1));
-      let parts; Promise.all([import('./unpack.js').then(m => m.unpack(FILE)), import('./finish.js')]).then(p => (parts = p), e => { console.error(NAME, e); parts = []; });
+      let parts; Promise.all([Promise.all([import('./unpack.js'), import('./surface.js')]).then(([{ unpack }, { KINDS }]) => unpack(FILE, KINDS)).then(({ shapes }) => shapes), import('./finish.js')]).then(p => (parts = p), e => { console.error(NAME, e); parts = []; });
       while (!parts) { yield 'wait'; if (cell.over) return; }
       const [shapes, finish] = parts; if (!shapes) return; const { solid } = finish.finishes();
       for (const k of ['skin', 'far']) { const m = stand(new Mesh(shapes[k], solid)); m.name = `${NAME} ${k}`; m.castShadow = m.receiveShadow = true; m.seenId = -1; cell.put(m); if (k === 'far') cell.studio = studioPlot.far = m; yield; }
