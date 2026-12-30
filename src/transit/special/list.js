@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   bogatell: 'more',
   llacuna: 'more',
+  poblenou: 'more',
 };
