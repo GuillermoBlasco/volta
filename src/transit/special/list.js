@@ -48,4 +48,5 @@ export const OWN = {
   'hospital-de-bellvitge': 'more',
   bellvitge: 'more',
   'av-carrilet': 'more',
+  'rambla-just-oliveras': 'more',
 };
