@@ -14,6 +14,9 @@ export const ROOMS = [
   ['bedroom2', 'bedroom', 2, 0, 0], ['bedroom3', 'bedroom', 2, 0, 2], ['bedroom1', 'bedroom', 2, 1, 2],
   ['bathroom2', 'bathroom', 2, 0, 1], ['bathroom1', 'bathroom', 2, 0, 2],
   ['study1', 'study', 2, 0, 2],
+  ['hall1', 'hall', 3.5, 0, 0], ['hall2', 'hall', 3.5, 0, 1], ['hall3', 'hall', 3.5, 1, 2],
+  ['office1', 'office', 3.5, 0, 2], ['meeting1', 'meeting', 3.5, 0, 2], ['classroom1', 'classroom', 3.5, 0, 2], ['ward1', 'ward', 3.5, 0, 2],
+  ['hotel1', 'hotel', 2, 0, 2], ['corridor1', 'corridor', 3.5, 0, 2], ['shopfloor1', 'shopfloor', 3.5, 0, 2], ['workshop1', 'workshop', 3.5, 0, 2],
 ];
 export const NAMES = ROOMS.map(r => r[0]);
 /** The run of rooms for a kind and an era: [first, how many]. A kind that has no room yet borrows the study's. */
