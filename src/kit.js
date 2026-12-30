@@ -195,7 +195,7 @@ const BEND = 'if (dot(kG, kG) > 0.) { mat2x3 kf = kFrame(normal); normal = norma
 /** GLSL: what compile() has written beside the colours of a landmark's windows, and whether a lamp burns in this room now. use: useOf() in src/models/_purpose.js, 1016 and more where nobody has written one. storey, home: any numbers that the rooms of one floor, or of one flat, share; id: the room's own, from 0 to 1. */
 const IN_USE = `
 #define kUse floor(vColor.a * 1024.)
-float inUse(float use, float storey, float home, float id) { int p = int(mod(use, 8.)); float house = floor(use / 8.), level = rNum(storey, house); if (rNum(level, 3.1) < .06) level = rNum(level, 5.3); /* no whole floor burns all night */ return p == 0 ? atHome(rNum(home + house, storey), roomOf(id, false), id) : atPlace(p, level, id); }
+float inUse(float use, float storey, float home, float id) { int p = int(mod(use, 8.)); float house = floor(use / 8.), level = rNum(storey, house); if (rNum(level, 3.1) < .06) level = rNum(level, 5.3); /* no whole floor burns all night */ return p == 0 ? atHome(rNum(home + house, storey), roomOf(id, 2), id) : atPlace(p, level, id); }
 // a nave is one room, whose windows all go dark at once, at an hour between eight and ten in the evening
 float inNave(float use) { return max(step(.12 + .6 * fract(floor(use / 8.) * .618), uPlaces.w), uWake.z); }`;
 function dress(s, code, { emissive = '', see = true, tone = '', shine = 1 } = {}) {
