@@ -43,4 +43,5 @@ export const OWN = {
   'sant-andreu': 'more',
   marina: 'more',
   'torras-i-bages': 'more',
+  'trinitat-vella': 'more',
 };
