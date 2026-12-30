@@ -142,3 +142,11 @@ Everything of this folder loads after the first ride has begun, never before: th
 ## Nothing new comes into the picture unprepared
 
 The first drawing of a material can stop the graphics card for half a second on a computer that has never run the game. `src/firsts.js` makes each one ready in secret, one at a time, and waits while somebody jumps or does a trick (`brace()`). Whoever adds things to a scene during the game calls `await LDN.firsts.ready(object, scene)` first. What comes without it is left out of the picture until it is ready.
+
+## Not yet
+- Platforms rest on photographs of 2015 to 2026; many halls only on those of 2005 to 2010, and several keep the plan of the kit, above all at interchanges. kamimura.com/?p=55211 has halls and gates of 160 stations from 2020.
+- One source alone says that the platforms of Maria Cristina, Sant Roc, Vilapicina, Can Vidalet, Penitents, Roquetes, Trinitat Vella, Guinardó and Sant Boi lie 15 to 90 m elsewhere. They stand where OpenStreetMap has them; a second source would move them (`MOVED` in `tools/transit.py`).
+- Drassanes (two entrances) and Congrés (Matanzas) have a lift in the street where stairs are: no corridor fits (`TIGHT` in `tools/transit/doors.mjs`). Fontana, Roquetes, Mundet, Via Júlia and the viaduct stations of L10 are entered on the level or through a building in reality.
+- Ernest Lluch: the entrance Cementiri de Sants lies on the edge of the map and cannot be used.
+- The long gallery of El Coll leads through one of its inner lifts.
+- The deep stations Horta, El Coll and El Carmel still have building steps of 10 to 20 ms.
