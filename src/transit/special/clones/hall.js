@@ -1,5 +1,5 @@
 // Halls whose plan is known: rooms with corners where they really are, rows of gates, ticket machines, and the ways up to the doors of the city. Everything in the frame of the station (x, z in metres, y above the first platform).
-import { H } from '../../../land.js'; import { breath, Way } from '../../kit/shape.js'; import { hang, signs, SANS } from '../../kit/signs.js'; import { passage, flights, WELL } from '../../kit/halls.js'; import { doorsOf } from '../../doors.js'; import { LETTERS, finish } from './stage.js';
+import { H } from '../../../land.js'; import { breath, Way } from '../../kit/shape.js'; import { hang, signs, SANS } from '../../kit/signs.js'; import { passage, flights, backing, WELL } from '../../kit/halls.js'; import { doorsOf } from '../../doors.js'; import { LETTERS, finish } from './stage.js';
 
 /** The doors of a station in its own frame: lx, lz, a (the way its steps go down), top (the pavement). */
 export function doors(S) { const fr = S.frame, c = Math.cos(fr.yaw), s = Math.sin(fr.yaw); return Object.fromEntries(doorsOf(S.id).map(d => [d.id, { ...d, w: d, lx: (d.x - fr.x) * c + (d.z - fr.z) * s, lz: (d.z - fr.z) * c - (d.x - fr.x) * s, a: d.yaw - fr.yaw, top: H(d.x - Math.sin(d.yaw) * .74, d.z + Math.cos(d.yaw) * .74) + .12 - fr.y }])); }
@@ -57,7 +57,7 @@ export function stairs(s, m, x0, x1, z0, y0, z1, y1) { const n = Math.max(1, Mat
 /** A steel rail with posts along points [x, y, z] of a floor. */
 export function rail(s, P, f, { h = .95, every = 1.2, low = .5 } = {}) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(L / every)), at = (t, y) => a.map((v, k) => v + (b[k] - v) * t + (k === 1 ? y : 0)); s.rod(at(0, h), at(1, h), .024, f, 8, .024, true); if (low) s.rod(at(0, low), at(1, low), .014, f, 6); for (let k = 0; k <= n; k++) s.rod(at(k / n, 0), at(k / n, h), .017, f, 6); } }
 export { escalator } from '../../kit/halls.js';
-export { finish, flights, passage, Way, WELL, LETTERS };
+export { finish, flights, passage, backing, Way, WELL, LETTERS };
 
 /** The facts of halls as the kit can build them: one finish for each height, dark ceilings, floors of today. o: { ceiling, floor } for all halls. */
 export function tidy(f, { ceiling = { kind: 'panel', color: '#2b2b2c', size: [30, 240] }, floor } = {}) { for (const h of f.halls || []) { const L = (h.wall || []).slice().sort((a, b) => a.from - b.from), W = []; for (const w of L) if (!W.length || w.from >= W.at(-1).to - .05) W.push({ ...w }); if (W.length) h.wall = W; h.ceiling ??= ceiling; if (floor) h.floor ??= floor; } }
