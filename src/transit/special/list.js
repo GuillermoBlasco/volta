@@ -45,4 +45,5 @@ export const OWN = {
   'can-zam': 'more',
   'can-tries-gornal': 'more',
   'les-moreres': 'more',
+  'el-prat-estacio': 'more',
 };
