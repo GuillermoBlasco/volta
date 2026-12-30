@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'palau-reial': 'more',
   'maria-cristina': 'more',
+  'les-corts': 'more',
 };
