@@ -22,6 +22,7 @@ export const OWN = {
   'sant-antoni': 'more',
   monumental: 'more',
   tetuan: 'more',
+  encants: 'more',
   'hospital-clinic': 'more',
   'el-carmel': 'more',
   torrassa: 'more',
