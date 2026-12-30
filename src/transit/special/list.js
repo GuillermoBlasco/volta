@@ -44,4 +44,5 @@ export const OWN = {
   llucmajor: 'more',
   'via-julia': 'more',
   'el-maresme-forum': 'more',
+  'besos-mar': 'more',
 };
