@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'zona-franca': 'more',
   'port-comercial-la-factoria': 'more',
+  ecoparc: 'more',
 };
