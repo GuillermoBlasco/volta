@@ -44,4 +44,5 @@ export const OWN = {
   penitents: 'more',
   montbau: 'more',
   canyelles: 'more',
+  valldaura: 'more',
 };
