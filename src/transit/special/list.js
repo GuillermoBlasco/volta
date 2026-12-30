@@ -38,4 +38,5 @@ export const OWN = {
   'la-pau': 'more',
   maragall: 'more',
   clot: 'more',
+  'trinitat-nova': 'more',
 };
