@@ -2,6 +2,8 @@
 
 The two one-way bores under Plaça de Lesseps can be driven through, by the player's car and by the cars and vans of the traffic: down from Travessera de Dalt and out on Ronda del General Mitre, and back. All other tunnels are still left out (docs/MAP.md).
 
+![Into the bore at night, among the traffic inside, and by day](tunnel-look.webp)
+
 | File | What it does |
 | --- | --- |
 | `src/tunnel/lesseps.js` | The lines of the bores, from OpenStreetMap, and how long the approaches stay level |
