@@ -1,5 +1,9 @@
 # On foot, underground and on board
 
+![At the desk of a train on L4, and the platforms of Valldaura, Mercat Nou, Magòria-La Campana, Bellvitge and Besòs Mar](metro-look.webp)
+
+Every metro station: [STATIONS.md](STATIONS.md).
+
 She can walk everywhere, go down into every metro and FGC station, tap her card, and ride trains and buses that run by the real timetable. Cards cost nothing. This page is the agreement between the parts: names and shapes here are fixed; whoever must change one changes this page in the same commit and says so.
 
 ## One clock
