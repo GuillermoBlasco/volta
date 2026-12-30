@@ -42,4 +42,5 @@ export const OWN = {
   'alfons-x': 'more',
   'guinardo-hospital-de-sant-pau': 'more',
   llucmajor: 'more',
+  'via-julia': 'more',
 };
