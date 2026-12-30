@@ -39,4 +39,5 @@ export const OWN = {
   'les-corts': 'more',
   'placa-del-centre': 'more',
   tarragona: 'more',
+  'poble-sec': 'more',
 };
