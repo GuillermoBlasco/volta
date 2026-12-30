@@ -40,4 +40,5 @@ export const OWN = {
   'selva-de-mar': 'more',
   joanic: 'more',
   'alfons-x': 'more',
+  'guinardo-hospital-de-sant-pau': 'more',
 };
