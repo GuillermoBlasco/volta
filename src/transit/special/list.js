@@ -47,4 +47,5 @@ export const OWN = {
   gavarra: 'more',
   'sant-ildefons': 'more',
   'cornella-centre': 'more',
+  'can-boixeres': 'more',
 };
