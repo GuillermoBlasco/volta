@@ -36,4 +36,5 @@ export const OWN = {
   'sant-cugat-centre': 'more',
   'bon-pastor': 'more',
   'onze-de-setembre': 'more',
+  mercabarna: 'more',
 };
