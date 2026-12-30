@@ -39,4 +39,5 @@ export const OWN = {
   'virrei-amat': 'more',
   congres: 'more',
   'camp-de-l-arpa': 'more',
+  entenca: 'more',
 };
