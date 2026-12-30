@@ -40,4 +40,5 @@ export const OWN = {
   congres: 'more',
   'camp-de-l-arpa': 'more',
   entenca: 'more',
+  'sant-pau-dos-de-maig': 'more',
 };
