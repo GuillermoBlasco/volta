@@ -41,4 +41,5 @@ export const OWN = {
   singuerlin: 'more',
   'esglesia-major': 'more',
   'santa-rosa': 'more',
+  'can-peixauet': 'more',
 };
