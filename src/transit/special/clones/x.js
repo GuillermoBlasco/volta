@@ -23,8 +23,8 @@ class Layout {
   }
   ground([x, z]) { return H(x, z) + .12 - this.S.frame.y; }
   part(id) { return typeof id === 'number' ? this.S.parts[id] : this.S.parts.find(P => P.part.line.split('/').includes(id)); }
-  /** A height as a plan gives it: ['L1', 4.2] is 4.2 m over the platforms of L1, -6 is 6 m under the street. */
-  level(y, at) { return Array.isArray(y) ? this.part(y[0]).y + y[1] : this.ground(at) + y; }
+  /** A height as a plan gives it: ['L1', 4.2] is 4.2 m over the platforms of L1, -6 is 6 m under the street, { sea: 36 } a true height. */
+  level(y, at) { return y?.sea !== undefined ? y.sea - this.S.frame.y : Array.isArray(y) ? this.part(y[0]).y + y[1] : this.ground(at) + y; }
   finish(look) { const f = q => this.S.finishes.add(q), L = { ...this.look, ...look }, wall = L.wall.map(w => [w.from, w.to, f({ kind: w.kind, color: w.color, joint: w.joint, gloss: w.gloss ?? .45, size: w.size, gap: w.gap, bond: w.bond, sheet: w.sheet })]); wall[0][0] = 0; wall.at(-1)[1] = 9; return { wall, floor: f(L.floor), roof: f(L.roof), step: L.step }; }
 
   /** Takes the halls and landings in; nothing is built yet. */
@@ -37,25 +37,28 @@ class Layout {
   /** What a hall with gates needs to know before the kit builds it: its doors, how wide it will be, and where its own door towards the trains lies. */
   gated(p) {
     const { r, id } = p, h = p.h = { ...this.S.facts.halls?.find(h => h.id === id), ...r, id }, D = p.D = this.S.street.filter(d => h.entrances?.includes(d.id)); if (r.ends !== undefined) { p.P = this.part(r.ends); const q = along(p.P.way, p.at); p.e = Math.sign(q.z) || 1; return; }
-    p.half = r.port || 1.5; const wide = Math.max(8.5, D.length * 3.5, (h.gates || 4) * .95 + 2.5, h.wide || 0, 2 * p.half + .8); p.mouth = add(add(p.at, p.right, (wide / 2 - p.half - .4) * (r.hand === 'right' ? 1 : -1)), p.out, -PORT);
+    p.half = r.port || 1.5; const wide = p.wide = Math.max(8.5, D.length * 3.5, (h.gates || 4) * .95 + 2.5, h.wide || 0, 2 * p.half + .8); p.mouth = add(add(p.at, p.right, (wide / 2 - p.half - .4) * (r.hand === 'right' ? 1 : -1)), p.out, -PORT);
   }
 
   /** One end of a passage: its middle on the threshold, the way out n, and what it opens. target: where the passage goes from there. */
   end(ref, target, half) {
-    if (typeof ref !== 'string') return this.platform(ref, half); const [id, door] = ref.split(':'), p = this.places.get(id); if (!p) throw new Error(`${this.S.id}: no room called ${id}`);
-    if (p.h && !/^(left|right)$/.test(door)) return { node: id, zone: p.zone + 's0', y: p.y, at: p.mouth, n: [-p.out[0], -p.out[1]], half: p.half, port: true, hall: p, out: false };
+    if (ref.point) return this.beyond(ref, target, half); if (typeof ref !== 'string') return this.platform(ref, half); const [id, door] = ref.split(':'), p = this.places.get(id); if (!p) throw new Error(`${this.S.id}: no room called ${id}`);
+    if (p.h && door === 'far') { const x = (r => (r.hand === 'right' ? -1 : 1) * (p.wide / 2 - p.half - .4))(p.r) + (+ref.split(':')[2] || 0); p.holes.push({ wall: 'far', at: x, half: 1.3 }); return { node: id, zone: p.zone, y: p.y, half: 1.3, n: p.out, hall: p, out: true, get at() { return p.R.way.out(x, -p.R.Lh); }, get in() { return p.R.way.out(x, 1.2 - p.R.Lh); } }; }
+    if (p.h && !/^(left|right)$/.test(door)) return { node: id, zone: p.zone + 's0', y: p.y, at: p.mouth, n: [-p.out[0], -p.out[1]], half: p.half, port: true, hall: p, out: false, get in() { return p.R.way.out(0, -1); } };
     if (p.h) { const s = door === 'left' ? -1 : 1, z = +ref.split(':')[2] || GAP, x = q => (s < 0 ? p.R.x0 : p.R.x1) - s * q; p.holes.push({ wall: door, at: z, half }); return { node: id, zone: p.zone, half, hall: p, out: z < OUT, get y() { return p.R.y; }, get at() { return p.R.way.out(x(0), z); }, get n() { const a = p.R.way.out(x(0), z), b = p.R.way.out(x(1), z); return [a[0] - b[0], a[1] - b[1]]; }, get in() { return p.R.way.out(x(1.2), z); } }; }
     const [w, l] = p.r.size, d = [target[0] - p.at[0], target[1] - p.at[1]], u = d[0] * p.right[0] + d[1] * p.right[1], v = d[0] * p.out[0] + d[1] * p.out[1], across = door ? /left|right/.test(door) : Math.abs(u) / w > Math.abs(v) / l, s = door ? (/right|far/.test(door) ? 1 : -1) : Math.sign(across ? u : v) || 1, span = (across ? l : w) / 2 - half - .12, fixed = ref.split(':')[2]; let pos = fixed !== undefined ? +fixed : clamp(across ? v : u, -span, span);
     if (span < -.01) console.warn(`${this.S.id}: ${id} is too small for a passage ${2 * half} m wide`); const same = p.holes.filter(q => q.across === across && q.s === s); for (const q of same) if (Math.abs(q.pos - pos) < q.half + half + .1) { const e = pos >= q.pos ? 1 : -1, there = q.pos + e * (q.half + half + .12); pos = Math.abs(there) <= span ? there : q.pos - e * (q.half + half + .12); }
     const axis = across ? p.right : p.out, side = across ? p.out : p.right, at = add(add(p.at, axis, s * (across ? w : l) / 2), side, pos), n = [axis[0] * s, axis[1] * s], hole = { across, s, pos, half, at, n }; p.holes.push(hole); return { node: id, zone: p.zone, y: p.y, at, n, half, in: add(at, n, -.9), hole };
   }
+  /** An end fixed in the world, for a passage that two stations share: o.point, o.dir the way out of it, o.sea its height, o.room the wall of a landing of this station that lies there; without it the other station begins behind it. */
+  beyond(o, target, half) { const at = this.local(o.point), yaw = o.dir * RAD - this.S.frame.yaw, n = [Math.sin(yaw), -Math.cos(yaw)], y = o.sea - this.S.frame.y, here = o.room && this.end(o.room, target, half); if (here && (dist(here.at, at) > .06 || Math.abs(here.y - y) > .03)) console.warn(`${this.S.id}: ${o.room} lies ${dist(here.at, at).toFixed(2)} m beside the shared passage, ${(here.y - y).toFixed(2)} m higher`); return { ...(here || { node: 'away', zone: 'away', in: null }), at, n, y, half }; }
   /** An opening in a platform. o: { part, at: [x, z] of the game, side: 1 | -1 which platform, end: at its end instead of in its wall, y: metres over the platform }. */
   platform(o, half) {
     const P = this.part(o.part), p = along(P.way, this.local(o.at)), q = P.strips.find(q => o.side !== undefined && q.wall === o.side) || P.strips.slice().sort((a, b) => Math.abs((a.x0 + a.x1) / 2 - p.x) - Math.abs((b.x0 + b.x1) / 2 - p.x))[0], node = P.zone + ':' + P.strips.indexOf(q), base = { node, zone: P.zone, y: P.y, half, P, strip: q };
     if (o.end) { const e = Math.sign(p.z) || 1, span = (q.x1 - q.x0) / 2 - half - .1, x = (q.x0 + q.x1) / 2 + clamp(o.x ?? p.x - (q.x0 + q.x1) / 2, -Math.max(0, span), Math.max(0, span)), yaw = P.way.at(-e * P.half).yaw + (e > 0 ? Math.PI : 0), n = [Math.sin(yaw), -Math.cos(yaw)], at = P.way.out(x, e * P.half); P.holes.push({ end: e, x0: x - half, x1: x + half }); return { ...base, at, n, in: add(at, n, -2.5) }; }
     const z = clamp(p.z, -P.half + half + .6, P.half - half - .6), s = q.wall || (p.x > (q.x0 + q.x1) / 2 ? 1 : -1), x = s > 0 ? q.x1 : q.x0, at = P.way.out(x, z), i = P.way.out(x - s, z); P.holes.push({ side: s, z0: z - half, z1: z + half }); return { ...base, at, n: [at[0] - i[0], at[1] - i[1]], in: add(at, [at[0] - i[0], at[1] - i[1]], -Math.min(1.5, (q.x1 - q.x0) / 2)) };
   }
-  centre(ref) { return typeof ref === 'string' ? this.places.get(ref.split(':')[0]).at : this.local(ref.at); }
+  centre(ref) { if (ref.point) return this.local(ref.point); if (typeof ref !== 'string') return this.local(ref.at); const [id, door] = ref.split(':'), p = this.places.get(id); return !door && p.mouth || p.at; /* a landing opens just where the door of the hall stands */ }
 
   /** Finds both ends of every passage, so that rooms know their openings before they are built. */
   join() {
@@ -85,7 +88,14 @@ class Layout {
   }
   /** A long way with a look of its own (corridor.js), sloping gently. */
   async long(w) {
-    const { S } = this, end = e => ({ p: e.at, u: e.n, y: e.y, zone: e.zone, half: e.half }); (S.doorways ??= new Map()).set(w, { from: end(w.A), to: end(w.B) }); const had = S.routes2?.length || 0, c = await corridor(S, w, { ...w.o.long, w: w.o.long.w || w.half, via: () => w.via }); S.routes2.splice(had); w.way = c.way; w.zone = c.zone; w.y = c.y;
+    const { S } = this, end = e => ({ p: e.at, u: e.n, y: e.y, zone: e.zone, half: e.half }); (S.doorways ??= new Map()).set(w, { from: end(w.A), to: end(w.B) }); const had = S.routes2?.length || 0, c = await corridor(S, w, { ...w.o.long, w: w.o.long.w || w.half, via: () => w.via }); S.routes2.splice(had); w.way = c.way; w.zone = c.zone; w.y = c.y; if (w.o.next) this.share(w);
+  }
+
+  /** A passage whose other half belongs to the next station, which builds the same one: past the middle she stands on that one's floor, and nothing of it can be seen. Until the other is ready a door of steel and glass shuts its end. */
+  share(w) {
+    const { S, F, below } = this, len = w.way.s1, away = w.A.node === 'away' ? 0 : len, gone = away ? s => s > len / 2 + 1 : s => s < len / 2 - 1, fin = q => S.finishes.add(q), wide = w.o.long.w || w.half, y = w.y(away); F.in(w.zone); F.wall(w.way.out(-wide, -Math.abs(away - .3)), w.way.out(wide, -Math.abs(away - .3)), y - .2, y + 3);
+    S.room({ box: [-wide, y, -len, wide, y + 3, 0], tubes: [[-wide, y + 2.6, -Math.abs(away - 1.6), wide, y + 2.6, -Math.abs(away - 1.6), 1, .04]], amb: [.08, .08, .08], room: [[.1, .1, .1], [.3, .3, .3], [.1, .1, .1]] }, k => k.along(w.way, () => { const z = -Math.abs(away - .25), steel = fin({ kind: 'metal', color: '#9a9fa0', gloss: .7 }), pane = fin({ kind: 'glow', color: '#aebcc0', glow: .5 }); const top = (w.o.long.high || 2.7) - .02; k.box(-w.half, y, z - .04, w.half, y + top, z + .04, pane, 'xXyY'); for (const x of [-w.half, 0, w.half]) k.box(x - .05, y, z - .07, x + .05, y + top, z + .07, steel, 'yY'); for (const h of [.02, 1.0, 2.36]) k.box(-w.half, y + h, z - .07, w.half, y + h + .06, z + .07, steel, 'xX'); })); F.in(null);
+    let asked = false, close = null; S.ticks.push(() => { const foot = below.foot; if (!below.need || foot?.floor !== F) return; close ??= F.round(w.zone, 3); if (close.has(F.now) && !asked) { asked = true; below.doors?.held?.add(w.o.next); below.need(w.o.next).catch(() => {}).finally(() => { asked = false; }); } if (F.now !== w.zone) return; const s = -along(w.way, this.local([foot.pos.x, foot.pos.z])).z; if (!gone(s)) return; for (const other of below.here) if (other.id === w.o.next && other.live) foot.land(other.floors); });
   }
 
   /** A room without gates where passages meet. */
@@ -110,9 +120,10 @@ class Layout {
   lay() {
     const { S } = this, W = L => L.map(([x, z, y]) => S.world(x, y, z)), strips = S.parts.flatMap(P => P.strips.map((q, i) => ({ P, q, node: P.zone + ':' + i }))); S.links ||= [];
     for (const [i, a] of strips.entries()) { const D = this.reach(a.node);
-      for (const [id, tails] of this.tails) { const to = D.get(id); if (!to) continue; const last = to.steps.at(-1), [w, on] = last, e = on ? w.B : w.A, pts = this.points(to.steps), hall = this.places.get(id).zone, rest = [...new Set(to.steps.flatMap(([w]) => [w.A.zone, w.zone, w.B.zone]))]; for (const t of tails) { if (S.routes.some(r => r.part === a.P.zone && r.side === (a.q.wall || 1) && r.door === t.door)) continue; const mouth = t.zones[3]; S.routes.push({ door: t.door, part: a.P.zone, side: a.q.wall || 1, zones: [a.P.zone, e.port ? hall + 's0' : w.zone, hall, mouth, ...rest.filter(z => z !== a.P.zone && z !== hall)], pts: [...W(pts), ...t.pts.slice(e.port ? 2 : e.out ? 6 : 4)] }); } }
+      for (const [id, tails] of this.tails) { const to = D.get(id); if (!to) continue; const last = to.steps.at(-1), [w, on] = last, e = on ? w.B : w.A, pts = this.points(to.steps), hall = this.places.get(id).zone, rest = [...new Set(to.steps.flatMap(([w]) => [w.A.zone, w.zone, w.B.zone]))]; for (const t of tails) { if (S.routes.some(r => r.part === a.P.zone && r.side === (a.q.wall || 1) && r.door === t.door)) continue; const mouth = t.zones[3]; S.routes.push({ door: t.door, part: a.P.zone, side: a.q.wall || 1, zones: [a.P.zone, e.port ? hall + 's0' : w.zone, hall, mouth, ...rest.filter(z => z !== a.P.zone && z !== hall)], pts: [...W(pts), ...t.pts.slice(e.out ? 6 : 4)] }); } }
       for (const b of strips.slice(i + 1)) { const to = D.get(b.node); if (!to || b.P === a.P) continue; S.links.push({ from: a.P.zone, to: b.P.zone, side: a.q.wall || 1, sideTo: b.q.wall || 1, halls: [], length: Math.round(to.d), paid: this.paid(to.steps), zones: [a.P.zone, ...new Set(to.steps.flatMap(([w]) => [w.A.zone, w.zone, w.B.zone]).filter(z => z !== a.P.zone && z !== b.P.zone)), b.P.zone], pts: W(this.points(to.steps)) }); } }
     for (const w of this.ways) if (!w.kit) (S.routes2 ||= []).push({ kit: 1, zones: [w.A.zone, w.zone, w.B.zone], y0: w.A.y, pts: W(this.points([[w, true]])) });
+    for (const a of strips) { const to = this.reach(a.node).get('away'); if (to) (S.beyond ||= []).push({ from: a.P.zone, to: to.steps.at(-1)[0].o.next, paid: this.paid(to.steps), pts: W(this.points(to.steps)) }); }
     const tour = S.links.slice().sort((a, b) => b.length - a.length)[0]; if (tour) S.tour = tour.pts;
   }
   /** Over every opening of a landing hangs what one reaches through it: trains with their end, other lines, the street. */
@@ -133,6 +144,6 @@ export const toLines = (sheet, lines, out) => sheet.put('to' + lines.map(l => l.
 /**
  * Halls and passages by plan, for `halls` in a station's own file. Places are [x, z] in metres of the game, directions degrees of the compass.
  * o.rooms: { name: { at, dir, y, size: [across, along], high, look, more } } are landings; with `hall: true` it is a hall with gates (its facts under the same name), `at` the middle of the wall one enters by from the trains, `dir` the way out, `port` half the width of its door, `hand: 'right'` if that door is at the right. `ends: 'L1'` leaves it to the kit, at the end of these platforms nearest to `at`.
- * o.ways: [{ from, to, w: half its width, via: [[x, z, height over its start], ...], esc: moving stairs beside the steps, look: { wall, floor, roof, step: the colour of its stairs }, long: a look for corridor.js }]. Ends: a room by name ('mig', 'mig:far:1.5' for a wall and a place on it), a hall ('nord' its door, 'nord:left' and 'nord:right' its sides before the gates, 'nord:left:-8' eight metres in, beyond them) or an opening in a platform { part, at, side, end }.
+ * o.ways: [{ from, to, w: half its width, via: [[x, z, height over its start], ...], esc: moving stairs beside the steps, look: { wall, floor, roof, step: the colour of its stairs }, long: a look for corridor.js, next: the station that builds the other half of it }]. Ends: a room by name ('mig', 'mig:far:1.5' for a wall and a place on it), a hall ('nord' its door, 'nord:left' and 'nord:right' its sides before the gates, 'nord:left:-8' eight metres in, beyond them, 'nord:far' the wall towards the street) or an opening in a platform { part, at, side, end }.
  */
 export const plan = o => async (K, S, below) => { const L = new Layout(S, below, typeof o === 'function' ? o(S) : o); L.settle(); L.join(); await L.halls(); await L.passages(); await L.landings(); L.lay(); await L.boards(); };
