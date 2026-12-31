@@ -19,7 +19,7 @@
  },
  "people": {
   "a": {
-   "name": "Mar Vidiella",
+   "name": "Ivet Torrebruna",
    "title": "Decides who does what",
    "voice": {
     "gender": "f",
@@ -29,12 +29,12 @@
    }
   },
   "b": {
-   "name": "Unai Goikoetxea",
+   "name": "Blai Montcortès",
    "title": "Reads what the agents wrote at night",
    "voice": {
     "gender": "m",
     "age": 29,
-    "accent": "Bilbao",
+    "accent": "Lleida",
     "mood": "sleepy, warm, notices everything"
    }
   }
@@ -59,12 +59,12 @@
   {
    "id": "h_send",
    "where": "poster",
-   "text": "\"Ask before you send.\" Below it, in Mar's handwriting: \"Reading: go on. Writing a draft: go on. Sending it to four hundred people: come and find me.\""
+   "text": "\"Ask before you send.\" Below it, in Ivet's handwriting: \"Reading: go on. Writing a draft: go on. Sending it to four hundred people: come and find me.\""
   },
   {
    "id": "h_twice",
    "where": "demo",
-   "text": "Two lines on the screen, one below the other. \"09:02, worker 3: I will order the brake pads.\" \"09:02, worker 5: I will order the brake pads.\" Unai has drawn a heart between them, and a question mark."
+   "text": "Two lines on the screen, one below the other. \"09:02, worker 3: I will order the brake pads.\" \"09:02, worker 5: I will order the brake pads.\" Blai has drawn a heart between them, and a question mark."
   },
   {
    "id": "h_note",
@@ -120,7 +120,7 @@
    },
    "helping": {
     "who": "a",
-    "say": "Unai had three. He has been talking about it since eight o'clock.",
+    "say": "Blai had three. He has been talking about it since eight o'clock.",
     "do": "laugh",
     "shot": "close"
    },
@@ -305,7 +305,7 @@
   "nodes": {
    "q": {
     "who": "a",
-    "say": "Your turn. Ask what you like. Unai writes it down, then the next one who sits there does not have to begin again.",
+    "say": "Your turn. Ask what you like. Blai writes it down, then the next one who sits there does not have to begin again.",
     "do": "sit",
     "shot": "two",
     "options": [
@@ -394,7 +394,7 @@
    },
    "clear": {
     "who": "a",
-    "say": "Everything? Unai, write that down. That has never happened here.",
+    "say": "Everything? Blai, write that down. That has never happened here.",
     "do": "think",
     "shot": "close"
    }
