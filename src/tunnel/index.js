@@ -2,7 +2,8 @@ import { H, FLAT } from '../land.js';
 import { Room } from '../drive/room.js';
 import { SIZE } from './bore.js';
 import { findBores } from './find.js';
-import { open, RAMPS } from './cut.js';
+import { open, sink, RAMPS } from './cut.js';
+import { mediansOf } from './median.js';
 import { buildBore, materials } from './build.js';
 
 const MANY = 4;
@@ -23,8 +24,9 @@ export class Tunnels {
     this.s = streets; this.on = null; this.at = 0; this.last = null; this.looks = null; const { bores, shut } = FLAT ? { bores: [], shut: new Set() } : findBores(streets, H); this.bores = bores; streets.shut = shut; streets.mouths = new Set(); streets.tunnels = this; if (!bores.length) return;
     this.M = materials(noise); const wall = q => streets.wall(...q), out = SIZE.half + SIZE.wall;
     bores.flatMap(b => [[0, b.a], [b.b, b.long]].map(([s, e]) => [...b.at(s), ...b.at(e)])).forEach((r, i) => RAMPS.value[i]?.set(...r));
+    const medians = mediansOf(bores); for (const m of medians) { sink(m, H); for (const r of [m.head, m.mouth]) wall([...r.a, ...r.c]); }
     for (const b of bores) {
-      open(b.holes()); b.inside = new Inside(b); b.room = new Room(b.inside, NOBODY); b.group = buildBore(b, this.M, H); scene.add(b.group);
+      open(b.holes()); b.inside = new Inside(b); b.room = new Room(b.inside, NOBODY); b.group = buildBore(b, this.M, H, medians.filter(m => m.b === b), bores.some(o => o.beside === b.id)); scene.add(b.group);
       for (const [a, e] of [[0, b.a], [b.b, b.long]]) { for (const q of b.sides(out, a, e)) wall(q); const mouth = a ? b.long : 0, head = a ? b.b : b.a; wall([...b.at(head, -out), ...b.at(head, out)]); for (const k of [-1, 1]) wall([...b.at(mouth, k * SIZE.half), ...b.at(mouth, k * out)]); streets.mouths.add(wall([...b.at(mouth, -SIZE.half), ...b.at(mouth, SIZE.half)])); }
     }
   }
@@ -46,10 +48,8 @@ export class Tunnels {
   depth(b, x, z) { const f = b.find(x, z, SIZE.half + 3); return f && f.s >= 0 && f.s <= b.long ? b.height(f.s, f.off) - H(x, z) : 0; }
   /** A place under a roof for one more of the cars, where nobody sees it come: { e, s, x, z, dx, dz }, or null. a, b: two throws of the dice. eye: the player's car. */
   place(cars, a, b, eye, x, z) {
-    const o = this.bores[Math.floor(a * this.bores.length)];
+    const near = this.bores.filter(({ box: [x0, z0, x1, z1] }) => x > x0 - 340 && x < x1 + 340 && z > z0 - 340 && z < z1 + 340), o = near[Math.floor(a * near.length)];
     if (!o || eye?.bore === o) return null;
-    const [x0, z0, x1, z1] = o.box;
-    if (x < x0 - 340 || x > x1 + 340 || z < z0 - 340 || z > z1 + 340) return null;
     let count = 0;
     for (const v of cars) if (v.bore === o && ++count >= MANY) return null;
     const S = this.s, e = o.edge, s = S.len[e] * (.1 + .8 * b); return { e, s, ...S.at(e, s) };

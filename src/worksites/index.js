@@ -2,6 +2,7 @@ import { U, hash } from '../data.js';
 import { cellOf } from '../pack.js';
 import { LOOKS } from '../people/head/looks.js';
 import { buildSite } from './scene.js';
+import { isOpen } from '../tunnel/cut.js';
 import register from './active.json' with { type: 'json' };
 
 function cueFor(site, look, roll) {
@@ -47,6 +48,7 @@ export class Worksites {
 
   *add(cell) {
     for (const site of this.cells.get(cell.key) || []) {
+      if (isOpen(site.x, site.z, 1)) continue; // the ramp of a tunnel is there
       site.sign = buildSite(site, cell, this.street.streets);
       this.live.add(site);
       yield;
