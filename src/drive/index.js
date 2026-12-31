@@ -28,6 +28,7 @@ import { Summon } from './summon.js';
 import { Radio } from './radio/index.js';
 import { Taxi } from './taxi/index.js';
 import { Delivery } from './delivery/index.js';
+import { Parking } from './parking/index.js';
 
 const NEAR = 3.4, PLUG = 3.2, HOT_VIEWS = ['behind', 'bonnet'], MOTO_VIEWS = ['behind', 'seat'], ELSEWHERE = 150, LOOKED = 1.5;
 
@@ -44,6 +45,7 @@ export class Drive {
     this.radio = new Radio(this);
     this.taxi = new Taxi(this);
     this.delivery = new Delivery(this);
+    this.parking = new Parking(this);
     this.hook();
     this.shots = new Shots(this); this.traffic.battered = new Battered(this.scene, this.prepare); this.theft = new Theft(this); this.boost = new Boost(this); this.chase = new Chase(this, o); this.back = 0;
   }
@@ -110,7 +112,7 @@ export class Drive {
   offer(now) {
     if (this.on || this.foot.away || !this.foot.active || this.foot.busy) return now ? false : '';
     const p = this.bike.pos, own = this.out && !this.mine.damage?.dead && Math.hypot(this.mine.x - p.x, this.mine.z - p.z) < NEAR;
-    const plug = own || this.mine.damage?.dead || this.summon.active ? null : this.plug(p);
+    const plug = own || this.mine.damage?.dead || this.summon.active || this.parking.towed ? null : this.plug(p);
     if (!own && !plug) return now ? this.theft.start() : this.theft.hint();
     if (now) { this.enter(plug); return true; }
     return `<kbd class="tap">E</kbd> ${own ? 'Get in' : 'Take the electric car'}`;
@@ -123,7 +125,7 @@ export class Drive {
   }
   /** The car button or N calls a replacement after a wreck. E boards a parked car or takes one from a charging point. */
   enter(at, summon = false) {
-    if (this.on || this.mode() !== 'ride' || this.summon.active || this.theft.busy) return; const from = this.walk.way;
+    if (this.on || this.mode() !== 'ride' || this.summon.active || this.theft.busy) return; const from = this.walk.way; if (this.parking.towed) return this.parking.refuse();
     if (from !== 'pigeon' && !this.walk.above) return this.ui.toast(...this.walk.foot.car?.leave ?? ['Up in the street first', 'There is no driving down here.'], '', 2400);
     if (summon && this.chase.on && !(this.out && Math.hypot(this.mine.x - this.bike.pos.x, this.mine.z - this.bike.pos.z) < NEAR)) return this.ui.toast('Nobody brings you a car now', 'The police are looking. Steal one, or hide.', '', 2600);
     if (!this.tesla) return this.ui.toast('The car could not load', 'Check your connection and reload the game.', '', 3200);
@@ -264,6 +266,7 @@ export class Drive {
     this.radio.update(dt);
     this.taxi.step(dt);
     this.delivery.step(dt);
+    this.parking.step(dt);
     this.selfDrive.show();
     const doors = this.tesla?.own?.doors;
     if (doors) {

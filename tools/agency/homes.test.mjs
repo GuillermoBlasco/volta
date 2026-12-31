@@ -1,6 +1,7 @@
 // The money and the talk at Àngels & Vilars: node --test tools/agency/homes.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { HOMES, balance, buy, owns, record, start, visited } from '../../src/agency/homes.js';
+import { HOMES, buy, owns, record, start, visited } from '../../src/agency/homes.js';
+import { balance } from '../../src/play/wallet.js';
 import { ROBBERY, begin, page } from '../../src/agency/talk.js';
 
 const world = (saved, o) => ({ owned: record(saved).owned, visits: saved.homes.visits, told: [], met: false, greeted: true, hour: 11, balance: balance(saved), ...o });

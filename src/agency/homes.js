@@ -1,4 +1,5 @@
 // The three homes one can buy at Àngels & Vilars, and the money for them. Small, as the houses ask it from the start: docs/AGENCY.md
+import { balance } from '../play/wallet.js';
 export const euros = n => '€' + Math.round(n).toLocaleString('en-GB');
 
 /** at: the pavement before the door, where the way on the map ends. bed: u, w beside the bed, in the plan of the house; always upstairs. */
@@ -12,8 +13,6 @@ export const homeOf = id => HOMES.find(h => h.id === id);
 /** What is kept in the saved game: the ids she owns, what they cost together, the visits Mercè asks about, and the home she last slept in. */
 export const record = saved => saved.homes ??= { owned: [], spent: 0, visits: {}, bed: '' };
 export const owns = (saved, id) => !!saved.homes?.owned.includes(id);
-/** The bank, the taxi and the races go on counting what they ever brought. What went into homes is counted here, so none of their totals ever drops. */
-export const balance = saved => (saved.bank?.cash || 0) + (saved.taxi?.money || 0) + (saved.races?.money || 0) - (saved.homes?.spent || 0);
 
 /** Paid and handed over in one step, with one save: there is no moment with only half of it. */
 export function buy(saved, id, save) {
