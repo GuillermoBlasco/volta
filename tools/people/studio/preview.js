@@ -83,7 +83,9 @@ function face(data, meta, iris, details) {
   if (tones) geometry.setAttribute('shadow', new THREE.Float32BufferAttribute(shadow, 1));
   const defines = tones ? { PORTRAIT_SHADOW: 1 } : {};
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines, side: THREE.DoubleSide }));
-  const features = facialHair(details, anchors);
+  const features = facialHair(details, anchors, false, meta);
+  const [offset, gain] = meta.lidResponse ?? [0, 1];
+  const lidWeight = blink => THREE.MathUtils.clamp((blink - offset) * gain, 0, 1);
   mesh.add(features.lines);
   function deform(weights) {
     let left = 0, right = 0;
@@ -91,7 +93,7 @@ function face(data, meta, iris, details) {
       left += weights[i] * blinks[i][0];
       right += weights[i] * blinks[i][1];
     }
-    uniforms.blink.value.set(left, right);
+    uniforms.blink.value.set(lidWeight(left), lidWeight(right));
     const mix = [...weights, 4 * left * (1 - left), 4 * right * (1 - right)];
     position.array.set(layers[0]);
     mix.forEach((value, i) => {
@@ -100,14 +102,14 @@ function face(data, meta, iris, details) {
       for (let j = 0; j < delta.length; j++) position.array[j] += value * delta[j];
     });
     position.needsUpdate = true;
-    features.follow(position.array);
+    features.follow(position.array, left, right);
     geometry.computeVertexNormals();
   }
   return { mesh, uniforms, deform, anchors, position, rest: layers[0], lidArcs: layers.slice(-2) };
 }
 
-/** Reapply the six-point brow, lash and beard curves to their moving face vertices, behind the fringe. */
-function facialHair(data, anchors, dyed = false) {
+/** Follow a face vertex or a weighted point inside a skin triangle. Blink angles rotate six-point lashes about their roots. */
+function facialHair(data, anchors, dyed = false, { featureRoots, lashTurns = [] } = {}) {
   const records = new Int16Array(data);
   const count = records.length / 7;
   const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -127,9 +129,32 @@ function facialHair(data, anchors, dyed = false) {
   const material = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   const lines = new THREE.LineSegments(geometry, material);
   lines.frustumCulled = false;
-  function follow(face) {
-    for (let i = 0; i < count; i++) {
-      for (let k = 0; k < 3; k++) positions.array[3 * i + k] = face[bindings[i] + k] + records[7 * i + k] * .00001;
+  function follow(face, left, right) {
+    const points = positions.array;
+    if (featureRoots) {
+      for (let i = 0; i < count; i += 6) {
+        const [a, b, c, u, v] = featureRoots[i / 6];
+        for (let k = 0; k < 3; k++) {
+          const root = u * face[3 * anchors[a] + k] + v * face[3 * anchors[b] + k] + (1 - u - v) * face[3 * anchors[c] + k];
+          for (let j = i; j < i + 6; j++) points[3 * j + k] = root + (records[7 * j + k] - records[7 * i + k]) * .00001;
+        }
+      }
+    } else {
+      for (let i = 0; i < count; i++) {
+        for (let k = 0; k < 3; k++) points[3 * i + k] = face[bindings[i] + k] + records[7 * i + k] * .00001;
+      }
+    }
+    for (const { start, stop, side, angle } of lashTurns) {
+      const radians = angle * (side === 'L' ? left : right);
+      if (!radians) continue;
+      const c = Math.cos(radians), s = Math.sin(radians);
+      for (let root = start * 3; root < stop * 3; root += 18) {
+        for (let p = root + 3; p < root + 18; p += 3) {
+          const y = points[p + 1] - points[root + 1], z = points[p + 2] - points[root + 2];
+          points[p + 1] = points[root + 1] + y * c - z * s;
+          points[p + 2] = points[root + 2] + z * c + y * s;
+        }
+      }
     }
     positions.needsUpdate = true;
   }
