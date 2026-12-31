@@ -70,7 +70,7 @@ export const halls = plan({
   look: SAND,
   rooms: {
     arago: { hall: true, ends: 'L3', at: [-445, -572] }, 'consell-de-cent': { hall: true, at: three(-7.2, 0), dir: 317.2, y: ['L3', 11.7] }, cap: { at: three(-2.6, 0), dir: 137.2, size: [21.4, 4.4], y: ['L3', 11.7], look: GREY },
-    'gran-via': { hall: true, at: [-182.7, -290.2], dir: 316.8, y: ['L4', 5.2] }, quatre: { at: [-144.6, -300.3], dir: 139, size: [16, 5.4], y: ['L4', 0], look: MOSS }, sala: { at: two(0, 0), dir: 46, size: [13, 8], y: ['L4', 0], high: 3 },
+    'gran-via': { hall: true, at: [-181.9, -289.3], dir: 316.8, y: ['L4', 5.2] }, quatre: { at: [-144.6, -300.3], dir: 139, size: [16, 5.4], y: ['L4', 0], look: MOSS }, sala: { at: two(0, 0), dir: 46, size: [13, 8], y: ['L4', 0], high: 3 },
     'rambla-catalunya': { hall: true, at: two(-51, 2.7), dir: 226, y: -4.6 }, 'pau-claris': { hall: true, at: two(41, 7), dir: 46, y: -4.8 },
   },
   ways: [
