@@ -3,11 +3,11 @@ import { PURPOSE } from '../facade/rooms.js';
 
 /** Ids of landmarks by purpose (PURPOSE in src/facade/rooms.js). Whatever is not named here is public: museums, palaces, churches, stations, markets, theatres, clubs and monuments. */
 const USED = {
-  home: 'bellesguard casa_calvet casa_comalat casa_marti casa_planells casa_tarongers ferrer_cajigal vila_lorda',
-  office: 'casa_bruno_cuadros casa_lleo_morera casa_terrades edifici_desigual francesc_macia_10 illa_diagonal norrsken_house palau_quadras port_vell_marina telefonica_bcn torre_barcelona torre_glories torre_mapfre torre_one_ocean torres_colon torres_trade torres_venecianes',
+  home: 'bellesguard casa_calvet casa_comalat casa_marc_rocamora casa_marti casa_planells casa_tarongers ferrer_cajigal passeig_gracia_15 passeig_gracia_18 passeig_gracia_22 passeig_gracia_30 vila_lorda',
+  office: 'borsa_barcelona casa_bruno_cuadros casa_lleo_morera casa_terrades edifici_desigual francesc_macia_10 illa_diagonal norrsken_house palau_quadras passeig_gracia_17 passeig_gracia_19b passeig_gracia_20 passeig_gracia_28 port_vell_marina telefonica_bcn torre_barcelona torre_glories torre_mapfre torre_one_ocean torres_colon torres_trade torres_venecianes',
   school: 'conservatori_municipal edifici_el_far universitat_bcn',
   health: 'hospital_vall_hebron',
-  hotel: 'casa_fuster hotel_arts hotel_w',
+  hotel: 'casa_fuster casa_pere_llibre hotel_arts hotel_w',
   shop: 'corte_ingles maremagnum',
   works: 'llotja_peix tinglados_llevant',
 };
