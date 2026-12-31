@@ -56,7 +56,7 @@ Razzmatazz, Carrer dels Almogàvers 122: dance to the beat, order at the bar. [N
 
 ## Studio OAK
 
-The workshop of Linus Ekenstam in Poblenou, from his own 3D model. Walk in through the open gate, cross the patio and climb to the office. [LINUS.md](LINUS.md).
+The workshop of Linus Ekenstam in Poblenou, from his own 3D model. On foot, press E at the open gate, cross the patio, press E at the white door and climb to the office. [LINUS.md](LINUS.md).
 
 ## The harbour cable car
 

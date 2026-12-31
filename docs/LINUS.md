@@ -6,7 +6,7 @@ The workshop of [Linus Ekenstam](https://x.com/LinusEkenstam) in Poblenou, from 
 
 ## A visit
 
-Open the map with M, search for `Linus`, `Studio OAK` or `workshop`, and choose **Go inside**. Or walk in from the passage: the left half of the gate stands open. There is no cut. Bikes and cars stay outside.
+Open the map with M, search for `Linus`, `Studio OAK` or `workshop`, and choose **Go inside**. Or walk up to the gate from the passage and press E: she walks in by herself. E also takes her through the white door of the hall, and out again when she faces the way out. The left half of the gate and the door stand open, so W alone does it too. There is no cut. Bikes and cars stay outside; a rider who stops at the gate is told to get off with E.
 
 - patio: 22 m of paving under festoon lights, then lawn, plants and a table
 - hall: through the white door. Kitchen and island, long table, ring crane, scaffold, two sheds on wheels, the old sign of the garage
@@ -20,6 +20,7 @@ Open the map with M, search for `Linus`, `Studio OAK` or `workshop`, and choose 
 | `src/linus/site.js` | place and measures, without three.js |
 | `src/linus/plot.js` | the outside, which comes and goes with its cell, instead of three low buildings of the land register |
 | `src/linus/index.js` | text, gate, map pin, and how the eye opens indoors. How one walks in is `src/villa/house.js`, as in any open house |
+| `src/linus/doors.js` | what E does at the gate and at the white door |
 | `src/linus/rooms.js` | the rooms; loaded at 130 m, dropped at 190 m |
 | `src/linus/floors.js` | where one walks, what stands in the way, where one sits |
 | `src/linus/surface.js` | how each kind of surface is drawn: scan, scale, relief, joints, wear |

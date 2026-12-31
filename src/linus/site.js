@@ -10,5 +10,6 @@ export const toWorld = (u, w) => [ORIGIN[0] + RX * u + RZ * w, ORIGIN[1] + RZ * 
 /** From the world to the plot, as [u, w]. */
 export const toPlot = (x, z) => { const a = x - ORIGIN[0], b = z - ORIGIN[1]; return [a * RX + b * RZ, a * RZ - b * RX]; };
 export const GATE = { left: -3.95, right: -0.05 };
+export const DOOR = { left: -1.68, right: -0.76 };
 export const PATIO = 22.2, UPPER = 2.42, ROOMS = [-13.4, 5, 21.9, 39.6];
 export const GONE = [57641, 57648, 57649];
