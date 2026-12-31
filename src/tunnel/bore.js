@@ -21,7 +21,7 @@ function trim(line, a, b) {
 export class Bore {
   /** o: an entry of BORES; down, way, up: lines [[x, z], ...] of the street before it, of itself and of the street behind it, in the direction of traffic; ground(x, z): the height of the land. */
   constructor(o, down, way, up, ground) {
-    this.id = o.id; this.name = o.name; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); /** What the line leaves out at both ends. */ this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim([...down, ...way, ...up], o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
+    this.id = o.id; this.name = o.name; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); /** What the line leaves out at both ends. */ this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
     /** The roof stands from a to b, metres along the line. Before and behind it the cutting is open. */
     this.a = lengthOf(down) - o.start + o.early; this.b = this.long - (lengthOf(up) - o.stop) - o.late;
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
@@ -31,22 +31,36 @@ export class Bore {
   /** The gentlest road there is: a string from street to street, held down wherever a roof has to fit between it and the ground, then rounded. */
   #lay() {
     const n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = out + Math.round(SIZE.level / this.step), last = n - 1 + out - Math.round(SIZE.level / this.step), top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (SIZE.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
-    let h = land.map((v, i) => i > first && i < last ? Math.min(top[i], land[first] + (land[last] - land[first]) * (i - first) / (last - first)) : v);
-    for (let k = 0; k < 6000; k++) for (let i = first + 1; i < last; i++) h[i] = Math.min(top[i], (h[i - 1] + h[i + 1]) / 2);
+    let h = land.slice();
+    const supports = [first];
+    for (let i = first + 1; i <= last; i++) {
+      if (i !== last && !Number.isFinite(top[i])) continue;
+      if (i !== last) h[i] = top[i];
+      while (supports.length > 1) {
+        const a = supports.at(-2), b = supports.at(-1);
+        if ((h[b] - h[a]) * (i - b) < (h[i] - h[b]) * (b - a)) break;
+        supports.pop();
+      }
+      supports.push(i);
+    }
+    for (let k = 1; k < supports.length; k++) {
+      const a = supports[k - 1], b = supports[k], slope = (h[b] - h[a]) / (b - a);
+      for (let i = a + 1; i < b; i++) h[i] = h[a] + slope * (i - a);
+    }
     for (let r = 0; r < SIZE.round; r++) h = h.map((v, i, a) => i && i < a.length - 1 ? (a[i - 1] + 2 * v + a[i + 1]) / 4 : v);
     return h.slice(out, out + n);
   }
   /** As at(), but straight on beyond both ends. */
-  along(s) { const e = s < 0 ? 0 : s > this.long ? this.long : s, [x, z] = this.at(e), [dx, dz] = this.d[e ? e < this.long ? 0 : this.d.length - 1 : 0]; return [x + dx * (s - e), z + dz * (s - e)]; }
+  along(s) { const e = s < 0 ? 0 : s > this.long ? this.long : s, [x, z] = this.at(e), [dx, dz] = this.d[e === this.long ? this.d.length - 1 : 0]; return [x + dx * (s - e), z + dz * (s - e)]; }
   /** The place s metres along and off metres to the right. */
   at(s, off = 0) { const u = clamp(s / this.step, 0, this.p.length - 1), i = Math.min(this.p.length - 2, Math.floor(u)), t = u - i, m = k => this.p[i][k] + (this.p[i + 1][k] - this.p[i][k]) * t, dx = this.d[i][0] + (this.d[i + 1][0] - this.d[i][0]) * t, dz = this.d[i][1] + (this.d[i + 1][1] - this.d[i][1]) * t; return [m(0) - dz * off, m(1) + dx * off]; }
   /** Its bearing there, as a yaw. */
   yaw(s) { const [dx, dz] = this.d[clamp(Math.round(s / this.step), 0, this.d.length - 1)]; return Math.atan2(dx, -dz); }
   /** Where x, z lies: { s, off }, or null if that is not on or near the line. s runs on before 0 and past the end. */
   find(x, z, reach = SIZE.half + 2) {
-    const [x0, z0, x1, z1] = this.box; if (x < x0 - 12 || z < z0 - 12 || x > x1 + 12 || z > z1 + 12) return null; let best = null, bd = Infinity; const P = this.p, n = P.length;
-    for (let i = 0; i < n - 1; i++) { const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, L = dx * dx + dz * dz; let t = ((x - ax) * dx + (z - az) * dz) / L; if (i) t = Math.max(0, t); if (i < n - 2) t = Math.min(1, t); const ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = { s: (i + t) * this.step, off: (dx * ez - dz * ex) / Math.sqrt(L) }; } }
-    return Math.abs(best.off) <= reach ? best : null;
+    const [x0, z0, x1, z1] = this.box; if (x < x0 - 12 || z < z0 - 12 || x > x1 + 12 || z > z1 + 12) return null; let s = 0, cross = 0, len2 = 1, bd = Infinity; const P = this.p, n = P.length;
+    for (let i = 0; i < n - 1; i++) { const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, L = dx * dx + dz * dz; let t = ((x - ax) * dx + (z - az) * dz) / L; if (i) t = Math.max(0, t); if (i < n - 2) t = Math.min(1, t); const ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < bd) { bd = d; s = (i + t) * this.step; cross = dx * ez - dz * ex; len2 = L; } }
+    const off = cross / Math.sqrt(len2); return Math.abs(off) <= reach ? { s, off } : null;
   }
   /** Height of the road s metres along. */
   floor(s) { const u = clamp(s / this.step, 0, this.road.length - 1), i = Math.min(this.road.length - 2, Math.floor(u)); return this.road[i] + (this.road[i + 1] - this.road[i]) * (u - i); }
