@@ -5,11 +5,11 @@ import { nave, close, vault, LETTERS } from './clones/l1.js'; import { tidy } fr
 const SEAT = [[.46, 0], [.5, .1], [.55, .34], [.54, .43], [.48, .46], [.16, .47], [.09, .52]], BACK = [[.09, .52], [.02, .8], [0, 1.15], [.05, 1.6], [.16, 2], [.32, 2.36]], PLAIN = [[.3, 0], [.22, .25], [.09, .52]];
 /** The hood: a wing from the lamps over the band out to the rim and back into the dark. [metres from the wall, height] */
 const HOOD = [[.5, 3.06], [1.2, 3.2], [1.9, 3.36], [2.5, 3.54], [2.8, 3.7], [2.92, 3.9], [2.84, 4.12], [2.55, 4.3], [1.9, 4.42]];
-const GRANITE = { kind: 'granite', color: '#17181a', joint: '#2f3032', size: [90, 60], gap: .15, gloss: 1.5 }, METRO = [{ from: 0, to: .42, kind: 'granite', color: '#9b9891', joint: '#6d6b66', size: [120, 42], gloss: .4 }, { from: .42, to: 2.5, kind: 'tile', color: '#f3f2ed', joint: '#9b9a94', size: [20, 10], gap: .3, gloss: .85 }];
+const GRANITE = { kind: 'granite', color: '#17181a', joint: '#2f3032', size: [90, 60], gap: .15, gloss: 1.5 }, METRO = [{ from: 0, to: .42, kind: 'granite', color: '#9b9891', joint: '#6d6b66', size: [120, 42], gloss: .4 }, { from: .42, to: 2.5, kind: 'tile', color: '#f3f2ed', joint: '#9b9a94', size: [20, 10], gap: .3, gloss: .85, bond: true }];
 
 const BLACK = { kind: 'paint', color: '#101011', gloss: .2 }, UP = [2.2, 9, BLACK], tiled = [...METRO.map(({ from, to, ...m }) => [from, Math.min(to, 2.2), m]), UP];
 /** White bevelled tiles over a plinth of granite, black above them, black granite underfoot. */
-const LOOK = { wall: tiled, floor: GRANITE, roof: { kind: 'paint', color: '#0d0d0d', gloss: .15 }, step: '#2b2b2c' };
+const LOOK = { wall: tiled, floor: { ...GRANITE, color: '#0b0c0d' }, roof: { kind: 'paint', color: '#080808', gloss: .12 }, step: '#2b2b2c' };
 
 export function facts(f) { tidy(f, {}); }
 

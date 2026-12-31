@@ -5,7 +5,7 @@ const BENCH = [[-33, -20.5], [-17, -4.5], [4.5, 17], [20.5, 33]];
 
 const TILES = { kind: 'tile', color: '#cbc9c1', joint: '#8e8a80', size: [15, 15], gap: .35, gloss: .65 }, CREAM = { kind: 'concrete', color: '#a39a89', size: [0, 0], gloss: .1 };
 /** Small square tiles, brown underfoot and white on the walls, under a ceiling of pale concrete beams with lamps in black trays. */
-const LOOK = { wall: [[0, 9, TILES]], floor: { kind: 'tile', color: '#6f614b', joint: '#3a3126', size: [10, 10], gap: .5, gloss: .5 }, roof: CREAM, step: '#7d7058', riser: '#574d3c' }, U0 = 12.1, OPEN = { u0: U0, crown: [2.7, 5.5, 2.3], wall: [[0, 2.7, { ...TILES, color: '#bfc0ba' }], [2.7, 4, CREAM]], flank: { kind: 'concrete', color: '#2c2a28', size: [0, 0] }, parapet: { ...TILES, color: '#b9bab4' }, roof: CREAM, bed: '#2a2723' };
+const LOOK = { wall: [[0, 9, TILES]], floor: { kind: 'tile', color: '#574c3c', joint: '#2a231a', size: [10, 10], gap: .5, gloss: .5 }, roof: CREAM, step: '#7d7058', riser: '#574d3c' }, U0 = 12.1, OPEN = { u0: U0, crown: [2.7, 5.5, 2.3], wall: [[0, 2.7, { ...TILES, color: '#bfc0ba' }], [2.7, 4, CREAM]], flank: { kind: 'concrete', color: '#2c2a28', size: [0, 0] }, parapet: { ...TILES, color: '#b9bab4' }, roof: CREAM, bed: '#2a2723' };
 
 export const sheet = 4096;
 export function facts(f) { tidy(f, {}); }

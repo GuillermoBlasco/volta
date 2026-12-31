@@ -5,7 +5,7 @@ const GAP = 3.45, RIM = 1.62, BLOCKS = [-30, -12, 6, 24, 42];
 
 const WHITE = { kind: 'tile', color: '#c9ccca', joint: '#8d908e', size: [30, 15], gap: .3, gloss: .7, bond: true }, PLASTER = { kind: 'panel', color: '#a8a49a', joint: '#77736a', size: [60, 60], gloss: .15 };
 /** Pale grey tiles, small ribbed ones of a worn brown underfoot, pale ceilings with black trays of light. */
-const LOOK = { wall: [[0, 9, WHITE]], floor: { kind: 'tile', color: '#7b7467', joint: '#474238', size: [20, 10], gap: .5, gloss: .55 }, roof: PLASTER, step: '#7d7568', riser: '#565046' }, U0 = 13.6, OPEN = { u0: U0, crown: [2.6, 6.4, 2.05], wall: [[0, 2.7, WHITE], [2.7, 4, PLASTER]], flank: { ...WHITE, color: '#9da09e' }, roof: { kind: 'concrete', color: '#8d897f', size: [0, 0] }, bed: '#3d3732' };
+const LOOK = { wall: [[0, 9, WHITE]], floor: { kind: 'tile', color: '#696560', joint: '#423f3b', size: [20, 10], gap: .5, gloss: .55 }, roof: PLASTER, step: '#7d7568', riser: '#565046' }, U0 = 13.6, OPEN = { u0: U0, crown: [2.6, 6.4, 2.05], wall: [[0, 2.7, WHITE], [2.7, 4, PLASTER]], flank: { ...WHITE, color: '#9da09e' }, roof: { kind: 'concrete', color: '#8d897f', size: [0, 0] }, bed: '#3d3732' };
 
 export const sheet = 4096;
 export function facts(f) { f.parts[0].sides = [1, -1]; tidy(f, {}); }
