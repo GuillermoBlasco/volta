@@ -40,7 +40,7 @@ export class Fargues {
     }
     yield* B.draw(c, G.walls.filter(w => w[4] !== GAP), (x, z) => S.solid.near(x, z, .4).some(i => !S.loose.has(i) && away(S.side(i), x, z) < .4));
   }
-  *remove(c) { for (const q of c.fences || []) this.grid.take(q, q.x, q.z, q.x, q.z); for (const g of c.gates || []) this.gates.take(g, g.x, g.z, g.x, g.z); this.open = this.open.filter(g => g.c !== c); c.fences = c.gates = c.gardens = c.hedges = null; yield; }
+  *remove(c) { for (const q of c.fences || []) this.grid.take(q, q.x, q.z, q.x, q.z); for (const g of c.gates || []) this.gates.take(g, g.x, g.z, g.x, g.z); if (c.gates?.length && this.open.length) { this.open = this.open.filter(g => g.c !== c); got.B.swing(this.open); } c.fences = c.gates = c.gardens = c.hedges = null; yield; }
 
   /** Trees and hedges for src/green/index.js. all: what it is about to plant in the cell. */
   *plant(c, all, kinds, names, hedge) {
@@ -53,9 +53,9 @@ export class Fargues {
   update(dt, on, samples) {
     if (!got?.B) return; got.B.dots(samples);
     const p = this.bike.pos, foot = this.foot.on, a = foot ? this.foot.yaw : this.bike.yaw, fx = Math.sin(a), fz = -Math.cos(a), may = on && !this.foot.away && (foot || Math.abs(this.bike.v) < SLOW);
-    if (may) for (const g of this.gates.near(p.x, p.z, 4)) { if (g.on || away(g.w, p.x, p.z) > NEAR) continue; const [x0, z0, x1, z1] = g.w, nx = -(z1 - z0) / g.L, nz = (x1 - x0) / g.L, side = (g.x - p.x) * nx + (g.z - p.z) * nz; if ((fx * nx + fz * nz) * Math.sign(side) < .5) continue; g.on = true; this.open.push(g); if (g.shut) { g.shut = false; this.streets.solid.take(g.wall, ...this.streets.side(g.wall)); } }
+    if (may) for (const g of this.gates.near(p.x, p.z, 4)) { if (g.on || away(g.w, p.x, p.z) > NEAR) continue; const [x0, z0, x1, z1] = g.w, nx = -(z1 - z0) / g.L, nz = (x1 - x0) / g.L, side = (g.x - p.x) * nx + (g.z - p.z) * nz; if ((fx * nx + fz * nz) * Math.sign(side) < .5) continue; g.on = true; if (!this.open.includes(g)) this.open.push(g); if (g.shut) { g.shut = false; g.q.gone = true; this.streets.solid.take(g.wall, ...this.streets.side(g.wall)); } }
     if (!this.open.length) return;
-    for (const g of this.open) { if (g.on && away(g.w, p.x, p.z) > FAR) g.on = false; g.turn = Math.max(0, Math.min(1, g.turn + (g.on ? dt / .55 : -dt / 1.1))); if (!g.on && !g.shut && g.turn < .5 && away(g.w, p.x, p.z) > .6) { g.shut = true; this.streets.solid.add(g.wall, ...this.streets.side(g.wall)); } }
+    for (const g of this.open) { if (g.on && away(g.w, p.x, p.z) > FAR) g.on = false; g.turn = Math.max(0, Math.min(1, g.turn + (g.on ? dt / .55 : -dt / 1.1))); if (!g.on && !g.shut && g.turn < .5 && away(g.w, p.x, p.z) > .6) { g.shut = true; g.q.gone = false; this.streets.solid.add(g.wall, ...this.streets.side(g.wall)); } }
     this.open = this.open.filter(g => g.on || g.turn > 0 || !g.shut); got.B.swing(this.open);
   }
 }
