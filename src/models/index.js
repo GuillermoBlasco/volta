@@ -6,370 +6,391 @@ import * as m3 from './aleppo_pine.js';
 import * as m4 from './amb_bus.js';
 import * as m5 from './ambulance_bcn.js';
 import * as m6 from './aparcabicis.js';
-import * as m7 from './aquarium.js';
-import * as m8 from './arbutus.js';
-import * as m9 from './arc_de_triomf.js';
-import * as m10 from './arenes_bcn.js';
-import * as m11 from './armari.js';
-import * as m12 from './banc_fanal.js';
-import * as m13 from './banc_fusta.js';
-import * as m14 from './barcelona_a_prim.js';
-import * as m15 from './barcelona_head.js';
-import * as m16 from './basilica_merce.js';
-import * as m17 from './bellesguard.js';
-import * as m18 from './bicing_bike.js';
-import * as m19 from './bicing_dock.js';
-import * as m20 from './bicing_totem.js';
-import * as m21 from './bin_lorry.js';
-import * as m22 from './boat_cabin_9.js';
-import * as m23 from './boat_cruiser_10.js';
-import * as m24 from './boat_llagut.js';
-import * as m25 from './boat_llagut_work.js';
-import * as m26 from './boat_llaut_10.js';
-import * as m27 from './boat_rib.js';
-import * as m28 from './boat_runabout.js';
-import * as m29 from './boat_seiner_21.js';
-import * as m30 from './boat_sport_14.js';
-import * as m31 from './boat_trawler_19.js';
-import * as m32 from './boat_trawler_yacht_11.js';
-import * as m33 from './bolt_bike.js';
-import * as m34 from './broll.js';
-import * as m35 from './brollador.js';
-import * as m36 from './bunkers_carmel.js';
-import * as m37 from './bus_turistic.js';
-import * as m38 from './bust_bronze.js';
-import * as m39 from './bustia.js';
-import * as m40 from './cadira.js';
-import * as m41 from './caganer.js';
-import * as m42 from './camp_nou.js';
-import * as m43 from './campanar_gracia.js';
-import * as m44 from './car_electric.js';
-import * as m45 from './car_hatch.js';
-import * as m46 from './car_own.js';
-import * as m47 from './car_saloon.js';
-import * as m48 from './car_small.js';
-import * as m49 from './car_suv.js';
-import * as m50 from './cargo_bike.js';
-import * as m51 from './carmela_plensa.js';
-import * as m52 from './carregador.js';
-import * as m53 from './casa_amatller.js';
-import * as m54 from './casa_ardiaca.js';
-import * as m55 from './casa_batllo.js';
-import * as m56 from './casa_bruno_cuadros.js';
-import * as m57 from './casa_calvet.js';
-import * as m58 from './casa_comalat.js';
-import * as m59 from './casa_fuster.js';
-import * as m60 from './casa_golferichs.js';
-import * as m61 from './casa_les_altures.js';
-import * as m62 from './casa_lleo_morera.js';
-import * as m63 from './casa_macaya.js';
-import * as m64 from './casa_marc_rocamora.js';
-import * as m65 from './casa_marti.js';
-import * as m66 from './casa_mila.js';
-import * as m67 from './casa_pere_llibre.js';
-import * as m68 from './casa_planells.js';
-import * as m69 from './casa_tarongers.js';
-import * as m70 from './casa_terrades.js';
-import * as m71 from './casa_vicens.js';
-import * as m72 from './casaramona.js';
-import * as m73 from './cascada_ciutadella.js';
-import * as m74 from './casetes_sant_sebastia.js';
-import * as m75 from './castell_montjuic.js';
-import * as m76 from './castell_sash.js';
-import * as m77 from './castell_tres_dragons.js';
-import * as m78 from './castellers_llena.js';
-import * as m79 from './catamaran_13.js';
-import * as m80 from './catedral_barcelona.js';
-import * as m81 from './cava_bucket.js';
-import * as m82 from './cinemes_port_vell.js';
-import * as m83 from './coca_sant_joan.js';
-import * as m84 from './colom.js';
-import * as m85 from './conservatori_municipal.js';
-import * as m86 from './cooltra_bike.js';
-import * as m87 from './correus.js';
-import * as m88 from './corte_ingles.js';
-import * as m89 from './cosmocaixa.js';
-import * as m90 from './cypress.js';
-import * as m91 from './david_i_goliat.js';
-import * as m92 from './disseny_hub.js';
-import * as m93 from './dog_podenco.js';
-import * as m94 from './dog_terrier.js';
-import * as m95 from './dona_i_ocell.js';
-import * as m96 from './drassanes.js';
-import * as m97 from './duana_vella.js';
-import * as m98 from './edifici_desigual.js';
-import * as m99 from './edifici_el_far.js';
-import * as m100 from './encants_bcn.js';
-import * as m101 from './ensaimada.js';
-import * as m102 from './escultura_anells.js';
-import * as m103 from './escultura_blocs.js';
-import * as m104 from './escultura_columna.js';
-import * as m105 from './escultura_corten.js';
-import * as m106 from './esglesia_betlem.js';
-import * as m107 from './estacio_franca.js';
-import * as m108 from './estacio_nord.js';
-import * as m109 from './estacio_sants.js';
-import * as m110 from './estadi_olimpic.js';
-import * as m111 from './estatua_abric.js';
-import * as m112 from './estatua_asseguda.js';
-import * as m113 from './estatua_mare.js';
-import * as m114 from './estatua_nen.js';
-import * as m115 from './estatua_nua.js';
-import * as m116 from './estatua_togada.js';
-import * as m117 from './estel_ferit.js';
-import * as m118 from './estela.js';
-import * as m119 from './fabra_i_coats.js';
-import * as m120 from './fallen_leaves.js';
-import * as m121 from './fanal_antic.js';
-import * as m122 from './fanal_eixample.js';
-import * as m123 from './ferrer_cajigal.js';
-import * as m124 from './fish_crate.js';
-import * as m125 from './flower_bed.js';
-import * as m126 from './font_canaletes.js';
-import * as m127 from './font_espanya.js';
-import * as m128 from './font_ferro.js';
-import * as m129 from './font_magica.js';
-import * as m130 from './forum_building.js';
-import * as m131 from './francesc_macia_10.js';
-import * as m132 from './fundacio_miro.js';
-import * as m133 from './fundacio_tapies.js';
-import * as m134 from './gamba_mariscal.js';
-import * as m135 from './garrigue.js';
-import * as m136 from './gat_botero.js';
-import * as m137 from './giant_hand.js';
-import * as m138 from './golden_bell.js';
-import * as m139 from './golondrina_encarnacion.js';
-import * as m140 from './gran_teatre_liceu.js';
-import * as m141 from './guardia_urbana.js';
-import * as m142 from './gull.js';
-import * as m143 from './gutter_litter.js';
-import * as m144 from './harbour_boat.js';
-import * as m145 from './hedge.js';
-import * as m146 from './hill_stones.js';
-import * as m147 from './hire_cyclist.js';
-import * as m148 from './holm_oak.js';
-import * as m149 from './hospital_sant_pau.js';
-import * as m150 from './hospital_santa_creu.js';
-import * as m151 from './hospital_vall_hebron.js';
-import * as m152 from './hotel_arts.js';
-import * as m153 from './hotel_w.js';
-import * as m154 from './human_statue.js';
-import * as m155 from './illa_diagonal.js';
-import * as m156 from './imax_port_vell.js';
-import * as m157 from './ivy_wall.js';
-import * as m158 from './jacaranda.js';
-import * as m159 from './jardinera.js';
-import * as m160 from './jirafa_coqueta.js';
-import * as m161 from './la_monumental.js';
-import * as m162 from './laberint_horta.js';
-import * as m163 from './leaf_drift.js';
-import * as m164 from './lime_bike.js';
-import * as m165 from './lime_tree.js';
-import * as m166 from './llotja_mar.js';
-import * as m167 from './llotja_peix.js';
-import * as m168 from './mamut_ciutadella.js';
-import * as m169 from './maremagnum.js';
-import * as m170 from './marina_vela.js';
-import * as m171 from './marina_vela_moll.js';
-import * as m172 from './meditacio_granyer.js';
-import * as m173 from './mercat_boqueria.js';
-import * as m174 from './mercat_born.js';
-import * as m175 from './mercat_concepcio.js';
-import * as m176 from './mercat_sant_antoni.js';
-import * as m177 from './mercat_santa_caterina.js';
-import * as m178 from './metro_entrada.js';
-import * as m179 from './mirador_vela.js';
-import * as m180 from './miraestels.js';
-import * as m181 from './mistos.js';
-import * as m182 from './monestir_pedralbes.js';
-import * as m183 from './monk_parakeet.js';
-import * as m184 from './monument_doctor_robert.js';
-import * as m185 from './monument_rafael_casanova.js';
-import * as m186 from './moto_guardia.js';
-import * as m187 from './moto_parked.js';
-import * as m188 from './moto_scooter.js';
-import * as m189 from './muralla_placa_nova.js';
-import * as m190 from './muralla_ramon_berenguer.js';
-import * as m191 from './nettle_tree.js';
-import * as m192 from './norrsken_house.js';
-import * as m193 from './nou_palau.js';
-import * as m194 from './obelisc_diagonal.js';
-import * as m195 from './old_town_cat.js';
-import * as m196 from './oleander.js';
-import * as m197 from './olive_tree.js';
-import * as m198 from './one_ocean_club.js';
-import * as m199 from './open_arms.js';
-import * as m200 from './orange_tree.js';
-import * as m201 from './paella.js';
-import * as m202 from './pagoda_tree.js';
-import * as m203 from './palau_de_mar.js';
-import * as m204 from './palau_generalitat.js';
-import * as m205 from './palau_guell.js';
-import * as m206 from './palau_musica.js';
-import * as m207 from './palau_nacional.js';
-import * as m208 from './palau_pedralbes.js';
-import * as m209 from './palau_quadras.js';
-import * as m210 from './palau_sant_jordi.js';
-import * as m211 from './palau_virreina.js';
-import * as m212 from './palm.js';
-import * as m213 from './paperera.js';
-import * as m214 from './parada_bus.js';
-import * as m215 from './parada_pal.js';
-import * as m216 from './parc_espanya_industrial.js';
-import * as m217 from './park_guell.js';
-import * as m218 from './parlament_catalunya.js';
-import * as m219 from './parquimetre.js';
-import * as m220 from './passatge_canals.js';
-import * as m221 from './passeig_gracia_18.js';
-import * as m222 from './passeig_gracia_20.js';
-import * as m223 from './passeig_gracia_22.js';
-import * as m224 from './passeig_gracia_28.js';
-import * as m225 from './passeig_gracia_30.js';
-import * as m226 from './patinet.js';
-import * as m227 from './pavello_mies.js';
-import * as m228 from './pavellons_guell.js';
-import * as m229 from './ped_city.js';
-import * as m230 from './ped_man.js';
-import * as m231 from './ped_woman.js';
-import * as m232 from './ped_young.js';
-import * as m233 from './peix_gehry.js';
-import * as m234 from './pigeon.js';
-import * as m235 from './pilona.js';
-import * as m236 from './pittosporum.js';
-import * as m237 from './placa_catalunya.js';
-import * as m238 from './placa_del_rei.js';
-import * as m239 from './placa_fotovoltaica.js';
-import * as m240 from './placa_francesc_macia.js';
-import * as m241 from './placa_reial_font.js';
-import * as m242 from './placa_rosa_dels_vents.js';
-import * as m243 from './plan_tube.js';
-import * as m244 from './plane_tree.js';
-import * as m245 from './platja_algues.js';
-import * as m246 from './platja_boia.js';
-import * as m247 from './platja_corda.js';
-import * as m248 from './platja_coses.js';
-import * as m249 from './platja_dutxa.js';
-import * as m250 from './platja_gandula.js';
-import * as m251 from './platja_guingueta.js';
-import * as m252 from './platja_motxilla.js';
-import * as m253 from './platja_ombrella.js';
-import * as m254 from './platja_papereres.js';
-import * as m255 from './platja_parasol.js';
-import * as m256 from './platja_pareo.js';
-import * as m257 from './platja_passera.js';
-import * as m258 from './platja_retol.js';
-import * as m259 from './platja_torre.js';
-import * as m260 from './platja_tovallola.js';
-import * as m261 from './platja_tovallola_llisa.js';
-import * as m262 from './platja_volei.js';
-import * as m263 from './poble_espanyol.js';
-import * as m264 from './pont_bac_de_roda.js';
-import * as m265 from './pont_del_bisbe.js';
-import * as m266 from './pont_vallcarca.js';
-import * as m267 from './poplar.js';
-import * as m268 from './port_vell_marina.js';
-import * as m269 from './port_vell_pavellons.js';
-import * as m270 from './prefectura_laietana.js';
-import * as m271 from './prickly_pear.js';
-import * as m272 from './quiosc.js';
-import * as m273 from './quiosc_once.js';
-import * as m274 from './rambla_de_mar.js';
-import * as m275 from './reial_club_maritim.js';
-import * as m276 from './reial_club_nautic.js';
-import * as m277 from './road_works.js';
-import * as m278 from './rose_and_book.js';
-import * as m279 from './sagrada_familia.js';
-import * as m280 from './sail_10.js';
-import * as m281 from './sail_10_b.js';
-import * as m282 from './sail_12.js';
-import * as m283 from './sail_12_b.js';
-import * as m284 from './sail_12_classic.js';
-import * as m285 from './sail_12_classic_b.js';
-import * as m286 from './sail_15.js';
-import * as m287 from './sail_15_b.js';
-import * as m288 from './sail_30.js';
-import * as m289 from './sail_9.js';
-import * as m290 from './sail_9_b.js';
-import * as m291 from './sailing_boat.js';
-import * as m292 from './sant_andreu_palomar.js';
-import * as m293 from './sant_joan_gracia.js';
-import * as m294 from './sant_pau_del_camp.js';
-import * as m295 from './santa_anna.js';
-import * as m296 from './santa_eulalia.js';
-import * as m297 from './santa_maria_del_mar.js';
-import * as m298 from './santa_maria_del_pi.js';
-import * as m299 from './sants_just_pastor.js';
-import * as m300 from './sardana_ring.js';
-import * as m301 from './scaffold.js';
-import * as m302 from './scrub.js';
-import * as m303 from './semafor.js';
-import * as m304 from './senyal.js';
-import * as m305 from './shrub.js';
-import * as m306 from './skip.js';
-import * as m307 from './steam_vent.js';
-import * as m308 from './stone_pine.js';
-import * as m309 from './street_guitarist.js';
-import * as m310 from './tanca_obra.js';
-import * as m311 from './taxi_bcn.js';
-import * as m312 from './telefonica_bcn.js';
-import * as m313 from './temple_august.js';
-import * as m314 from './terrassa.js';
-import * as m315 from './terrassa_gracia_24.js';
-import * as m316 from './terrassa_gracia_28.js';
-import * as m317 from './terrassa_petita.js';
-import * as m318 from './tibidabo_parc.js';
-import * as m319 from './tibidabo_temple.js';
-import * as m320 from './tinglados_llevant.js';
-import * as m321 from './tipuana.js';
-import * as m322 from './tmb_bus.js';
-import * as m323 from './tmb_bus_long.js';
-import * as m324 from './torre_aigues_dos_rius.js';
-import * as m325 from './torre_barcelona.js';
-import * as m326 from './torre_calatrava.js';
-import * as m327 from './torre_collserola.js';
-import * as m328 from './torre_glories.js';
-import * as m329 from './torre_jaume_i.js';
-import * as m330 from './torre_mapfre.js';
-import * as m331 from './torre_one_ocean.js';
-import * as m332 from './torre_rellotge.js';
-import * as m333 from './torre_sant_sebastia.js';
-import * as m334 from './torres_colon.js';
-import * as m335 from './torres_trade.js';
-import * as m336 from './torres_venecianes.js';
-import * as m337 from './tree_pit.js';
-import * as m338 from './universitat_bcn.js';
-import * as m339 from './van_white_bcn.js';
-import * as m340 from './vermouth_tray.js';
-import * as m341 from './vila_lorda.js';
-import * as m342 from './violin_case.js';
-import * as m343 from './white_van.js';
-import * as m344 from './wild_grass.js';
-import * as m345 from './wood_oak.js';
-import * as m346 from './xemeneies.js';
-import * as m347 from './yacht_29.js';
-import * as m348 from './yacht_40.js';
-import * as m349 from './yacht_49.js';
-import * as m350 from './yacht_50.js';
-import * as m351 from './yacht_57.js';
-import * as m352 from './yacht_75.js';
-import * as m353 from './yacht_al_mirqab.js';
-import * as m354 from './yacht_altair.js';
-import * as m355 from './yacht_aschanti_iv.js';
-import * as m356 from './yacht_better_place.js';
-import * as m357 from './yacht_better_space.js';
-import * as m358 from './yacht_fly_13.js';
-import * as m359 from './yacht_fly_18.js';
-import * as m360 from './yacht_fly_24.js';
-import * as m361 from './yacht_hampshire_ii.js';
-import * as m362 from './yacht_hardtop_16.js';
-import * as m363 from './yacht_hardtop_23.js';
-import * as m364 from './yacht_jubilee.js';
-import * as m365 from './yacht_marae.js';
-import * as m366 from './yacht_meridian_a.js';
-import * as m367 from './yacht_power_play.js';
-import * as m368 from './yacht_sea_pearl.js';
-import * as m369 from './yellow_legged_gull.js';
-export const CAT = { aerobus: m0, agave: m1, ajuntament_bcn: m2, aleppo_pine: m3, amb_bus: m4, ambulance_bcn: m5, aparcabicis: m6, aquarium: m7, arbutus: m8, arc_de_triomf: m9, arenes_bcn: m10, armari: m11, banc_fanal: m12, banc_fusta: m13, barcelona_a_prim: m14, barcelona_head: m15, basilica_merce: m16, bellesguard: m17, bicing_bike: m18, bicing_dock: m19, bicing_totem: m20, bin_lorry: m21, boat_cabin_9: m22, boat_cruiser_10: m23, boat_llagut: m24, boat_llagut_work: m25, boat_llaut_10: m26, boat_rib: m27, boat_runabout: m28, boat_seiner_21: m29, boat_sport_14: m30, boat_trawler_19: m31, boat_trawler_yacht_11: m32, bolt_bike: m33, broll: m34, brollador: m35, bunkers_carmel: m36, bus_turistic: m37, bust_bronze: m38, bustia: m39, cadira: m40, caganer: m41, camp_nou: m42, campanar_gracia: m43, car_electric: m44, car_hatch: m45, car_own: m46, car_saloon: m47, car_small: m48, car_suv: m49, cargo_bike: m50, carmela_plensa: m51, carregador: m52, casa_amatller: m53, casa_ardiaca: m54, casa_batllo: m55, casa_bruno_cuadros: m56, casa_calvet: m57, casa_comalat: m58, casa_fuster: m59, casa_golferichs: m60, casa_les_altures: m61, casa_lleo_morera: m62, casa_macaya: m63, casa_marc_rocamora: m64, casa_marti: m65, casa_mila: m66, casa_pere_llibre: m67, casa_planells: m68, casa_tarongers: m69, casa_terrades: m70, casa_vicens: m71, casaramona: m72, cascada_ciutadella: m73, casetes_sant_sebastia: m74, castell_montjuic: m75, castell_sash: m76, castell_tres_dragons: m77, castellers_llena: m78, catamaran_13: m79, catedral_barcelona: m80, cava_bucket: m81, cinemes_port_vell: m82, coca_sant_joan: m83, colom: m84, conservatori_municipal: m85, cooltra_bike: m86, correus: m87, corte_ingles: m88, cosmocaixa: m89, cypress: m90, david_i_goliat: m91, disseny_hub: m92, dog_podenco: m93, dog_terrier: m94, dona_i_ocell: m95, drassanes: m96, duana_vella: m97, edifici_desigual: m98, edifici_el_far: m99, encants_bcn: m100, ensaimada: m101, escultura_anells: m102, escultura_blocs: m103, escultura_columna: m104, escultura_corten: m105, esglesia_betlem: m106, estacio_franca: m107, estacio_nord: m108, estacio_sants: m109, estadi_olimpic: m110, estatua_abric: m111, estatua_asseguda: m112, estatua_mare: m113, estatua_nen: m114, estatua_nua: m115, estatua_togada: m116, estel_ferit: m117, estela: m118, fabra_i_coats: m119, fallen_leaves: m120, fanal_antic: m121, fanal_eixample: m122, ferrer_cajigal: m123, fish_crate: m124, flower_bed: m125, font_canaletes: m126, font_espanya: m127, font_ferro: m128, font_magica: m129, forum_building: m130, francesc_macia_10: m131, fundacio_miro: m132, fundacio_tapies: m133, gamba_mariscal: m134, garrigue: m135, gat_botero: m136, giant_hand: m137, golden_bell: m138, golondrina_encarnacion: m139, gran_teatre_liceu: m140, guardia_urbana: m141, gull: m142, gutter_litter: m143, harbour_boat: m144, hedge: m145, hill_stones: m146, hire_cyclist: m147, holm_oak: m148, hospital_sant_pau: m149, hospital_santa_creu: m150, hospital_vall_hebron: m151, hotel_arts: m152, hotel_w: m153, human_statue: m154, illa_diagonal: m155, imax_port_vell: m156, ivy_wall: m157, jacaranda: m158, jardinera: m159, jirafa_coqueta: m160, la_monumental: m161, laberint_horta: m162, leaf_drift: m163, lime_bike: m164, lime_tree: m165, llotja_mar: m166, llotja_peix: m167, mamut_ciutadella: m168, maremagnum: m169, marina_vela: m170, marina_vela_moll: m171, meditacio_granyer: m172, mercat_boqueria: m173, mercat_born: m174, mercat_concepcio: m175, mercat_sant_antoni: m176, mercat_santa_caterina: m177, metro_entrada: m178, mirador_vela: m179, miraestels: m180, mistos: m181, monestir_pedralbes: m182, monk_parakeet: m183, monument_doctor_robert: m184, monument_rafael_casanova: m185, moto_guardia: m186, moto_parked: m187, moto_scooter: m188, muralla_placa_nova: m189, muralla_ramon_berenguer: m190, nettle_tree: m191, norrsken_house: m192, nou_palau: m193, obelisc_diagonal: m194, old_town_cat: m195, oleander: m196, olive_tree: m197, one_ocean_club: m198, open_arms: m199, orange_tree: m200, paella: m201, pagoda_tree: m202, palau_de_mar: m203, palau_generalitat: m204, palau_guell: m205, palau_musica: m206, palau_nacional: m207, palau_pedralbes: m208, palau_quadras: m209, palau_sant_jordi: m210, palau_virreina: m211, palm: m212, paperera: m213, parada_bus: m214, parada_pal: m215, parc_espanya_industrial: m216, park_guell: m217, parlament_catalunya: m218, parquimetre: m219, passatge_canals: m220, passeig_gracia_18: m221, passeig_gracia_20: m222, passeig_gracia_22: m223, passeig_gracia_28: m224, passeig_gracia_30: m225, patinet: m226, pavello_mies: m227, pavellons_guell: m228, ped_city: m229, ped_man: m230, ped_woman: m231, ped_young: m232, peix_gehry: m233, pigeon: m234, pilona: m235, pittosporum: m236, placa_catalunya: m237, placa_del_rei: m238, placa_fotovoltaica: m239, placa_francesc_macia: m240, placa_reial_font: m241, placa_rosa_dels_vents: m242, plan_tube: m243, plane_tree: m244, platja_algues: m245, platja_boia: m246, platja_corda: m247, platja_coses: m248, platja_dutxa: m249, platja_gandula: m250, platja_guingueta: m251, platja_motxilla: m252, platja_ombrella: m253, platja_papereres: m254, platja_parasol: m255, platja_pareo: m256, platja_passera: m257, platja_retol: m258, platja_torre: m259, platja_tovallola: m260, platja_tovallola_llisa: m261, platja_volei: m262, poble_espanyol: m263, pont_bac_de_roda: m264, pont_del_bisbe: m265, pont_vallcarca: m266, poplar: m267, port_vell_marina: m268, port_vell_pavellons: m269, prefectura_laietana: m270, prickly_pear: m271, quiosc: m272, quiosc_once: m273, rambla_de_mar: m274, reial_club_maritim: m275, reial_club_nautic: m276, road_works: m277, rose_and_book: m278, sagrada_familia: m279, sail_10: m280, sail_10_b: m281, sail_12: m282, sail_12_b: m283, sail_12_classic: m284, sail_12_classic_b: m285, sail_15: m286, sail_15_b: m287, sail_30: m288, sail_9: m289, sail_9_b: m290, sailing_boat: m291, sant_andreu_palomar: m292, sant_joan_gracia: m293, sant_pau_del_camp: m294, santa_anna: m295, santa_eulalia: m296, santa_maria_del_mar: m297, santa_maria_del_pi: m298, sants_just_pastor: m299, sardana_ring: m300, scaffold: m301, scrub: m302, semafor: m303, senyal: m304, shrub: m305, skip: m306, steam_vent: m307, stone_pine: m308, street_guitarist: m309, tanca_obra: m310, taxi_bcn: m311, telefonica_bcn: m312, temple_august: m313, terrassa: m314, terrassa_gracia_24: m315, terrassa_gracia_28: m316, terrassa_petita: m317, tibidabo_parc: m318, tibidabo_temple: m319, tinglados_llevant: m320, tipuana: m321, tmb_bus: m322, tmb_bus_long: m323, torre_aigues_dos_rius: m324, torre_barcelona: m325, torre_calatrava: m326, torre_collserola: m327, torre_glories: m328, torre_jaume_i: m329, torre_mapfre: m330, torre_one_ocean: m331, torre_rellotge: m332, torre_sant_sebastia: m333, torres_colon: m334, torres_trade: m335, torres_venecianes: m336, tree_pit: m337, universitat_bcn: m338, van_white_bcn: m339, vermouth_tray: m340, vila_lorda: m341, violin_case: m342, white_van: m343, wild_grass: m344, wood_oak: m345, xemeneies: m346, yacht_29: m347, yacht_40: m348, yacht_49: m349, yacht_50: m350, yacht_57: m351, yacht_75: m352, yacht_al_mirqab: m353, yacht_altair: m354, yacht_aschanti_iv: m355, yacht_better_place: m356, yacht_better_space: m357, yacht_fly_13: m358, yacht_fly_18: m359, yacht_fly_24: m360, yacht_hampshire_ii: m361, yacht_hardtop_16: m362, yacht_hardtop_23: m363, yacht_jubilee: m364, yacht_marae: m365, yacht_meridian_a: m366, yacht_power_play: m367, yacht_sea_pearl: m368, yellow_legged_gull: m369 };
+import * as m7 from './aparcabicis_parell.js';
+import * as m8 from './aparcament_saba_gracia.js';
+import * as m9 from './aquarium.js';
+import * as m10 from './arbutus.js';
+import * as m11 from './arc_de_triomf.js';
+import * as m12 from './arenes_bcn.js';
+import * as m13 from './armari.js';
+import * as m14 from './armari_formigo.js';
+import * as m15 from './banc_fanal.js';
+import * as m16 from './banc_fusta.js';
+import * as m17 from './banc_liviano.js';
+import * as m18 from './barcelona_a_prim.js';
+import * as m19 from './barcelona_head.js';
+import * as m20 from './basilica_merce.js';
+import * as m21 from './bellesguard.js';
+import * as m22 from './bicing_bike.js';
+import * as m23 from './bicing_dock.js';
+import * as m24 from './bicing_totem.js';
+import * as m25 from './bin_lorry.js';
+import * as m26 from './boat_cabin_9.js';
+import * as m27 from './boat_cruiser_10.js';
+import * as m28 from './boat_llagut.js';
+import * as m29 from './boat_llagut_work.js';
+import * as m30 from './boat_llaut_10.js';
+import * as m31 from './boat_rib.js';
+import * as m32 from './boat_runabout.js';
+import * as m33 from './boat_seiner_21.js';
+import * as m34 from './boat_sport_14.js';
+import * as m35 from './boat_trawler_19.js';
+import * as m36 from './boat_trawler_yacht_11.js';
+import * as m37 from './boca_passeig_de_gracia.js';
+import * as m38 from './bolt_bike.js';
+import * as m39 from './borsa_barcelona.js';
+import * as m40 from './broll.js';
+import * as m41 from './brollador.js';
+import * as m42 from './bunkers_carmel.js';
+import * as m43 from './bus_turistic.js';
+import * as m44 from './bust_bronze.js';
+import * as m45 from './bustia.js';
+import * as m46 from './cadira.js';
+import * as m47 from './caganer.js';
+import * as m48 from './camp_nou.js';
+import * as m49 from './campanar_gracia.js';
+import * as m50 from './car_electric.js';
+import * as m51 from './car_hatch.js';
+import * as m52 from './car_own.js';
+import * as m53 from './car_saloon.js';
+import * as m54 from './car_small.js';
+import * as m55 from './car_suv.js';
+import * as m56 from './cargo_bike.js';
+import * as m57 from './carmela_plensa.js';
+import * as m58 from './carregador.js';
+import * as m59 from './casa_amatller.js';
+import * as m60 from './casa_ardiaca.js';
+import * as m61 from './casa_batllo.js';
+import * as m62 from './casa_bruno_cuadros.js';
+import * as m63 from './casa_calvet.js';
+import * as m64 from './casa_comalat.js';
+import * as m65 from './casa_fuster.js';
+import * as m66 from './casa_golferichs.js';
+import * as m67 from './casa_les_altures.js';
+import * as m68 from './casa_lleo_morera.js';
+import * as m69 from './casa_macaya.js';
+import * as m70 from './casa_marc_rocamora.js';
+import * as m71 from './casa_marti.js';
+import * as m72 from './casa_mila.js';
+import * as m73 from './casa_pere_llibre.js';
+import * as m74 from './casa_planells.js';
+import * as m75 from './casa_tarongers.js';
+import * as m76 from './casa_terrades.js';
+import * as m77 from './casa_vicens.js';
+import * as m78 from './casaramona.js';
+import * as m79 from './cascada_ciutadella.js';
+import * as m80 from './casetes_sant_sebastia.js';
+import * as m81 from './castell_montjuic.js';
+import * as m82 from './castell_sash.js';
+import * as m83 from './castell_tres_dragons.js';
+import * as m84 from './castellers_llena.js';
+import * as m85 from './catamaran_13.js';
+import * as m86 from './catedral_barcelona.js';
+import * as m87 from './cava_bucket.js';
+import * as m88 from './cinemes_port_vell.js';
+import * as m89 from './coca_sant_joan.js';
+import * as m90 from './colom.js';
+import * as m91 from './conservatori_municipal.js';
+import * as m92 from './cooltra_bike.js';
+import * as m93 from './correus.js';
+import * as m94 from './corte_ingles.js';
+import * as m95 from './cosmocaixa.js';
+import * as m96 from './cypress.js';
+import * as m97 from './david_i_goliat.js';
+import * as m98 from './disseny_hub.js';
+import * as m99 from './dog_podenco.js';
+import * as m100 from './dog_terrier.js';
+import * as m101 from './dona_i_ocell.js';
+import * as m102 from './drassanes.js';
+import * as m103 from './duana_vella.js';
+import * as m104 from './edifici_desigual.js';
+import * as m105 from './edifici_el_far.js';
+import * as m106 from './encants_bcn.js';
+import * as m107 from './ensaimada.js';
+import * as m108 from './escultura_anells.js';
+import * as m109 from './escultura_blocs.js';
+import * as m110 from './escultura_columna.js';
+import * as m111 from './escultura_corten.js';
+import * as m112 from './esglesia_betlem.js';
+import * as m113 from './estacio_franca.js';
+import * as m114 from './estacio_nord.js';
+import * as m115 from './estacio_sants.js';
+import * as m116 from './estadi_olimpic.js';
+import * as m117 from './estatua_abric.js';
+import * as m118 from './estatua_asseguda.js';
+import * as m119 from './estatua_mare.js';
+import * as m120 from './estatua_nen.js';
+import * as m121 from './estatua_nua.js';
+import * as m122 from './estatua_togada.js';
+import * as m123 from './estel_ferit.js';
+import * as m124 from './estela.js';
+import * as m125 from './fabra_i_coats.js';
+import * as m126 from './fallen_leaves.js';
+import * as m127 from './fanal_antic.js';
+import * as m128 from './fanal_eixample.js';
+import * as m129 from './fanal_gracia.js';
+import * as m130 from './ferrer_cajigal.js';
+import * as m131 from './fish_crate.js';
+import * as m132 from './flower_bed.js';
+import * as m133 from './font_canaletes.js';
+import * as m134 from './font_espanya.js';
+import * as m135 from './font_ferro.js';
+import * as m136 from './font_magica.js';
+import * as m137 from './forum_building.js';
+import * as m138 from './francesc_macia_10.js';
+import * as m139 from './fundacio_miro.js';
+import * as m140 from './fundacio_tapies.js';
+import * as m141 from './gamba_mariscal.js';
+import * as m142 from './garrigue.js';
+import * as m143 from './gat_botero.js';
+import * as m144 from './giant_hand.js';
+import * as m145 from './golden_bell.js';
+import * as m146 from './golondrina_encarnacion.js';
+import * as m147 from './gran_teatre_liceu.js';
+import * as m148 from './guardia_urbana.js';
+import * as m149 from './gull.js';
+import * as m150 from './gutter_litter.js';
+import * as m151 from './harbour_boat.js';
+import * as m152 from './hedge.js';
+import * as m153 from './hill_stones.js';
+import * as m154 from './hire_cyclist.js';
+import * as m155 from './holm_oak.js';
+import * as m156 from './hospital_sant_pau.js';
+import * as m157 from './hospital_santa_creu.js';
+import * as m158 from './hospital_vall_hebron.js';
+import * as m159 from './hotel_arts.js';
+import * as m160 from './hotel_w.js';
+import * as m161 from './human_statue.js';
+import * as m162 from './illa_diagonal.js';
+import * as m163 from './imax_port_vell.js';
+import * as m164 from './ivy_wall.js';
+import * as m165 from './jacaranda.js';
+import * as m166 from './jardinera.js';
+import * as m167 from './jardinera_rodona.js';
+import * as m168 from './jirafa_coqueta.js';
+import * as m169 from './la_monumental.js';
+import * as m170 from './laberint_horta.js';
+import * as m171 from './leaf_drift.js';
+import * as m172 from './lime_bike.js';
+import * as m173 from './lime_tree.js';
+import * as m174 from './llotja_mar.js';
+import * as m175 from './llotja_peix.js';
+import * as m176 from './mamut_ciutadella.js';
+import * as m177 from './maremagnum.js';
+import * as m178 from './marina_vela.js';
+import * as m179 from './marina_vela_moll.js';
+import * as m180 from './meditacio_granyer.js';
+import * as m181 from './mercat_boqueria.js';
+import * as m182 from './mercat_born.js';
+import * as m183 from './mercat_concepcio.js';
+import * as m184 from './mercat_sant_antoni.js';
+import * as m185 from './mercat_santa_caterina.js';
+import * as m186 from './metro_entrada.js';
+import * as m187 from './mirador_vela.js';
+import * as m188 from './miraestels.js';
+import * as m189 from './mistos.js';
+import * as m190 from './monestir_pedralbes.js';
+import * as m191 from './monk_parakeet.js';
+import * as m192 from './monument_doctor_robert.js';
+import * as m193 from './monument_rafael_casanova.js';
+import * as m194 from './moto_guardia.js';
+import * as m195 from './moto_parked.js';
+import * as m196 from './moto_scooter.js';
+import * as m197 from './motos_gracia.js';
+import * as m198 from './muralla_placa_nova.js';
+import * as m199 from './muralla_ramon_berenguer.js';
+import * as m200 from './nettle_tree.js';
+import * as m201 from './norrsken_house.js';
+import * as m202 from './nou_palau.js';
+import * as m203 from './obelisc_diagonal.js';
+import * as m204 from './old_town_cat.js';
+import * as m205 from './oleander.js';
+import * as m206 from './olive_tree.js';
+import * as m207 from './one_ocean_club.js';
+import * as m208 from './open_arms.js';
+import * as m209 from './orange_tree.js';
+import * as m210 from './paella.js';
+import * as m211 from './pagoda_tree.js';
+import * as m212 from './palau_de_mar.js';
+import * as m213 from './palau_generalitat.js';
+import * as m214 from './palau_guell.js';
+import * as m215 from './palau_marcet.js';
+import * as m216 from './palau_musica.js';
+import * as m217 from './palau_nacional.js';
+import * as m218 from './palau_pedralbes.js';
+import * as m219 from './palau_quadras.js';
+import * as m220 from './palau_sant_jordi.js';
+import * as m221 from './palau_virreina.js';
+import * as m222 from './palm.js';
+import * as m223 from './paperera.js';
+import * as m224 from './paperera_passeig.js';
+import * as m225 from './parada_bus.js';
+import * as m226 from './parada_pal.js';
+import * as m227 from './parc_espanya_industrial.js';
+import * as m228 from './park_guell.js';
+import * as m229 from './parlament_catalunya.js';
+import * as m230 from './parquimetre.js';
+import * as m231 from './passatge_canals.js';
+import * as m232 from './passeig_gracia_15.js';
+import * as m233 from './passeig_gracia_17.js';
+import * as m234 from './passeig_gracia_18.js';
+import * as m235 from './passeig_gracia_19b.js';
+import * as m236 from './passeig_gracia_20.js';
+import * as m237 from './passeig_gracia_22.js';
+import * as m238 from './passeig_gracia_28.js';
+import * as m239 from './passeig_gracia_30.js';
+import * as m240 from './patinet.js';
+import * as m241 from './pavello_mies.js';
+import * as m242 from './pavellons_guell.js';
+import * as m243 from './ped_city.js';
+import * as m244 from './ped_man.js';
+import * as m245 from './ped_woman.js';
+import * as m246 from './ped_young.js';
+import * as m247 from './peix_gehry.js';
+import * as m248 from './pigeon.js';
+import * as m249 from './pilona.js';
+import * as m250 from './pittosporum.js';
+import * as m251 from './placa_bus_taxi.js';
+import * as m252 from './placa_catalunya.js';
+import * as m253 from './placa_del_rei.js';
+import * as m254 from './placa_fotovoltaica.js';
+import * as m255 from './placa_francesc_macia.js';
+import * as m256 from './placa_reial_font.js';
+import * as m257 from './placa_rosa_dels_vents.js';
+import * as m258 from './plan_tube.js';
+import * as m259 from './plane_tree.js';
+import * as m260 from './platja_algues.js';
+import * as m261 from './platja_boia.js';
+import * as m262 from './platja_corda.js';
+import * as m263 from './platja_coses.js';
+import * as m264 from './platja_dutxa.js';
+import * as m265 from './platja_gandula.js';
+import * as m266 from './platja_guingueta.js';
+import * as m267 from './platja_motxilla.js';
+import * as m268 from './platja_ombrella.js';
+import * as m269 from './platja_papereres.js';
+import * as m270 from './platja_parasol.js';
+import * as m271 from './platja_pareo.js';
+import * as m272 from './platja_passera.js';
+import * as m273 from './platja_retol.js';
+import * as m274 from './platja_torre.js';
+import * as m275 from './platja_tovallola.js';
+import * as m276 from './platja_tovallola_llisa.js';
+import * as m277 from './platja_volei.js';
+import * as m278 from './poble_espanyol.js';
+import * as m279 from './pont_bac_de_roda.js';
+import * as m280 from './pont_del_bisbe.js';
+import * as m281 from './pont_vallcarca.js';
+import * as m282 from './poplar.js';
+import * as m283 from './port_vell_marina.js';
+import * as m284 from './port_vell_pavellons.js';
+import * as m285 from './prefectura_laietana.js';
+import * as m286 from './prickly_pear.js';
+import * as m287 from './quiosc.js';
+import * as m288 from './quiosc_gracia.js';
+import * as m289 from './quiosc_once.js';
+import * as m290 from './quiosc_once_gracia.js';
+import * as m291 from './rambla_de_mar.js';
+import * as m292 from './reial_club_maritim.js';
+import * as m293 from './reial_club_nautic.js';
+import * as m294 from './road_works.js';
+import * as m295 from './rose_and_book.js';
+import * as m296 from './sagrada_familia.js';
+import * as m297 from './sail_10.js';
+import * as m298 from './sail_10_b.js';
+import * as m299 from './sail_12.js';
+import * as m300 from './sail_12_b.js';
+import * as m301 from './sail_12_classic.js';
+import * as m302 from './sail_12_classic_b.js';
+import * as m303 from './sail_15.js';
+import * as m304 from './sail_15_b.js';
+import * as m305 from './sail_30.js';
+import * as m306 from './sail_9.js';
+import * as m307 from './sail_9_b.js';
+import * as m308 from './sailing_boat.js';
+import * as m309 from './sant_andreu_palomar.js';
+import * as m310 from './sant_joan_gracia.js';
+import * as m311 from './sant_pau_del_camp.js';
+import * as m312 from './santa_anna.js';
+import * as m313 from './santa_eulalia.js';
+import * as m314 from './santa_maria_del_mar.js';
+import * as m315 from './santa_maria_del_pi.js';
+import * as m316 from './sants_just_pastor.js';
+import * as m317 from './sardana_ring.js';
+import * as m318 from './scaffold.js';
+import * as m319 from './scrub.js';
+import * as m320 from './semafor.js';
+import * as m321 from './senyal.js';
+import * as m322 from './senyal_direccio.js';
+import * as m323 from './senyal_prioritat.js';
+import * as m324 from './shrub.js';
+import * as m325 from './skip.js';
+import * as m326 from './steam_vent.js';
+import * as m327 from './stone_pine.js';
+import * as m328 from './street_guitarist.js';
+import * as m329 from './tanca_obra.js';
+import * as m330 from './tapa_quadrada.js';
+import * as m331 from './tapa_rodona.js';
+import * as m332 from './taxi_bcn.js';
+import * as m333 from './telefonica_bcn.js';
+import * as m334 from './temple_august.js';
+import * as m335 from './terrassa.js';
+import * as m336 from './terrassa_gracia_24.js';
+import * as m337 from './terrassa_gracia_28.js';
+import * as m338 from './terrassa_petita.js';
+import * as m339 from './tibidabo_parc.js';
+import * as m340 from './tibidabo_temple.js';
+import * as m341 from './tinglados_llevant.js';
+import * as m342 from './tipuana.js';
+import * as m343 from './tmb_bus.js';
+import * as m344 from './tmb_bus_long.js';
+import * as m345 from './torre_aigues_dos_rius.js';
+import * as m346 from './torre_barcelona.js';
+import * as m347 from './torre_calatrava.js';
+import * as m348 from './torre_collserola.js';
+import * as m349 from './torre_glories.js';
+import * as m350 from './torre_jaume_i.js';
+import * as m351 from './torre_mapfre.js';
+import * as m352 from './torre_one_ocean.js';
+import * as m353 from './torre_rellotge.js';
+import * as m354 from './torre_sant_sebastia.js';
+import * as m355 from './torres_colon.js';
+import * as m356 from './torres_trade.js';
+import * as m357 from './torres_venecianes.js';
+import * as m358 from './tree_pit.js';
+import * as m359 from './universitat_bcn.js';
+import * as m360 from './van_white_bcn.js';
+import * as m361 from './vermouth_tray.js';
+import * as m362 from './vila_lorda.js';
+import * as m363 from './violin_case.js';
+import * as m364 from './white_van.js';
+import * as m365 from './wild_grass.js';
+import * as m366 from './wood_oak.js';
+import * as m367 from './xemeneies.js';
+import * as m368 from './yacht_29.js';
+import * as m369 from './yacht_40.js';
+import * as m370 from './yacht_49.js';
+import * as m371 from './yacht_50.js';
+import * as m372 from './yacht_57.js';
+import * as m373 from './yacht_75.js';
+import * as m374 from './yacht_al_mirqab.js';
+import * as m375 from './yacht_altair.js';
+import * as m376 from './yacht_aschanti_iv.js';
+import * as m377 from './yacht_better_place.js';
+import * as m378 from './yacht_better_space.js';
+import * as m379 from './yacht_fly_13.js';
+import * as m380 from './yacht_fly_18.js';
+import * as m381 from './yacht_fly_24.js';
+import * as m382 from './yacht_hampshire_ii.js';
+import * as m383 from './yacht_hardtop_16.js';
+import * as m384 from './yacht_hardtop_23.js';
+import * as m385 from './yacht_jubilee.js';
+import * as m386 from './yacht_marae.js';
+import * as m387 from './yacht_meridian_a.js';
+import * as m388 from './yacht_power_play.js';
+import * as m389 from './yacht_sea_pearl.js';
+import * as m390 from './yellow_legged_gull.js';
+export const CAT = { aerobus: m0, agave: m1, ajuntament_bcn: m2, aleppo_pine: m3, amb_bus: m4, ambulance_bcn: m5, aparcabicis: m6, aparcabicis_parell: m7, aparcament_saba_gracia: m8, aquarium: m9, arbutus: m10, arc_de_triomf: m11, arenes_bcn: m12, armari: m13, armari_formigo: m14, banc_fanal: m15, banc_fusta: m16, banc_liviano: m17, barcelona_a_prim: m18, barcelona_head: m19, basilica_merce: m20, bellesguard: m21, bicing_bike: m22, bicing_dock: m23, bicing_totem: m24, bin_lorry: m25, boat_cabin_9: m26, boat_cruiser_10: m27, boat_llagut: m28, boat_llagut_work: m29, boat_llaut_10: m30, boat_rib: m31, boat_runabout: m32, boat_seiner_21: m33, boat_sport_14: m34, boat_trawler_19: m35, boat_trawler_yacht_11: m36, boca_passeig_de_gracia: m37, bolt_bike: m38, borsa_barcelona: m39, broll: m40, brollador: m41, bunkers_carmel: m42, bus_turistic: m43, bust_bronze: m44, bustia: m45, cadira: m46, caganer: m47, camp_nou: m48, campanar_gracia: m49, car_electric: m50, car_hatch: m51, car_own: m52, car_saloon: m53, car_small: m54, car_suv: m55, cargo_bike: m56, carmela_plensa: m57, carregador: m58, casa_amatller: m59, casa_ardiaca: m60, casa_batllo: m61, casa_bruno_cuadros: m62, casa_calvet: m63, casa_comalat: m64, casa_fuster: m65, casa_golferichs: m66, casa_les_altures: m67, casa_lleo_morera: m68, casa_macaya: m69, casa_marc_rocamora: m70, casa_marti: m71, casa_mila: m72, casa_pere_llibre: m73, casa_planells: m74, casa_tarongers: m75, casa_terrades: m76, casa_vicens: m77, casaramona: m78, cascada_ciutadella: m79, casetes_sant_sebastia: m80, castell_montjuic: m81, castell_sash: m82, castell_tres_dragons: m83, castellers_llena: m84, catamaran_13: m85, catedral_barcelona: m86, cava_bucket: m87, cinemes_port_vell: m88, coca_sant_joan: m89, colom: m90, conservatori_municipal: m91, cooltra_bike: m92, correus: m93, corte_ingles: m94, cosmocaixa: m95, cypress: m96, david_i_goliat: m97, disseny_hub: m98, dog_podenco: m99, dog_terrier: m100, dona_i_ocell: m101, drassanes: m102, duana_vella: m103, edifici_desigual: m104, edifici_el_far: m105, encants_bcn: m106, ensaimada: m107, escultura_anells: m108, escultura_blocs: m109, escultura_columna: m110, escultura_corten: m111, esglesia_betlem: m112, estacio_franca: m113, estacio_nord: m114, estacio_sants: m115, estadi_olimpic: m116, estatua_abric: m117, estatua_asseguda: m118, estatua_mare: m119, estatua_nen: m120, estatua_nua: m121, estatua_togada: m122, estel_ferit: m123, estela: m124, fabra_i_coats: m125, fallen_leaves: m126, fanal_antic: m127, fanal_eixample: m128, fanal_gracia: m129, ferrer_cajigal: m130, fish_crate: m131, flower_bed: m132, font_canaletes: m133, font_espanya: m134, font_ferro: m135, font_magica: m136, forum_building: m137, francesc_macia_10: m138, fundacio_miro: m139, fundacio_tapies: m140, gamba_mariscal: m141, garrigue: m142, gat_botero: m143, giant_hand: m144, golden_bell: m145, golondrina_encarnacion: m146, gran_teatre_liceu: m147, guardia_urbana: m148, gull: m149, gutter_litter: m150, harbour_boat: m151, hedge: m152, hill_stones: m153, hire_cyclist: m154, holm_oak: m155, hospital_sant_pau: m156, hospital_santa_creu: m157, hospital_vall_hebron: m158, hotel_arts: m159, hotel_w: m160, human_statue: m161, illa_diagonal: m162, imax_port_vell: m163, ivy_wall: m164, jacaranda: m165, jardinera: m166, jardinera_rodona: m167, jirafa_coqueta: m168, la_monumental: m169, laberint_horta: m170, leaf_drift: m171, lime_bike: m172, lime_tree: m173, llotja_mar: m174, llotja_peix: m175, mamut_ciutadella: m176, maremagnum: m177, marina_vela: m178, marina_vela_moll: m179, meditacio_granyer: m180, mercat_boqueria: m181, mercat_born: m182, mercat_concepcio: m183, mercat_sant_antoni: m184, mercat_santa_caterina: m185, metro_entrada: m186, mirador_vela: m187, miraestels: m188, mistos: m189, monestir_pedralbes: m190, monk_parakeet: m191, monument_doctor_robert: m192, monument_rafael_casanova: m193, moto_guardia: m194, moto_parked: m195, moto_scooter: m196, motos_gracia: m197, muralla_placa_nova: m198, muralla_ramon_berenguer: m199, nettle_tree: m200, norrsken_house: m201, nou_palau: m202, obelisc_diagonal: m203, old_town_cat: m204, oleander: m205, olive_tree: m206, one_ocean_club: m207, open_arms: m208, orange_tree: m209, paella: m210, pagoda_tree: m211, palau_de_mar: m212, palau_generalitat: m213, palau_guell: m214, palau_marcet: m215, palau_musica: m216, palau_nacional: m217, palau_pedralbes: m218, palau_quadras: m219, palau_sant_jordi: m220, palau_virreina: m221, palm: m222, paperera: m223, paperera_passeig: m224, parada_bus: m225, parada_pal: m226, parc_espanya_industrial: m227, park_guell: m228, parlament_catalunya: m229, parquimetre: m230, passatge_canals: m231, passeig_gracia_15: m232, passeig_gracia_17: m233, passeig_gracia_18: m234, passeig_gracia_19b: m235, passeig_gracia_20: m236, passeig_gracia_22: m237, passeig_gracia_28: m238, passeig_gracia_30: m239, patinet: m240, pavello_mies: m241, pavellons_guell: m242, ped_city: m243, ped_man: m244, ped_woman: m245, ped_young: m246, peix_gehry: m247, pigeon: m248, pilona: m249, pittosporum: m250, placa_bus_taxi: m251, placa_catalunya: m252, placa_del_rei: m253, placa_fotovoltaica: m254, placa_francesc_macia: m255, placa_reial_font: m256, placa_rosa_dels_vents: m257, plan_tube: m258, plane_tree: m259, platja_algues: m260, platja_boia: m261, platja_corda: m262, platja_coses: m263, platja_dutxa: m264, platja_gandula: m265, platja_guingueta: m266, platja_motxilla: m267, platja_ombrella: m268, platja_papereres: m269, platja_parasol: m270, platja_pareo: m271, platja_passera: m272, platja_retol: m273, platja_torre: m274, platja_tovallola: m275, platja_tovallola_llisa: m276, platja_volei: m277, poble_espanyol: m278, pont_bac_de_roda: m279, pont_del_bisbe: m280, pont_vallcarca: m281, poplar: m282, port_vell_marina: m283, port_vell_pavellons: m284, prefectura_laietana: m285, prickly_pear: m286, quiosc: m287, quiosc_gracia: m288, quiosc_once: m289, quiosc_once_gracia: m290, rambla_de_mar: m291, reial_club_maritim: m292, reial_club_nautic: m293, road_works: m294, rose_and_book: m295, sagrada_familia: m296, sail_10: m297, sail_10_b: m298, sail_12: m299, sail_12_b: m300, sail_12_classic: m301, sail_12_classic_b: m302, sail_15: m303, sail_15_b: m304, sail_30: m305, sail_9: m306, sail_9_b: m307, sailing_boat: m308, sant_andreu_palomar: m309, sant_joan_gracia: m310, sant_pau_del_camp: m311, santa_anna: m312, santa_eulalia: m313, santa_maria_del_mar: m314, santa_maria_del_pi: m315, sants_just_pastor: m316, sardana_ring: m317, scaffold: m318, scrub: m319, semafor: m320, senyal: m321, senyal_direccio: m322, senyal_prioritat: m323, shrub: m324, skip: m325, steam_vent: m326, stone_pine: m327, street_guitarist: m328, tanca_obra: m329, tapa_quadrada: m330, tapa_rodona: m331, taxi_bcn: m332, telefonica_bcn: m333, temple_august: m334, terrassa: m335, terrassa_gracia_24: m336, terrassa_gracia_28: m337, terrassa_petita: m338, tibidabo_parc: m339, tibidabo_temple: m340, tinglados_llevant: m341, tipuana: m342, tmb_bus: m343, tmb_bus_long: m344, torre_aigues_dos_rius: m345, torre_barcelona: m346, torre_calatrava: m347, torre_collserola: m348, torre_glories: m349, torre_jaume_i: m350, torre_mapfre: m351, torre_one_ocean: m352, torre_rellotge: m353, torre_sant_sebastia: m354, torres_colon: m355, torres_trade: m356, torres_venecianes: m357, tree_pit: m358, universitat_bcn: m359, van_white_bcn: m360, vermouth_tray: m361, vila_lorda: m362, violin_case: m363, white_van: m364, wild_grass: m365, wood_oak: m366, xemeneies: m367, yacht_29: m368, yacht_40: m369, yacht_49: m370, yacht_50: m371, yacht_57: m372, yacht_75: m373, yacht_al_mirqab: m374, yacht_altair: m375, yacht_aschanti_iv: m376, yacht_better_place: m377, yacht_better_space: m378, yacht_fly_13: m379, yacht_fly_18: m380, yacht_fly_24: m381, yacht_hampshire_ii: m382, yacht_hardtop_16: m383, yacht_hardtop_23: m384, yacht_jubilee: m385, yacht_marae: m386, yacht_meridian_a: m387, yacht_power_play: m388, yacht_sea_pearl: m389, yellow_legged_gull: m390 };
 export const CREDITS = [
  {
   "id": "bcn_angel",
@@ -837,6 +858,94 @@ export const CREDITS = [
   "licence": "CC0",
   "url": "https://polyhaven.com/a/sandstone_blocks_08",
   "changed": "single blocks cut out, colour removed, laid again as Portland stone",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-crust",
+  "name": "Worn Mossy Plasterwall",
+  "by": "Amal Kumar (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, as the dark crust where rain never comes of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-dirt",
+  "name": "Surface Imperfections 003 and 008, Leaking 002",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/SurfaceImperfections003",
+  "changed": "only their masks, made smaller, as the uneven dirt on walls of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-dressed",
+  "name": "Marble 01",
+  "by": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/marble_01",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the smooth cut stone of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-granite",
+  "name": "Granite 002 A",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Granite002A",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the granite columns of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-hammered",
+  "name": "Rough Concrete",
+  "by": "Dimitrios Savva (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/rough_concrete",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the stone with a picked face of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-ochre",
+  "name": "Yellow Plaster",
+  "by": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/yellow_plaster",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the rendered back walls of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-patina",
+  "name": "Marble 026",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Marble026",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the broad blotches of old stone of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-runs",
+  "name": "Leaking 001, 003 and 005",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Leaking001",
+  "changed": "only their masks, made smaller, as the streaks that rain leaves on walls of measured houses on High and Ultra graphics",
   "usedBy": [
    "photograph"
   ]
