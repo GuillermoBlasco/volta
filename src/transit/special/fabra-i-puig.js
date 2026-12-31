@@ -1,18 +1,41 @@
 // Fabra i Puig, L1, as it stands since 1998 (photographs of 2019 and 2020): three platforms in a bend, black, silver and signal red. Red shelters with backs of brushed steel along the walls, a dark mirror of metal over the middle platform.
-import { nave, close, vault, solid, LETTERS } from './clones/l1.js'; import { tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js';
+import { nave, close, vault, solid, LETTERS } from './clones/l1.js'; import { tidy } from './clones/hall.js'; import { Vestibule, ART } from './clones/l1-halls.js'; import { STEEL } from '../kit/surface.js';
 
 const GRANITE = { kind: 'granite', color: '#26292d', joint: '#50545a', size: [60, 60], gap: .2, gloss: 1.35 }, SPINE = .72;
 /** The bent back of a shelter over its seat: [metres in front of the wall, height]. */
 const BACK = [[.5, .52], [.3, .72], [.17, 1.05], [.13, 1.45], [.2, 1.85], [.36, 2.16], [.5, 2.3]];
 
-export function facts(f) { tidy(f, { ceiling: { kind: 'paint', color: '#161617' }, floor: GRANITE }); for (const h of f.halls) h.light = { amb: [.05, .05, .05], room: [[.03, .03, .03], [.2, .2, .2], [.02, .02, .02]] }; }
-export const dress = dressing({ '*': { beams: { f: { kind: 'paint', color: '#101011', gloss: .3 }, every: 2.6, h: .16, w: .3 } } });
+const MOSAIC = { kind: 'tile', color: '#a9aaa6', joint: '#7f807c', size: [5, 5], gap: .3, gloss: .5 }, NIGHT = { kind: 'paint', color: '#0e0e0f', gloss: .22 }, INK = { kind: 'panel', color: '#1f2329', joint: '#111316', size: [120, 200], gloss: .5 };
+/** Small grey tiles on the walls, black granite, a black ceiling with rows of light. */
+const LOOK = { wall: [[0, 2.6, MOSAIC], [2.6, 9, NIGHT]], floor: GRANITE, roof: NIGHT, step: '#2c2e31', riser: '#1d1e20' }, U0 = 11, OPEN = { u0: U0, crown: [2.7, 5.5, 2.3], wall: [[0, 2.7, MOSAIC], [2.7, 4, NIGHT]], flank: INK, roof: NIGHT, bed: '#2e2b28' };
+
+export const sheet = 4096;
+export function facts(f) { tidy(f, {}); }
+
+/**
+ * Two halls that look down on the platforms. In the main one two moving stairs come up from the middle platform, ten gates stand in a row before a shop with its shutter down, and behind them eight steps lead up to a second room with machines and a photo booth, where the ways from the passeig, the railway and the buses arrive.
+ * (Photographs of June 2019, February and November 2020.)
+ */
+export async function halls(K, S) {
+  const P = S.parts[0], sh = S.sheet, w = 8.71, boards = h => { const L = h.line; return h.hung(ART.down(sh, L, h.bound(0).to), -7.2, U0 + .4, 'out', { w: 2, h: .28 }).hung(ART.down(sh, L, h.bound(2).to), 7.2, U0 + .4, 'out', { w: 2, h: .28 }).hung(ART.both(sh, L, h.bound(2).to, h.bound(0).to), 0, U0 + .4, 'out', { w: 2.4, h: .27 }); }, grey = h => h.f(MOSAIC);
+  const outer = new Vestibule(K, S, P, { e: -1, id: 'passeig', rise: 5.7, h: 2.5, look: { ...LOOK, wall: [[0, 9, MOSAIC]] }, rects: [[-6, 23, 9.2, 28.4]], ring: [[-6, 28.4], [9.2, 28.4], [9.2, 23], [-6, 23]], lamps: [[-5.4, 24.4, 8.6, 24.4], [-5.4, 26.4, 8.6, 26.4], [1.2, 23.4, 1.2, 28]], amb: [.05, .05, .05], room: [[.03, .03, .03], [.2, .2, .2], [.02, .02, .02]] });
+  outer.exit('E.13401', [6.9, 28.4], 'out').exit('E.13404', [-3.7, 28.4], 'out', { via: [[-3.7, 40]] }).exit('E.13402', [1.6, 28.4], 'out', { via: [[2.47, 132], [1.6, 60]] }).gap([1.2, 23], 2.3).sellers(9.2, 24.2, 'left', 2).booth(-4.6, 23, 'out').thing('info', -6, 26.6, 'right').thing('plan', -6, 24.9, 'right').thing('drinks', 5.2, 23, 'out').hung(LETTERS.out(sh, 'Pg. Fabra i Puig', 1), 6.2, 27.4, 'in', { w: 2, h: .28, y: 2.1 }).hung(LETTERS.out(sh, 'Renfe - Sòcrates', -1), -1.2, 27.4, 'in', { w: 2, h: .28, y: 2.1 }).guide([[-3.7, -25.6], [6.9, -25.6]]).guide([[1.2, -23.2], [1.2, -28.2]]); await outer.done();
+  { const gate = 15.4, far = 20.4, hall = new Vestibule(K, S, P, { e: -1, id: 'nord', rise: 4.4, h: 2.95, look: LOOK, open: OPEN, rects: [[-w, U0, w, far]], ring: [[-w, far], [w, far], [w, U0], [-w, U0]], lamps: [[-8, 12.4, 8, 12.4, 2.62], [-8, 14.2, 8, 14.2, 2.62], [-8, 16.6, 8, 16.6, 2.62], [-8, 18, 8, 18, 2.62], [-8, 19.4, 8, 19.4, 2.62]], amb: [.05, .05, .05], room: [[.03, .03, .03], [.2, .2, .2], [.02, .02, .02]] });
+    hall.flight(0, { w: 1.35, esc: null, frames: 5 }).flight(1, { w: 1.5, x: 0, esc: 'two' }).flight(2, { w: 1.35, esc: null, frames: 5 }).exit('E.13403', [w, 18.6], 'right', { via: [[16.4, -25.5], [16.4, -20], [12.4, -14], [12.4, 18.6]] }).gap([1.2, far], 2.3);
+    boards(hall).steel(-5.6, gate, 10).screen([3.74, gate], [6.6, gate]).screen([-w, gate], [-5.74, gate], { dot: false }).over(-5.4, 3.6, gate + .1, 'rules', { y: 2.3, h: .28 }).cube(6.6, gate - .1, w, gate + .1, 0, 2.3, hall.f({ ...STEEL, size: [90, 230] }), 'y').block(6.6, gate - .1, w, gate + .1); for (const x of [-5.9, -2.3, 1.3, 4.9]) hall.pillar(x - .28, 13.0, x + .28, 13.56, grey(hall));
+    hall.shutter(-w, 18.2, 'right', 3.4).hung(ART.led(sh), -3.2, gate + .5, 'out', { w: 1.1, h: .32, y: 2.3 }).thing('info', -5.6, far, 'in').thing('advert', -3.4, far, 'in', 0).sign(ART.staff(sh), 6.2, far, 'in', { y: .45, w: 2.9, h: 1.55, glow: .6 }).charts(w, 13.4, 'left').charts(-w, 13.4, 'right').guide([[-8.2, -18.2], [8.3, -18.2]]).guide([[1.2, -18.2], [1.2, -20.2]]).guide([[-1.4, -18.2], [-1.4, -(gate + 1.1)]]).guide([[-7.8, -12.3], [7.8, -12.3]]).guide([[-1.4, -12.3], [-1.4, -(gate - 1.1)]]);
+    await hall.done(); const gx = 1.76; await hall.join(outer, [[1.2, far], [1.2, 23]], { w: 2.2, mine: [[gx, gate - 1.75], [gx, gate + 1.75], [1.2, 19]], theirs: [[1.2, 24.6]] }); }
+  { const gate = 16, far = 21.6, hall = new Vestibule(K, S, P, { e: 1, id: 'sud', rise: 5.1, h: 2.95, look: LOOK, open: OPEN, rects: [[-w, U0, w, far]], ring: [[-w, far], [w, far], [w, U0], [-w, U0]], lamps: [[-8, 12.6, 8, 12.6, 2.62], [-8, 14.6, 8, 14.6, 2.62], [-8, 17.2, 8, 17.2, 2.62], [-8, 18.8, 8, 18.8, 2.62], [-8, 20.6, 8, 20.6, 2.62]], amb: [.05, .05, .05], room: [[.03, .03, .03], [.2, .2, .2], [.02, .02, .02]] });
+    hall.flight(0, { w: 1.35, esc: null }).flight(1, { w: 1.9, esc: null }).flight(2, { w: 1.35, esc: null }).exit('E.1013411', [-4.82, far], 'out').exit('E.13411', [1.6, far], 'out', { via: [[-9.2, 45], [1.6, 32]] });
+    boards(hall).steel(-3.4, gate, 6).screen([-w, gate], [-3.54, gate]).screen([2.26, gate], [w, gate]).over(-3.4, 2.2, gate + .1, 'rules', { y: 2.3, h: .28 }).hung(ART.led(sh), -4.6, gate + .8, 'out', { w: 1.2, h: .34, y: 2.3 }); for (const x of [-5.4, -1.7, 2.6, 5.6]) hall.pillar(x - .28, 13.4, x + .28, 13.96, grey(hall));
+    hall.sellers(5.6, far, 'in', 2).thing('info', 3.6, far, 'in').thing('plan', -7.4, far, 'in').thing('advert', -1.4, far, 'in', 5).staffDoor(w, 19, 'left', { color: '#6e7173' }).charts(-w, 13.6, 'right').charts(w, 13.6, 'left').hung(LETTERS.out(sh, 'Concepció Arenal', 0), 1.6, far - .7, 'in', { w: 2.2 }).guide([[-7.8, -19.2], [7.8, -19.2]]).guide([[1.6, -19.2], [1.6, -21.4]]).guide([[-.6, -19.2], [-.6, -(gate + 1.1)]]).guide([[-7.8, -12.6], [7.8, -12.6]]).guide([[-.6, -12.6], [-.6, -(gate - 1.1)]]); await hall.done(); }
+}
 
 export async function stage(K, S, P, cut) {
   const mat = (k, c, o) => S.finishes.add({ kind: k, color: c, ...o }), pale = mat('stone', '#c8c6bd', { joint: '#807e76', size: [60, 60], gap: .25, gloss: .35 }), foot = mat('paint', '#3c3f41', { gloss: .3 }), red = mat('paint', '#c4231b', { gloss: .6 }), steel = S.finishes.add({ kind: 'metal', sheet: 1, color: '#a5a8aa', joint: '#4b4d4f', size: [460, 13], gap: .35, gloss: .85 }), mirror = mat('metal', '#8b8f93', { gloss: .95 }), post = mat('paint', '#7d8c95', { gloss: .5 }), cream = mat('stone', '#d8cfb6', { joint: '#a39a82', size: [60, 60], gap: .2, gloss: .6 }), strip = mat('tile', '#cdc6b4', { joint: '#46433c', size: [40, 9], gap: 1, gloss: .45 }), black = mat('paint', '#121213', { gloss: .4 }), nord = LETTERS.out(S.sheet, 'Pg. Fabra i Puig', 1), sud = LETTERS.out(S.sheet, 'Concepció Arenal', -1);
   const shelters = [-36, -27, -13, 12, 24, 36];
   const { st, R } = nave(K, S, P, cut, {
-    h: 5.5, at: 2.32, wire: 4.45, beams: 0, bed: 'ballast', bedColor: '#2e2b28', amb: [.03, .03, .031], mirror: [[.02, .02, .022], [.18, .18, .18], [.02, .02, .02]],
+    h: 5.5, at: 2.32, open: [-1, 1], wire: 4.45, beams: 0, bed: 'ballast', bedColor: '#2e2b28', amb: [.03, .03, .031], mirror: [[.02, .02, .022], [.18, .18, .18], [.02, .02, .02]],
     lamps: a => a.wall ? [[-.5, 2.98, -2.4, .07, { color: '#5b5d5f' }]] : a.d > 0 ? [[1.75, 3.2, -2.3, .06, { w: .07, color: '#2b2c2e' }]] : [[1.35, 3.22, -2.1, .06, { w: .07, color: '#2b2c2e' }]],
     roof: vault({ f: mat('concrete', '#2f2e2e', { size: [0, 0] }), from: 2.7, pow: 2.3, arches: { every: 4.6, w: .14, deep: .1, f: mat('concrete', '#171717', { size: [0, 0] }) }, more: (s, st) => {
       const L = [[1.55, 3.42], [1.35, 3.3], [-1.35, 3.3], [-1.55, 3.42]], z0 = -st.half + 4, z1 = st.half - 4; st.skin(s, null, L, z0, z1, mirror); st.skin(s, null, L.map(([x, y]) => [x, y + .12]).reverse(), z0, z1, black); for (const e of [-1, 1]) st.skin(s, null, e > 0 ? [[1.55, 3.42], [1.55, 3.54]].reverse() : [[-1.55, 3.42], [-1.55, 3.54]], z0, z1, black);
