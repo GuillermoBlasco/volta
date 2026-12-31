@@ -64,7 +64,7 @@ export class Country {
   woods(x, z, slope) { const G = this.G, ridge = x > G.x0 && z > G.z0 && x < -2800 && x > -8600 && z < 1500 ? soft(70, 150, H(x, z)) : 0; return Math.max(0, Math.min(1, (fbm(x / 260 + 40, z / 260) - .42) * 4 + slope * 2.4 + ridge * 1.1)); }
 
   // ---- what stands and what goes
-  pause() { this.home.visible = false; this.todo = []; }
+  pause() { this.home.visible = this.out = false; this.todo = []; }
   async drop(key, group) {
     this.home.remove(group);
     this.on.delete(key);
@@ -72,7 +72,7 @@ export class Country {
     group.traverse(m => { m.isInstancedMesh ? m.dispose() : m.geometry?.dispose(); });
   }
   follow(x, z, y, run) {
-    if (!this.runs && !this.survey()) return; const d = this.gap(x, z, 1400); let out = false; /* the sky belongs to her own track: another line in the open may pass over a tunnel */ if (run) { const W = path(run.pattern); for (let k = -180; k <= 200 && !out; k += 20) out = run.m + k > 0 && run.m + k < W.length && this.open(W, run.m + k) > 0; } else out = d < 200 && this.around(x, z, 200).some(p => Math.abs(p.y - y) < 15); this.home.visible = out; if (d >= 1400 && !this.on.size) return;
+    if (!this.runs && !this.survey()) return; const d = this.gap(x, z, 1400); let out = false; /* the sky belongs to her own track: another line in the open may pass over a tunnel */ if (run) { const W = path(run.pattern); for (let k = -180; k <= 200 && !out; k += 20) out = run.m + k > 0 && run.m + k < W.length && this.open(W, run.m + k) > 0; } else out = d < 200 && this.around(x, z, 200).some(p => Math.abs(p.y - y) < 15); this.out = out; if (d >= 1400 && !this.on.size) return;
     if (d < 1400 && !this.sky) { const D = this.below.G.sky.dome, s = this.sky = new THREE.Mesh(D.geometry, D.material); s.renderOrder = -10; s.frustumCulled = false; this.home.add(s); }
     const want = []; if (d < 1400) { const n = Math.ceil(SEE / CELL), i = Math.floor(x / CELL), j = Math.floor(z / CELL); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const cx = (i + a + .5) * CELL, cz = (j + b + .5) * CELL, r = Math.hypot(cx - x, cz - z); if (r > SEE + CELL * .7) continue; want.push([r, 'c' + (i + a) + '_' + (j + b), i + a, j + b]); } want.sort((p, q) => p[0] - q[0]); }
     const keep = new Set(want.map(w => w[1])); if (d < 1400) for (const p of this.around(x, z, 1700)) keep.add('r' + p.R.id); for (const [k, c] of this.on) if (!keep.has(k) && c.done && (d >= 1400 || c.x === undefined || Math.hypot(c.x - x, c.z - z) > SEE + CELL * 1.6)) this.drop(k, c.group);
@@ -117,7 +117,7 @@ export class Country {
     if (!P.length) return; yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex(I); g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, this.mat('way', WAY, THREE.DoubleSide)); mesh.position.set(...O); c.group.add(mesh);
   }
   /** Before each picture: the light of this hour, as the street has it, and what the stations near her have dug out (S.pits: [{ x, z, yaw, w, l }], half its width and length). */
-  frame() { if (!this.home.visible) return; const S = this.share, pits = [...this.below.here.values()].flatMap(s => s.pits || []); for (let i = 0; i < PITS; i++) { const p = pits[i]; S.uWide.value[i].set(p?.w || 0, p?.l || 0); if (p) S.uPit.value[i].set(p.x, p.z, Math.cos(p.yaw), Math.sin(p.yaw)); } const s = L.lSun.value; S.uSun.value.set(s.x, s.y, s.z).normalize(); S.uSunC.value.copy(L.lSunC.value).multiplyScalar(s.w > 0 ? .52 : 0); S.uSkyC.value.copy(L.lSky.value).multiplyScalar(.95); S.uHaze.value.copy(this.below.G.scene.fog.color); S.uDark.value = U.uNight.value; }
+  frame() { this.home.visible = !!this.out && this.below.mode !== 'mouth'; /* there the street itself shows */ if (!this.home.visible) return; const S = this.share, pits = [...this.below.here.values()].flatMap(s => s.pits || []); for (let i = 0; i < PITS; i++) { const p = pits[i]; S.uWide.value[i].set(p?.w || 0, p?.l || 0); if (p) S.uPit.value[i].set(p.x, p.z, Math.cos(p.yaw), Math.sin(p.yaw)); } const s = L.lSun.value; S.uSun.value.set(s.x, s.y, s.z).normalize(); S.uSunC.value.copy(L.lSunC.value).multiplyScalar(s.w > 0 ? .52 : 0); S.uSkyC.value.copy(L.lSky.value).multiplyScalar(.95); S.uHaze.value.copy(this.below.G.scene.fog.color); S.uDark.value = U.uNight.value; }
   /** How open the sky is over metre m of a track, 0..1, over thirty metres of a mouth. */
   open(W, m) { const A = W.about; let i = 0; while (i + 1 < A.length && A[i + 1][0] <= m) i++; const is = k => A[k] && !/tube|box/.test(A[k][1]) ? 1 : 0, me = is(i), a = m - A[i][0], b = (A[i + 1]?.[0] ?? 1e9) - m; return a < 15 && i ? mix(is(i - 1), me, .5 + a / 30) : b < 15 ? mix(is(i + 1), me, .5 + b / 30) : me; }
 }

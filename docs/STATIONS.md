@@ -201,10 +201,10 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| ZAL / Riu Vell |  | island platform | 3 lifts | [own file](../src/transit/special/zal-riu-vell.js) | End of the line, on a viaduct over carrer A. |
-| Ecoparc |  | island platform | 3 lifts | [own file](../src/transit/special/ecoparc.js) | Viaduct station; just south of it tracks fan out to the depot of L9 and L10. |
-| Port Comercial / La Factoria |  | island platform | 3 lifts | [own file](../src/transit/special/port-comercial-la-factoria.js) | Viaduct station before the car works and the port. |
-| Zona Franca |  | island platform | 3 lifts | [own file](../src/transit/special/zona-franca.js) | First station of the viaduct after the tunnel mouth under Montjuïc. |
+| ZAL / Riu Vell |  | island platform | 3 doors | [own file](../src/transit/special/zal-riu-vell.js) | End of the line, on a viaduct over carrer A. |
+| Ecoparc |  | island platform | 3 doors | [own file](../src/transit/special/ecoparc.js) | Viaduct station; just south of it tracks fan out to the depot of L9 and L10. |
+| Port Comercial / La Factoria |  | island platform | 3 doors | [own file](../src/transit/special/port-comercial-la-factoria.js) | Viaduct station before the car works and the port. |
+| Zona Franca |  | island platform | 3 doors | [own file](../src/transit/special/zona-franca.js) | First station of the viaduct after the tunnel mouth under Montjuïc. |
 | Foc |  | two floors of track | 2 escalators, 2 lifts | [own file](../src/transit/special/foc.js) | Toyo Ito: everything white, egg-shaped photographs of fairs of the 19th to the 21st century in pale green, also on the curved vault over the platform. |
 | Foneria |  | two floors of track | 2 escalators, 2 lifts | [own file](../src/transit/special/foneria.js) | Rings of light hang over the hall and lead down the well; arches of light stand along the platform. |
 | Ciutat de la Justícia |  | two floors of track | by train (beyond the map) | [own file](../src/transit/special/ciutat-de-la-justicia.js) | Rings of light over the halls, arches of light along the platform, bare tunnel segments with red numbers. |

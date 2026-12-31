@@ -6,7 +6,7 @@ const stoneWall = [{ from: 0, to: 1.25, kind: 'tile', color: '#35363a', joint: '
 
 /** Height of the picture sheet: two platforms, two halls and the blue glass want more than the usual. */
 export const sheet = 4096;
-export function facts(f) { finishes(f, { '*': { wall: stoneWall, office: 'no' } }); }
+export function facts(f) { finishes(f, { '*': { wall: stoneWall, office: 'no', gates: 3, passage: { wall: stoneWall, ceiling: { kind: 'panel', color: '#8b8d8c', joint: '#1c1d1e', size: [20, 400], gloss: .75 } } } }); }
 
 /** Lives of the quarter printed in blue on glass: houses, washing, trees and arches in a collage of our own. */
 const blue = (S, i) => S.sheet.put('l11-blue' + i, 400, 136, (g, w, h) => {

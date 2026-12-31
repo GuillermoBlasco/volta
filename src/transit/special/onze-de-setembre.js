@@ -2,8 +2,10 @@
 import { look, well, gatehouse } from './l9.js'; import { morato, CORDUROY, GREY, NIGHT, towards, storeys, beside, through, fireDoors, bollards, glassRound } from './clones/l9.js';
 const WELL = [1984.3, -4735.7], DOORS = ['E.93201', 'E.1093201'];
 export function facts(f) { f.lit = true; towards(f, 'onze-de-setembre', WELL); f.parts[0].look = look(morato());
-  Object.assign(f.halls[0], { gates: 7, machines: 5, things: ['plan', 'info', 'screen', 'bin'], high: 5.2, hang: 3.7, wide: 14, light: NIGHT, wall: [{ from: 0, to: 2.6, ...GREY }, { from: 2.6, to: 5.2, ...CORDUROY }], floor: { kind: 'granite', color: '#26282c', joint: '#0f1012', gloss: .95, size: [60, 60] }, ceiling: { kind: 'paint', color: '#8d8a82', gloss: .15 } });
+  Object.assign(f.halls[0], { gates: 7, machines: 4, long: 11, things: ['plan', 'info', 'screen', 'bin'], high: 5.2, hang: 3.7, wide: 14, light: NIGHT, wall: [{ from: 0, to: 2.6, ...GREY }, { from: 2.6, to: 5.2, ...CORDUROY }], floor: { kind: 'granite', color: '#26282c', joint: '#0f1012', gloss: .95, size: [60, 60] }, ceiling: { kind: 'paint', color: '#8d8a82', gloss: .15 } });
 }
+/** The machines stand before a wall of red panels. */
+export async function dress(S, h, { way, x1, Lh, y, gz, light, zone }) { const red = S.finishes.add({ kind: 'panel', color: '#c3141b', joint: '#6d0a0f', size: [120, 260], gap: .4, gloss: .5 }); S.floors.in(zone); S.room(light, s => s.along(way, () => s.wall([x1 - .015, -Lh + .2], [x1 - .015, gz - .5], y + .02, y + 2.58, red))); S.floors.in(null); }
 export const before = (K, S) => { S.skip = new Set(DOORS); };
 export async function annex(k, S, below) {
   const [lo, up] = storeys(S), top = Math.min(...S.street.map(d => d.top)) - 7, green = { kind: 'paint', color: '#3f8a4a', gloss: .55 };
