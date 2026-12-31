@@ -122,6 +122,7 @@ export const OWN = {
   'vallvidrera-inferior': 'more',
   'vallvidrera-superior': 'more',
   'carretera-de-les-aigues': 'more',
+  'peu-del-funicular': 'more',
   'magoria-la-campana': 'more',
   'ildefons-cerda': 'more',
   gornal: 'more',
