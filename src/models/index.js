@@ -863,6 +863,94 @@ export const CREDITS = [
   ]
  },
  {
+  "id": "tx-skin-crust",
+  "name": "Worn Mossy Plasterwall",
+  "by": "Amal Kumar (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, as the dark crust where rain never comes of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-dirt",
+  "name": "Surface Imperfections 003 and 008, Leaking 002",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/SurfaceImperfections003",
+  "changed": "only their masks, made smaller, as the uneven dirt on walls of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-dressed",
+  "name": "Marble 01",
+  "by": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/marble_01",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the smooth cut stone of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-granite",
+  "name": "Granite 002 A",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Granite002A",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the granite columns of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-hammered",
+  "name": "Rough Concrete",
+  "by": "Dimitrios Savva (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/rough_concrete",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the stone with a picked face of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-ochre",
+  "name": "Yellow Plaster",
+  "by": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/yellow_plaster",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the rendered back walls of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-patina",
+  "name": "Marble 026",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Marble026",
+  "changed": "made to tile without its broad blotches and brought to one mean, so that only its variation is left, with its slopes, as the broad blotches of old stone of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
+  "id": "tx-skin-runs",
+  "name": "Leaking 001, 003 and 005",
+  "by": "Lennart Demes (ambientCG)",
+  "licence": "CC0",
+  "url": "https://ambientcg.com/a/Leaking001",
+  "changed": "only their masks, made smaller, as the streaks that rain leaves on walls of measured houses on High and Ultra graphics",
+  "usedBy": [
+   "photograph"
+  ]
+ },
+ {
   "id": "tx-stadium-limestone-gravel-floor",
   "name": "Stadium Limestone Gravel Floor",
   "by": "Dimitrios Savva",
