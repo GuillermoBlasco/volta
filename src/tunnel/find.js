@@ -1,5 +1,5 @@
 import { project } from '../city.js';
-import { BORES } from './lesseps.js';
+import { BORES } from './bores.js';
 import { Bore } from './bore.js';
 
 const NEAR = 3;

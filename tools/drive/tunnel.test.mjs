@@ -5,7 +5,7 @@ import { pack } from '../pack.mjs';
 import { unpack, heightOf } from '../../src/land-grid.js';
 import { SIZE } from '../../src/tunnel/bore.js';
 import { findBores } from '../../src/tunnel/find.js';
-import { BORES } from '../../src/tunnel/lesseps.js';
+import { BORES } from '../../src/tunnel/bores.js';
 import { apart } from '../../src/tunnel/level.js';
 
 globalThis.self ??= globalThis;

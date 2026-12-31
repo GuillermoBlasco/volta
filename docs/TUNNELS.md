@@ -1,12 +1,19 @@
 # Tunnels
 
-The two one-way bores under Plaça de Lesseps can be driven through, by the player's car and by the cars and vans of the traffic: down from Travessera de Dalt and out on Ronda del General Mitre, and back. All other tunnels are still left out (docs/MAP.md).
+Two tunnels can be driven through, by the player's car and by the cars and vans of the traffic. Each has two one-way bores:
+
+- **Plaça de Lesseps**, between Travessera de Dalt and Ronda del General Mitre.
+- **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó.
+
+All other tunnels are still left out (docs/MAP.md).
 
 ![Into the bore at night, among the traffic inside, and by day](tunnel-look.webp)
 
+![Travessera de Dalt: the way in from Ronda del Guinardó, both ramps there from above, and inside at night](tunnel-travessera-look.webp)
+
 | File | What it does |
 | --- | --- |
-| `src/tunnel/lesseps.js` | The lines of the bores, from OpenStreetMap, and how long the approaches stay level |
+| `src/tunnel/bores.js` | The lines of the bores, from OpenStreetMap, and how long the approaches stay level |
 | `src/tunnel/find.js` | Finds the streets that end and begin at the mouths. They are `streets.shut`: nobody is put down there. Adds one street a bore beyond `S.n`, which only `src/traffic.js` knows (`S.through`, `S.bores`) |
 | `src/tunnel/bore.js` | The shape in numbers: `at(s, off)`, `find(x, z)`, `floor(s)`. No three.js |
 | `src/tunnel/cut.js` | Cuts the ramps out of ground, kerbs and paint; `isOpen(x, z)` |
@@ -26,6 +33,6 @@ The two one-way bores under Plaça de Lesseps can be driven through, by the play
 
 **Getting out** inside puts driver and car up in the nearest street. **R** puts the car back in the middle of its bore.
 
-**Not there yet:** police, self-drive and route guidance do not use the tunnel. Bicycles and walkers are stopped at the ramps.
+**Not there yet:** the slip road that leaves the eastbound bore of Travessera de Dalt under the ground (way 142662132): a bore cannot fork. Police, self-drive and route guidance do not use the tunnel. Bicycles and walkers are stopped at the ramps.
 
-**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `RAMPS` in `cut.js` has room for two bores.
+**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `SPARE` in `src/streets.js` has room for eight bores.
