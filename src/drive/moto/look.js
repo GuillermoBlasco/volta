@@ -28,10 +28,10 @@ export class MotoLook extends HotLook {
   }
   /** With her on it, once a frame. */
   pose(dt, car, { brake, night = 0 }) {
-    const R = this.root, { x, z, fx, fz, yaw, ride } = car, v = car.v, f = this.fit; this.t += dt; const climb = rise(x, z, fx, fz, 1.2); R.userData.climb = damp(R.userData.climb, climb, 9, Math.min(dt, .5));
+    const R = this.root, { x, z, fx, fz, yaw, ride } = car, v = car.v, f = this.fit; this.t += dt; const climb = rise(x, z, fx, fz, 1.2), up = climb + ride.pitch; R.userData.climb = damp(R.userData.climb, car.bore ? up : climb, 9, Math.min(dt, .5));
     // the left foot goes down as it stops and comes up as it sets off
     this.foot = damp(this.foot, Math.abs(v) < (car.gas > .05 ? .5 : 1.5) ? 1 : 0, car.gas > .05 ? 7 : 5, dt); if (this.foot < .001) this.foot = 0; this.tip = damp(this.tip, .085 * this.foot, 9, dt); this.out = damp(this.out, 0, 8, dt); this.fallen = 0;
-    const steer = this.steer = damp(this.steer, car.steer, 22, dt), roll = this.tip - car.bank; R.position.set(x, ride.y + car.heave, z); R.rotation.set(Math.atan(R.userData.climb) + ride.pitch + car.pitch, -yaw, roll);
+    const steer = this.steer = damp(this.steer, car.steer, 22, dt), roll = this.tip - car.bank; R.position.set(x, ride.y + car.heave, z); R.rotation.set((car.bore ? Math.atan(up) : Math.atan(R.userData.climb) + ride.pitch) + car.pitch, -yaw, roll);
     this.turned[0] = car.wheels[0].turn; this.turned[1] = car.wheels[2].turn; this.model.pose({ steer, front: this.turned[0], rear: this.turned[1], brake, stand: this.out, dive: car.pitch, rise: car.heave });
     if (this.lamp) this.lamp.intensity = night * 150;
     const H = this.hero; H.root.position.copy(R.position); H.root.rotation.copy(R.rotation); H.t += dt; H.stir(dt, Math.abs(v), car.push2);

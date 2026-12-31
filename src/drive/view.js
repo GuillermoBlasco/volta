@@ -44,7 +44,7 @@ export class CarView {
   /** drag: { look, tip, held } from the mouse; behind: looking back. */
   put(cam, dt, car, root, drag, behind) {
     if (this.changed) { this.reset(car.yaw); this.changed = false; }
-    dt = clamp(dt, 0, .1); const r = cam.userData.rider ??= {}, still = this.still, v = car.speed, back = car.v < -.4 ? -1 : 1; r.x = car.x; r.z = car.z; r.h = H(car.x, car.z);
+    dt = clamp(dt, 0, .1); const r = cam.userData.rider ??= {}, still = this.still, v = car.speed, back = car.v < -.4 ? -1 : 1; r.x = car.x; r.z = car.z; r.h = H(car.x, car.z); r.y = this.den ? root.position.y : 0; if (this.den) this.high.at += (this.land ?? r.h) - r.h; this.land = this.den ? r.h : null;
     const kind = ABOARD[this.kind] || (car.light ? CLOSE : BEHIND), shook = this.jolts.step(dt, car, this.feel.ground(car.x, car.z) === 'setts'), fast = still ? 0 : ease(FAST[0], FAST[1], v);
     const turning = clamp(car.v * Math.tan(car.steer) / car.length, -1.1, 1.1), bend = Math.tanh((car.spin * back * .65 + turning * .35) * 1.05) * ease(1.5, 9, v); this.bend.to(back > 0 ? bend : bend * .3, 3.4, dt);
     this.lean.to(clamp(car.side2, -12, 12), 7, dt, .75); this.push.to(clamp(car.push2, -12, 9), 5.5, dt, .7); if (dt > 0) this.off = Math.max(0, this.off - dt / LAUNCH);

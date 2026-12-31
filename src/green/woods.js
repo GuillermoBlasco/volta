@@ -11,6 +11,7 @@ import { above, reachFrom, riseOf } from '../sticky.js';
 import { L } from '../light/chunks.js';
 import { garden } from '../villa/plan.js';
 import { garden as courtyard } from '../tarongers/plan.js';
+import { isOpen } from '../tunnel/cut.js';
 
 export const KIND = { pine: 1, oak: 2, broadleaf: 3, cypress: 4, olive: 5, arbutus: 6 }, GROUND = { litter: 1, scrub: 2, meadow: 3, lawn: 4, bare: 5, rim: 6 }; // rim: grass of the map within 15 m of scrub or bare earth. It is painted and grown over as wild ground, but the trees on it are the city's
 /** Radius of a crown: a + b * height, at most c. The shader below reads the same table. */
@@ -90,6 +91,7 @@ export async function loadWoods(url = './data/woods.json') {
   const q = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), n = f.nx * f.nz, a = new Uint8Array(n * 4); if (q.length !== n * 4) throw new Error('woods: not the file this game knows'); for (let k = 0; k < 4; k++) for (let i = 0, o = k * n; i < n; i++) a[i * 4 + k] = q[o + i];
   for (let ring = 0; ring < 3; ring++) { const add = []; for (let j = 1, i = f.nx * 4 + 2; j < f.nz - 1; j++) for (let k = 0; k < f.nx; k++, i += 4) if (!a[i] && k && k < f.nx - 1) for (const o of [4, -4, f.nx * 4, -f.nx * 4]) { const g = a[i + o]; if (g === GROUND.scrub || g > 4) { add.push(i); break; } } for (const i of add) a[i] = GROUND.rim; }
   garden(f, a, GROUND.lawn); courtyard(f, a, GROUND.lawn); // of Vil·la Lorda and Casa dels Tarongers
+  for (let j = 0, i = 0; j < f.nz; j++) for (let k = 0; k < f.nx; k++, i += 4) if (a[i] || a[i + 2]) { const x = f.x0 + (k + .5) * f.step, z = f.z0 + (j + .5) * f.step; if (!isOpen(x, z, 4.5)) continue; a[i] = a[i + 1] = a[i + 3] = 0; if (isOpen(x, z, f.step * .75)) a[i + 2] = 0; } // nothing grows over the ramps of a tunnel, and no crown hangs into them
   const t = new THREE.DataTexture(a, f.nx, f.nz, THREE.RGBAIntegerFormat, THREE.UnsignedByteType); t.internalFormat = 'RGBA8UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; woodUniforms.tWoods.value.dispose(); woodUniforms.tWoods.value = t; woodUniforms.uWoods.value.set(f.x0, f.z0, 1 / f.step, f.step); D = { ...f, a }; layMist(D); return D;
 }
 const at = (i, j) => i < 0 || j < 0 || i >= D.nx || j >= D.nz ? -1 : (j * D.nx + i) * 4;

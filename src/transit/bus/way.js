@@ -1,8 +1,8 @@
 // The way of one bus line through our streets, unpacked from public/data/transit/ways.json (tools/ways.py says how it is packed). No three.js here.
-const RANKS = 8;
+const RANKS = 8, LEAD = 300;
 export class Way {
   /** o: one entry of ways.json, S: the street graph */
-  constructor(o, S) { this.o = o; this.line = o.l; this.op = o.op; this.dir = o.d; this.S = S; let m = 0; this.stops = o.s.map(d => (m += d) / 10); }
+  constructor(o, S) { this.o = o; this.line = o.l; this.op = o.op; this.dir = o.d; this.S = S; let m = 0; this.stops = o.s.map(d => (m += d) / 10); if (S.bores) for (const b of new Set(S.bores.values())) if (b.buses.includes(this.line)) this.under(b); }
   /** The pieces in driving order: { n: street * 2 + direction, m: metres where it begins, L } or, where we have no street, { P: [x, z, ...], C: metres at each point, m, L }. */
   get seq() {
     if (this.list) return this.list; const S = this.S, out = this.list = []; let m = 0; const Q = {}, end = (n, last) => { const e = n >> 1, d = n & 1; S.at(e, !!d === last ? S.len[e] : 0, Q); return [Q.x, Q.z]; };
@@ -11,6 +11,14 @@ export class Way {
       const P = p.slice(), was = out[out.length - 1], next = this.o.p[i + 1]; if (was?.n !== undefined) P.unshift(...end(was.n, true)); if (typeof next?.[1] === 'string') P.push(...end(next[0], false));
       const C = [0]; for (let k = 2; k < P.length; k += 2) C.push(C[C.length - 1] + Math.hypot(P[k] - P[k - 2], P[k + 1] - P[k - 1])); const L = C[C.length - 1]; out.push({ P, C, m, L }); m += L;
     }); this.long = m; return out;
+  }
+  /** Leads the way through a tunnel instead of over the hill, if it comes out of its far mouth: from the last street before from which the near one can be reached. The stops behind it come nearer by as much as the way gets shorter. */
+  under(b) {
+    const S = this.S, q = this.seq, end = q.findIndex((r, i) => i && q[i - 1].P && r.n >> 1 === b.up), lead = new Map([[S.a[b.down], [b.down * 2 + 1]]]), queue = [[S.a[b.down], 0]]; if (end < 0) return;
+    for (const [node, far] of queue) for (const e of S.adj[node]) for (const d of [1, 0]) { const from = d ? S.a[e] : S.b[e]; if ((d ? S.b[e] : S.a[e]) !== node || !d && S.one[e] || S.rank[e] > RANKS || lead.has(from) || far + S.len[e] > LEAD) continue; lead.set(from, [e * 2 + d, ...lead.get(node)]); queue.push([from, far + S.len[e]]); }
+    let i = end - 1, to; for (; i >= 0; i--) { const n = q[i].n; if (n !== undefined && (to = n >> 1 === b.down ? [] : lead.get(n & 1 ? S.b[n >> 1] : S.a[n >> 1]))) break; }
+    const from = i < 0 ? 0 : q[i].m + q[i].L, was = q[end].m; if (i < 0 || this.stops.some(s => s > from && s < was)) return;
+    let m = 0; this.list = [...q.slice(0, i + 1), ...[...to, b.edge * 2 + 1].map(n => ({ n, L: S.len[n >> 1] })), ...q.slice(end)]; for (const r of this.list) { r.m = m; m += r.L; } this.long = m; this.stops = this.stops.map(s => s < was ? s : s + q[end].m - was);
   }
   /** Same order as in tools/ways.py: the letters of a way count along this list. */
   exits(node) { const S = this.S, L = []; for (const e of S.adj[node]) for (const d of [1, 0]) if ((d ? S.a[e] : S.b[e]) === node && S.rank[e] <= RANKS) L.push(e * 2 + d); return L; }

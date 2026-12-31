@@ -1,3 +1,4 @@
+import { H } from '../land.js';
 import { apart } from '../tunnel/level.js';
 import { LooseBody } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
@@ -145,7 +146,7 @@ export class Obstacles {
   }
   /** Stands a vehicle on whatever is under its four wheels: half on the pavement, it leans. */
   ground(v, b, dt) {
-    const S = this.streets, a = b.hl * .6, w = b.hw * .85, at = (x, z) => b.bore ? S.tunnels.depth(b.bore, x, z) : S.height(x, z), h = (i, j) => at(b.x + b.fx * a * i - b.fz * w * j, b.z + b.fz * a * i + b.fx * w * j), [p, q, r, s] = [h(1, -1), h(1, 1), h(-1, -1), h(-1, 1)], k = 1 - Math.exp(-dt * 14);
+    const S = this.streets, a = b.hl * .6, w = b.hw * .85, at = (x, z) => b.bore ? S.tunnels.depth(b.bore, x, z) + H(x, z) - H(b.x, b.z) /* the traffic leaves out the hill */ : S.height(x, z), h = (i, j) => at(b.x + b.fx * a * i - b.fz * w * j, b.z + b.fz * a * i + b.fx * w * j), [p, q, r, s] = [h(1, -1), h(1, 1), h(-1, -1), h(-1, 1)], k = b.bore ? 1 : 1 - Math.exp(-dt * 14);
     v.y = (v.y || 0) + ((p + q + r + s) / 4 - (v.y || 0)) * k; v.pitch = (v.pitch || 0) + ((p + q - r - s) / 4 / a - (v.pitch || 0)) * k; v.roll = (v.roll || 0) + ((q + s - p - r) / 4 / w - (v.roll || 0)) * k;
   }
   clear() { for (const v of this.traffic.loose) this.traffic.types[v.t].n--; this.traffic.loose.length = 0; }

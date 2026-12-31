@@ -173,8 +173,8 @@ export class Foot {
   get away() { return !!(this.floor || this.car); }
   get deep() { return this.car ? !this.car.flat : !!this.floor; }
   /** What the shaders will add to her height and must be taken off a true one. */
-  get lift() { return this.deep ? H(this.pos.x, this.pos.z) : 0; }
-  unhold() { if (this.held) { this.held = false; delete this.camera.userData.hold; } }
+  get lift() { return this.deep ? H(this.pos.x, this.pos.z) : this.car?.land !== undefined ? H(this.pos.x, this.pos.z) - this.car.land : 0; }
+  unhold() { if (this.held) { this.held = false; delete this.camera.userData.hold; } if (this.riding !== undefined) { this.riding = undefined; delete this.camera.userData.seat; } }
   /** Another ground under her feet: the place stays the same, only the way heights are counted may change. */
   swap(f) { const a = this.lift; f(); const b = this.lift, d = b - a; this.y += d; if (this.feet.body !== null) this.feet.body = this.y + (this.away ? 0 : H(this.pos.x, this.pos.z)); if (this.eyeY !== undefined) this.eyeY += d; }
   /** Stands her on a floor. Without x she stays where she is; null is the street. */
@@ -223,7 +223,7 @@ export class Foot {
     if (this.shot) { const { from, at, fov = 40 } = this.shot; this.V.set(...from); cam.position.copy(this.V); cam.lookAt(...at); cam.fov = damp(cam.fov, fov, 9, dt); }
     else { const a = B.camYaw + B.look, sx = Math.sin(a), sz = -Math.cos(a), tall = !!this.floor?.tall /* a room worth looking up in */, up = clamp(B.camPitch, -.9, tall ? 1.1 : .8); this.eyeY = damp(this.eyeY ?? this.y, this.y, 9, dt); if (Math.abs(this.eyeY - this.y) > (this.away ? .8 : 2)) this.eyeY = this.y; const eye = this.eyeY + (this.sat ? 1.5 - .32 * clamp((this.act?.t ?? 9) / .8, 0, 1) : 1.5); if (eyes) cam.position.set(p.x + sx * .12 - sz * this.eye.x, eye + .14 + this.eye.y, p.z + sz * .12 + sx * this.eye.x); else { const want = 3 + clamp(this.v - 2, 0, 4) * .18, far = this.away ? this.room(eye, -sx, -sz, this.car ? Math.min(want, 2.3) : want) : B.feel.room(p.x, eye, p.z, -sx, -sz, want); this.arm = Math.min(far, damp(this.arm ?? far, far, 4, dt)); const k = Math.min(1, this.arm / 1.6) * (this.loss.r != null ? 1.05 : .42), over = Math.max(0, 1.7 - this.arm) * .55; /* a wall or a bus behind her: look over her head */ cam.position.set(p.x - sx * this.arm - sz * k, eye + .4 + over - up * 1.5, p.z - sz * this.arm + sx * k); if (this.away) this.duck(cam); }
       cam.rotation.set((eyes ? -.04 : -.14 - Math.max(0, 1.7 - this.arm) * .22) - (this.low = damp(this.low || 0, /tackle|fall/.test(this.act?.name) ? .2 : 0, 5, dt)) + up * (tall && up > 0 ? 1.28 : .8), -a, 0, 'YXZ'); cam.fov = damp(cam.fov, (this.act?.fov ?? (tall ? 66 : 58)) + clamp(this.v - 2, 0, 5) * 1.8, 3, dt); }
-    if (this.deep) { const h = this.lift; if (!this.shot) cam.position.y -= h; cam.userData.hold = h; this.held = true; } else this.unhold();
+    if (this.deep) { const h = this.lift; if (!this.shot) cam.position.y -= h; cam.userData.hold = h; this.held = true; } else this.unhold(); if (this.car?.land !== undefined) cam.userData.seat = this.riding = this.car.land; /* a bus in a tunnel */
     const b = this.blend; if (b) { b.t += dt / .7; if (b.t >= 1) this.blend = null; else { const k = b.t * b.t * (3 - 2 * b.t); this.Q.copy(cam.quaternion); cam.position.lerpVectors(b.p, this.V.copy(cam.position), k); cam.quaternion.slerpQuaternions(b.q, this.Q, k); cam.fov = lerp(b.f, cam.fov, k); } } cam.updateProjectionMatrix();
   }
 }

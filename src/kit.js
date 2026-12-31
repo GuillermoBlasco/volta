@@ -343,7 +343,7 @@ export class Crowd {
       const o = items[i];
       this.root.position.set(o.x, o.y ?? 0, o.z); this.root.rotation.set(o.pitch ?? 0, -(o.yaw ?? 0), o.roll ?? 0); this.root.scale.setScalar(o.scale ?? 1);
       this.c.animate?.(this.J, t + (o.phase ?? 0), o.state ?? {}); this.root.updateMatrixWorld(true);
-      const e = this.root.matrixWorld.elements, T = this.lay ? stance(e[12], e[14], o.yaw ?? 0, ...this.lay, TO) : TO.makeTranslation(0, H(e[12], e[14]), 0);
+      const e = this.root.matrixWorld.elements, T = this.lay && !o.bore /* in a tunnel the slope of the hill above is nothing to it */ ? stance(e[12], e[14], o.yaw ?? 0, ...this.lay, TO) : TO.makeTranslation(0, H(e[12], e[14]), 0);
       let joint, lastCoat;
       for (const m of this.meshes) {
         if (m.joint !== joint) { joint = m.joint; AT.multiplyMatrices(T, joint.matrixWorld); sink(AT.elements); }

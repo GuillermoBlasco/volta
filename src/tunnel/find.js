@@ -5,7 +5,7 @@ import { Bore } from './bore.js';
 const NEAR = 3;
 /** Makes one road of the street before the bore, the bore itself (street e, new and beyond S.n, so that nothing that counts the streets of the map finds it) and the street behind it. Their lines are those of the bore, for its corners are rounder than the map's. */
 function join(S, b, down, up, e) {
-  b.edge = e;
+  b.edge = e; b.down = down; b.up = up;
   const from = S.b[down], to = S.a[up], s0 = b.find(S.nodes[from * 2], S.nodes[from * 2 + 1]).s, s1 = b.find(S.nodes[to * 2], S.nodes[to * 2 + 1]).s, flat = (a, c) => b.steps(a, c).flatMap(s => b.at(s)), P = S.pts, of = P.of.bind(P), own = S.lines ??= new Map(), first = b.before.flat(), last = b.after.flat();
   if (!S.bores) { S.bores = new Map(); S.through = new Map(); P.of = i => own.get(i) || of(i); }
   own.set(down, [...first.slice(0, -2), ...flat(0, s0)]); own.set(e, flat(s0, s1)); own.set(up, [...flat(s1, b.long), ...last.slice(2)]);
