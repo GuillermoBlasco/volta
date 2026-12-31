@@ -14,6 +14,9 @@ function join(S, b, down, up, e) {
   for (const v of [from, to]) S.through.set(v, [...S.through.get(v) || [], e]);
 }
 
+/** Does street e, which begins on the ramp up of b beside the main one, stay on its road until the ramp has ended? Then both share the ramp. */
+function beside(S, b, e) { for (let s = 0; s < S.len[e]; s += 2) { const q = S.at(e, s, {}), f = b.find(q.x, q.z, 30); if (!f || f.s > b.long) return true; if (Math.abs(f.off) > b.drive - 1.1) return false; } return false; }
+
 /** Puts the bores into the street network: each hangs between the street that ends at its mouth and the one that begins behind it. S: streets with n, a, b, one, nodes and pts. -> { bores, shut: the streets that lead only into them }. A bore whose streets are not on the map is left out. */
 export function findBores(S, ground) {
   const bores = [], shut = new Set(), node = v => [S.nodes[v * 2], S.nodes[v * 2 + 1]], line = e => { const p = S.pts.of(e), L = []; for (let k = 0; k < p.length; k += 2) L.push([p[k], p[k + 1]]); return L; };
@@ -22,6 +25,7 @@ export function findBores(S, ground) {
     if (down < 0 || up < 0) { console.warn('tunnel: no street leads to ' + o.id); continue; }
     shut.add(down); shut.add(up); const b = new Bore(o, line(down), way, line(up), ground, main); bores.push(b); join(S, b, down, up, S.n + bores.length - 1);
   }
+  for (const b of bores) for (const e of S.adj[S.a[b.up]]) if (!S.bores.has(e) && S.a[e] === S.a[b.up] && beside(S, b, e)) { S.bores.set(e, b); shut.add(e); }
   /* a stub of a street that hung only on a mouth goes nowhere now, and nobody turns into it from the ramp */ for (const v of S.through?.keys() ?? []) S.adj[v] = S.adj[v].filter(e => S.bores.has(e) || !shut.add(e));
   return { bores, shut };
 }
