@@ -1,6 +1,6 @@
 // The four stations of L10 over Carrer A as the street sees them, and the viaduct between them, 2.8 km: a beam of concrete on single piers for each track, between them the platforms with their white roof and loft, and under these the hall of glass with its white piers, the brick round the stairs and the ticket machines in their niche. After photographs of 2020 and 2021. The rooms themselves are built by l10.js; its passages show through the doorways here (src/transit/gate.js).
 import * as THREE from 'three';
-import { H, aloof, cutGeometry, lies } from '../../../land.js'; import { Bag } from '../../kit/tubelight/mesh.js'; import { Sheet, signs } from '../../kit/signs.js'; import { doorsOf } from '../../doors.js'; import { T, net, point, track } from '../../timetable.js';
+import { H, aloof, cutGeometry, lies } from '../../../land.js'; import { Bag } from '../../kit/tubelight/mesh.js'; import { Sheet, signs } from '../../kit/signs.js'; import { doorsOf, doorsReady } from '../../doors.js'; import { breath } from '../../kit/breath.js'; import { T, net, point, track } from '../../timetable.js';
 import { CEILING, COVER, DOOR, HALL, OPEN, PICTURE, PIER, PORCH, ROOM, SHAFT, SKYLIGHT, SLOPE, site, stairs } from './viaduct.js';
 
 const STATIONS = { 'zal-riu-vell': { window: true, covered: true }, ecoparc: {}, 'port-comercial-la-factoria': {}, 'zona-franca': {} }, TRACK = 6.06, HALF = 60, SPAN = 28.5, KERB = .12, EDGE = 1.05; // HALF: of a platform; EDGE: the platform over the top of the rail
@@ -13,16 +13,16 @@ const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) *
 function pattern(w, h, wide, high, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / wide, 1 / high); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const noise = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 /** Weather on concrete and paint: soft stains and pores, nearly white, so that it only shades the colour under it. */
-const stains = () => pattern(256, 256, 3.2, 3.2, (g, w, h) => { g.fillStyle = '#f7f6f3'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { const x = noise(i) * w, y = noise(i + 900) * h, r = 3 + noise(i + 77) * 26; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const k = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r), a = .018 + noise(i + 5) * .022, c = i % 3 ? '96,88,76' : '255,255,255'; k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } });
+const stains = () => pattern(256, 256, 3.2, 3.2, (g, w, h) => { g.fillStyle = '#f7f6f3'; g.fillRect(0, 0, w, h); for (let i = 0; i < 320; i++) { const x = noise(i) * w, y = noise(i + 900) * h, r = 3 + noise(i + 77) * 26, over = (v, m) => [0, ...v < r ? [m] : [], ...v > m - r ? [-m] : []]; for (const dx of over(x, w)) for (const dy of over(y, h)) { const k = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r), a = .018 + noise(i + 5) * .022, c = i % 3 ? '96,88,76' : '255,255,255'; k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } });
 /** Long dark glazed bricks in straight rows with light joints. */
 const bricks = () => pattern(512, 512, 1, .96, (g, w, h) => { g.fillStyle = '#c9c3b2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let k = 0; k < 12; k++) { const v = 30 + noise(i * 13 + k * 7) * 12; g.fillStyle = `rgb(${v + 6},${v + 2},${v})`; g.fillRect(i * 128 + 3, k * h / 12 + 3, 122, h / 12 - 6); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(i * 128 + 3, k * h / 12 + 3, 122, 5); } });
 const planks = () => pattern(256, 256, 2.4, 2.4, (g, w, h) => { g.fillStyle = '#cbc8bf'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(0,0,0,${noise(i) * .05})`; g.fillRect(i * 32, 0, 32, h); g.fillStyle = '#5d5b55'; g.fillRect(i * 32, 0, 1.6, h); } g.fillStyle = 'rgba(70,68,62,.7)'; g.fillRect(0, 0, w, 1.4); });
 
 let stuff = null;
 /** What everything here is made of; one set for all four stations. */
-function materials(sheet) {
-  const S = o => new THREE.MeshStandardMaterial({ metalness: 0, ...o }), map = sheet.map; map.colorSpace = THREE.SRGBColorSpace;
-  return stuff = { solid: aloof(S({ vertexColors: true, roughness: .72, map: stains() })), brick: aloof(S({ map: bricks(), roughness: .38 })), boards: aloof(S({ map: planks(), roughness: .6 })), glass: aloof(S({ vertexColors: true, roughness: .06, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false })), signs: aloof(S({ map, roughness: .4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .22 })), lamp: aloof(S({ color: 0xfff6e4, roughness: .5, emissive: 0xfff2dc, emissiveIntensity: 1.6 })), ground: lies(S({ vertexColors: true, roughness: 1, map: stains(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })) };
+async function materials(sheet) {
+  const worn = stains(); await breath(); const clay = bricks(); await breath(); const wood = planks(); await breath(); const S = o => new THREE.MeshStandardMaterial({ metalness: 0, ...o }), map = sheet.map; map.colorSpace = THREE.SRGBColorSpace;
+  return stuff = { solid: aloof(S({ vertexColors: true, roughness: .72, map: worn })), brick: aloof(S({ map: clay, roughness: .38 })), boards: aloof(S({ map: wood, roughness: .6 })), glass: aloof(S({ vertexColors: true, roughness: .06, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false })), signs: aloof(S({ map, roughness: .4, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .22 })), lamp: aloof(S({ color: 0xfff6e4, roughness: .5, emissive: 0xfff2dc, emissiveIntensity: 1.6 })), ground: lies(S({ vertexColors: true, roughness: 1, map: worn, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })) };
 }
 /** One mesh out of a bag: its colours as light, its places in metres as uv. */
 function mesh(bag, material, name, cut) {
@@ -86,8 +86,8 @@ function deck(B, V, o) {
 }
 /** The red cube with the lozenge on its post. */
 function mark(B, x, z, S) { B.solid.tube([[x, -.4, z], [x, 3.6, z]], .05, { c: C.steel }, 8); const r = PICTURE.cube(S); B.box(x - .3, 3.5, z - .3, x + .3, 4.35, z + .3, C.red); for (let i = 0; i < 4; i++) { const y = i * Math.PI / 2; B.hang(r, x + Math.sin(y) * .306, 3.5, z + Math.cos(y) * .306, .6, .85, y); } }
-/** Fields of colour on the pavement under the beams, in the flat town: at(u, w) gives the place. */
-function painted(at, V) { const B = new Bag(), hues = [C.tar, C.ochre, C.slate, C.ochre, C.tar, C.slate]; let n = 7; for (let w = -V.gate - 58; w < V.gate + 58; w += 3.4) for (const [a, b] of [[-7.4, -4.6], [-4.6, -1.2], [-1.2, 2.4], [2.4, 5.4], [5.4, 7.4]]) { const c = a > 5 ? C.rose : hues[(n++ + Math.floor(noise(n) * 3)) % 6]; B.quad([[a, w], [b, w], [b, w + 3.4], [a, w + 3.4]].map(([u, v]) => { const [x, z] = at(u, v); return [x, KERB + .012, z]; }), [0, 1, 0], { c }); } return B; }
+/** Fields of colour on the pavement under the beams from w `from` to `to`, in the flat town: at(u, w) gives the place. */
+function painted(at, V, from, to) { const B = new Bag(), hues = [C.tar, C.ochre, C.slate, C.ochre, C.tar, C.slate], rows = Math.round((to - from) / 3.4), l = (to - from) / rows; let n = 600 + Math.round(from * 3); for (let w = from; w < to - .1; w += l) for (const [a, b] of [[-7.4, -4.6], [-4.6, -1.2], [-1.2, 2.4], [2.4, 5.4], [5.4, 7.4]]) { const c = a > 5 ? C.rose : hues[(n++ + Math.floor(noise(n) * 3)) % 6]; B.quad([[a, w], [b, w], [b, w + l], [a, w + l]].map(([u, v]) => { const [x, z] = at(u, v); return [x, KERB + .012, z]; }), [0, 1, 0], { c }); } return B; }
 
 /** The beams of both tracks from end to end in pieces of about 200 m; fine: rails, masts and wires, for whoever is near. */
 function* beams(sites, streets) {
@@ -104,22 +104,25 @@ function* beams(sites, streets) {
   }
 }
 
+const LINE = [[-2092, 4889], [-2754, 6313], [-3086, 7030]], REACH = 3200; // metres: nearer than this to one of three places along it the viaduct is built, once
 /** Builds the viaduct and its stations into the street, beside the game, a few milliseconds at a time. */
 export class Viaduct {
-  constructor(below) { this.below = below; this.far = []; this.rooms = new Map(); }
-  async start() {
-    const { G, street } = this.below, rest = () => new Promise(r => setTimeout(r)), streets = G.streets, hold = fn => { const own = streets.own; streets.own = null; try { return fn(); } finally { streets.own = own; } }; await net(); const sheet = new Sheet(1024, 1400), sites = []; materials(sheet);
+  constructor(below) { this.below = below; this.far = []; this.rooms = new Map(); this.begun = null; }
+  /** x, z: where she is; what stands near her comes first. */
+  async start(x, z) {
+    const { G, street } = this.below, streets = G.streets, hold = fn => { const own = streets.own; streets.own = null; try { return fn(); } finally { streets.own = own; } }; await Promise.all([net(), doorsReady]); const sheet = new Sheet(1024, 1400), sites = []; await materials(sheet);
     const add = async g => { g.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); g.updateMatrixWorld(true); await G.firsts?.ready(g, street); street.add(g); };
-    for (const [id, o] of Object.entries(STATIONS)) {
+    const far = id => { const [d] = doorsOf(id); return d ? Math.hypot(d.x - x, d.z - z) : 1e9; };
+    for (const [id, o] of Object.entries(STATIONS).sort((a, b) => far(a[0]) - far(b[0]))) {
       const D = doorsOf(id), stop = T.stops.find(q => q.station === id && q.y !== undefined); if (D.length < 3 || !stop) continue; const P = site(D), up = stop.y - P.floor, c = Math.cos(P.yaw), s = Math.sin(P.yaw), at = (u, w) => [P.x + c * u - s * w, P.z + s * u + c * w], V = { ...P, up, ...stairs(P.plane, up), mid: (stop.z - P.z) * c - (stop.x - P.x) * s }; sites.push(V);
-      const S = { sheet: { put: (name, ...q) => sheet.put(/label|name/.test(name) ? id + name : name, ...q) }, facts: { name: T.stations.get(id).name }, parts: [{ V: { line: T.lines.find(l => l.id === 'L10S') || T.lines.find(l => /^L10/.test(l.id)) } }] }, shell = new Build(), inside = new Build(); hall(shell, inside, V, S); await rest(); kiosks(shell, V, S); await rest(); deck(shell, V, o); mark(shell, -2.6, V.gate + 27, S); await rest();
-      const [a, b] = [shell.group('station of L10'), inside.group('hall of L10')]; for (const g of [a, b]) { g.position.set(P.x, P.floor, P.z); g.rotation.y = -P.yaw; await add(g); } this.rooms.set(id, b); const ground = mesh(painted((u, w) => { const [x, z] = at(u, w); return [x - P.x, z - P.z]; }, V), stuff.ground, 'pavement of L10', [P.x, P.z]); ground.position.set(P.x, 0, P.z); ground.receiveShadow = true; ground.renderOrder = 1; await add(ground);
-      hold(() => walls(V, (p, q) => streets.wall(...at(...p), ...at(...q), true))); await rest();
+      const S = { sheet: { put: (name, ...q) => sheet.put(/label|name/.test(name) ? id + name : name, ...q) }, facts: { name: T.stations.get(id).name }, parts: [{ V: { line: T.lines.find(l => l.id === 'L10S') || T.lines.find(l => /^L10/.test(l.id)) } }] }, shell = new Build(), inside = new Build(); PICTURE.name(S); PICTURE.tickets(S); PICTURE.land(S); PICTURE.cube(S); await breath(); signs.plan(S.sheet, T.lines.filter(l => l.kind !== 'bus')); signs.seller(S.sheet); await breath(); hall(shell, inside, V, S); await breath(); kiosks(shell, V, S); await breath(); deck(shell, V, o); mark(shell, -2.6, V.gate + 27, S); await breath();
+      const a = shell.group('station of L10'); await breath(); const b = inside.group('hall of L10'); await breath(); for (const g of [a, b]) { g.position.set(P.x, P.floor, P.z); g.rotation.y = -P.yaw; await add(g); } this.rooms.set(id, b); for (let k = 0; k < 6; k++) { const long = V.gate + 58, ground = mesh(painted((u, w) => { const [x, z] = at(u, w); return [x - P.x, z - P.z]; }, V, -long + k * long / 3, -long + (k + 1) * long / 3), stuff.ground, 'pavement of L10', [P.x, P.z]); ground.position.set(P.x, 0, P.z); ground.receiveShadow = true; ground.renderOrder = 1; await breath(); await add(ground); }
+      hold(() => walls(V, (p, q) => streets.wall(...at(...p), ...at(...q), true))); await breath();
     }
-    const it = beams(sites, { wall: (...q) => hold(() => streets.wall(...q)) }); for (let q = it.next(), t = performance.now(); !q.done; q = it.next()) { if (q.value) { await add(q.value); this.far.push(q.value); } if (performance.now() - t > 3) { await rest(); t = performance.now(); } } return this;
+    const it = beams(sites, { wall: (...q) => hold(() => streets.wall(...q)) }); for (let q = it.next(), t = performance.now(); !q.done; q = it.next()) { if (q.value) { await add(q.value); this.far.push(q.value); } if (performance.now() - t > 3) { await breath(); t = performance.now(); } } return this;
   }
   /** Rails and wires only near by; the hall she stands in is drawn by its station. */
-  frame(dt, camera) { const { x, z } = camera.position, S = this.below.foot.floor && [...this.below.here].find(S => S.floors === this.below.foot.floor); for (const g of this.far) g.fine.visible = Math.hypot(g.position.x - x, g.position.z - z) < 420; for (const [id, g] of this.rooms) g.visible = !(S?.id === id && this.below.mode === 'mouth'); }
+  frame(dt, camera) { const { x, z } = camera.position; if (!this.begun) { if (LINE.some(([a, b]) => Math.hypot(a - x, b - z) < REACH)) this.begun = this.start(x, z).catch(e => console.error('viaduct of L10', e)); return; } const S = this.below.foot.floor && [...this.below.here].find(S => S.floors === this.below.foot.floor); for (const g of this.far) g.fine.visible = Math.hypot(g.position.x - x, g.position.z - z) < 420; for (const [id, g] of this.rooms) g.visible = !(S?.id === id && this.below.mode === 'mouth'); }
 }
 /** What stops her: the glass, the piers, the brick with its niche, and a step inside each doorway the gates. */
 function walls({ gate, plane, kiosk }, put) {
