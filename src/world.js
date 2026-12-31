@@ -10,6 +10,7 @@ import { terminalPolygons } from './harbour/terminals/footprints.js';
 import { shedAll } from './lean.js';
 import { screen, whole } from './land.js';
 import * as masons from './mason.js';
+import { TIER } from './tier.js';
 import { slim, pack } from './slim.js'; export { pack };
 import { above, reachFrom } from './sticky.js';
 
@@ -105,9 +106,17 @@ export class World {
     }
     if (want && !this.busy) { this.busy = true; this.bring(want).then(() => setTimeout(() => this.busy = false, 90)); }
   }
+  /** After a change of the level of graphics: lets the near versions of the measured houses go that were built for another tier. The far ones stand in until update() has brought the new ones. */
+  retier() {
+    for (const m of this.marks) {
+      if (!m.near || !m.meta.tiers || m.tier === TIER.level) continue;
+      this.scene.remove(m.near); for (const q of m.near.meshes) q.geometry.dispose();
+      cache.delete(m.id + 0 + false); m.near = null; m.reach = m.meta.reach;
+    }
+  }
   /** Builds the detailed landmark, lets the graphics card prepare it in the background, and only then shows it. */
   async bring(want, curtain = false) {
-    const c = await model(want.id, 0, false); if (c && c !== 'later') { await rest(); const o = whole(single(c)); o.position.set(want.x, want.y, want.z); fix(o, c); if (c.animate?.length > 1) o.userData.movers = o.children.filter(q => !q.isMesh); if (this.lean) shedAll(o); await this.prepare?.(o); if (!curtain) await this.ship(o); want.near = o; o.visible = false; this.scene.add(o); if (want.lazy && want.r === 12) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); want.r = Math.hypot(s.x, s.z) / 2; want.h = b.max.y; } } else want.reach = -1;
+    want.tier = TIER.level; const c = await model(want.id, 0, false); if (c && c !== 'later') { await rest(); const o = whole(single(c)); o.position.set(want.x, want.y, want.z); fix(o, c); if (c.animate?.length > 1) o.userData.movers = o.children.filter(q => !q.isMesh); if (this.lean) shedAll(o); await this.prepare?.(o); if (!curtain) await this.ship(o); want.near = o; o.visible = false; this.scene.add(o); if (want.lazy && want.r === 12) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); want.r = Math.hypot(s.x, s.z) / 2; want.h = b.max.y; } } else want.reach = -1;
   }
   /** Hands the shapes of a landmark to the graphics card a few each frame, each in the picture once with nothing in it. All at once cost up to 200 ms on the way past. */
   async ship(o) {
