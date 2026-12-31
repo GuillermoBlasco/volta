@@ -4,6 +4,8 @@ The block between Gran Via and Carrer de la Diputació is taken out of the wall 
 
 | Odd side, from Gran Via | Even side, from Gran Via |
 |---|---|
+| | 18: Swatch, Uniqlo |
+| | 20: Bel y Cía |
 | | 22: Mango Kids |
 
 ## Where things are
