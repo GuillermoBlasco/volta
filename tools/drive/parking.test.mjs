@@ -22,3 +22,20 @@ test('bays along the kerb are not in the way', () => {
   const line = [0, 0, 20, 0]; // eastwards, z points south: right of it is z > 0
   assert.ok(inBay([line, 1], 10, .8)); assert.ok(!inBay([line, 1], 10, -.9)); assert.ok(inBay([line, -1], 10, -.8)); assert.ok(!inBay([line, 1], 10, 3)); assert.ok(!inBay([line, 1], 22, .8));
 });
+
+test('a ticket lasts three minutes from purchase even when the player waits to pay', async () => {
+  globalThis.self ??= globalThis;
+  const { Parking } = await import('../../src/drive/parking/index.js');
+  const clock = await import('../../src/transit/clock.js');
+  const saved = { bank: { cash: 100 } };
+  const parking = new Parking({ foot: { more: [] }, saved: () => saved, save() {}, ui: { toast() {} }, sound: { ping() {} } });
+  clock.go('noon');
+  try {
+    const stop = parking.parked = { car: {}, blue: true, at: 0 };
+    parking.t = 20;
+    parking.pay(stop);
+    parking.t += 179;
+    parking.enter(stop.car);
+    assert.equal(saved.fees, 3);
+  } finally { clock.real(); }
+});

@@ -43,10 +43,10 @@ export class Parking {
       if (now) this.enter(now); else this.leave(this.was);
       this.was = now;
     }
-    this.meter();
-    this.tow(dt);
+    if (this.parked?.blue) this.meter();
+    if (this.left) this.tow(dt);
     if (saved.pound && !this.towed) { delete saved.pound; D.save(); } // she has a new one from Saló Motors
-    this.sign(dt);
+    if (saved.pound || this.signed) this.sign(dt);
   }
 
   /** The body of a car that stands in the street, or null if it is gone. */
@@ -60,6 +60,7 @@ export class Parking {
     if (!b) return;
     const { x, z } = b, blue = !this.light(car) && [...D.cells.live.values()].some(c => c.blue?.some(bay => inBay(bay, x, z)));
     this.parked = { car, x, z, at: this.t, paid: 0, blue };
+    if (blue) return;
     const g = Math.hypot(x - CX, z - CZ) < TOW.within && S.surface(x, z) === 0 && S.nearest(x, z, 12, 6);
     if (g && inTheWay(g.d, S.w[g.e])) this.left = { car, t: 0 };
   }
@@ -78,9 +79,9 @@ export class Parking {
   // ---------- the blue zone
   meter() {
     const D = this.drive, p = this.parked, F = D.foot, { ask } = F;
-    const near = !!p?.blue && !D.on && this.t - p.at < ASKS && distance(F.pos, p) < METER && paying(hour());
-    if (p?.card && ask.now === p.card) { if (!near) ask.close(); return; }
-    if (!near || p.asked || !F.active || F.away || F.busy || F.act || ask.open || D.busy()) return;
+    const near = !D.on && this.t - p.at < ASKS && distance(F.pos, p) < METER && paying(hour());
+    if (p.card && ask.now === p.card) { if (!near) ask.close(); return; }
+    if (!near || p.asked || !F.active || F.away || F.busy || ask.open || D.busy()) return;
     p.asked = true;
     const has = balance(D.saved()), risk = `Without a ticket you could get a fine (€${FINE}).`;
     if (has < TICKET) return D.ui.toast('Blue zone', risk, `A ticket is €${TICKET}. You have €${has}.`, 5000);
@@ -92,14 +93,14 @@ export class Parking {
   pay(p) {
     const D = this.drive;
     charge(D.saved(), TICKET);
-    p.paid = LASTS;
+    p.paid = this.t - p.at + LASTS;
     D.save();
     D.ui.toast('Ticket paid', 'You can leave the car for a while.', '', 3000);
   }
 
   // ---------- the tow service
   tow(dt) {
-    const D = this.drive, { left } = this, b = left && this.body(left.car), eye = bird.on ? bird.pos : D.bike.pos;
+    const D = this.drive, { left } = this, b = this.body(left.car), eye = bird.on ? bird.pos : D.bike.pos;
     if (!b) return void (this.left = null);
     if (distance(b, eye) <= TOW.far || (left.t += dt) <= TOW.after || !D.traffic.unseen(b, eye)) return;
     this.left = null;
@@ -149,6 +150,7 @@ export class Parking {
   /** On both maps and in the street, only while her car is there. */
   sign(dt) {
     const D = this.drive, { towed } = this, B = D.gps()?.blips;
+    this.signed = towed;
     if (B && !!B.get('pound') !== towed) {
       if (towed) B.add({ id: 'pound', x: this.pound.x, z: this.pound.z, icon: 'pound', label: POUND[0], edge: true, data: { text: `Your car is here. It costs €${FEE} to get it back, or what you have.` } });
       else B.remove('pound');
