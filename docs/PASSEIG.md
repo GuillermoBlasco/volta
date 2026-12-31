@@ -7,6 +7,9 @@ The block between Gran Via and Carrer de la Diputació is taken out of the wall 
 | | 18: Swatch, Uniqlo |
 | | 20: Bel y Cía |
 | | 22: Mango Kids |
+| | 24 Casa Pere Llibre: Oassis, with its terrace; Hotel Praktik Èssens in the passage |
+| | Passatge de Maria Canals: gate of El Nacional |
+| | 26 Casa Antoni i Marc Rocamora: Arket |
 
 ## Where things are
 
