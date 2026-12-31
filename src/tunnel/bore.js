@@ -1,8 +1,10 @@
 
 /** A slip road keeps to the lane beside it, and for TAPER metres before it leaves the main bore it moves over and makes that one wider; BLEND: so far behind the fork both roads still lie at one height. */
 const TAPER = 60, BLEND = 10;
+/** A ramp that is moved aside (o.aside) is so within SWAY metres of the street, and back on its line FADE metres under the roof. */
+const SWAY = 20, FADE = 50;
 export const SIZE = { half: 3.3, wall: .3, clear: 4.1, lid: .45, spare: .2, level: 4, round: 6, rail: .95, step: 2 };
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 /** Points [x, z] a step apart along a line whose corners are cut twice. */
 function even(line, step) {
@@ -24,6 +26,7 @@ export class Bore {
     this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.half = o.half ?? SIZE.half; this.kerb = o.kerb ?? 0; this.drive = this.half - this.kerb; this.lanes = o.lanes ?? 2; this.lamps = o.lamps; this.buses = o.buses || []; this.ground = ground; this.main = main; this.net = main || this; this.kin = [this]; this.gaps = []; this.leaves = !!main && !!o.from; const start = o.start ?? 0, stop = o.stop ?? 0; if (main) { const run = this.#beside(way); if (o.from) down = run; else up = run; }
     const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - start); this.after = trim(all, long - stop, 0); const E = even(trim(all, start, stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
     this.a = main && o.from ? main.a : lengthOf(down) - start + o.early; this.b = main && o.into ? this.long - main.long + main.b : this.long - (lengthOf(up) - stop) - o.late;
+    if (o.aside) { const P = this.p.map((q, i) => { const s = i * this.step, k = o.aside[0] * soft(s / SWAY) * soft((this.a + FADE - s) / FADE) + o.aside[1] * soft((this.long - s) / SWAY) * soft((s - this.b + FADE) / FADE), a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); this.p = P; }
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     if (main) this.#fork(); this.road = this.#lay();
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];

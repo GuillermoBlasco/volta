@@ -81,7 +81,7 @@ export class Tunnels {
   }
   /** Once a frame: which bores are drawn, how their lamps look to the eye of the hour, and where no rain falls. */
   draw(camera, sky, exposure, lamp) {
-    if (!this.bores.length) return; this.#shine(lamp); const { x, z } = camera.position; for (const b of this.bores) { const [x0, z0, x1, z1] = b.box; b.group.visible = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < SEEN; const all = this.last === b || this.guest === b; for (const m of b.group.userData.hidden) m.visible = all; for (const m of b.group.userData.ends) m.visible = !all; }
+    if (!this.bores.length) return; this.#shine(lamp); const { x, z } = camera.position; for (const b of this.bores) { const [x0, z0, x1, z1] = b.box; b.group.visible = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < SEEN; const all = this.last?.net === b.net || this.guest?.net === b.net; for (const m of b.group.userData.hidden) m.visible = all; for (const m of b.group.userData.ends) m.visible = !all; }
     const { uLamp, uSky } = this.M.light, g = .42 / exposure; for (const [u, c] of [[uLamp, LAMP], [this.M.amberLight, AMBER]]) u.value.setRGB(c[0] * g, c[1] * g, c[2] * g); uSky.value.copy(sky.hemi.color).multiplyScalar(sky.scene.environmentIntensity);
     const b = this.guest || this.on, s = this.guest ? b.find(x, z, b.half + 3)?.s ?? -1 : this.at, roof = b && b.roofed(s); if (roof) { const m = Math.min(40, s - b.a + 4, b.b - s + 4), [mx, mz] = b.at(s), [dx, dz] = [Math.sin(b.yaw(s)), -Math.cos(b.yaw(s))]; sky.rain.shelter([mx, mz], [mx + dx * m, mz + dz * m], [mx - dz * 6, mz + dx * 6]); } else if (this.dry) sky.rain.shelter(); this.dry = roof;
   }
