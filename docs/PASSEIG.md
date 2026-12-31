@@ -1,6 +1,6 @@
 # Passeig de Gràcia, house by house
 
-The block between Gran Via and Carrer de la Diputació is taken out of the wall shader house by house. Its houses are measured from photographs: each is a landmark of its own and every shop on it a store of its own. Lamps, trees, kerbs and terraces stand where the city's map has them. Reference date for all that changes: **September 2024**.
+The block between Gran Via and Carrer de la Diputació is not made by the wall shader. Every house is measured from photographs and is a landmark of its own, every shop on it is a store of its own, and lamps, trees, kerbs and terraces stand where the city's map has them. Reference date for all that changes: **September 2024**.
 
 | Odd side, from Gran Via | Even side, from Gran Via |
 |---|---|
@@ -22,7 +22,7 @@ The block between Gran Via and Carrer de la Diputació is taken out of the wall 
 - `src/passeig/roofs.js` What lies above the cornices, one list a house; `roof_things.js` builds it.
 - `src/passeig/pavement.js` The ground: kerbs, side lanes level with the pavement, crossings. `paving.js` has its look for the shader, `markings.js` the paint and the lanes that traffic keeps to.
 - `src/passeig/survey.js` What stands on it: trees, lamps, bench-lamps, benches, bins, planters, signs, covers. After a change here or in `pavement.js`, and after `tools/cells.mjs` has cut a new map, run `node tools/surveyed-street.mjs`, then `node tools/bake.mjs` with the cells it names.
-- `docs/passeig/` What is known. `block.json`: frame, shared sources, sections of 10 m. One file a house, and `street.json` and `street_lamp.json`: every statement with its sources and a grade: A observed, B confirmed by a second source, C inferred, D unknown or known to differ. `plots.json`: footprints, pavement levels and the heights at which the LiDAR of 2025 finds balconies and cornices.
+- `docs/passeig/` What is known. `block.json`: frame, shared sources, sections of 10 m. One file a house, and `street.json`, `street_kiosk.json`, `street_metro.json` and `street_lamp.json`: every statement with its sources and a grade: A observed, B confirmed by a second source, C inferred, D unknown or known to differ. `plots.json`: footprints, pavement levels and the heights at which the LiDAR of 2025 finds balconies and cornices.
 
 ## How to measure a house
 
