@@ -1,5 +1,6 @@
 // Sarria: a wide black cavern with round lamps hung low; along the walls beyond the tracks runs the long green relief, framed in lime; two islands, the narrow one for the shuttle to Reina Elisenda.
-import { sides, boards } from './sides.js'; import { STUDS as GREY, PALE, CREAM, red, rhombus, board, way, mesh, bin } from './fgc.js'; import { plan } from './clones/x.js'; import { hang } from '../kit/signs.js';
+import { sides, boards } from './sides.js'; import { STUDS as GREY, PALE, CREAM, red, rhombus, board, way, mesh, bin } from './fgc.js'; import { hang } from '../kit/signs.js';
+export { halls } from './sarria/halls.js';
 const STUDS = { ...GREY, color: '#4b4c52', gloss: .8 };
 /** The relief: dark green plaques crowded with raised signs and figures in bronze, some red. x: the wall, e: the way it looks. */
 const relief = (s, { f, y, half }, x, e, seed) => { let a = seed; const r = () => (a = (a * 16807 + 5) % 2147483647) / 2147483647, green = f.add({ kind: 'concrete', color: '#33472c', size: [0, 0], gloss: .3 }), moss = f.add({ kind: 'concrete', color: '#5b7340', size: [0, 0], gloss: .35 }), bronze = f.add({ kind: 'concrete', color: '#8a7a45', size: [0, 0], gloss: .5 }), rust = f.add({ kind: 'concrete', color: '#7d2f22', size: [0, 0], gloss: .4 }), lime = f.add({ kind: 'paint', color: '#a9c62c', gloss: .4 }), B = (d0, d1, y0, y1, z0, z1, k) => s.box(Math.min(x + e * d0, x + e * d1), y + y0, z0, Math.max(x + e * d0, x + e * d1), y + y1, z1, k, e > 0 ? 'x' : 'X');
@@ -16,12 +17,3 @@ export function facts(f) {
   f.parts[0].look = async (P, cut, g) => { P.part.open = null; const o = P.tracks[0] < P.tracks[1] ? -1 : 1; await cave({ open: o, rows: [-3.6, 0, 3.6], tubes: [[-3.6, 3.85, 1.5], [3.6, 3.85, 1.5], [0, 3.85, 1.2], [-o * 9.2, 2.96, .5]] })({ ...P, part: { ...P.part, open: [o, 0] } }, cut, g); await boards(P, [-.35, .2], () => red(P)); };
   f.parts[1].look = async (P, cut, g) => { await cave({ open: -1, rows: [0], tubes: [[0, 3.85, 1.7], [P.tracks[1] + 2.2, 2.96, .5]] })(P, cut, g); };
 }
-/** The narrow island has a stair of its own from the hall. */
-/** The hall is level with Cardenal de Sentmenat. Three steps under its gates a landing spans the end of all the tracks: two pairs of stairs go down to the middle platform, one between green walls and one between wine red, and a third to the side. */
-export const halls = plan({
-  look: { wall: [{ from: 0, to: 3, kind: 'panel', color: '#5b5d63', joint: '#2f3136', gloss: .5, size: [120, 235] }], floor: STUDS, roof: { kind: 'paint', color: '#1c1d1f', gloss: .3 }, step: '#77787a' },
-  rooms: { mig: { at: [-3759.9, -1325.7], dir: 312.7, size: [17.4, 5], y: ['L6', 5.4], high: 2.8, ads: true, look: { wall: [{ from: 0, to: 3, kind: 'panel', color: '#5b1424', joint: '#1d060c', gloss: .6, size: [120, 280] }] } }, main: { hall: true, at: [-3761.8, -1334.3], dir: 312.7, y: ['L6', 5.9] } },
-  ways: [
-    ...[[-3748.3, -1315.1, '#5b1424'], [-3744.3, -1319.3, '#1c5c48']].map(([x, z, color]) => ({ from: { part: 0, at: [x, z], end: true }, to: 'mig:back', w: 1.9, esc: true, lead: 1, leadTo: 1, look: { wall: [{ from: 0, to: 3, kind: 'panel', color, joint: '#0d1512', gloss: .6, size: [120, 240] }], roof: { kind: 'paint', color: '#4d6b1f', gloss: .3 } } })), { from: { part: 1, at: [-3754.9, -1311.6], end: true }, to: 'mig:back', w: 1.35, esc: true, lead: .4, leadTo: .4 }, { from: 'mig:far', to: 'main', w: 1.9, lead: .4 },
-  ],
-});

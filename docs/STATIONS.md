@@ -228,7 +228,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
 | Paral·lel | L2 L3 | side platforms, platforms on both sides | 4 stairs, 1 lift | [own file](../src/transit/special/paral-lel.js) | Four tracks lie side by side: the two inner platforms are one broad floor, so changing from L3 to L2 is a walk across. |
-| Parc de Montjuïc |  | platforms on both sides | 1 lift | [own file](../src/transit/special/parc-de-montjuic.js) | The platforms are stairs: twenty broad landings beside a sloping train. |
+| Parc de Montjuïc |  | platforms on both sides | 1 door | [own file](../src/transit/special/parc-de-montjuic.js) | The platforms are stairs: twenty broad landings beside a sloping train. |
 
 ## L6
 
@@ -241,7 +241,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Muntaner |  | platforms on both sides | 1 lift, 4 stairs | [own file](../src/transit/special/muntaner.js) | Three platforms for two tracks. |
 | La Bonanova |  | platforms on both sides | 1 lift, 2 stairs | [own file](../src/transit/special/la-bonanova.js) | Lemon-green tiles under a grey vault. |
 | Les Tres Torres |  | side platforms | 4 stairs, 2 lifts | [own file](../src/transit/special/les-tres-torres.js) | Everything on one level just below the street: three parallel naves, trains in the middle one. |
-| Sarrià | L12 | island platform | 3 stairs, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
+| Sarrià | L12 | island platform | 2 stairs, 1 door, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
 
 ## L7
 
@@ -252,7 +252,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Gràcia | L6 | island platform | 1 lift, 1 stair, 1 escalator | [own file](../src/transit/special/gracia.js) | Sky blue columns and sky blue bands across the vault: the mark of the station. |
 | Pl. Molina |  | side platforms | 2 stairs, 2 lifts | [own file](../src/transit/special/placa-molina.js) | All yellow: walls and passages like a tube of lemon tiles. |
 | Pàdua |  | side platforms | 1 lift, 2 stairs | [own file](../src/transit/special/padua.js) | Cream tiled tubes: every passage is a small barrel. |
-| El Putxet |  | side platforms | 1 stair, 2 lifts | [own file](../src/transit/special/el-putxet.js) | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
+| El Putxet |  | side platforms | 1 stair, 1 lift, 1 door | [own file](../src/transit/special/el-putxet.js) | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
 | Av. Tibidabo |  | one platform | 1 lift, 1 stair | [own file](../src/transit/special/avinguda-tibidabo.js) | End of the line under Plaça de John F. Kennedy: one track, two platforms. |
 
 ## L8
@@ -275,13 +275,13 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Reina Elisenda |  | side platforms | 3 lifts | [own file](../src/transit/special/reina-elisenda.js) | Entrances below a road bridge. |
-| Sarrià | L6 | island platform | 3 stairs, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
+| Reina Elisenda |  | side platforms | 2 doors, 1 lift | [own file](../src/transit/special/reina-elisenda.js) | Entrances below a road bridge. |
+| Sarrià | L6 | island platform | 2 stairs, 1 door, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
 
 ## Funicular de Vallvidrera
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Vallvidrera Inferior |  | platforms on both sides | 1 lift | [own file](../src/transit/special/vallvidrera-inferior.js) | Wood and light from above. |
+| Vallvidrera Inferior |  | platforms on both sides | 1 door | [own file](../src/transit/special/vallvidrera-inferior.js) | Wood and light from above. |
 | Carretera de les Aigües |  | one platform |  | [own file](../src/transit/special/carretera-de-les-aigues.js) | The balcony road over Barcelona passes here: runners and cyclists get off. |
-| Vallvidrera Superior |  | platforms on both sides | 1 lift | [own file](../src/transit/special/vallvidrera-superior.js) | The most beautiful FGC house: melon-shaped openings edged in brick, irons like branches. |
+| Vallvidrera Superior |  | platforms on both sides | 1 door | [own file](../src/transit/special/vallvidrera-superior.js) | The most beautiful FGC house: melon-shaped openings edged in brick, irons like branches. |
