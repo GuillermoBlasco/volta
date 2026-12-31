@@ -8,9 +8,9 @@ const BYTES_PER_CORNER = 36;
  */
 export async function unpack(url, kinds) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), { lo, size } = head, shapes = {};
+  const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), shapes = {};
   const kind = head.kinds.map(k => { const i = kinds.indexOf(k); if (i < 0) throw new Error(`${url}: no surface called ${k}`); return i; });
-  for (const [name, { corners: c, triangles, at }] of Object.entries(head.meshes)) {
+  for (const [name, { corners: c, triangles, at, lo, size }] of Object.entries(head.meshes)) {
     const B = new Uint8Array(b, 4 + n + at), T = B.subarray(c * BYTES_PER_CORNER), t = triangles * 3, P = new Float32Array(c * 3), N = new Int8Array(c * 4), K = new Uint8Array(c * 4), I = new Uint32Array(t);
     const words = (first, count) => { const A = new Uint16Array(c * count); for (let k = 0; k < count; k++) for (let i = 0, lo = (first + 2 * k) * c, hi = lo + c; i < c; i++) A[i * count + k] = B[lo + i] | B[hi + i] << 8; return A; };
     const bytes = first => { const A = new Uint8Array(c * 4); for (let k = 0; k < 4; k++) for (let i = 0, o = (first + k) * c; i < c; i++) A[i * 4 + k] = B[o + i]; return A; };

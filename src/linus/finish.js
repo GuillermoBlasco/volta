@@ -9,12 +9,12 @@ const blank = (side, layers, dot) => { const t = new THREE.DataArrayTexture(new 
 export const PLAIN = { stuff: blank(1, 16, [128, 128, 128, 255]), shape: blank(1, 16, [128, 128, 158, 128]), light: blank(1, 5, [0, 0, 0, 255]) };
 export const SHARED = {
   tStuff: { value: PLAIN.stuff }, tShape: { value: PLAIN.shape }, tLight: { value: PLAIN.light }, tHall: { value: null }, tOffice: { value: null }, uScale: { value: new THREE.Vector3(1, 1, 1) }, uHour: { value: new THREE.Vector3(0, 1, 0) }, uSheet: { value: new THREE.Color() }, uLamps: { value: new THREE.Vector3(1, 1, 1) }, uMean: { value: new THREE.Vector2(1, 1) }, uIn: { value: 0 }, uSky: { value: new THREE.Color(1, 1, 1) }, uWhite: { value: new THREE.Vector3(1, 1, 1) },
-  uTurn: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationY(-TURN)) }, uNight: U.uNight,
+  uTurn: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationY(-TURN)) }, uNight: U.uNight, uTime: U.uTime,
 };
 
 const PARS = `
 varying vec3 sP, sN, sD, sL, sS; varying vec4 sC, sT; varying vec4 sK;
-uniform highp sampler2DArray tStuff, tShape, tLight; uniform samplerCube tHall, tOffice; uniform vec3 uSky, uWhite, uScale, uHour, uSheet, uLamps; uniform vec2 uMean; uniform float uIn, uNight; uniform mat3 uTurn;
+uniform highp sampler2DArray tStuff, tShape, tLight; uniform samplerCube tHall, tOffice; uniform vec3 uSky, uWhite, uScale, uHour, uSheet, uLamps; uniform vec2 uMean; uniform float uIn, uNight, uTime; uniform mat3 uTurn;
 ${SURFACE}
 const vec3 WARM = vec3(1., .67, .38); const float SCATTER = 2.4;
 vec3 inPlot(vec3 v) { return uTurn * (v * mat3(viewMatrix)); }
@@ -47,6 +47,7 @@ function material({ clear = false, blades = false }) {
       .replace('#include <normal_fragment_maps>', `{ vec2 u = sT.xy; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), q1 = cross(py, normal), q0 = cross(normal, px); vec2 ux = dFdx(u), uy = dFdy(u); vec3 T = q1 * ux.x + q0 * uy.x, B = q1 * ux.y + q0 * uy.y; float big = max(dot(T, T), dot(B, B)); if (big > 0.) { float k = inversesqrt(big); vec2 tilt = here.slope * clamp(1.5 - length(fwidth(u)) * 6., .15, 1.); normal = normalize(normal + (T * tilt.x + B * tilt.y) * k); } }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += here.glow;').replace('#include <aomap_fragment>', LIGHT);
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= uWhite;\n#include <opaque_fragment>');
+    if (!clear) s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\nif (abs(sK.x - ${KINDS.indexOf('paint')}.) < .5 && sK.w > .5 && sN.y > .9) gl_FragColor.a = -1.;`);
     if (clear) s.fragmentShader = s.fragmentShader.replace('outgoingLight *= uWhite;\n#include <opaque_fragment>', '{ float back = .05 + .95 * pow(1. - abs(dot(geometryNormal, geometryViewDir)), 5.), a = clamp(sK.y + back, 0., 1.); outgoingLight = (totalDiffuse * sK.y + totalSpecular * 1.15 + totalEmissiveRadiance) * uWhite / a; diffuseColor.a = a; }\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'studio' + (clear ? 1 : blades ? 2 : 0); return m;

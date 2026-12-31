@@ -7,6 +7,7 @@ import bmesh, bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from cluster import cluster
 from shapes import box, chamfered, cut, edit, fewer, islands, join, lids, outward, rod, sheet, slab, slope, turn
 from surfaces import FINISHES, KINDS, dress, lay, plain
 
@@ -184,14 +185,14 @@ def detail(o):
 
 
 def build(path):
-    """Returns the finished meshes by name: maps (with places in the light maps), corners (with light at the corners), turf, glass, skin and far."""
-    load(path); patio(); grounds(); settle(); lettering(); apart(); bulbs(); front_wall(); copies = stand_ins(); skins = outside(); dress(objects + copies + skins)
+    """Returns the finished meshes by name: maps (with places in the light maps), corners and cluster (with light at the corners), turf, glass, skin and far."""
+    load(path); patio(); grounds(); settle(); lettering(); apart(); bpy.context.view_layer.update(); bulbs(); front_wall(); copies = stand_ins(); skins = outside(); sparks = cluster(); dress(objects + copies + skins + sparks); bpy.context.view_layer.update()
     clear = [o for o in objects if any(FINISHES[s.material.name]['clear'] for s in o.material_slots)]; grass = by('Turf'); rest = [o for o in objects if o not in clear and o not in grass]; big = [o for o in rest if mapped(o)]; fine = [o for o in rest if o not in big]
     for o in big:
         if not o.name.startswith(('Hall floor', 'Patio floor')): cut(o, 0.8)
     for o in fine + grass: detail(o)
     print('objects', len(big), 'in the maps,', len(fine), 'with light at their corners,', len(clear), 'clear'); lamps = lamps_of()
-    return {'maps': join('maps', big, lay), 'corners': join('corners', fine, lay), 'turf': join('turf', grass, lay), 'glass': join('glass', clear, lay), 'skin': join('skin', skins, lay), 'far': join('far', copies, lay)}, lamps
+    return {'maps': join('maps', big, lay), 'corners': join('corners', fine, lay), 'cluster': join('cluster', sparks, lay), 'turf': join('turf', grass, lay), 'glass': join('glass', clear, lay), 'skin': join('skin', skins, lay), 'far': join('far', copies, lay)}, lamps
 
 
 def lamps_of():
@@ -199,6 +200,6 @@ def lamps_of():
     middle = lambda o: sum((Vector(c) for c in o.bound_box), Vector()) / 8; L = []
     for o in by('Patio festoon • 48'):
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); L += [(sum((v.co for v in p), Vector()) / len(p), 5, 0.04, False) for p in islands(bm)]; bm.free()
-    L += [(middle(o), 7, 0.04, False) for o in by('Workshop festoon • warm bulb')] + [(middle(o) + Vector((0, 0, -0.25)), 420, 0.08, True) for o in by('Galvanized industrial pendant')] + [(middle(o) + Vector((0, 0, -0.02)), 45, 0.07, False) for o in by('Upstairs floor lamp • shade')]
-    L += [(middle(o) + Vector((0, 0, 0.1)), 16, 0.05, False) for o in by('Upstairs cabinet lamp • glowing')] + [(middle(o) + Vector((0, 0, -0.1)), 5, 0.04, False) for o in by('Dining lamp • warm')]
+    L += [(middle(o), 2.2, 0.04, False) for o in by('Workshop festoon • warm bulb')] + [(middle(o) + Vector((0, 0, -0.25)), 75, 0.08, True) for o in by('Galvanized industrial pendant')] + [(middle(o) + Vector((0, 0, -0.02)), 9, 0.07, False) for o in by('Upstairs floor lamp • shade')]
+    L += [(middle(o) + Vector((0, 0, 0.1)), 4, 0.05, False) for o in by('Upstairs cabinet lamp • glowing')] + [(middle(o) + Vector((0, 0, -0.1)), 1.5, 0.04, False) for o in by('Dining lamp • warm')]
     return L + [(Vector(p), w, 0.05, False) for p, w in (((13.2, 2.6, 2.1), 9), ((13.2, 5.2, 2.1), 9), ((6.6, 0.15, 1.25), 5), ((10.6, 0.15, 1.25), 6), ((8.2, 13.6, 4.2), 40), ((7.8, 14.6, 2.2), 6), ((3.1, 9.4, 2.3), 6), ((12.7, 0.22, 2.75), 10), ((13.6, 0.22, 3.6), 8))]

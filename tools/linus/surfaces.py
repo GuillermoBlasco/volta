@@ -6,11 +6,12 @@ import random, zlib
 import bpy
 import numpy as np
 
-KINDS = ['paint', 'brick', 'wall', 'render', 'stone', 'paving', 'walnut', 'oak', 'pine', 'board', 'steel', 'crane', 'rust', 'bare', 'corrugated', 'skylight', 'velvet', 'linen', 'wool', 'pile', 'turf', 'leaf', 'glow', 'screen', 'worktop', 'clay', 'glass', 'polycarbonate', 'glaze', 'sign', 'lampshade', 'soil', 'roof', 'carpet', 'shag']
+KINDS = ['paint', 'brick', 'wall', 'render', 'stone', 'paving', 'walnut', 'oak', 'pine', 'board', 'steel', 'crane', 'rust', 'bare', 'corrugated', 'skylight', 'velvet', 'linen', 'wool', 'pile', 'turf', 'leaf', 'glow', 'screen', 'worktop', 'clay', 'glass', 'polycarbonate', 'glaze', 'sign', 'lampshade', 'soil', 'roof', 'carpet', 'shag', 'anodised', 'foam', 'led']
 WHITE = (0.80, 0.785, 0.74)
 BRICK = ('Kitchen gable', 'Opposite gable', 'Rear bay outer wall', 'Main hall side wall', 'Annex', 'Revised entrance', 'Industrial entrance', 'Personnel door lintel', 'Old structural', 'Historic masonry')
 SMOOTH = ('Mezzanine', 'Stair enclosure', 'Hidden passage', 'Extended mezzanine structural', 'Straight false', 'Tapered false', 'Upstairs desk • raised', 'Upstairs TV • low')
 RULES = [
+    ((), 'cluster foam', 'foam', None, 0.42), ((), 'cluster gold', 'anodised', None, 0.36), ((), 'cluster aluminium', 'anodised', None, 0.40), ((), 'cluster plug', 'anodised', None, 0.34), ((), 'cluster pocket', 'anodised', None, 0.30), ((), 'cluster smoked', 'glaze', None, 0.07), ((), ' led', 'led', None, 0.4), ((), 'cluster hole', 'paint', None, 0.8), ((), 'cluster white', 'paint', None, 0.38), ((), 'cluster', 'paint', None, 0.48),
     (('Open white personnel', 'Personnel door raised'), '', 'paint', (0.74, 0.73, 0.69), 0.45),
     (('Rolling whiteboard • writing',), '', 'glaze', (0.80, 0.80, 0.79), 0.18), (('Upstairs cabinet •', 'Upstairs desk • white', 'Upstairs TV • low'), 'painted walls', 'paint', (0.78, 0.77, 0.74), 0.32),
     ((), 'render front', 'render', (0.76, 0.745, 0.69), 0.85), (BRICK, '', 'brick', WHITE, 0.72), (('Rear bay • roof continuation', 'Workshop east roof'), '', 'wall', (0.62, 0.61, 0.57), 0.8), (('Mezzanine • skylight',), '', 'skylight', (0.72, 0.62, 0.38), 0.4), (SMOOTH, 'painted walls', 'wall', (0.78, 0.765, 0.73), 0.62), (SMOOTH, 'Warm painted', 'wall', (0.78, 0.765, 0.73), 0.62),
@@ -27,7 +28,7 @@ RULES = [
     ((), 'painted walls', 'wall', (0.76, 0.745, 0.705), 0.6), ((), 'Warm painted', 'steel', (0.70, 0.69, 0.65), 0.55),
 ]
 CLEAR = {'architectural glass': 0.06, 'smoked clear glass': 0.35, 'polycarbonate': 0.62}
-METAL = {'bare': 0.95, 'rust': 0.35}
+METAL = {'bare': 0.95, 'rust': 0.35, 'anodised': 0.92, 'foam': 0.92}
 SPAN = 64
 
 

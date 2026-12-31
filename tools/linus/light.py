@@ -13,6 +13,7 @@ SHEET = (1.0, 0.95, 0.82)
 OPEN, SUNLIT = 0.36, 0.22
 LEANS = ((math.sqrt(2 / 3), 0, 1 / math.sqrt(3)), (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)), (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3)))
 FLAT = (0, 0, 1)
+CLOSE = (((11.8, 13.8), (0.8, 1.7), (3.34, 3.39), 2.6), ((11.0, 14.6), (0.1, 2.5), (2.595, 2.62), 1.6))
 VIEWS = {'hall': (5.0, 5.2, 1.7), 'office': (13.0, 2.9, 3.85)}
 sheets, lamps, suns = [], [], {}
 
@@ -131,10 +132,18 @@ def panorama(view, source, samples, wide=2048):
     bpy.ops.render.render(write_still=True); image = bpy.data.images.load(r.filepath); image.colorspace_settings.name = 'Non-Color'; a = pixels(image); bpy.data.images.remove(image); bpy.data.objects.remove(o); return calm(np.minimum(a, 40))
 
 
+def finer(me):
+    """Gives what one looks at from close by more room in the light map, before the pieces are packed."""
+    uv = me.uv_layers['light'].data
+    for (x0, x1), (y0, y1), (z0, z1), k in CLOSE:
+        L = [i for p in me.polygons if p.normal.z > 0.9 and x0 < p.center.x < x1 and y0 < p.center.y < y1 and z0 < p.center.z < z1 for i in p.loop_indices]; mid = sum((uv[i].uv for i in L), Vector((0, 0))) / max(1, len(L))
+        for i in L: uv[i].uv = mid + (uv[i].uv - mid) * k
+
+
 def unwrap(o):
     """Gives every face of the light maps a place of its own, all at one scale."""
     me = o.data; me.uv_layers.new(name='light'); me.uv_layers.active = me.uv_layers['light']; only(o, ()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), margin_method='FRACTION', island_margin=0.0016, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', scale=True, margin_method='FRACTION', margin=0.0016, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), margin_method='FRACTION', island_margin=0.0016, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); finer(me); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', scale=True, margin_method='FRACTION', margin=0.0016, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
     me.uv_layers['light'].active_render = True
 
 

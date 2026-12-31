@@ -6,8 +6,8 @@ const DATA = './data/linus/', LIGHTS = 5, LIGHT_SIDE = 2048;
 
 /** Fetches a picture and unpacks it beside the game. side: its size on the graphics card. */
 async function picture(name, side, flipped) {
-  const r = await fetch(`${DATA}${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
-  return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flipped ? 'flipY' : 'from-image', ...side && { resizeWidth: side, resizeHeight: side, resizeQuality: 'high' } });
+  const kind = name.startsWith('light') ? 'avif' : 'webp', r = await fetch(`${DATA}${name}.${kind}`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  return createImageBitmap(new Blob([await r.arrayBuffer()], { type: 'image/' + kind }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flipped ? 'flipY' : 'from-image', ...side && { resizeWidth: side, resizeHeight: side, resizeQuality: 'high' } });
 }
 /** Room for a pile of pictures on the graphics card. */
 function pile(renderer, side, layers, repeats) {

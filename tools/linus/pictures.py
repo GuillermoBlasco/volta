@@ -18,8 +18,12 @@ scales = json.loads((RAW / 'scales.json').read_text()); inside = read('inside') 
 
 
 def save(a, name, quality):
+    """Light maps become AVIF, which keeps colour as fine as brightness. WebP keeps it half as fine, and indoors, where the eye is wide open, that shows as blocks."""
     global total
-    path = OUT / f'{name}.webp'; Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype(np.uint8)).save(path, quality=quality, method=6, use_sharp_yuv=True); total += path.stat().st_size; print(name, path.stat().st_size // 1024, 'KB')
+    fine = name.startswith('light'); path = OUT / f'{name}.{"avif" if fine else "webp"}'; image = Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype(np.uint8))
+    if fine: image.save(path, quality=quality, subsampling='4:4:4', speed=4)
+    else: image.save(path, quality=quality, method=6, use_sharp_yuv=True)
+    total += path.stat().st_size; print(name, path.stat().st_size // 1024, 'KB')
 
 
 def spread(a, known):
@@ -41,9 +45,9 @@ def lean(source):
     L = np.stack([load(f'lean-{source}-{i}') for i in range(3)], 2); return np.clip(L / np.maximum(L.mean(2, keepdims=True), 1e-5) / 2, 0, 1)
 
 
-save(root(load('light-day'), np.where(inside, scales['day'], 1)[..., None]), 'light-0', 88); save(lean('day'), 'light-1', 70)
-save(root(load('light-lamp'), scales['lamp']), 'light-2', 86); save(lean('lamp'), 'light-3', 66)
-save(root(np.stack([load(f'light-{k}').mean(2) for k in SUNS], 2), np.where(inside, scales['sun'], 2)[..., None]), 'light-4', 84)
+save(root(load('light-day'), np.where(inside, scales['day'], 1)[..., None]), 'light-0', 86); save(lean('day'), 'light-1', 72)
+save(root(load('light-lamp'), scales['lamp']), 'light-2', 86); save(lean('lamp'), 'light-3', 70)
+save(root(np.stack([load(f'light-{k}').mean(2) for k in SUNS], 2), np.where(inside, scales['sun'], 2)[..., None]), 'light-4', 82)
 views = {}
 for path in sorted(RAW.glob('view-*.npy')):
     a = np.load(path)[::-1]; white = float(np.clip(np.percentile(a, 99.9), 0.05, 12)); save(root(a, 1 / white), path.stem, 80); high = a.shape[0]; weight = np.sin((np.arange(high) + 0.5) / high * np.pi)[:, None, None]; views[path.stem[5:]] = dict(white=round(white, 4), mean=round(float((a * weight).sum() / weight.sum() / a.shape[1] / 3), 5))

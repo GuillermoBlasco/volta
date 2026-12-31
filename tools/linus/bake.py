@@ -81,27 +81,27 @@ def pack(c, lo, size):
 
 def write(name, L):
     """Header length, header, then for each mesh its corners byte by byte and its triangles as steps from one corner to the next. All zipped."""
-    P = np.concatenate([c['co'] for _, c in L]); X = np.stack([4 - P[:, 1], P[:, 2], -(P[:, 0] + GATE)], 1); lo, size = X.min(0) - 0.001, np.ptp(X, 0) + 0.002; body, head = b'', dict(lo=lo.tolist(), size=size.tolist(), span=SPAN, kinds=KINDS, scales=SCALES, meshes={})
+    body, head = b'', dict(span=SPAN, kinds=KINDS, scales=SCALES, meshes={})
     for key, c in L:
-        rows, T = pack(c, lo, size); head['meshes'][key] = dict(corners=len(rows), triangles=len(T), at=len(body)); steps = np.diff(T.ravel().astype(np.int64), prepend=0).astype(np.int32); body += np.ascontiguousarray(rows.T).tobytes() + np.ascontiguousarray(steps.view(np.uint8).reshape(-1, 4).T).tobytes(); note(name, key, head['meshes'][key])
+        P = c['co']; X = np.stack([4 - P[:, 1], P[:, 2], -(P[:, 0] + GATE)], 1); lo, size = X.min(0) - 0.001, np.ptp(X, 0) + 0.002; rows, T = pack(c, lo, size); head['meshes'][key] = dict(corners=len(rows), triangles=len(T), at=len(body), lo=lo.tolist(), size=size.tolist()); steps = np.diff(T.ravel().astype(np.int64), prepend=0).astype(np.int32); body += np.ascontiguousarray(rows.T).tobytes() + np.ascontiguousarray(steps.view(np.uint8).reshape(-1, 4).T).tobytes(); note(name, key, head['meshes'][key])
     h = json.dumps(head).encode(); path = os.path.join(OUT, name)
     with open(path, 'wb') as f: f.write(gzip.compress(struct.pack('<I', len(h)) + h + body, 9, mtime=0))
     note(path, os.path.getsize(path) // 1024, 'KB')
 
 
-parts, lamps = build(SRC); far, skin, maps, fine, turf = (parts[k] for k in ('far', 'skin', 'maps', 'corners', 'turf')); far.hide_render = turf.hide_render = True
+parts, lamps = build(SRC); far, skin, maps, fine, turf, sparks = (parts[k] for k in ('far', 'skin', 'maps', 'corners', 'turf', 'cluster')); far.hide_render = turf.hide_render = True
 target = bpy.data.images.new('light', SIDE, SIDE, float_buffer=True, alpha=False); target.colorspace_settings.name = 'Non-Color'
 light.dull(target); light.town(); light.setting(lamps); note('ready')
-light.buried(maps, skin); light.buried(fine, skin); light.unwrap(maps); a = maps.data; print('area', round(sum(p.area for p in a.polygons)), 'm2')
+light.buried(maps, skin); light.buried(fine, skin); light.buried(sparks, skin); light.unwrap(maps); a = maps.data; print('area', round(sum(p.area for p in a.polygons)), 'm2')
 
 kept = {}
-for o, n in ((fine, 1024), (maps, 512), (parts['glass'], 256), (turf, 256), (skin, 256), (far, 256)):
-    far.hide_render = o is not far; turf.hide_render = o is not turf; near = [maps, fine, parts['glass']]
+for o, n in ((fine, 1024), (sparks, 1024), (maps, 512), (parts['glass'], 256), (turf, 256), (skin, 256), (far, 256)):
+    far.hide_render = o is not far; turf.hide_render = o is not turf; near = [maps, fine, sparks, parts['glass']]
     for q in near: q.hide_render = o is far
     for k in SOURCES: kept[o.name, k] = light.at_corners(o, k, rays(n))
     note('corners of', o.name)
 far.hide_render = turf.hide_render = True
-for q in (maps, fine, parts['glass']): q.hide_render = False
+for q in (maps, fine, sparks, parts['glass']): q.hide_render = False
 
 inside = np.concatenate([[p.center.x > INSIDE] * p.loop_total for p in a.polygons]); a.color_attributes.new('inside', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.repeat(inside.astype(np.float32), 4))
 for k in SOURCES:
@@ -116,4 +116,4 @@ for m in a.materials: t = m.node_tree; t.links.new(t.nodes[m['keep']].outputs[0]
 day = np.load(os.path.join(RAW, 'light-day.npy'))[np.load(os.path.join(RAW, 'inside.npy')) > 0.5]; bright = lambda v: round(float(1 / max(1e-5, np.percentile(v, 99.5))), 4); rooms = np.load(os.path.join(RAW, 'inside.npy')) > 0.5
 SCALES = dict(day=bright(day), lamp=bright(np.load(os.path.join(RAW, 'light-lamp.npy'))), sun=bright(np.concatenate([np.load(os.path.join(RAW, f'light-{k}.npy'))[rooms].mean(1) for k in light.SUNS])))
 json.dump(SCALES, open(os.path.join(RAW, 'scales.json'), 'w')); note('scales', SCALES)
-write('workshop.bin', [(k, corners(parts[k])) for k in ('maps', 'corners', 'turf', 'glass')]); write('outside.bin', [('skin', corners(skin)), ('far', corners(far))])
+write('workshop.bin', [(k, corners(parts[k])) for k in ('maps', 'corners', 'cluster', 'turf', 'glass')]); write('outside.bin', [('skin', corners(skin)), ('far', corners(far))])
