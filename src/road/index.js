@@ -20,7 +20,7 @@ export class Roads {
     R.tN.value = T.noise; bakeStone(renderer); this.s = S; this.g = ground; const style = this.style = styles(S, sp.get('flush')), cross = this.cross = new Grid(32), sg = this.halts = new Grid(48), decals = this.decals = new Decals(scene, S, { cross, height: KERB }); decals.bake(); this.sections = S.sec = sections(S, sp); this.paintMat = paintMat(T); if (S.parking?.mPaint) S.parking.mPaint.visible = false; // rows of parked cars get their blue, green or white lines here
     S.wear = (x, z, surf = S.surface(x, z)) => {
       if (surf !== 0 && surf !== 1) return null;
-      const g = S.nearest(x, z, 18); if (!g || g.d > S.w[g.e] / 2 + REACH) return null;
+      const g = S.mapped(x, z, 18); if (!g || g.d > S.w[g.e] / 2 + REACH) return null;
       if (surf === 1) { const p = style.pave[g.e]; return { kind: p === PAVE.sett ? 'setts' : p === PAVE.tar ? 'asphalt' : 'paving' }; }
       const r = style.road[g.e]; return r === ROAD.tar ? null : { kind: r === ROAD.sett ? 'setts' : 'paving' };
     };
