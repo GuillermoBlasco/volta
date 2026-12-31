@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as M from '../monument.js';
 import { FINISH, hash, occupied, uber } from '../kit.js';
+import { TIER } from '../tier.js';
 
 const PAVEMENT = 0.12,
   /** What the lamps of the street do for a front at night: far less than the floodlights of a monument. */
@@ -120,15 +121,16 @@ function weathered(g, a) {
  * One house front of the street, drawn with x to the right, y up from the pavement before its middle and z towards the street (0 is the building line).
  * site: from front() in frame.js. stones: name -> [kind, options] of stone(), with `far`: the slot and mean colour that stand for it at a distance.
  * fine: below 1 for a house with many fronts: fewer steps round the curves of its near version.
+ * carving: files of carved pieces it uses, see ornament.js. Such a house is finer on High and Ultra, has `tiers` in its meta and a shade file for each of the two.
  *
  * add(name, ...shapes) takes shapes of the masons' kit, put(slot, colour, ...shapes) anything for a slot of src/kit.js, glass(...shapes) see-through panes.
  * put('occupied', colour, ...shapes) near by: what the lamp of a room lights, see lodgings().
  * Near (detail 0) the whole is a few meshes of its own. Far it is handed over in the slots that all landmarks share, turned to the map, and costs no draw call.
  */
-export function house(k, detail, id, site, stones, { fine = 1 } = {}) {
+export function house(k, detail, id, site, stones, { fine = 1, carving } = {}) {
   const near = detail === 0,
     level = near ? 0 : 1,
-    mason = M.mason(id, level),
+    mason = M.mason(id, level, carving && TIER.level > 1 ? `${id}.${TIER.level}` : id),
     material = {},
     distant = {},
     things = [],
@@ -137,7 +139,7 @@ export function house(k, detail, id, site, stones, { fine = 1 } = {}) {
   M.LOD.fine = fine;
   for (const [name, [kind, options]] of Object.entries(stones)) {
     const { far, ...o } = options;
-    material[name] = M.stone(kind, { flood: STREETLIGHT, ...o });
+    material[name] = M.stone(kind, { flood: STREETLIGHT, ...(carving && { carving }), ...o });
     distant[name] = { slot: far?.slot ?? 'plain', color: new THREE.Color(far?.color ?? o.color) };
   }
   const flat = list => list.flat(9).filter(Boolean);

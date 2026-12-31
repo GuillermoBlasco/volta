@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { U } from '../data.js';
 import { noiseTexture } from '../textures.js';
 import { patternTexture } from './pattern.js';
+import { TIER } from '../tier.js';
+import { skinned } from './skin.js';
+import { BLOCKS, FLOOD, FRAME, HASH } from './glsl.js';
 const T = {}, tile = name => T[name] ||= (() => { const u = { value: null }; u.value = blank(); new THREE.TextureLoader().load(`./data/${name}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; u.value = t; }, undefined, () => {}); return u; })();
 let one; const blank = () => one ||= Object.assign(new THREE.DataTexture(new Uint8Array([128, 128, 150, 255]), 1, 1), { needsUpdate: true }); const NZ = { value: null };
 const lin = h => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); }, F = v => Number(v).toFixed(4);
@@ -27,12 +30,11 @@ export const KINDS = {
   stained: { a: 0x2a2c33, b: 0x191b20, rough: .16, metal: .15, course: .34, length: .26, joint: .02, depth: .3, relief: .05, vary: .6, dirt: .1, wash: 0, mortar: 0x1d1c1b, skin: 'stained' },
 };
 const HEAD = `varying vec3 kP, kN, kC; varying vec4 kS; varying vec2 kU; uniform sampler2D tNz, tMs, tMr, tSh; uniform float uNight, uWet; uniform vec3 mA, mB, mM, fC; uniform vec4 mJ, mV, mW, fL[8], pal[6]; uniform vec2 mY, fN;
-float kh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+${HASH}
 vec4 tri(float s) { vec3 w = pow(abs(kN), vec3(4.)); w /= w.x + w.y + w.z; return texture2D(tNz, kP.zy * s) * w.x + texture2D(tNz, kP.xz * s) * w.y + texture2D(tNz, kP.xy * s) * w.z; }
 vec2 kG; float kRo, kMe, kAo; vec3 kGlow;
-mat2x3 kFrame(vec3 n) { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), A = cross(b, n), B = cross(n, a); vec2 u = dFdx(kU), v = dFdy(kU); vec3 X = A * u.x + B * v.x, S = A * u.y + B * v.y; float m = max(dot(X, X), dot(S, S)); m = m == 0. ? 0. : inversesqrt(m); return mat2x3(X * m, S * m); }
-// a wall of blocks: xy = distance to the nearest joint upright and level, z = number of the block
-vec3 blocks(vec2 q, float ch, float len, out vec2 dir) { float r = floor(q.y / ch), l = len * (.8 + .5 * kh(vec3(r, 2., 5.))), x = q.x / l + mod(r, 2.) * .5 + kh(vec3(r, 9., 1.)) * .3, i = floor(x), j = .16 * (kh(vec3(i, r, 7.)) - .5), k = .16 * (kh(vec3(i + 1., r, 7.)) - .5), f = x - i; if (f < j) { i -= 1.; f += 1.; k = j; j = .16 * (kh(vec3(i, r, 7.)) - .5); } else if (f > 1. + k) { i += 1.; f -= 1.; j = k; k = .16 * (kh(vec3(i + 1., r, 7.)) - .5); } float a = (f - j) * l, b = (1. + k - f) * l, y = q.y - r * ch, z = ch - y; dir = vec2(a < b ? 1. : -1., y < z ? 1. : -1.); return vec3(min(a, b), min(y, z), kh(vec3(i, r, 3.))); }
+${FRAME}
+${BLOCKS}
 vec3 bond(vec2 q, float ch, float len, out vec2 dir) { float r = floor(q.y / ch), x = q.x / (len * .75) + mod(r, 2.) * .5, i = floor(x), f = (x - i) * len * .75, h = len * .5, e; float id = i * 2.; if (f > h) { f -= h; h = len * .25; id += 1.; } e = min(f, h - f); float y = q.y - r * ch, z = ch - y; dir = vec2(f < h * .5 ? 1. : -1., y < z ? 1. : -1.); return vec3(e, min(y, z), kh(vec3(id, r, 3.))); }`;
 // recipes: q metres on the face, px metres per pixel, nr fine grain visible, n1 slow and n2 quick noise, id number of the block or piece; they set c (colour), ro, me, g (slope)
 const GRAIN = (tex, s, k) => `if (nr > 0.) { vec3 t = texture2D(${tex}, q * ${F(s)} + id * vec2(3.7, 9.1)).rgb; g += (t.rg - .5) * ${F(k)} * mW.w * nr; c *= 1. + (t.b - .55) * .5 * nr * mW.w; }`;
@@ -72,14 +74,12 @@ ${JOINTED.has(skin) ? `c = mix(c, ${o.mortar ? 'mM * (.75 + n1.r * .5)' : 'c * .
   float foot = exp(-max(gy, 0.) * 1.3) * (.35 + .8 * n2.r) + .5 * exp(-max(gy, 0.) * .35) * smoothstep(.35, .7, big * .5 + run * .5); c *= mix(vec3(1.), vec3(.58, .54, .5), clamp(foot, 0., 1.) * min(1., mW.x * 1.3)); c *= mix(.8, 1., smoothstep(0., .8, ao)); float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)); c = mix(c, vec3(dot(c, vec3(.3, .59, .11))), ${skin === 'glaze' || skin === 'shard' || skin === 'stained' ? '.04' : '.1'}) + (hi - lo) * .03; }
 { float w = uWet * (.3 + .7 * rain) * (.4 + .6 * max(up, 0.)); c *= 1. - .35 * w; ro -= .35 * w; }
 diffuseColor.rgb = max(c, vec3(.0015)); kG = g; kRo = ro; kMe = me; kAo = ao; }`;
-const FLOOD = `if (uNight > .01) { vec3 f = vec3(0.), n = normalize(kN + 1e-5); if (fN.x > .5) { for (int i = 0; i < 8; i++) { if (float(i) >= fN.x) break; vec3 d = fL[i].xyz - kP; float l = length(d); f += max(dot(n, d) / l * .85 + .12, 0.) / (1. + l * l / (fL[i].w * fL[i].w)); } f *= 1.6; } else f += (.07 + .42 * exp(-max(kP.y - mY.x, 0.) * .055)) * clamp(.8 - .5 * n.y, .15, 1.2);
-  totalEmissiveRadiance += (diffuseColor.rgb * fC * f * fN.y * mix(.12, 1., kAo * kAo) + kGlow) * uNight; }`;
 const memo = new Map();
 /** A material. kind: see KINDS. o: color, color2 (sRGB hex), course, length, joint, depth, relief, vary, dirt, wash, mortar, rough, metal, broken 0..1 (weathered hollows),
  *  pattern: raised straps in `color` over `ground`, one of src/monument/pattern.js, repeating every `tile` metres, raise: how steep they look;
  *  palette: up to six colours (trencadis, stained), always (blocks on carved pieces and mouldings too: brick does that), glow (stained and glass at night), base: height of the ground, flood: { color, power, lamps: [[x, y, z, reach], ...] } in the model's own metres; false = unlit at night, double: seen from both sides */
 export function stone(kind = 'montjuic', o = {}) {
-  const key = kind + JSON.stringify(o); if (memo.has(key)) return memo.get(key); const d = KINDS[kind]; if (!d) throw new Error(`monument: no stone "${kind}". There are: ${Object.keys(KINDS).join(', ')}`); const k = { ...d, ...o }, fl = o.flood === false ? { power: 0 } : o.flood || {}; NZ.value ??= noiseTexture();
+  const fine = !!o.skin && TIER.level > 1, key = (fine ? 'skin ' : '') + kind + JSON.stringify(o); if (memo.has(key)) return memo.get(key); if (fine) { const m = skinned(kind, { ...KINDS[kind], ...o }, o); memo.set(key, m); return m; } const d = KINDS[kind]; if (!d) throw new Error(`monument: no stone "${kind}". There are: ${Object.keys(KINDS).join(', ')}`); const k = { ...d, ...o }, fl = o.flood === false ? { power: 0 } : o.flood || {}; NZ.value ??= noiseTexture();
   const pal = (k.palette || (d.skin === 'stained' ? [0x9c1f22, 0x1d3f9a, 0xd9a02a, 0x2a7a46, 0xc9d3d8, 0x6a2f86] : [])).slice(0, 6), P = Array.from({ length: 6 }, (_, i) => { const c = pal.length ? lin(pal[i % pal.length]) : new THREE.Vector3(); return new THREE.Vector4(c.x, c.y, c.z, i ? 0 : pal.length); }), lamps = (fl.lamps || []).slice(0, 8), a = lin(o.color ?? d.a), b = o.color2 !== undefined ? lin(o.color2) : o.color !== undefined ? a.clone().multiplyScalar(.72) : lin(d.b);
   const m = new THREE.MeshStandardMaterial({ roughness: k.rough, metalness: k.metal || 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide }), u = { ...(k.pattern ? { tPa: { value: patternTexture(k.pattern) }, mP: { value: new THREE.Vector2(1 / k.tile, k.raise ?? 1.4) }, mG: { value: lin(k.ground) } } : {}), tNz: NZ, tMs: tile('ms-stone'), tMr: tile('ms-rough'), tSh: tile('ms-shard'), uNight: U.uNight, uWet: U.uWet, mA: { value: a }, mB: { value: b }, mM: { value: lin(k.mortar ?? 0x8f8676) }, mJ: { value: new THREE.Vector4(k.course, k.length, k.joint, k.depth) }, mV: { value: new THREE.Vector4(k.vary, k.broken ?? .35, 0, 0) }, mW: { value: new THREE.Vector4(k.dirt, k.wash, k.glow ?? (d.skin === 'stained' ? 1.1 : .5), k.relief) }, mY: { value: new THREE.Vector2(k.base || 0, 0) }, pal: { value: P }, fC: { value: lin(fl.color ?? 0xffd9a0) }, fN: { value: new THREE.Vector2(lamps.length, fl.power ?? 1) }, fL: { value: Array.from({ length: 8 }, (_, i) => new THREE.Vector4(...(lamps[i] || [0, 0, 0]).slice(0, 3), lamps[i]?.[3] || 9)) } };
   if (globalThis.MASON_INSIDE) m.side = THREE.DoubleSide; m.onBeforeCompile = s => { Object.assign(s.uniforms, u);

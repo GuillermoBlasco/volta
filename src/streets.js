@@ -2,6 +2,7 @@
 import { hash } from './data.js';
 import { KERB } from './ground.js';
 import { Grid } from './grid.js';
+import { laneHeight } from './passeig/pavement.js';
 export { Grid };
 
 export class Streets {
@@ -60,8 +61,10 @@ export class Streets {
     const T = this.g.tile, tx = Math.floor(x / T), tz = Math.floor(z / T), r = this.rasters.get(tx + ',' + tz); // drawn by cells-worker.js
     return r ? r[Math.min(511, (z - tz * T) * 2 | 0) * 512 + Math.min(511, (x - tx * T) * 2 | 0)] : -1;
   }
+  /** Height of what is driven on where that is neither road nor pavement: side lanes laid level with the pavement. The harbour puts its bridges in front. Undefined elsewhere. */
+  deck(x, z) { return laneHeight(x, z); }
   height(x, z) {
-    const deck = this.deck?.(x, z);
+    const deck = this.deck(x, z);
     if (deck != null) return deck;
     const surface = this.surface(x, z);
     if (surface === 4) return this.beaches?.underfoot(x, z) ?? KERB;

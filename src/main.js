@@ -28,7 +28,7 @@ import { UI } from './ui.js';
 import { STARTS, SIGHTS } from './places.js'; import { start as home } from './agency/homes.js';
 import { Reader, maker, standing } from './heritage.js';
 import { districtsReady } from './district.js'; import { usesReady } from './uses.js';
-import { World, forget, early, footprints } from './world.js';
+import { World, forget, early, footprints } from './world.js'; import { TIER, ULTRA } from './tier.js';
 import { Life } from './life.js';
 import { Port } from './port/index.js';
 import { Quay } from './port/quay/index.js';
@@ -115,6 +115,7 @@ function quality(k, self) {
     traffic.density = +ui.saved.city * q.cars;
     traffic.detail = !finish.remembers || native ? 1 : clamp(finish.inner.y / 900, .65, 1);
   }
+  TIER.level = k === 'ultra' ? ULTRA : finish.level; world?.retier();
   props?.clutter?.quality(finish.level); furnish(finish.level); quality.k = k;
 }
 function put(g, yaw) { // join the side of the road that traffic keeps to
