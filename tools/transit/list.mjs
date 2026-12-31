@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import { net, T } from '../../src/transit/timetable.js'; import { OWN } from '../../src/transit/special/list.js';
 const at = p => new URL(`../../${p}`, import.meta.url), json = p => JSON.parse(fs.readFileSync(at(p))); await net(async n => json(`public/data/transit/${n}.json`));
 const LINES = [['L1', ['L1']], ['L2', ['L2']], ['L3', ['L3']], ['L4', ['L4']], ['L5', ['L5']], ['L9 Nord', ['L9N']], ['L9 Sud', ['L9S']], ['L10 Nord', ['L10N']], ['L10 Sud', ['L10S']], ['L11', ['L11']], ['Funicular de Montjuïc', ['FM']], ['L6', ['L6']], ['L7', ['L7']], ['L8', ['L8']], ['L12', ['L12']], ['Funicular de Vallvidrera', ['FV']]];
-const doors = Map.groupBy(json('public/data/transit/doors.json'), d => d[0]), URBAN = new Set(LINES.flatMap(l => l[1])), KIND = ['stairs', 'escalator', 'lift'];
+const doors = Map.groupBy(json('public/data/transit/doors.json'), d => d[0]), URBAN = new Set(LINES.flatMap(l => l[1])), KIND = ['stairs', 'escalator', 'lift', 'level door', 'level door'];
 const facts = id => json(`public/data/transit/stations/${id}.json`), cell = s => String(s ?? '').replace(/\s+/g, ' ').replaceAll('|', '/').trim(), badge = id => id.replace(/^(L\d+)[NS]$/, '$1');
 const shape = f => [...new Set(f.parts.map(p => ({ side: 'side platforms', island: 'island platform', both: 'platforms on both sides', single: 'one platform', stacked: 'two floors of track' })[p.layout] || p.layout))].join(', ');
 const down = s => { if (!s.inside) return 'by train (beyond the map)'; const n = {}; for (const d of doors.get(s.id) || []) n[KIND[d[4]]] = (n[KIND[d[4]]] || 0) + 1; return Object.entries(n).map(([k, v]) => `${v} ${v === 1 ? k.replace(/s$/, '') : k.endsWith('s') ? k : k + 's'}`).join(', '); };
