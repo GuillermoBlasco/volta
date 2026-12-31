@@ -1,6 +1,6 @@
 // Parc Nou (b720): white floors and white slats, and grey: columns of speckled grey terrazzo; two halls that know nothing of each other, one at each end, with their own gates and stairs.
 import { white, whiteHalls, tour } from './clones/l9-b720.js';
-const TINT = '#9a978e', X = 12.8, climb = (d, foot, dir) => ({ d, foot, dir, stairs: d > 0 ? [8.95, 11.05] : [-11.05, -8.95], up: d * 11.95, against: d * X }), WEST = [climb(1, -34, 1), climb(-1, -34, 1)], EAST = [climb(1, 14, 1), climb(-1, 14, 1)], PLAN = { deck: 5.7, under: 4.85, high: 4.1, ways: [...WEST, ...EAST] }, BAYS = [[-38, -14.6], [10, 30]];
+const TINT = '#8a867d', X = 12.8, climb = (d, foot, dir) => ({ d, foot, dir, stairs: d > 0 ? [8.95, 11.05] : [-11.05, -8.95], up: d * 11.95, against: d * X }), WEST = [climb(1, -34, 1), climb(-1, -34, 1)], EAST = [climb(1, 14, 1), climb(-1, 14, 1)], PLAN = { deck: 5.7, under: 4.85, high: 4.1, ways: [...WEST, ...EAST] }, BAYS = [[-38, -14.6], [10, 30]];
 export function facts(f) { Object.assign(f.parts[0], { doors: false, high: PLAN.under, bare: true, columns: null, look: white({ plan: PLAN, tint: TINT, bays: BAYS, benches: () => [-10, 0, 40], signs: () => [[-35.3, .8], [-11.6, .06], [2, .06], [12.7, .8], [36, .06]], maps: () => [6.6], monitors: [-42, -6, 34] }) }); }
 export async function halls(K, S) {
   await whiteHalls(K, S, { plan: PLAN, X, tint: TINT, bays: BAYS, halls: [
