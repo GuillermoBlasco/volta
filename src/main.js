@@ -13,7 +13,7 @@ import { coffeeHouse } from './poblenou/coffice.js';
 import { penthouseRoof } from './penthouse/roof.js';
 import { markEntrances } from './poblenou/doors.js';
 import { spacesHouse } from './poblenou/spaces.js';
-import { clubHouse } from './nightclub/site.js';
+import { clubHouse } from './nightclub/site.js'; import { studioPlot } from './linus/plot.js';
 import { Cells } from './cells.js';
 import { COL } from './light/town.js';
 import { WALL_H } from './light/chunks.js';
@@ -28,7 +28,7 @@ import { UI } from './ui.js';
 import { STARTS, SIGHTS } from './places.js'; import { start as home } from './agency/homes.js';
 import { Reader, maker, standing } from './heritage.js';
 import { districtsReady } from './district.js'; import { usesReady } from './uses.js';
-import { World, forget, early, footprints } from './world.js';
+import { World, forget, early, footprints } from './world.js'; import { TIER, ULTRA } from './tier.js';
 import { Life } from './life.js';
 import { Port } from './port/index.js';
 import { Quay } from './port/quay/index.js';
@@ -115,6 +115,7 @@ function quality(k, self) {
     traffic.density = +ui.saved.city * q.cars;
     traffic.detail = !finish.remembers || native ? 1 : clamp(finish.inner.y / 900, .65, 1);
   }
+  TIER.level = k === 'ultra' ? ULTRA : finish.level; world?.retier();
   props?.clutter?.quality(finish.level); furnish(finish.level); quality.k = k;
 }
 function put(g, yaw) { // join the side of the road that traffic keeps to
@@ -187,7 +188,7 @@ async function boot() {
   cells.use('Pujades 94', spacesHouse(streets, city));
   cells.use('Pujades 100', coffeeHouse(streets, city));
   cells.use('Passeig de Gràcia 111', penthouseRoof(streets, city));
-  cells.use('Almogàvers 122', clubHouse(streets, city));
+  cells.use('Almogàvers 122', clubHouse(streets, city)); cells.use('Studio OAK', studioPlot(streets, city));
   after = new After({ bike, people: traffic.people, toast: (a, b) => ui.toast(a, b, '', 3200) });
   gps = new Gps({ within: (x, z) => { const p = { x, z }; ground.keepIn(p); return Math.hypot(p.x - x, p.z - z) < 1; }, root, streets, sp, props, ui, sound, scene, game, A, camera });
   markEntrances(gps);

@@ -55,6 +55,7 @@ export class Below {
     if (this.penthouse?.on) return this.penthouse.place;
     if (this.pharmacies?.on) return this.pharmacies.place;
     if (this.nightclub?.on) return this.nightclub.place;
+    if (this.studio?.on) return this.studio.place;
     if (this.shops?.on) return this.shops.place;
     if (this.bank?.on) return this.bank.place;
     if (this.temple?.on) return this.temple.place;
