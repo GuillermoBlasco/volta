@@ -1,6 +1,6 @@
 // Halls over or behind one end of the platforms, after their own plan. A place in them is x (metres to the right of who walks out, from the middle of the platforms) and t (metres beyond their end). The stairs come up through wells in the floor or through a wall; what stands in the hall is put down by name.
-import { Hall, doors, long, route, flights, passage, backing, Way, LETTERS } from './hall.js'; import { climb, beam, thing } from './l3.js';
-import { breath } from '../../kit/breath.js'; import { signs, text, lozenge, arrow, chip } from '../../kit/signs.js'; import { PIC } from '../../kit/things.js';
+import { Hall, doors, long, route, flights, passage, backing, Way, LETTERS } from './hall.js'; import { climb, beam } from './l3.js';
+import { breath } from '../../kit/breath.js'; import { signs, text, lozenge, arrow, chip } from '../../kit/signs.js'; import { PIC, KIND } from '../../kit/things.js';
 
 /** Which way a thing looks: back to the platforms, out, or to the left or right hand of who walks out. For pictures, and as a compass for gates and machines. */
 const FACE = { in: 0, out: Math.PI, right: Math.PI / 2, left: -Math.PI / 2 }, COMPASS = { in: Math.PI, out: 0, right: Math.PI / 2, left: -Math.PI / 2 };
@@ -29,7 +29,12 @@ export class Vestibule extends Hall {
   /** A picture on something that stands `z` metres out of the wall. */
   front(r, x, t, face, { y = 0, w, h, z = .08, glow = .3 }) { return this.on(x, t, face, s => s.quad([-w / 2, y, z], [w / 2, y, z], [w / 2, y + h, z], [-w / 2, y + h, z], 0, { k: glow, uv: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]] }), true); }
   sells(x, t, face, n, { head = true } = {}) { const c = Math.cos(COMPASS[face]), s = Math.sin(COMPASS[face]), m = (n - 1) / 2 * 1.02; this.machines(x - c * m, -t - s * m, COMPASS[face], n); return head ? this.picture(PIC.tickets(this.S.sheet), x, t, face, { y: 2.1, w: Math.min(2.4, n), h: Math.min(2.4, n) / 7, glow: .5 }) : this; }
-  thing(kind, x, t, face, i = 0) { return thing(this, kind, x, -t, FACE[face], i); }
+  thing(kind, x, t, face, i = 0) {
+    const Q = KIND[kind], f = { white: this.mat('paint', '#e4e3de', { gloss: .6 }), red: this.mat('paint', '#b9121e', { gloss: .7 }), black: this.mat('paint', '#0e0f10', { gloss: .6 }), steel: this.mat('metal', '#b4b8b9', { gloss: .75 }), yellow: this.mat('paint', '#eccb00', { gloss: .65 }) }; this.on(x, t, face, s => Q.solid(s, f)); if (Q.pic) this.on(x, t, face, s => Q.pic(s, this.S.sheet, i), true);
+    return Q.d >= .2 ? this.round(x, t, face, Q.w, Q.d) : this;
+  }
+  /** Nobody walks through what stands w wide and d deep before a wall. */
+  round(x, t, face, w, d) { const c = Math.cos(FACE[face]), n = Math.sin(FACE[face]); return this.bar([[-w / 2, 0], [-w / 2, d], [w / 2, d], [w / 2, 0]].map(([u, v]) => [x + u * c + v * n, t + u * n - v * c])); }
   /** A line of points that nobody walks through. */
   bar(P, up = 2) { (this.stand ??= []).push(() => { for (let i = 1; i < P.length; i++) this.S.floors.wall(this.out(P[i - 1][0], -P[i - 1][1]), this.out(P[i][0], -P[i][1]), this.y - .2, this.y + up); }); return this; }
   closed(x0, t0, x1, t1, up) { return this.bar([[x0, t0], [x1, t0], [x1, t1], [x0, t1], [x0, t0]], up); }
@@ -37,7 +42,7 @@ export class Vestibule extends Hall {
   block(x0, t0, x1, t1, f, up = this.h) { this.solid(s => { for (const [a, b, m] of Array.isArray(f) ? f : [[0, up, f]]) s.box(x0, this.y + a, -t1, x1, this.y + Math.min(b, up), -t0, m, up < this.h ? 'y' : 'yY'); }); return this.closed(x0, t0, x1, t1, up); }
   column(x, t, r, f, { foot, low = 0 } = {}) { this.solid(s => { s.rod([x, this.y + low, -t], [x, this.y + this.h, -t], r, f, 28); if (foot) s.rod([x, this.y, -t], [x, this.y + .14, -t], r + .02, foot, 28, r + .02, true); }); const e = r * .84; return this.closed(x - e, t - e, x + e, t + e, 3); }
   /** The round post for help, yellow and grey over black. */
-  sos(x, t, face) { const f = this.mat('paint', '#131415', { gloss: .6 }), steel = this.mat('metal', '#b4b8b9', { gloss: .75 }), r = DRAW.sos(this.S.sheet), R = .27, N = 14; this.on(x, t, face, s => { s.rod([0, 0, 0], [0, .1, 0], R + .02, steel, 24, R + .02, true); s.rod([0, 2.2, 0], [0, 2.24, 0], R + .01, f, 24, R + .01, true); }); this.on(x, t, face, s => { for (const e of [1, -1]) for (let i = 0; i < N; i++) { const p = [i, i + 1].map(k => { const g = Math.PI * k / N; return [-Math.cos(g) * R * e, Math.sin(g) * R * e]; }), u = [i, i + 1].map(k => r[0] + (r[2] - r[0]) * k / N); s.quad([p[0][0], .1, p[0][1]], [p[1][0], .1, p[1][1]], [p[1][0], 2.2, p[1][1]], [p[0][0], 2.2, p[0][1]], 0, { k: .16, uv: [[u[0], r[1]], [u[1], r[1]], [u[1], r[3]], [u[0], r[3]]] }); } }, true); return this.closed(x - .24, t - .24, x + .24, t + .24, 2.2); }
+  sos(x, t, face) { const f = this.mat('paint', '#131415', { gloss: .6 }), steel = this.mat('metal', '#b4b8b9', { gloss: .75 }), r = DRAW.sos(this.S.sheet), R = .3, N = 14; this.on(x, t, face, s => { s.rod([0, 0, 0], [0, .1, 0], R + .02, steel, 24, R + .02, true); s.rod([0, 2.2, 0], [0, 2.24, 0], R + .01, f, 24, R + .01, true); }); this.on(x, t, face, s => { for (const e of [1, -1]) for (let i = 0; i < N; i++) { const p = [i, i + 1].map(k => { const g = Math.PI * k / N; return [-Math.cos(g) * R * e, Math.sin(g) * R * e]; }), u = [i, i + 1].map(k => r[0] + (r[2] - r[0]) * k / N); s.quad([p[0][0], .1, p[0][1]], [p[1][0], .1, p[1][1]], [p[1][0], 2.2, p[1][1]], [p[0][0], 2.2, p[0][1]], 0, { k: .16, uv: [[u[0], r[1]], [u[1], r[1]], [u[1], r[3]], [u[0], r[3]]] }); } }, true); return this.closed(x - .24, t - .24, x + .24, t + .24, 2.2); }
   /** A guard along points [x, t]: 'glass' panes in steel, 'frost' panes with milky stripes, 'bars', 'steel' sheets. */
   fence(P, kind = 'glass', { h = 1, color = '#a9a7a2' } = {}) {
     const f = this.mat('metal', color, { gloss: .72 }), y = this.y, each = (s, draw) => { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.25)); draw((u, v) => [a[0] + (b[0] - a[0]) * u, y + v, -(a[1] + (b[1] - a[1]) * u)], n, L); } };
@@ -46,12 +51,14 @@ export class Vestibule extends Hall {
     return this.bar(P, 1.3);
   }
   door(x, t, face, { w = .95, h = 2.1, color = '#8f9696' } = {}) { const f = this.mat('paint', color, { gloss: .45 }), rim = this.mat('metal', '#8d9091', { gloss: .6 }); return this.on(x, t, face, s => { s.box(-w / 2 - .06, 0, 0, w / 2 + .06, h + .06, .025, rim, 'yz'); s.box(-w / 2, .01, .025, w / 2, h, .045, f, 'yz'); s.box(w / 2 - .16, 1.0, .045, w / 2 - .06, 1.04, .1, rim, 'z'); }); }
+  /** Two leaves of steel in a frame: a lift down to the platform. */
+  lift(x, t, face) { const f = this.mat('metal', '#a3a6a5', { gloss: .85 }), rim = this.mat('metal', '#7e8180', { gloss: .6 }), seam = this.mat('paint', '#191a1b', { gloss: .3 }); return this.on(x, t, face, s => { s.box(-.82, 0, 0, .82, 2.32, .05, rim, 'yz'); s.box(-.6, .01, .05, .6, 2.1, .06, f, 'yz'); s.box(-.006, .01, .06, .006, 2.1, .063, seam, 'yz'); s.box(.66, 1.0, .05, .76, 1.22, .07, seam, 'z'); }); }
   /** The room of the staff along w metres of wall: red, with the name of the station; old: a black front beside a pale wall. */
   office(x, t, face, w = 5, { old = false } = {}) { const S = this.S, back = this.mat('paint', old ? '#121314' : '#a8121d', { gloss: .5 }), h = Math.min(old ? 2.5 : 2.6, this.h), r = old ? DRAW.booth(S.sheet) : DRAW.office(S.sheet, S.facts.name, w); this.on(x, t, face, s => s.box(-w / 2, 0, 0, w / 2, h, .07, back, 'yz')); return this.front(r, x, t, face, { w, h }); }
   toward(x, t, face, to, side, { y = 1.15, w = 1.1 } = {}) { return this.picture(DRAW.toward(this.S.sheet, this.S.parts[0].V.line, to, side), x, t, face, { y, w, h: w * .786, glow: .35 }); }
   led(x, t, face, lines, { w = 1.5, y = this.h - .75 } = {}) { return this.board(DRAW.led(this.S.sheet, lines), x, -t, FACE[face], w, w * .262, y); }
   sign(street, dir, x, t, face, { w = 2.1, y = 2.3 } = {}) { return this.board(LETTERS.out(this.S.sheet, street, dir), x, -t, FACE[face], w, w * .1486, y); }
-  photos(x, t, face) { const f = this.mat('paint', '#1b478f', { gloss: .5 }), r = DRAW.photos(this.S.sheet); this.on(x, t, face, s => s.box(-.55, 0, 0, .55, 2.05, 1.35, f, 'yz')).front(r, x, t, face, { y: .01, w: 1.08, h: 2.02, z: 1.354, glow: .35 }); const c = Math.cos(FACE[face]), n = Math.sin(FACE[face]); return this.bar([[-.55, 0], [-.55, 1.35], [.55, 1.35], [.55, 0]].map(([u, v]) => [x + u * c + v * n, t + u * n - v * c])); }
+  photos(x, t, face) { const f = this.mat('paint', '#1b478f', { gloss: .5 }), r = DRAW.photos(this.S.sheet); this.on(x, t, face, s => s.box(-.55, 0, 0, .55, 2.05, 1.35, f, 'yz')).front(r, x, t, face, { y: .01, w: 1.08, h: 2.02, z: 1.354, glow: .35 }); return this.round(x, t, face, 1.1, 1.35); }
   /** Beams under the ceiling: across the way out, or along it. */
   beams(f, { every = 2, w = .3, h = .35, along = false, x, t, off = .5 } = {}) { const [x0, , z0, x1, , z1] = this.box, [a, b] = x || [x0, x1], [c, d] = t || [-z1, -z0], top = this.y + this.h; return this.solid(s => { if (along) for (let u = a + every * off; u < b; u += every) s.box(u - w / 2, top - h, -d, u + w / 2, top, -c, f, 'YzZ'); else for (let u = c + every * off; u < d; u += every) s.box(a, top - h, -u - w / 2, b, top, -u + w / 2, f, 'YxX'); }); }
   strip(P, w = .6) { return this.guide(P.map(([x, t]) => [x, -t]), w); }
