@@ -1,11 +1,21 @@
 const $ = selector => document.querySelector(selector);
 const catalog = await fetch('studio.json').then(r => r.json());
-const { styles, beards, poses, pigments, version } = catalog;
+const { styles, beards, poses, pigments, version, initialStyle = 1, turnLimit = 40 } = catalog;
+if (catalog.title) {
+  $('#portrait-title').textContent = catalog.title;
+  document.title = `Expression studio · ${catalog.title}`;
+}
+const hasBeardChoices = beards.length > 1;
+const wetLabel = catalog.singleSkin ? 'Wet hair' : 'Rain';
+$('#whiskers').hidden = !hasBeardChoices;
+$('#rain span').textContent = wetLabel;
+if (catalog.singleSkin) $('#color-help').textContent = 'Hair color and wet styling affect only the hair, not the skin or eyes.';
 const stage = $('.stage'), views = document.querySelectorAll('.viewport');
+if (turnLimit >= 90) stage.style.setProperty('--frame-width', '113cqw');
 const canvas = $('#preview'), clay = $('#mannequin'), points = $('#points'), peak = $('#peak');
 const status = $('#status'), save = $('#save'), retry = $('#retry'), compare = $('#compare');
 const strength = $('#strength'), angles = $('#angles'), hint = angles.innerHTML;
-const initial = { style: 1, beard: 0, color: 0, wet: 0, pose: 0, strength: 100, yaw: 0, pitch: 0, points: true };
+const initial = { style: initialStyle, beard: 0, color: 0, wet: 0, pose: 0, strength: 100, yaw: 0, pitch: 0, points: true };
 const state = { ...initial };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let render = $('#render'), zoom = 1, holding = false, draw, drag, timer, request, animation;
@@ -61,7 +71,9 @@ async function resolvePose(detail = false) {
     await image.decode();
     if (signal.aborted) return;
     image.id = 'render';
-    image.alt = `${poses[pose]}, ${styles[style]}, ${beards[beard]}, ${pigments[color].name}, ${wet ? 'rain' : 'dry'}`;
+    const look = [styles[style], ...(hasBeardChoices ? [beards[beard]] : []), pigments[color].name];
+    const weather = wet ? wetLabel : 'Dry';
+    image.alt = [poses[pose], ...look, weather.toLowerCase()].join(', ');
     image.draggable = false;
     render.replaceWith(image);
     URL.revokeObjectURL(render.src);
@@ -69,7 +81,7 @@ async function resolvePose(detail = false) {
     src = null;
     canvas.hidden = true;
     save.href = image.src;
-    save.download = `${styles[style]} - ${beards[beard]} - ${pigments[color].name} - ${poses[pose]} - ${wet ? 'Rain' : 'Dry'}.png`;
+    save.download = [...look, poses[pose], weather].join(' - ') + '.png';
     save.hidden = false;
     message(image.naturalWidth > 1080 ? 'Cycles · 2400 px' : 'Cycles');
     if (!detail) refineZoom();
@@ -138,16 +150,47 @@ function reveal(strip) {
   strip.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
 }
 
+function hairLengths(strip, lengths) {
+  const filters = document.createElement('div');
+  filters.className = 'lengths';
+  filters.setAttribute('role', 'group');
+  filters.setAttribute('aria-label', 'Hair length');
+  strip.before(filters);
+  function select(length) {
+    const styles = lengths[length];
+    for (const button of filters.children) button.setAttribute('aria-pressed', button.textContent === length);
+    [...strip.children].forEach((button, i) => button.hidden = Boolean(styles && !styles.includes(i)));
+  }
+  for (const length of ['All', ...Object.keys(lengths)]) {
+    const button = document.createElement('button');
+    button.textContent = length;
+    button.onclick = () => select(length);
+    filters.append(button);
+  }
+  const reset = () => select('All');
+  $('#reset').addEventListener('click', reset);
+  reset();
+  return reset;
+}
+
 function gallery(strip, names, key) {
   choices(strip, names, key);
   const toggle = $(`[aria-controls="${strip.id}"]`);
+  if (names.length <= 3) {
+    toggle.hidden = true;
+    return;
+  }
+  const resetLengths = key === 'style' && catalog.lengths ? hairLengths(strip, catalog.lengths) : null;
   const label = `Show all ${names.length}`;
   toggle.textContent = label;
   toggle.onclick = () => {
     const expanded = strip.classList.toggle('expanded');
     toggle.setAttribute('aria-expanded', expanded);
     toggle.textContent = expanded ? 'Show less' : label;
-    if (!expanded) reveal(strip);
+    if (!expanded) {
+      resetLengths?.();
+      reveal(strip);
+    }
   };
 }
 
@@ -172,7 +215,7 @@ function refresh() {
 }
 
 function turn(x, y, delay) {
-  state.yaw = clamp(Math.round(x), -40, 40);
+  state.yaw = clamp(Math.round(x), -turnLimit, turnLimit);
   state.pitch = clamp(Math.round(y), -12, 12);
   refresh();
   if (!drag) return present(false, delay);
@@ -282,12 +325,12 @@ $('#reset').onclick = () => {
   holding = false;
   Object.assign(state, initial);
   center();
-  for (const strip of document.querySelectorAll('.strip')) reveal(strip);
+  for (const strip of document.querySelectorAll('.strip')) if (strip.childElementCount) reveal(strip);
 };
 retry.onclick = () => present();
 resolvePose();
 gallery($('#hair'), styles, 'style');
-gallery($('#beards'), beards, 'beard');
+if (hasBeardChoices) gallery($('#beards'), beards, 'beard');
 choices($('#colors'), pigments.map(p => p.name), 'color');
 choices($('#expressions'), poses, 'pose');
 refresh();

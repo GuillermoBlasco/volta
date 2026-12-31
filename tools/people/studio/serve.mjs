@@ -10,11 +10,15 @@ import { SHAPES } from '../../../src/people/head/shapes.js';
 
 const here = import.meta.dirname;
 const root = resolve(here, '../../..');
-const scene = resolve(root, 'work/characters/Studio.blend');
+const profile = process.argv[4] && resolve(process.argv[4]);
+const directory = profile || resolve(root, 'work/characters');
+const scene = resolve(directory, 'Studio.blend');
 const script = resolve(root, 'tools/blender/studio.py');
-const looks = JSON.parse(readFileSync(resolve(here, 'looks.json'), 'utf8'));
-const { styles, beards } = looks;
+const workerScript = profile ? resolve(profile, 'worker.py') : script;
+const looks = JSON.parse(readFileSync(resolve(profile || here, 'looks.json'), 'utf8'));
+const { styles, beards, initialStyle = 1, turnLimit = 40 } = looks;
 const pigments = JSON.parse(readFileSync(resolve(here, 'pigments.json'), 'utf8'));
+if (looks.pigment) pigments[0] = looks.pigment;
 const presets = {
   Neutral: {},
   Smile: { mood: [[0, 'smile', .9]] },
@@ -29,8 +33,9 @@ const poses = Object.keys(presets);
 const samples = Object.values(presets).map(score => expressions(score).at(.5));
 const channels = Object.fromEntries(SHAPES.map(key => [key, samples.map(face => face[key])]));
 const version = createHash('sha256').update(JSON.stringify([statSync(scene).mtimeMs, channels, pigments, looks]))
-  .update(readFileSync(script)).update(readFileSync(resolve(root, 'tools/blender/expressions.py'))).digest('hex').slice(0, 12);
-const out = resolve(root, 'work/characters/studio', version);
+  .update(profile ? readFileSync(workerScript) : '').update(readFileSync(script))
+  .update(readFileSync(resolve(root, 'tools/blender/expressions.py'))).digest('hex').slice(0, 12);
+const out = resolve(directory, 'studio', version);
 mkdirSync(out, { recursive: true });
 
 const host = process.argv[2] || '127.0.0.1';
@@ -45,25 +50,26 @@ for (const asset of ['mesh.json', 'face.bin', 'features.bin', 'eyes.png', 'hairR
   ...styles.map((_, i) => `hair${i}.bin`), ...beards.map((_, i) => `beard${i}.bin`),
   'skin0.jpg', 'skin1.jpg', 'skin2.jpg', 'skin3.jpg', 'lids0.png', 'lids1.png']) files.set('/' + asset, resolve(out, asset));
 
-const worker = spawn(process.env.BLENDER || 'blender', ['-b', '--disable-autoexec', scene, '--python-exit-code', '1', '-P', script, '--', out],
+const worker = spawn(process.env.BLENDER || 'blender', ['-b', '--disable-autoexec', scene, '--python-exit-code', '1', '-P', workerScript, '--', out],
   { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
 worker.stdin.write(JSON.stringify(channels) + '\n');
 const cache = new Map();
 const waiting = new Map();
 const thumbnails = new Set();
+const featured = [...new Set([initialStyle, 0, 1, 2])].filter(i => styles[i] && styles[i] !== 'Bald');
 for (const pose of poses.keys()) {
   for (const wet of [0, 1]) {
-    for (const style of [1, 0, 2]) thumbnails.add([style, wet, pose, 100, 0, 0, 0, 0, 0].join('_'));
+    for (const style of featured) thumbnails.add([style, wet, pose, 100, 0, 0, 0, 0, 0].join('_'));
   }
 }
-for (const beard of beards.keys()) thumbnails.add([1, 0, 0, 100, 0, 0, 0, 0, beard].join('_'));
+for (const beard of beards.keys()) thumbnails.add([initialStyle, 0, 0, 100, 0, 0, 0, 0, beard].join('_'));
 for (const color of pigments.keys()) {
   for (const wet of [0, 1]) {
     for (const style of styles.keys()) thumbnails.add([style, wet, 0, 100, 0, 0, 0, color, 0].join('_'));
   }
 }
 const front = [...thumbnails];
-for (const wet of [0, 1]) for (const style of [0, 1, 2]) front.push([style, wet, 0, 100, 0, 0, 1, 0, 0].join('_'));
+for (const wet of [0, 1]) for (const style of featured) front.push([style, wet, 0, 100, 0, 0, 1, 0, 0].join('_'));
 for (const key of front) {
   const path = resolve(out, `${key}.png`);
   const thumb = resolve(out, `${key}-thumb.png`);
@@ -114,7 +120,7 @@ function frame(res, path, query) {
   const color = query.get('color') ?? '0';
   const beard = query.get('beard') ?? '0';
   if (values.length !== 6 || values.join('_') !== path || !values.every(Number.isInteger) || !styles[style] ||
-      !poses[pose] || ![0, 1].includes(wet) || strength < 0 || strength > 100 || Math.abs(yaw) > 40 || Math.abs(pitch) > 12 ||
+      !poses[pose] || ![0, 1].includes(wet) || strength < 0 || strength > 100 || Math.abs(yaw) > turnLimit || Math.abs(pitch) > 12 ||
       !/^\d$/.test(color) || !pigments[color] || !/^\d$/.test(beard) || !beards[beard]) {
     return res.writeHead(400).end();
   }

@@ -5,14 +5,15 @@ const previewSize = 960;
 
 const vertexShader = `
   attribute vec2 lids;
-  attribute float slot;
+  attribute float slot, shadow;
   varying vec2 tex, fold;
-  varying float material, side;
+  varying float material, side, shade;
   varying vec3 n;
   void main() {
     tex = uv;
     fold = lids;
     material = slot;
+    shade = shadow;
     side = smoothstep(-.004, .004, position.x - .008);
     n = normalMatrix * normal;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
@@ -23,7 +24,7 @@ const fragmentShader = `
   uniform sampler2D skin, lid, iris;
   uniform vec2 blink;
   varying vec2 tex, fold;
-  varying float material, side;
+  varying float material, side, shade;
   varying vec3 n;
   void main() {
     vec3 normal = normalize(n);
@@ -32,7 +33,11 @@ const fragmentShader = `
     if (material < .5) {
       vec4 crease = texture2D(lid, fold);
       base = mix(base, crease.rgb, crease.a * mix(blink.y, blink.x, side));
-      base *= vec3(.83,.78,.77) + vec3(.40,.41,.42) * wrap;
+      #ifdef PORTRAIT_SHADOW
+        base *= sqrt(shade) * (.92 + .12 * max(0., dot(normal, vec3(-.25,.25,.91))));
+      #else
+        base *= vec3(.83,.78,.77) + vec3(.40,.41,.42) * wrap;
+      #endif
     } else if (material < 1.5) {
       base = texture2D(iris, tex).rgb * (.66 + .43 * wrap);
     } else if (material < 2.5) {
@@ -56,12 +61,14 @@ function face(data, meta, iris, details) {
   geometry.setAttribute('position', position);
   geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vertices * 3), 3));
   const layers = Array.from({ length: blinks.length + 3 }, () => new Float32Array(vertices * 3));
-  const uv = [], lids = [], slot = [];
+  const uv = [], lids = [], slot = [], shadow = [];
+  const tones = meta.shadows ? new Uint8Array(data, data.byteLength - points) : null;
   const anchors = new Uint32Array(points);
   for (let i = 0; i < vertices; i++) {
     const offset = i * 6;
     anchors[attributes[offset]] = i;
     slot.push(attributes[offset + 1]);
+    if (tones) shadow.push(tones[attributes[offset]] / 255);
     uv.push(attributes[offset + 2] / 8192, attributes[offset + 3] / 8192);
     lids.push(attributes[offset + 4] / 8192, attributes[offset + 5] / 8192);
     for (let k = 0; k < layers.length; k++) {
@@ -73,7 +80,9 @@ function face(data, meta, iris, details) {
     geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, n));
   }
   const uniforms = { iris: { value: iris }, skin: { value: null }, lid: { value: null }, blink: { value: new THREE.Vector2() } };
-  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide }));
+  if (tones) geometry.setAttribute('shadow', new THREE.Float32BufferAttribute(shadow, 1));
+  const defines = tones ? { PORTRAIT_SHADOW: 1 } : {};
+  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines, side: THREE.DoubleSide }));
   const features = facialHair(details, anchors);
   mesh.add(features.lines);
   function deform(weights) {
@@ -239,7 +248,7 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
   const loading = new Set();
   const cutFile = style => styles[style] === 'Bald' ? null : `hair${style}.bin`;
   const beardFile = beard => beards[beard] === 'Clean shave' ? null : `beard${beard}.bin`;
-  const haircut = style => data => groom(data, 2, rooted.includes(style));
+  const haircut = style => data => groom(data, 2, catalog.smoothHair || !rooted.length || rooted.includes(style));
   async function load(name, make) {
     if (!name || loading.has(name) || layers.has(name)) return;
     loading.add(name);
@@ -254,8 +263,8 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
   }
   const [meta, vertices, iris, details, roots, weather] = await Promise.all([
     fetch(url('mesh.json')).then(r => r.json()), binary('face.bin'), texture('eyes.png'), binary('features.bin'),
-    binary('hairRoots.bin').then(data => groom(data, 1)),
-    Promise.all([0, 1].map(i => Promise.all([texture(`skin${i}.jpg`), texture(`lids${i}.png`)]))),
+    rooted.length ? binary('hairRoots.bin').then(data => groom(data, 1)) : null,
+    Promise.all((catalog.singleSkin ? [0] : [0, 1]).map(i => Promise.all([texture(`skin${i}.jpg`), texture(`lids${i}.png`)]))),
     load(cutFile(initial.style), haircut(initial.style)),
   ]);
   const model = face(vertices, meta, iris, details);
@@ -272,10 +281,11 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
     return false;
   }
   const drawClay = mannequin(clayCanvas, model.mesh.geometry, model.rest, model.lidArcs);
-  head.add(model.mesh, roots);
+  head.add(model.mesh);
+  if (roots) head.add(roots);
   head.position.fromArray(meta.pivot);
   scene.add(head);
-  const camera = new THREE.PerspectiveCamera(2 * Math.atan(.5 / meta.focal) * 180 / Math.PI, 1, .05, 2);
+  const camera = new THREE.PerspectiveCamera(2 * Math.atan(.5 / meta.focal) * 180 / Math.PI, 1, meta.near ?? .05, meta.far ?? 2);
   camera.rotation.x = Math.PI / 2;
   camera.projectionMatrix.elements[8] = 2 * meta.shift[0];
   camera.projectionMatrix.elements[9] = 2 * meta.shift[1];
@@ -310,7 +320,7 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
       layers.delete(name);
     }
     if (!showPortrait || !cutReady || !beardReady || (beard && !shaved[wet])) return { peak, ready: false };
-    roots.visible = rooted.includes(style);
+    if (roots) roots.visible = rooted.includes(style);
     const facial = layers.get(faceHair);
     if (facial) {
       facial.userData.follow(model.position.array);
@@ -321,8 +331,9 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
       layer.material.uniforms.rain.value = wet;
       layer.material.uniforms.pigment.value.set(pigments[color].color);
     }
-    model.uniforms.skin.value = beard ? shaved[wet] : weather[wet][0];
-    model.uniforms.lid.value = weather[wet][1];
+    const [skin, lid] = weather[catalog.singleSkin ? 0 : wet];
+    model.uniforms.skin.value = beard ? shaved[wet] : skin;
+    model.uniforms.lid.value = lid;
     renderer.render(scene, camera);
     return { peak, ready: true };
   };

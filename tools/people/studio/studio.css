@@ -43,7 +43,7 @@ header button, header a { min-height: 36px; font-size: 13px; font-weight: 500; }
 .viewport { display: flex; align-items: flex-end; justify-content: center; overflow: hidden; cursor: grab; touch-action: none; container-type: size; position: relative; }
 .viewport:focus-visible { outline-offset: -3px; }
 .viewport:active { cursor: grabbing; }
-.picture { position: relative; width: min(100cqh, 133cqw); aspect-ratio: 1; flex: none; transform: scale(var(--zoom, 1)); transform-origin: var(--origin, 50% 46%); }
+.picture { position: relative; width: min(100cqh, var(--frame-width, 133cqw)); aspect-ratio: 1; flex: none; transform: scale(var(--zoom, 1)); transform-origin: var(--origin, 50% 46%); }
 .picture img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
 .view-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 54px; padding: 5px clamp(14px, 1.6vw, 26px); border-top: 1px solid var(--edge); background: var(--panel); font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
 #angles { justify-self: end; }
@@ -76,6 +76,12 @@ aside section + section { border-top: 1px solid var(--edge); margin-top: clamp(1
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.38); transform-origin: 50% 52%; object-fit: cover; }
 #hair .thumb { aspect-ratio: 1.32; }
 #hair img { height: auto; transform: scale(1.24); transform-origin: 50% 10%; }
+.lengths { display: flex; padding: 3px; margin: 3px 0 10px; background: #10161d; border-radius: 8px; }
+.lengths:not(:has(+ .expanded)) { display: none; }
+.lengths button { flex: 1; min-height: 32px; border-radius: 6px; color: var(--muted); font-size: 12px; }
+.lengths [aria-pressed=true] { color: var(--accent); background: #2b323c; }
+.lengths + #hair .thumb { aspect-ratio: 1; }
+.lengths + #hair img { transform: none; }
 #beards .thumb { aspect-ratio: 1.46; }
 #beards img { height: auto; transform: translateY(-35%) scale(1.64); transform-origin: 50% 70%; }
 .strip [aria-pressed=true], #expressions [aria-pressed=true] { color: var(--accent); }
