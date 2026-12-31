@@ -16,6 +16,8 @@ import { H } from './land.js';
 import { above } from './sticky.js';
 import { Racks } from './hire/racks.js'; import { Live } from './hire/live.js'; import { BRANDS, SHARED } from './hire/brands.js';
 import { fillings, fill } from './bicing-live.js';
+import { CANDELABRUM, LANTERN } from './passeig/survey.js';
+import { isLaid } from './passeig/pavement.js';
 const Q = Math.PI / 2, face = o => o.yaw + Q; // the map's angles point at the road; models look along -z
 
 // id: [how near the full model shows, how far the light one does, how many; width of the obstacle]
@@ -36,8 +38,8 @@ const STREET = {
 // The lists keep the names roads, people and trees know them by; this is what is drawn for each: [model, places].
 const OLD_TOWN = new Set(['gotic', 'raval', 'born', 'barceloneta']), oldTown = o => OLD_TOWN.has(district(o.x, o.z)), split = (L, f, a, b) => [[a, L.filter(f)], [b, L.filter(o => !f(o))]];
 const DRAWN = { traffic_light: 'semafor', bus_stop: 'parada_bus', tube_entrance: 'metro_entrada', litter_bin: 'paperera', bollard: 'pilona' };
-const EARS = ['tube_entrance', 'park_bench', 'terrassa', 'terrassa_petita'], modelsOf = id => id === 'street_lamp' ? ['fanal_antic', 'fanal_eixample'] : id === 'park_bench' ? ['cadira', 'banc_fusta'] : [DRAWN[id] || id];
-const drawn = (id, L) => id === 'street_lamp' ? split(L, o => oldTown(o) || CAT.placa_francesc_macia.onIsland(o.x, o.z), 'fanal_antic', 'fanal_eixample') : id === 'park_bench' ? split(L, o => hash(o.x * 10 | 0, o.z * 10 | 0) < .16, 'cadira', 'banc_fusta') : [[DRAWN[id] || id, L]];
+const EARS = ['tube_entrance', 'park_bench', 'terrassa', 'terrassa_petita'], modelsOf = id => id === 'street_lamp' ? ['fanal_antic', 'fanal_eixample', 'fanal_gracia'] : id === 'park_bench' ? ['cadira', 'banc_fusta', 'banc_liviano'] : id === 'litter_bin' ? ['paperera', 'paperera_passeig'] : [DRAWN[id] || id];
+const drawn = (id, L) => id === 'street_lamp' ? [...split(L.filter(o => o.v !== LANTERN), o => o.v ? o.v === CANDELABRUM : oldTown(o) || CAT.placa_francesc_macia.onIsland(o.x, o.z), 'fanal_antic', 'fanal_eixample'), ['fanal_gracia', L.filter(o => o.v === LANTERN)]] : id === 'park_bench' ? [...split(L.filter(o => !isLaid(o.x, o.z)), o => hash(o.x * 10 | 0, o.z * 10 | 0) < .16, 'cadira', 'banc_fusta'), ['banc_liviano', L.filter(o => isLaid(o.x, o.z))]] : id === 'litter_bin' ? split(L, o => isLaid(o.x, o.z), 'paperera_passeig', 'paperera') : [[DRAWN[id] || id, L]];
 // nothing that has stood in a pavement for twenty years is quite upright: radians, and how many are far worse
 const LEAN = { street_lamp: [.009, .04], park_bench: [.008], bollard: [.03, .1], litter_bin: [.018, .06], traffic_light: [.01, .05], bus_stop: [.005] };
 const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach((o, i) => { const g = k => hash(i, k) + hash(i, k + 1) - 1, w = a * (hash(i, 77) < bad ? 3.2 : 1); o.pitch = g(70) * w * 1.6; o.roll = g(73) * w * 1.6; }); };
@@ -101,7 +103,7 @@ export class Props {
       if (q.r) for (const item of list) {
         const prop = { item, fleet: q.f };
         if (m === 'semafor') prop.onBreak = () => { this.sigGrid.take(item, item.x, item.z, item.x, item.z); this.last = null; };
-        if (m === 'fanal_antic' || m === 'fanal_eixample') prop.onBreak = () => this.extinguish(c, item);
+        if (m === 'fanal_antic' || m === 'fanal_eixample' || m === 'fanal_gracia') prop.onBreak = () => this.extinguish(c, item);
         S.post(item.x, item.z, q.r, prop);
       }
       q.f.join(list); c.crowds.push([q.f, list]);
