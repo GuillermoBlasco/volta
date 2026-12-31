@@ -49,9 +49,14 @@ export class Tunnels {
   /** Height of the road of bore b under x, z over the flat town. */
   depth(b, x, z) { const f = b.find(x, z, SIZE.half + 3); return f && f.s >= 0 && f.s <= b.long ? b.height(f.s, f.off) - H(x, z) : 0; }
   /** A place under a roof for one more of the cars, where nobody sees it come: { e, s, x, z, dx, dz }, or null. a, b: two throws of the dice. eye: the player's car. */
-  place(cars, a, b, eye) {
-    const o = this.bores[Math.floor(a * this.bores.length)]; if (eye?.bore === o || cars.reduce((n, v) => n + (v.bore === o), 0) >= MANY) return null;
-    const S = this.s, e = [...S.bores.keys()].find(k => k >= S.n && S.bores.get(k) === o), s = S.len[e] * (.1 + .8 * b); return { e, s, ...S.at(e, s) };
+  place(cars, a, b, eye, x, z) {
+    const o = this.bores[Math.floor(a * this.bores.length)];
+    if (!o || eye?.bore === o) return null;
+    const [x0, z0, x1, z1] = o.box;
+    if (x < x0 - 340 || x > x1 + 340 || z < z0 - 340 || z > z1 + 340) return null;
+    let count = 0;
+    for (const v of cars) if (v.bore === o && ++count >= MANY) return null;
+    const S = this.s, e = o.edge, s = S.len[e] * (.1 + .8 * b); return { e, s, ...S.at(e, s) };
   }
   /** Puts a vehicle of the traffic on the road of its bore, if its street leads into one. half: metres from its middle to an axle. */
   sink(v, half) {

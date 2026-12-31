@@ -263,7 +263,7 @@ export class Drive {
     if (this.body.light) this.fell = Math.max(this.fell || 0, blow);
   }
   /** Tells the rest of the game where the car is. */
-  tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; const away = this.on && this.streets.tunnels.below ? 1e6 : 0; /* nobody up in the street brakes for a car below it */ o.x = c.x + away; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; o.bore = c.bore; o.below = c.below; o.hl = c.hl; o.hw = c.hw; if (this.on) this.traffic.riders[0] = o; if (this.car) this.looks.carry(this.car, c, this.brake); }
+  tell() { const c = this.body, B = this.bike, o = this.outline; B.pos.set(c.x, 0, c.z); B.yaw = c.yaw; B.v = c.v; B.y = 0; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; o.bore = c.bore; o.below = c.below; o.hl = c.hl; o.hw = c.hw; if (this.on) this.traffic.riders[0] = o; if (this.car) this.looks.carry(this.car, c, this.brake); }
   /** Before the traffic moves: what was knocked loose, who has to jump, and what else stands in the road. */
   beside(dt, at) {
     this.radio.update(dt);
@@ -278,9 +278,9 @@ export class Drive {
       this.hud.parked(this.canUseDoors, doors);
     }
     if (this.out) this.tesla.own?.step(dt, this.mine, 0, 0);
-    for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; T.divers = []; if (this.on && this.body.below) T.divers.push({ ...this.outline, x: this.body.x, drive: true }); this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
+    for (const q of this.extras) q.step(dt); this.theft.step(dt); this.obstacles.mine = this.out ? this.mine : null; const T = this.traffic, eye = this.on ? this.body : at; this.races.step(dt, this.now()); this.chase.step(dt); this.obstacles.coast(dt, eye); T.riders = T.riders.filter(r => !r.drive);
     this.summon.step(dt);
-    for (const v of T.loose) (v.below ? T.divers : T.riders).push({ bore: v.bore, below: v.below, x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
+    for (const v of T.loose) T.riders.push({ bore: v.bore, below: v.below, x: v.x, z: v.z, fx: v.loose.fx, fz: v.loose.fz, hl: v.loose.hl, hw: v.loose.hw, v: v.loose.v, drive: true });
     for (const r of [...this.races.rivals, ...this.races.dare.gone, ...this.chase.units]) T.riders.push(r.outline);
     for (const v of T.patrol) { const k = T.types[v.t]; T.riders.push({ x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: -Math.cos(v.yaw), hl: k.L / 2, hw: k.w, v: v.v, drive: true }); }
     if (this.out) { const { x, z, fx, fz, hl, hw } = this.mine; T.riders.push({ x, z, fx, fz, hl, hw, v: 0, drive: true }); }

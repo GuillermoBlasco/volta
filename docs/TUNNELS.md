@@ -16,7 +16,7 @@ The two one-way bores under Plaça de Lesseps can be driven through, by the play
 
 **Two roads over each other.** The simulation is flat and knows one road for each x, z. So a car is either in the street or in a bore (`tunnels.on`), and it changes only at a mouth. In a bore `Under.height` returns the bore's road, which lies below the flat town, and only the bore's walls count. Over the roof a car stays in the street.
 
-**Who meets whom.** Everything in a bore or on its ramp has `bore`, and `below` as soon as the street above is out of reach. Whatever compares places on the map asks `apart()` first: vehicles, the player, cars knocked loose. Vehicles below stand in `traffic.divers` for the drivers in the same bore, not in `traffic.riders`.
+**Who meets whom.** Everything in a bore or on its ramp has `bore`, and `below` as soon as the street above is out of reach. Whatever compares places on the map asks `apart()` first: vehicles, the player, cars knocked loose. Drivers use `ridersFor(v)` to see only riders on their own level. Pedestrians ignore vehicles below the street.
 
 **Traffic.** Cars and vans turn in like into any street; buses, lorries and bicycles do not. Few would, so up to four a bore also start under the roof while the player is not in it (`place()`).
 

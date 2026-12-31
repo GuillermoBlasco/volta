@@ -66,7 +66,6 @@ export class Traffic {
   constructor(scene, streets) {
     this.bike = { x: 0, z: 0, fx: 0, fz: -1, hl: .9, hw: .35, v: 0 };
     this.riders = [this.bike];
-    this.divers = [];
     this.loose = [];
     this.racers = [];
     this.meet = [];
@@ -91,8 +90,8 @@ export class Traffic {
   clear() { this.v.length = 0; this.people.clear(); for (const t of this.types) t.n = 0; }
   /** eye: the car of the player, if there is one. It is fast enough to see where vehicles come from: they start round a corner, behind it, or where they are too far off to be drawn. */
   spawnCar(x, z, near, eye = null) {
-    const a = this.rnd() * 6.283, r = near + this.rnd() * ((eye ? 330 : 230) - near), q = this.s.bores && this.rnd() < .35 && this.s.tunnels.place(this.v, this.rnd(), this.rnd(), eye) || this.s.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r, 40, 5); if (!q) return; const S = this.s, e = q.e, deep = S.bores?.has(e), rk = S.rank[e]; let R = this.rnd() * TOTAL, ti = 0; while (ti < KINDS.length - 1 && (R -= KINDS[ti].p) > 0) ti++; let t = this.types[ti]; if ((t.top && rk > t.top) || !t.fleet) { ti = 4 + Math.floor(this.rnd() * 3); t = this.types[ti]; } if (t.n >= 24 || (!t.slow && S.parking?.tight(e)) || S.len[e] < t.L + 2 || Math.hypot(q.x - x, q.z - z) < near || Math.hypot(q.x - x, q.z - z) > 340 || (deep ? t.slow || t.L >= 6.5 : eye && this.shows(q, eye))) return; const bus = t.top === 3 && this.lines;
-    const only = t.slow ? 0 : S.parking?.only(e), dir = only || (S.one[e] || this.rnd() < .5 ? 1 : -1); if (bus && !this.lines.has(e * 2 + (dir > 0 ? 1 : 0))) return; if (!this.open(e * 2 + (dir > 0 ? 1 : 0))) return; for (const k of S.sig.get(e) || []) { const m = (k.s - q.s) * dir - t.L / 2; if (m > -1 && m < 4) return; } /* not on top of a stop line */ const v = this.fresh(ti, e, dir > 0 ? q.s : S.len[e] - q.s, dir, q); v.color = t.c[Math.floor(v.hue * t.c.length)]; if (t.grime) v.dirt = t.grime + v.lane * (1 - t.grime); else if (t.id === 'taxi_bcn') v.dirt = v.lane * .5; /* cabs are washed most nights */ if (t.siren && this.rnd() < t.siren) v.state.siren = 1; this.plan(v, t); this.pose(v, 1); if (deep) S.tunnels.sink(v, t.L * .3); if (S.atCrossing?.(v.x, v.z, t.L / 2)) return; const me = this.box(v); for (const o of this.v) { if (Math.hypot(o.x - v.x, o.z - v.z) < 8 + (t.L + this.types[o.t].L) / 3 || meet(me, this.box(o), .4, 2) > 0) return; } t.n++; this.v.push(v);
+    const a = this.rnd() * 6.283, r = near + this.rnd() * ((eye ? 330 : 230) - near), q = this.s.bores && this.rnd() < .35 && this.s.tunnels.place(this.v, this.rnd(), this.rnd(), eye, x, z) || this.s.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r, 40, 5); if (!q) return; const S = this.s, e = q.e, deep = S.bores?.has(e), rk = S.rank[e]; let R = this.rnd() * TOTAL, ti = 0; while (ti < KINDS.length - 1 && (R -= KINDS[ti].p) > 0) ti++; let t = this.types[ti]; if ((t.top && rk > t.top) || !t.fleet) { ti = 4 + Math.floor(this.rnd() * 3); t = this.types[ti]; } if (t.n >= 24 || (!t.slow && S.parking?.tight(e)) || S.len[e] < t.L + 2 || Math.hypot(q.x - x, q.z - z) < near || Math.hypot(q.x - x, q.z - z) > 340 || (deep ? t.slow || t.L >= 6.5 : eye && this.shows(q, eye))) return; const bus = t.top === 3 && this.lines;
+    const only = t.slow ? 0 : S.parking?.only(e), dir = only || (S.one[e] || this.rnd() < .5 ? 1 : -1); if (bus && !this.lines.has(e * 2 + (dir > 0 ? 1 : 0))) return; if (!this.open(e * 2 + (dir > 0 ? 1 : 0))) return; for (const k of S.sig.get(e) || []) { const m = (k.s - q.s) * dir - t.L / 2; if (m > -1 && m < 4) return; } /* not on top of a stop line */ const v = this.fresh(ti, e, dir > 0 ? q.s : S.len[e] - q.s, dir, q); v.color = t.c[Math.floor(v.hue * t.c.length)]; if (t.grime) v.dirt = t.grime + v.lane * (1 - t.grime); else if (t.id === 'taxi_bcn') v.dirt = v.lane * .5; /* cabs are washed most nights */ if (t.siren && this.rnd() < t.siren) v.state.siren = 1; this.plan(v, t); this.pose(v, 1); if (deep) S.tunnels.sink(v, t.L * .3); if (S.atCrossing?.(v.x, v.z, t.L / 2)) return; const me = this.box(v); for (const o of this.v) { if (apart(v, o)) continue; if (Math.hypot(o.x - v.x, o.z - v.z) < 8 + (t.L + this.types[o.t].L) / 3 || meet(me, this.box(o), .4, 2) > 0) return; } t.n++; this.v.push(v);
   }
   /** A vehicle of kind ti on street e, s metres along it in its own direction; q: that point and the direction of the street. */
   fresh(ti, e, s, dir, q) { return { t: ti, e, s, dir, v: 4, x: q.x, z: q.z, yaw: Math.atan2(q.dx * dir, -q.dz * dir), hue: this.rnd(), lane: this.rnd(), y: 0, color: 0, state: { roll: 0, crank: 0, speed: 0, siren: 0, brake: 0 }, phase: this.rnd() * 9, wait: 0, max: .8 + this.rnd() * .3, brake: 0, from: -1, way: [], turns: [null], side: 0, pull: 0, cut: .25, k: 1, P: new Float64Array(LOOK.length * 4), n: 0, gap: 60, gv: 0, body: 60, bv: 0, bd: 60, bs: 0, to: null, td: 0 }; }
@@ -136,8 +135,7 @@ export class Traffic {
   nudge(v, dx, dz) { const A = this.box(v), N = [...A]; N[0] += dx; N[1] += dz; for (const o of v.near) if (o !== v && !o.gone) { const b = this.box(o), d = meet(N, b, 0, 0); if (d > 0 && d > meet(A, b, 0, 0)) return false; } if (closesOnRider(this.ridersFor(v), A, N, meet)) return false; for (const q of ['x', 'fx', 'rx']) v[q] += dx; for (const q of ['z', 'fz', 'rz']) v[q] += dz; return true; }
   /** Is there room to roll m metres backwards? */
   back(v, m) { const A = this.box(v), T = this.types[v.t]; if (v.s < m + .1) return false; A[0] -= A[2] * m; A[1] -= A[3] * m; const f = b => { const x = b[0] - v.x, z = b[1] - v.z; return x * A[2] + z * A[3] < 0 && meet(A, b, .1, .5) > 0; }; for (const o of v.near) if (o !== v && !o.gone && f(this.box(o))) return false; for (const r of this.ridersFor(v)) if (f(riderBox(r))) return false; return T.L < 13; }
-  /** Who can get in the way of v. Those below the street are in `divers`, and only whoever is in the same tunnel meets them. */
-  ridersFor(v) { return v.bore ? [...this.riders, ...this.divers].filter(r => !apart(v, r)) : this.riders; }
+  ridersFor(v) { return v.bore ? this.riders.filter(r => !apart(v, r)) : this.surfaceRiders; }
   drop(i) { const v = this.v[i]; v.gone = 1; this.types[v.t].n--; this.v.splice(i, 1); }
   /** How far v can go along its way before it would touch box b, looked up in steps and then narrowed down; 99 if it never does. A box already within the margin only counts if it gets nearer. */
   reach(v, b, wide, long) {
@@ -175,6 +173,7 @@ export class Traffic {
   /** A bus comes to its stop: over to the kerb, as far as parked cars leave room. */
   kerb(v, T) { const S = this.s, L = S.len[v.e], fwd = v.dir > 0, s = Math.min(L, v.s + T.L * .3), off = this.lane(v, v.e * 2 + (fwd ? 1 : 0), s, Q0).off, hw = S.w[v.e] / 2, R = S.parking ? S.parking.room(v.e, fwd ? s : L - s) : [hw, hw]; v.free = 1; v.pull = clamp(off + R[fwd ? 1 : 0] - T.w - .28, 0, 4.5); }
   drive(dt, B, t, C = B) { // C: where one looks from, if the bike stands somewhere else
+    this.surfaceRiders = this.riders.some(r => r.below) ? this.riders.filter(r => !r.below) : this.riders;
     const bike = this.bike;
     bike.x = B.x; bike.z = B.z; bike.fx = this.bf?.[0] ?? 0; bike.fz = this.bf?.[1] ?? -1; bike.v = this.bv || 0;
     this.rest = Math.abs(this.riders[0].v) < .6 ? (this.rest || 0) + dt : 0;
@@ -226,13 +225,13 @@ export class Traffic {
   update(dt, B, t, on) {
     const wantV = on ? Math.round(74 * this.density * city.traffic) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120, !cold && this.eye); const P = this.people;
     P.riders.length = 0;
-    for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
+    for (const r of this.riders) if (r !== this.bike && !r.below) P.riders.push(r);
     if (this.density < P.density) this.trimIn = P.trimIn = 0; else if (this.v.length > wantV + 4) this.trimIn ??= 1; // the roads empty in the evening
     if (on && this.trimIn != null) {
       if (this.v.length <= wantV) this.trimIn = null;
       else if (P.cam?.isPerspectiveCamera && (this.trimIn -= dt) <= 0) this.trimCars(B, wantV);
     }
-    P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.s.bores ? this.v.filter(v => !v.below) : this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
+    P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
     this.tuners.clear();
     if (this.s.bores) for (const v of this.v) this.s.tunnels.sink(v, this.types[v.t].L * .3);
     this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.meet, ...this.police, ...this.patrol, ...this.hot, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } if (v.kit) this.tuners.add(T, v, d); else T.items.push(v); } }
