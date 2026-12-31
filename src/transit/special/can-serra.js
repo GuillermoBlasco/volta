@@ -1,10 +1,11 @@
-// Can Serra, L1 (platforms of 2018, hall and passage of 2005): red floor, white walls, black vault, the plainest and strongest of the three-colour stations of 1987. Eighteen metres down: from the hall long stairs lead to a passage half way, and from its end others to both platforms.
-import { redFloor, close, oldHall, breath, BRICK, SAND, SLATE, LETTERS } from './clones/l1.js'; import { finish, tidy, passage, flights, Way } from './clones/hall.js'; import { hall } from '../kit/halls.js';
+// Can Serra, L1 (platforms of 2018, hall and passage of November 2020): red floor, white walls, black vault, the plainest and strongest of the three-colour stations of 1987. Eighteen metres down: from the hall long stairs lead to a passage half way, and from its end others to both platforms.
+import { redFloor, close, breath, BRICK, SAND, SLATE, LETTERS } from './clones/l1.js'; import { finish, tidy, passage, flights, Way } from './clones/hall.js'; import { hall } from '../kit/halls.js'; import { housed, ART } from './clones/l1-halls.js';
 
 const MIDDLE = 5.4, LONG = 21;
 
-export function facts(f) { f.parts[0].high = 5.5; tidy(f, { ceiling: { kind: 'paint', color: '#121212' }, floor: SLATE }); Object.assign(f.halls[0], { open: true, gateAt: .5, light: { amb: [.05, .048, .043], room: [[.02, .02, .02], [.22, .2, .16], [.04, .04, .035]] }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#e0dbcf', joint: '#a39f94', size: [15, 15], gap: .3, gloss: .55 }] }); }
-export const dress = oldHall();
+export function facts(f) { f.parts[0].high = 5.5; tidy(f, { ceiling: { kind: 'paint', color: '#121212' }, floor: SLATE }); Object.assign(f.halls[0], { gates: 7, ownGates: true, beam: false, office: 'no', bare: ['far'], machines: 2, open: true, gateAt: .5, light: { amb: [.05, .048, .043], room: [[.02, .02, .02], [.22, .2, .16], [.04, .04, .035]] }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#e0dbcf', joint: '#a39f94', size: [15, 15], gap: .3, gloss: .55 }] }); }
+/** Turnstiles and doors of the eighties, pale strips to follow in the slate. */
+export const dress = housed({ '*': { gates: 'ddddttt', beam: true, booth: { wall: 'far', at: 0 }, more: (k, { x0, x1, y, gz }, fin) => k.floor(x0 + .3, gz - 1.75, x1 - .3, gz - 1.35, y + .003, fin({ kind: 'tile', color: '#cdc7b8', joint: '#3b3833', size: [40, 10], gap: 1.1, gloss: .45 })) } });
 
 export async function halls(K, S, below) {
   const P = S.parts[0], F = S.floors, mat = o => finish(S, o.kind, o.color, o), look = { wall: [[0, 9, mat(BRICK)]], floor: mat(SAND), roof: mat({ kind: 'paint', color: '#131312', gloss: .15 }), step: '#9a8b6e' }, plain = { floor: SAND, ceiling: { kind: 'paint', color: '#131312' }, wall: [{ from: 0, to: 3, ...BRICK }], light: { amb: [.05, .048, .044], room: [[.02, .02, .02], [.24, .23, .21], [.05, .045, .04]] } };

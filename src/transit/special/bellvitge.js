@@ -1,5 +1,5 @@
-// Bellvitge, L1, as it stands since 2012 (photographs of 2016 to 2024): the station of colours. From the end towards the hospital to the end towards Avinguda Carrilet both walls pass from blue through green and yellow to red, in steps like pixels, and the slats over each platform take the colour of the wall.
-import { nave, close, halls as beyond, dice, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js';
+// Bellvitge, L1, as it stands since 2012 (photographs of 2016 to 2024, hall of November 2020): the station of colours. From the end towards the hospital to the end towards Avinguda Carrilet both walls pass from blue through green and yellow to red, in steps like pixels, and the slats over each platform take the colour of the wall.
+import { nave, close, halls as beyond, dice, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js'; import { housed, ART } from './clones/l1-halls.js';
 
 const HUES = ['#a3161f', '#c4281d', '#de5419', '#e8861c', '#e9ab1d', '#dcb81f', '#8fb51f', '#4f9a2b', '#17713b', '#12583f', '#1f4a78'];
 const BOARD = .8, ROWS = [0, .78, 1.56, 2.34], FLOOR = { kind: 'terrazzo', color: '#a3a7a9', joint: '#83878a', size: [120, 60], gap: .12, gloss: 1.25 };
@@ -8,8 +8,10 @@ const hue = (t, r = .5) => Math.max(0, Math.min(HUES.length - 1, Math.floor(t * 
 
 export function facts(f) {
   tidy(f, { ceiling: { kind: 'panel', color: '#1f2021', joint: '#0b0b0c', gloss: .3, size: [14, 400] }, floor: FLOOR });
-  f.halls.forEach((h, i) => Object.assign(h, { light: { amb: [.06, .06, .06], room: [[.03, .03, .03], [.22, .22, .2], [.07, .07, .07]] }, wall: [{ from: 0, to: 3, kind: 'panel', color: i ? '#4f9a2b' : '#de5419', joint: '#0f1113', gloss: .8, size: [93, 78] }] }));
+  f.halls.forEach((h, i) => Object.assign(h, { gates: 6, gateAt: .5, open: true, beam: false, light: { amb: [.06, .06, .06], room: [[.03, .03, .03], [.22, .22, .2], [.07, .07, .07]] }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#a39a8f', joint: '#6f675d', gloss: .4, size: [120, 240] }] }));
 }
+/** Behind the gates the wall is orange and yellow, as on the platforms; before them it is grey stone. */
+export const dress = housed({ '*': { beam: true, post: -.12, more: (k, { X, ports, x0, x1, y, hh, gz }, fin) => { const tones = HUES.slice(3, 6).map(color => fin({ kind: 'panel', color, joint: '#0f1113', gloss: .8, size: [93, 78] })); let a = x0, i = 0; for (const [m, w] of [...X.map((x, j) => [x, ports[j].w]).sort((p, q) => p[0] - q[0]), [x1, 0]]) { if (m - w - a > .1) k.box(a, y, -.03, m - w, y + hh, 0, tones[i++ % 3], 'Zy'); a = m + w; } for (const x of [x0, x1]) k.box(x === x0 ? x : x - .03, y, gz + .3, x === x0 ? x + .03 : x, y + hh, 0, tones[1], 'y'); } } });
 export const halls = (K, S, below) => beyond(K, S, below);
 
 export async function stage(K, S, P, cut) {

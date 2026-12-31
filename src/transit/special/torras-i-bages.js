@@ -1,13 +1,27 @@
 // Torras i Bages, L1, an old end of the line (platform and vault of 2010 and 2025, island and halls of 2005): three tracks under one wide pale vault. Trains use the outer two: one beside the platform at the wall, the other beside an island; the track between them is idle.
-import { nave, close, vault, solid, oldHall, LETTERS } from './clones/l1.js'; import { platform as plain } from '../kit/platform.js'; import { tidy } from './clones/hall.js';
+import { nave, close, vault, solid, LETTERS } from './clones/l1.js'; import { platform as plain } from '../kit/platform.js'; import { tidy } from './clones/hall.js'; import { Vestibule, ART } from './clones/l1-halls.js';
 
 const GAP = 3.45, RIM = 1.62, BLOCKS = [-30, -12, 6, 24, 42];
 
-export function facts(f) {
-  f.parts[0].sides = [1, -1];
-  tidy(f, { ceiling: { kind: 'panel', color: '#8d8a82', joint: '#5f5c56', size: [60, 60], gloss: .15 }, floor: { kind: 'tile', color: '#8a7a62', joint: '#5d5040', size: [20, 10], gloss: .45 } }); for (const h of f.halls) h.light = { amb: [.06, .058, .054], room: [[.08, .075, .065], [.22, .21, .2], [.04, .04, .035]] };
+const WHITE = { kind: 'tile', color: '#c9ccca', joint: '#8d908e', size: [30, 15], gap: .3, gloss: .7, bond: true }, PLASTER = { kind: 'panel', color: '#a8a49a', joint: '#77736a', size: [60, 60], gloss: .15 };
+/** Pale grey tiles, small ribbed ones of a worn brown underfoot, pale ceilings with black trays of light. */
+const LOOK = { wall: [[0, 9, WHITE]], floor: { kind: 'tile', color: '#696560', joint: '#423f3b', size: [20, 10], gap: .5, gloss: .55 }, roof: PLASTER, step: '#7d7568', riser: '#565046' }, U0 = 13.6, OPEN = { u0: U0, crown: [2.6, 6.4, 2.05], wall: [[0, 2.7, WHITE], [2.7, 4, PLASTER]], flank: { ...WHITE, color: '#9da09e' }, roof: { kind: 'concrete', color: '#8d897f', size: [0, 0] }, bed: '#3d3732' };
+
+export const sheet = 4096;
+export function facts(f) { f.parts[0].sides = [1, -1]; tidy(f, {}); }
+
+/** Two halls that look down on the three tracks, with new gates and the old floor. (Photographs of November 2020; the railings and turnstiles of 2005 are gone.) */
+export async function halls(K, S) {
+  const P = S.parts[0], sh = S.sheet, dark = { kind: 'paint', color: '#26272a', gloss: .3 };
+  { const a = -11.25, b = 8, gate = 18.4, far = 24.4, hall = new Vestibule(K, S, P, { e: 1, id: 'palomar', rise: 5.4, h: 2.9, look: LOOK, open: OPEN, rects: [[a, U0, b, 19.2], [-14.6, 19.2, 10.6, 20.8], [a, 20.8, 7.4, far]], ring: [[a, far], [7.4, far], [7.4, 20.8], [10.6, 20.8], [10.6, 19.2], [b, 19.2], [b, U0], [a, U0], [a, 19.2], [-14.6, 19.2], [-14.6, 20.8], [a, 20.8]], lamps: [[-10.6, 15, 7.4, 15, 2.55], [-10.6, 17, 7.4, 17, 2.55], [-14, 20, 10, 20, 2.55], [-10.6, 21.4, 7.4, 21.4, 2.55], [-10.6, 23.4, 7.4, 23.4, 2.55]], amb: [.06, .058, .054], room: [[.13, .125, .115], [.24, .24, .235], [.05, .048, .042]] });
+    hall.flight(0, { w: 1.8, esc: 'left' }).flight(1, { w: 1.8, esc: 'right' }).exit('E.13601', [9.14, 20.8], 'out', { foot: false, inner: [[7.2, 20]] }).exit('E.13602', [-13.11, 20.8], 'out', { foot: false, inner: [[-10.8, 20]] }).exit('E.1013602', [-13.11, 19.2], 'in', { via: [[-13.11, 7.35]], inner: [[-10.8, 20]] });
+    hall.steel(-6.2, gate, 7).screen([a, gate], [-6.34, gate]).screen([.38, gate], [b, gate]).over(-5, 1, gate + .1, 'rules', { y: 2.28, h: .24 }).hung(ART.down(sh, hall.line, hall.bound(0).to), -9.2, U0 + .45, 'out', { w: 2.1, h: .3 }).hung(ART.down(sh, hall.line, hall.bound(1).to), 1.7, U0 + .45, 'out', { w: 2.1, h: .3 }).beams([16, 20.4, 22.5], { f: hall.f(dark), deep: .3, w: .34 }).beams([-2, 5], { f: hall.f(dark), along: true, deep: .2, w: .4 });
+    hall.charts(-3.4, U0 + .06, 'out').sellers(-3.8, far, 'in', 3).thing('info', -.2, far, 'in').thing('plan', 1.9, far, 'in').thing('advert', 4.2, far, 'in', 1).shutter(7.4, 22.6, 'left', 2.4, { h: 2.1 }).sign(ART.staff(sh), a, 23, 'right', { y: .5, w: 2.4, h: 1.27, glow: .6 }).hose(a, 16, 'right').hung(LETTERS.out(sh, 'Palomar', 1), 7.6, 20, 'left', { w: 1.5, h: .22 }).hung(LETTERS.out(sh, 'Palomar', -1), -10.8, 20, 'right', { w: 1.5, h: .22 }).guide([[-13.1, -20], [9.1, -20]]).guide([[-3, -20], [-3, -(gate + 1.1)]]).guide([[-9.6, -15.4], [6, -15.4]]).guide([[-3, -15.4], [-3, -(gate - 1.1)]]); await hall.done(); }
+  { const a = -8, b = 11.25, gate = 18.2, far = 23.6, hall = new Vestibule(K, S, P, { e: -1, id: 'santa-coloma', rise: 6.4, h: 2.9, look: LOOK, open: OPEN, rects: [[a, U0, b, far]], ring: [[a, far], [b, far], [b, U0], [a, U0]], lamps: [[-7.4, 15, 10.6, 15, 2.55], [-7.4, 17, 10.6, 17, 2.55], [-7.4, 19.4, 10.6, 19.4, 2.55], [-7.4, 21.6, 10.6, 21.6, 2.55]], amb: [.06, .058, .054], room: [[.13, .125, .115], [.24, .24, .235], [.05, .048, .042]] });
+    hall.flight(0, { w: 1.8, esc: 'left' }).flight(1, { w: 1.8, esc: 'right' }).exit('E.13611', [-6.2, far], 'out', { via: [[-10.89, 37], [-6.2, 31.6]] }).exit('E.13612', [9.4, far], 'out', { via: [[11.34, 37], [9.4, 31.6]] });
+    hall.steel(-1.6, gate, 6).screen([a, gate], [-1.74, gate]).screen([4.06, gate], [b, gate]).over(-1.4, 3.8, gate + .1, 'rules', { y: 2.28, h: .24 }).hung(ART.down(sh, hall.line, hall.bound(0).to), -1.7, U0 + .45, 'out', { w: 2.1, h: .3 }).hung(ART.down(sh, hall.line, hall.bound(1).to), 9.2, U0 + .45, 'out', { w: 2.1, h: .3 }).beams([16, 20.4], { f: hall.f(dark), deep: .3, w: .34 }).hung(ART.led(sh), -3.6, gate + .8, 'out', { w: 1.2, h: .34, y: 2.28 });
+    hall.charts(4.6, U0 + .06, 'out').staffDoor(b, 20.2, 'left', { color: '#74777a' }).thing('plan', b, 21.9, 'left').sellers(-1.4, far, 'in', 3).thing('info', 2.4, far, 'in').thing('advert', 4.4, far, 'in', 4).hose(a, 16, 'right').hung(LETTERS.out(sh, 'Pg. de Santa Coloma', 0), 1.6, 20.9, 'in', { w: 2.4 }).guide([[-7.4, -20.4], [10.6, -20.4]]).guide([[1.6, -20.4], [1.6, -(gate + 1.1)]]).guide([[-6, -15.4], [9.6, -15.4]]).guide([[1.6, -15.4], [1.6, -(gate - 1.1)]]); await hall.done(); }
 }
-export const dress = oldHall();
 
 /** The platforms as they really lie: one at the wall beside the first track, an island between the idle track and the second. */
 export function platform(S, part, V, sheet, zone) {
@@ -18,7 +32,7 @@ export function platform(S, part, V, sheet, zone) {
 export async function stage(K, S, P, cut) {
   const mat = (k, c, o) => S.finishes.add({ kind: k, color: c, ...o }), tile = mat('tile', '#b4b9c0', { joint: '#83878d', size: [40, 20], gap: .35, gloss: .75, bond: true }), brown = mat('tile', '#8b8880', { joint: '#65625b', size: [20, 10], gap: .4, gloss: .7 }), rim = mat('stone', '#d5d2c8', { joint: '#a3a096', size: [60, 60], gap: .2, gloss: .45 }), strip = mat('tile', '#d8d4c8', { joint: '#6d6a62', size: [40, 9], gap: .8, gloss: .45 }), dark = mat('paint', '#23211f', { gloss: .25 }), white = mat('paint', '#c9c8c2', { gloss: .35 }), shelf = mat('stone', '#cfc6ad', { joint: '#a0977e', size: [240, 90], gap: .15, gloss: .5 }), lamp = mat('glow', '#fffdf0', { glow: 5 }), palomar = LETTERS.out(S.sheet, 'Palomar', 1), pas = LETTERS.out(S.sheet, 'Pg. de Santa Coloma', -1);
   const { half } = P, benches = [-43, -34, -8, 12, 22, 40], { st, R } = nave(K, S, P, cut, {
-    h: 6.4, at: 2.38, wire: 4.7, beams: 0, bed: 'slab', bedColor: '#3d3732', amb: [.045, .044, .042], mirror: [[.16, .155, .145], [.18, .18, .18], [.02, .02, .02]],
+    h: 6.4, at: 2.38, open: [-1, 1], wire: 4.7, beams: 0, bed: 'slab', bedColor: '#3d3732', amb: [.045, .044, .042], mirror: [[.16, .155, .145], [.18, .18, .18], [.02, .02, .02]],
     lamps: a => a.wall ? [[-.45, 3.0, -1.9, .06, { color: '#3b3d3e' }], [1.5, 3.3, -1.7, .06, { w: .13, color: '#55575a' }]] : a.d > 0 ? [[.5, 3.2, -1.7, .06, { color: '#55575a' }], [2.1, 4.2, 1.1, .3, { bare: true }]] : [[.7, 3.2, -1.5, .06, { color: '#55575a' }]],
     roof: vault({ f: mat('concrete', '#c5c1b7', { size: [0, 0] }), from: 2.6, pow: 2.05, arches: { every: 5.2, w: .12, deep: .08, f: mat('concrete', '#a29d92', { size: [0, 0] }) }, more: (s, st, y) => { for (let z = -half + 3; z < half; z += 6.4) for (const x of [st.sides[0].rim + .5, st.X(st.sides.find(a => a.wall), 1.5)]) { s.rod([x, 3.3, z], [x, y(x), z], .025, dark, 6); s.rod([x - .9, 3.55, z], [x + .9, 3.55, z], .03, dark, 6); } } }),
     deck: { field: brown, edge: rim, w: .6, lines: [], guide: [1.4, 1.86], strip },
