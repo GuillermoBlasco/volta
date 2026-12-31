@@ -27,7 +27,7 @@ def rim(q):
 def follicles(seed, spacing, children):
     """Distribute lock centers on a polar scalp chart. Return a separate root per child, plus its guide center."""
     rng = np.random.default_rng(seed)
-    axis = np.arange(-248, 249, spacing)
+    axis = np.arange(-248, 249, spacing, dtype=float)
     q = np.stack(np.meshgrid(axis, axis), axis=-1).reshape(-1, 2)
     q += rng.uniform(-.49, .49, q.shape) * spacing
     r = np.linalg.norm(q, axis=1)

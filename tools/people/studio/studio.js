@@ -1,16 +1,27 @@
 const $ = selector => document.querySelector(selector);
-const { styles, poses, pigments, version } = await fetch('studio.json').then(r => r.json());
+const catalog = await fetch('studio.json').then(r => r.json());
+const { styles, beards, poses, pigments, version, initialStyle = 1, turnLimit = 40 } = catalog;
+if (catalog.title) {
+  $('#portrait-title').textContent = catalog.title;
+  document.title = `Expression studio · ${catalog.title}`;
+}
+const hasBeardChoices = beards.length > 1;
+const wetLabel = catalog.singleSkin ? 'Wet hair' : 'Rain';
+$('#whiskers').hidden = !hasBeardChoices;
+$('#rain span').textContent = wetLabel;
+if (catalog.singleSkin) $('#color-help').textContent = 'Hair color and wet styling affect only the hair, not the skin or eyes.';
 const stage = $('.stage'), views = document.querySelectorAll('.viewport');
+if (turnLimit >= 90) stage.style.setProperty('--frame-width', '113cqw');
 const canvas = $('#preview'), clay = $('#mannequin'), points = $('#points'), peak = $('#peak');
 const status = $('#status'), save = $('#save'), retry = $('#retry'), compare = $('#compare');
 const strength = $('#strength'), angles = $('#angles'), hint = angles.innerHTML;
-const initial = { style: 1, color: 0, wet: 0, pose: 0, strength: 100, yaw: 0, pitch: 0, points: true };
+const initial = { style: initialStyle, beard: 0, color: 0, wet: 0, pose: 0, strength: 100, yaw: 0, pitch: 0, points: true };
 const state = { ...initial };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let render = $('#render'), zoom = 1, holding = false, draw, drag, timer, request, animation;
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
-const frame = (style, wet, pose, strength, yaw, pitch, color = 0) =>
-  `frame/${style}_${wet}_${pose}_${strength}_${yaw}_${pitch}?v=${version}` + (color ? `&color=${color}` : '');
+const frame = (style, wet, pose, strength, yaw, pitch, color = 0, beard = 0) =>
+  `frame/${style}_${wet}_${pose}_${strength}_${yaw}_${pitch}?v=${version}&color=${color}&beard=${beard}`;
 const weightsFor = () => poses.map((_, i) => i === state.pose && !holding ? state.strength / 100 : 0);
 let weights = weightsFor();
 
@@ -45,9 +56,9 @@ function refineZoom() {
 }
 
 async function resolvePose(detail = false) {
-  const { style, wet, yaw, pitch, color } = state;
+  const { style, wet, yaw, pitch, color, beard } = state;
   const pose = holding || !state.strength ? 0 : state.pose;
-  const url = frame(style, wet, pose, pose ? state.strength : 100, yaw, pitch, color) + (detail ? '&detail=1' : '');
+  const url = frame(style, wet, pose, pose ? state.strength : 100, yaw, pitch, color, beard) + (detail ? '&detail=1' : '');
   const { signal } = request = new AbortController();
   message(detail ? 'Refining detail' : 'Rendering in Cycles', true);
   let src;
@@ -60,7 +71,9 @@ async function resolvePose(detail = false) {
     await image.decode();
     if (signal.aborted) return;
     image.id = 'render';
-    image.alt = `${poses[pose]}, ${styles[style]}, ${pigments[color].name}, ${wet ? 'rain' : 'dry'}`;
+    const look = [styles[style], ...(hasBeardChoices ? [beards[beard]] : []), pigments[color].name];
+    const weather = wet ? wetLabel : 'Dry';
+    image.alt = [poses[pose], ...look, weather.toLowerCase()].join(', ');
     image.draggable = false;
     render.replaceWith(image);
     URL.revokeObjectURL(render.src);
@@ -68,7 +81,7 @@ async function resolvePose(detail = false) {
     src = null;
     canvas.hidden = true;
     save.href = image.src;
-    save.download = `${styles[style]} - ${pigments[color].name} - ${poses[pose]} - ${wet ? 'Rain' : 'Dry'}.png`;
+    save.download = [...look, poses[pose], weather].join(' - ') + '.png';
     save.hidden = false;
     message(image.naturalWidth > 1080 ? 'Cycles · 2400 px' : 'Cycles');
     if (!detail) refineZoom();
@@ -115,6 +128,7 @@ function choices(parent, names, key) {
       image.fetchPriority = 'low';
       image.loading = 'lazy';
       if (key === 'pose') image.src = frame(initial.style, 0, i, 100, 0, 0) + '&thumb=1';
+      if (key === 'beard') image.src = frame(initial.style, 0, 0, 100, 0, 0, 0, i) + '&thumb=1';
       thumb.append(image);
       button.append(thumb, name);
     }
@@ -123,10 +137,61 @@ function choices(parent, names, key) {
       state[key] = i;
       if (key === 'pose' && (!i || !state.strength)) state.strength = 100;
       refresh();
+      if (parent.matches('.strip')) reveal(parent);
       present(key === 'pose');
     });
     parent.append(button);
   });
+}
+
+function reveal(strip) {
+  const button = strip.querySelector('[aria-pressed=true]');
+  const left = button.offsetLeft + (button.offsetWidth - strip.clientWidth) / 2;
+  strip.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
+}
+
+function hairLengths(strip, lengths) {
+  const filters = document.createElement('div');
+  filters.className = 'lengths';
+  filters.setAttribute('role', 'group');
+  filters.setAttribute('aria-label', 'Hair length');
+  strip.before(filters);
+  function select(length) {
+    const styles = lengths[length];
+    for (const button of filters.children) button.setAttribute('aria-pressed', button.textContent === length);
+    [...strip.children].forEach((button, i) => button.hidden = Boolean(styles && !styles.includes(i)));
+  }
+  for (const length of ['All', ...Object.keys(lengths)]) {
+    const button = document.createElement('button');
+    button.textContent = length;
+    button.onclick = () => select(length);
+    filters.append(button);
+  }
+  const reset = () => select('All');
+  $('#reset').addEventListener('click', reset);
+  reset();
+  return reset;
+}
+
+function gallery(strip, names, key) {
+  choices(strip, names, key);
+  const toggle = $(`[aria-controls="${strip.id}"]`);
+  if (names.length <= 3) {
+    toggle.hidden = true;
+    return;
+  }
+  const resetLengths = key === 'style' && catalog.lengths ? hairLengths(strip, catalog.lengths) : null;
+  const label = `Show all ${names.length}`;
+  toggle.textContent = label;
+  toggle.onclick = () => {
+    const expanded = strip.classList.toggle('expanded');
+    toggle.setAttribute('aria-expanded', expanded);
+    toggle.textContent = expanded ? 'Show less' : label;
+    if (!expanded) {
+      resetLengths?.();
+      reveal(strip);
+    }
+  };
 }
 
 function refresh() {
@@ -135,7 +200,7 @@ function refresh() {
     const src = frame(i, state.wet, 0, 100, 0, 0, state.color) + '&thumb=1';
     if (image.getAttribute('src') !== src) image.src = src;
   });
-  for (const [selector, value] of [['#hair', state.style], ['#colors', state.color], ['#expressions', state.pose]]) {
+  for (const [selector, value] of [['#hair', state.style], ['#beards', state.beard], ['#colors', state.color], ['#expressions', state.pose]]) {
     [...$(selector).children].forEach((el, i) => el.setAttribute('aria-pressed', i === value));
   }
   $('#rain').setAttribute('aria-checked', Boolean(state.wet));
@@ -150,7 +215,7 @@ function refresh() {
 }
 
 function turn(x, y, delay) {
-  state.yaw = clamp(Math.round(x), -40, 40);
+  state.yaw = clamp(Math.round(x), -turnLimit, turnLimit);
   state.pitch = clamp(Math.round(y), -12, 12);
   refresh();
   if (!drag) return present(false, delay);
@@ -260,17 +325,19 @@ $('#reset').onclick = () => {
   holding = false;
   Object.assign(state, initial);
   center();
+  for (const strip of document.querySelectorAll('.strip')) if (strip.childElementCount) reveal(strip);
 };
 retry.onclick = () => present();
 resolvePose();
-choices($('#hair'), styles, 'style');
+gallery($('#hair'), styles, 'style');
+if (hasBeardChoices) gallery($('#beards'), beards, 'beard');
 choices($('#colors'), pigments.map(p => p.name), 'color');
 choices($('#expressions'), poses, 'pose');
 refresh();
 magnify(1);
 try {
   const { preview } = await import('./preview.js');
-  draw = await preview(canvas, clay, version, pigments, state.style, showPreview);
+  draw = await preview(canvas, clay, catalog, state, showPreview);
   showPreview();
   $('#loading').hidden = true;
 } catch (error) {

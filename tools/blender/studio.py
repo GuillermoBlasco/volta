@@ -16,6 +16,7 @@ FACE = bpy.data.collections['01   •   Face'].objects[0]
 TURN = bpy.data.objects['Head   /   manual turn']
 KEYS = FACE.data.shape_keys
 OUT = Path(sys.argv[sys.argv.index('--') + 1])
+LOOKS = json.loads((Path(__file__).resolve().parents[1] / 'people/studio/looks.json').read_text())
 
 
 def coordinates(data, field='co', size=3):
@@ -108,33 +109,41 @@ def preview_hair(style, objects):
 def preview_features(mesh):
     """Mirror Follow surface: subtract the subdivided anchor here, add the posed vertex in the browser."""
     anchors = coordinates(mesh.attributes['Anchor'].data, 'vector')
-    with (OUT / 'features.bin').open('wb') as stream:
-        for obj in bpy.data.collections['03   •   Facial hair'].objects:
-            curves = obj.data
-            if 'Cheek down' in obj.name:
-                continue
-            if len(curves.points) != 6 * len(curves.curves):
-                raise ValueError(f'Expected six control points per facial hair: {obj.name}')
-            index = np.empty(len(curves.points), 'i')
-            curves.attributes['Binding'].data.foreach_get('value', index)
-            delta = coordinates(curves.attributes['position'].data, 'vector') - anchors[index]
-            radius = coordinates(curves.attributes['radius'].data, 'value', 1)
-            np.rint(np.c_[delta * 100000, index, radius * 1e6]).astype('<i2').tofile(stream)
+    layers = {}
+    for obj in bpy.data.collections['03   •   Facial hair'].objects:
+        if 'Cheek down' in obj.name:
+            continue
+        curves = obj.data
+        if len(curves.points) != 6 * len(curves.curves):
+            raise ValueError(f'Expected six control points per facial hair: {obj.name}')
+        index = np.empty(len(curves.points), 'i')
+        curves.attributes['Binding'].data.foreach_get('value', index)
+        delta = coordinates(curves.attributes['position'].data, 'vector') - anchors[index]
+        radius = coordinates(curves.attributes['radius'].data, 'value', 1)
+        tone = coordinates(curves.attributes['Fibre'].data, 'value', 1) if 'Fibre' in curves.attributes else np.ones_like(radius)
+        record = np.c_[delta * 100000, index % 256, index // 256, radius * 1e6, tone * 1024]
+        beard = obj.get('Facial hair')
+        name = 'features' if beard is None else f'beard{beard}'
+        layers.setdefault(name, []).append(np.rint(record).astype('<i2'))
+    for name, layer in layers.items():
+        np.concatenate(layer).tofile(OUT / f'{name}.bin')
 
 
 def export(poses):
     meta = preview_mesh(poses)
     preview_hair('Roots', bpy.data.collections['02   •   Roots'].objects)
-    for style, name in enumerate(['Tied hair', 'Side part', 'Textured crop']):
-        preview_hair(style, bpy.data.collections['02   •   ' + name].objects)
+    for style, name in enumerate(LOOKS['styles']):
+        if name != 'Bald':
+            group = {'Tied back': 'Tied hair', 'Crop': 'Textured crop'}.get(name, name)
+            preview_hair(style, bpy.data.collections['02   •   ' + group].objects)
     settings = SCENE.render.image_settings
     settings.file_format = 'JPEG'
     settings.color_mode = 'RGB'
     settings.quality = 94
-    for wet, name in enumerate(['Dry skin.png', 'Skin.png']):
+    for i, name in enumerate(['Dry skin.png', 'Skin.png', 'Dry shave.png', 'Wet shave.png']):
         copy = bpy.data.images[name].copy()
         copy.scale(2304, 2304)
-        copy.save_render(str(OUT / f'skin{wet}.jpg'), scene=SCENE)
+        copy.save_render(str(OUT / f'skin{i}.jpg'), scene=SCENE)
         bpy.data.images.remove(copy)
     for name, path in [('Irises', 'eyes'), ('Dry lids', 'lids0'), ('Lids', 'lids1')]:
         (OUT / f'{path}.png').write_bytes(bpy.data.images[name + '.png'].packed_file.data)
@@ -181,10 +190,11 @@ def prepare(channels):
     return poses
 
 
-def render(poses, style, wet, pose, strength, yaw, pitch, detail, color):
+def render(poses, style, wet, pose, strength, yaw, pitch, detail, color, beard):
     SCENE.render.resolution_x = SCENE.render.resolution_y = 2400 if detail else 1080
     FACE['Hairstyle'] = style
     FACE['Hair color'] = color
+    FACE['Facial hair'] = beard
     FACE['Rain'] = bool(wet)
     FACE.update_tag()
     TURN.rotation_euler = np.radians([pitch, 0, yaw])

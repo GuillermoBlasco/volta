@@ -160,6 +160,73 @@ def extend_skin(wet, dry, surface):
             pixels[:] = np.clip(pixels + offset, 0, 255).round()
 
 
+def skin_detail(tile, shape, seed):
+    rng = np.random.default_rng(seed)
+    y, x = np.indices(shape, dtype=np.float32)
+    uv = cv.merge([.89 * x + .21 * y, .93 * y - .27 * x])
+    uv += cv.resize(rng.standard_normal((26, 34, 2), dtype=np.float32) * 9, shape[::-1], interpolation=cv.INTER_CUBIC)
+    uv %= np.array(tile.shape[:2][::-1], np.float32)
+    return np.dstack([cv.remap(layer, uv, None, cv.INTER_CUBIC, borderMode=cv.BORDER_WRAP)
+                      for layer in (tile[:, :, :4], tile[:, :, 4:])])
+
+
+def restore_scalp(wet, dry, surface):
+    """Replace the projected temples and painted cap, stopping above the brows and around the ear shells."""
+    tile = cheek_detail(wet, dry, surface)
+    for side, columns in [(-1, slice(2303, None, -1)), (1, slice(2304, None))]:
+        y, x = np.indices((1860, 2304), dtype=np.float32)
+        boundary = np.interp(x, [0, 260, 440, 556, 685, 870, 996, 1095, 1195, 1360, 1490, 1620, 1780, 2304],
+                             [1145, 1200, 1260, 1314, 1510, 1630, 1760, 1700, 1520, 1441, 1428, 1491, 1660, 1710])
+        edge = 50 + 68 * fade(640, 200, x) + 77 * fade(650, 920, x) * fade(1420, 1000, x) + 40 * fade(1080, 1370, x)
+        mask = fade(boundary + edge, boundary - edge, y).astype(np.float32)[:, :, None]
+        detail = skin_detail(tile, y.shape, 57 + side)
+        front = fade(1780, 210, x)
+        temple = fade(240, 1180, x) * fade(1700, 1340, x)
+        light = (front * .55 + .45) * (1 + side * (.45 + .40 * temple) * fade(0, 470, x))
+        base = np.array([73, 89, 147], 'f') + light[:, :, None] * np.array([42, 48, 44], 'f')
+        grain = detail[:, :, 0].clip(-17, 15) * .92
+        rng = np.random.default_rng(515 + side)
+        for size, amplitude in [(27, 2.4), (104, 1.8), (492, 3.1)]:
+            grain += cv.resize(rng.standard_normal((size, size), dtype=np.float32), x.shape[::-1], interpolation=cv.INTER_CUBIC) * amplitude
+        base += grain[:, :, None]
+        bumps = detail[:, :, 4:].copy()
+        bumps[:, :, 1] += 115
+        shine = blur(detail[:, :, 1:4], .7)
+        for image, fill in [(dry, base), (wet, base + shine), (surface, bumps)]:
+            roi = image[:len(y), columns]
+            roi[:] = np.rint(roi + (fill - roi) * mask).clip(0, 255)
+
+
+def shaved_maps(wet, dry, surface):
+    """Keep the source whiskers on the original look only. Reconstruct the skin below each new beard."""
+    region = np.s_[2190:3270, 1624:2984]
+    y, x = np.indices(dry[region].shape[:2], dtype=np.float32)
+    x = abs(x - 680)
+    y += 2190
+    top = 2242 + 77 * (x / 312) ** 2
+    lip = np.interp(x, [0, 55, 134, 200, 230, 268, 320], [2345, 2340, 2350, 2374, 2400, 2450, 2470])
+    moustache = fade(top - 16, top + 16, y) * fade(lip + 9, lip - 15, y) * fade(391, 298, x)
+    patch = fade(2494, 2516, y) * fade(2624, 2555, y) * fade(186, 98, x)
+    jaw = fade(2585 + .13 * x, 2660 + .12 * x, y) * fade(3210, 3010, y) * fade(667, 474, x)
+    mask = np.maximum.reduce([moustache, patch, jaw]).astype(np.float32)
+    detail = skin_detail(cheek_detail(wet, dry, surface), mask.shape, 112)
+    color = dry[region].astype(np.float32)
+    small = cv.resize(color, (170, 135), interpolation=cv.INTER_AREA)
+    repair = cv.resize(mask, (170, 135), interpolation=cv.INTER_AREA) > .09
+    for _ in range(72):
+        small[repair] = blur(small, 3)[repair]
+    smooth = cv.resize(small, mask.shape[::-1], interpolation=cv.INTER_CUBIC)
+    relief = (blur(color, 12) - smooth).clip(-42, 17) * .34
+    base = smooth + relief + detail[:, :, :1].clip(-16, 15)
+    bumps = detail[:, :, 4:].copy()
+    bumps[:, :, 1] += 115
+    for name, image, fill in [('Dry shave', dry, base), ('Wet shave', wet, base + blur(detail[:, :, 1:4], .65)),
+                              ('Shave surface', surface, bumps)]:
+        clean = image.copy()
+        clean[region] = np.rint(clean[region] + (fill - clean[region]) * mask[:, :, None]).clip(0, 255)
+        cv.imwrite(f'Maps/{name}.png', clean)
+
+
 def dry_skin(skin, surface):
     """Repair the forehead, cheeks and neck in the 4608² Dermis atlas, not the eye or mouth islands."""
     region = np.s_[850:3740, 1220:3410]
@@ -210,7 +277,9 @@ if __name__ == '__main__':
     restore_ears(wet, dry, surface)
     extend_skin(wet, dry, surface)
     shade_nostrils(wet, dry)
+    restore_scalp(wet, dry, surface)
     Path('Maps').mkdir(exist_ok=True)
+    shaved_maps(wet, dry, surface)
     cv.imwrite('Maps/Skin.png', wet)
     cv.imwrite('Maps/Surface.png', surface)
     cv.imwrite('Maps/Clear.png', clear)

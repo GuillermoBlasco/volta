@@ -10,10 +10,15 @@ import { SHAPES } from '../../../src/people/head/shapes.js';
 
 const here = import.meta.dirname;
 const root = resolve(here, '../../..');
-const scene = resolve(root, 'work/characters/Studio.blend');
+const profile = process.argv[4] && resolve(process.argv[4]);
+const directory = profile || resolve(root, 'work/characters');
+const scene = resolve(directory, 'Studio.blend');
 const script = resolve(root, 'tools/blender/studio.py');
-const styles = ['Tied back', 'Side part', 'Crop'];
+const workerScript = profile ? resolve(profile, 'worker.py') : script;
+const looks = JSON.parse(readFileSync(resolve(profile || here, 'looks.json'), 'utf8'));
+const { styles, beards, initialStyle = 1, turnLimit = 40 } = looks;
 const pigments = JSON.parse(readFileSync(resolve(here, 'pigments.json'), 'utf8'));
+if (looks.pigment) pigments[0] = looks.pigment;
 const presets = {
   Neutral: {},
   Smile: { mood: [[0, 'smile', .9]] },
@@ -27,9 +32,10 @@ const presets = {
 const poses = Object.keys(presets);
 const samples = Object.values(presets).map(score => expressions(score).at(.5));
 const channels = Object.fromEntries(SHAPES.map(key => [key, samples.map(face => face[key])]));
-const version = createHash('sha256').update(JSON.stringify([statSync(scene).mtimeMs, channels, pigments]))
-  .update(readFileSync(script)).update(readFileSync(resolve(root, 'tools/blender/expressions.py'))).digest('hex').slice(0, 12);
-const out = resolve(root, 'work/characters/studio', version);
+const version = createHash('sha256').update(JSON.stringify([statSync(scene).mtimeMs, channels, pigments, looks]))
+  .update(profile ? readFileSync(workerScript) : '').update(readFileSync(script))
+  .update(readFileSync(resolve(root, 'tools/blender/expressions.py'))).digest('hex').slice(0, 12);
+const out = resolve(directory, 'studio', version);
 mkdirSync(out, { recursive: true });
 
 const host = process.argv[2] || '127.0.0.1';
@@ -40,30 +46,30 @@ const files = new Map();
 for (const name of ['studio.js', 'preview.js', 'mannequin.js', 'studio.css']) files.set('/' + name, resolve(here, name));
 files.set('/', resolve(here, 'index.html'));
 for (const name of ['three.module.js', 'three.core.js']) files.set('/' + name, resolve(root, 'node_modules/three/build', name));
-for (const asset of ['mesh.json', 'face.bin', 'features.bin', 'eyes.png', 'hairRoots.bin', ...styles.map((_, i) => `hair${i}.bin`),
-  'skin0.jpg', 'skin1.jpg', 'lids0.png', 'lids1.png']) files.set('/' + asset, resolve(out, asset));
+for (const asset of ['mesh.json', 'face.bin', 'features.bin', 'eyes.png', 'hairRoots.bin',
+  ...styles.map((_, i) => `hair${i}.bin`), ...beards.map((_, i) => `beard${i}.bin`),
+  'skin0.jpg', 'skin1.jpg', 'skin2.jpg', 'skin3.jpg', 'lids0.png', 'lids1.png']) files.set('/' + asset, resolve(out, asset));
 
-const worker = spawn(process.env.BLENDER || 'blender', ['-b', '--disable-autoexec', scene, '--python-exit-code', '1', '-P', script, '--', out],
+const worker = spawn(process.env.BLENDER || 'blender', ['-b', '--disable-autoexec', scene, '--python-exit-code', '1', '-P', workerScript, '--', out],
   { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
 worker.stdin.write(JSON.stringify(channels) + '\n');
 const cache = new Map();
 const waiting = new Map();
-const front = [];
 const thumbnails = new Set();
-for (const color of pigments.keys()) {
+const featured = [...new Set([initialStyle, 0, 1, 2])].filter(i => styles[i] && styles[i] !== 'Bald');
+for (const pose of poses.keys()) {
   for (const wet of [0, 1]) {
-    for (const pose of color ? [0] : poses.keys()) {
-      for (const style of styles.keys()) {
-        const key = [style, wet, pose, 100, 0, 0, 0, color].join('_');
-        front.push(key);
-        thumbnails.add(key);
-      }
-    }
-  }
-  if (!color) {
-    for (const wet of [0, 1]) for (const style of styles.keys()) front.push([style, wet, 0, 100, 0, 0, 1, color].join('_'));
+    for (const style of featured) thumbnails.add([style, wet, pose, 100, 0, 0, 0, 0, 0].join('_'));
   }
 }
+for (const beard of beards.keys()) thumbnails.add([initialStyle, 0, 0, 100, 0, 0, 0, 0, beard].join('_'));
+for (const color of pigments.keys()) {
+  for (const wet of [0, 1]) {
+    for (const style of styles.keys()) thumbnails.add([style, wet, 0, 100, 0, 0, 0, color, 0].join('_'));
+  }
+}
+const front = [...thumbnails];
+for (const wet of [0, 1]) for (const style of featured) front.push([style, wet, 0, 100, 0, 0, 1, 0, 0].join('_'));
 for (const key of front) {
   const path = resolve(out, `${key}.png`);
   const thumb = resolve(out, `${key}-thumb.png`);
@@ -112,12 +118,13 @@ function frame(res, path, query) {
   const values = path.split('_').map(Number);
   const [style, wet, pose, strength, yaw, pitch] = values;
   const color = query.get('color') ?? '0';
+  const beard = query.get('beard') ?? '0';
   if (values.length !== 6 || values.join('_') !== path || !values.every(Number.isInteger) || !styles[style] ||
-      !poses[pose] || ![0, 1].includes(wet) || strength < 0 || strength > 100 || Math.abs(yaw) > 40 || Math.abs(pitch) > 12 ||
-      !/^\d$/.test(color) || !pigments[color]) {
+      !poses[pose] || ![0, 1].includes(wet) || strength < 0 || strength > 100 || Math.abs(yaw) > turnLimit || Math.abs(pitch) > 12 ||
+      !/^\d$/.test(color) || !pigments[color] || !/^\d$/.test(beard) || !beards[beard]) {
     return res.writeHead(400).end();
   }
-  const key = `${path}_${query.get('detail') === '1' ? 1 : 0}_${color}`;
+  const key = `${path}_${query.get('detail') === '1' ? 1 : 0}_${color}_${beard}`;
   const size = query.get('thumb') === '1' && thumbnails.has(key) ? 'thumb' : 'full';
   if (cache.has(key)) return image(res, cache.get(key)[size]);
   if (!waiting.has(key) && waiting.size >= 12) return res.writeHead(503).end();
@@ -139,7 +146,7 @@ const server = createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   if (req.headers['sec-fetch-site'] === 'cross-site' && req.headers['sec-fetch-mode'] !== 'navigate') return res.writeHead(403).end();
-  if (path === '/studio.json') return res.writeHead(200, { 'Content-Type': types['.json'] }).end(JSON.stringify({ version, styles, poses, pigments }));
+  if (path === '/studio.json') return res.writeHead(200, { 'Content-Type': types['.json'] }).end(JSON.stringify({ version, ...looks, poses, pigments }));
   if (path.startsWith('/frame/')) return frame(res, path.slice(7), new URLSearchParams(query));
   const file = files.get(path);
   if (!file || !existsSync(file)) return res.writeHead(404).end();

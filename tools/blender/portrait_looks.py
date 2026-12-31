@@ -12,6 +12,8 @@ import numpy as np
 from mathutils import Color
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import portrait_beard as beard
+import portrait_cuts as cuts
 import portrait_groom as groom
 from portrait_hair import HEAD_AXES, rooted_locks, surface, temple_curls, wet_offset
 
@@ -21,6 +23,8 @@ SOURCE = ROOT / 'work/koro-gnm/Portrait/Portrait.blend'
 OUTPUT = ROOT / 'work/characters'
 PORTRAIT = OUTPUT / 'Studio.blend'
 PIGMENTS = json.loads((ROOT / 'tools/people/studio/pigments.json').read_text())
+LOOKS = json.loads((ROOT / 'tools/people/studio/looks.json').read_text())
+BEARD = 'Facial hair'
 RAIN = 'Rain'
 STYLE = 'Hairstyle'
 COLOR = 'Hair color'
@@ -35,7 +39,7 @@ def controls():
     del model[RAIN]
     model[RAIN] = False
     model.id_properties_ui(RAIN).update(description='Switch wet skin, hair highlights, drops and rain', default=False)
-    for key, names in [(STYLE, ['Tied back', 'Side part', 'Textured crop']), (COLOR, [p['name'] for p in PIGMENTS])]:
+    for key, names in [(STYLE, LOOKS['styles']), (BEARD, LOOKS['beards']), (COLOR, [p['name'] for p in PIGMENTS])]:
         model[key] = 0
         description = ', '.join(f'{i}: {name}' for i, name in enumerate(names))
         model.id_properties_ui(key).update(description=description, min=0, max=len(names) - 1, default=0)
@@ -52,7 +56,7 @@ def controls():
 
 def drive(owner, attribute, expression):
     driver = owner.driver_add(attribute).driver
-    for variable, key in [('rain', RAIN), ('style', STYLE), ('pigment', COLOR)]:
+    for variable, key in [('rain', RAIN), ('style', STYLE), ('pigment', COLOR), ('beard', BEARD)]:
         if variable not in expression:
             continue
         var = driver.variables.new()
@@ -78,7 +82,8 @@ def prepare_maps():
             'uv', 'run', '--offline', '--no-project', '--with', 'opencv-python==5.1.0.95', '--with', 'numpy==2.6.0',
             'python', str(prep),
         ], cwd=folder, check=True)
-        for name in ['Skin.png', 'Surface.png', 'Dry skin.png', 'Dry lids.png', 'Clear.png']:
+        for name in ['Skin.png', 'Surface.png', 'Dry skin.png', 'Dry lids.png', 'Clear.png',
+                     'Wet shave.png', 'Dry shave.png', 'Shave surface.png']:
             path = str(Path(folder, 'Maps', name))
             image = bpy.data.images.get(name)
             if image:
@@ -87,12 +92,14 @@ def prepare_maps():
                 image.reload()
             else:
                 image = bpy.data.images.load(path)
+            if name == 'Shave surface.png':
+                image.colorspace_settings.name = 'Non-Color'
             image.pack()
             image.filepath_raw = f'//Maps/{name}'
 
 
-def switch_texture(tree, wet_image, dry_image, x, y):
-    """Insert a rain switch on the original color connections, retaining UVs and lid alpha."""
+def switch_texture(tree, wet_image, dry_image, x, y, condition='rain'):
+    """Insert a switch on the original color connections, retaining UVs and lid alpha."""
     wet = next(n for n in tree.nodes if n.type == 'TEX_IMAGE' and n.image.name == wet_image)
     targets = [link.to_socket for link in wet.outputs['Color'].links]
     coords = wet.inputs['Vector'].links[0].from_socket
@@ -105,9 +112,9 @@ def switch_texture(tree, wet_image, dry_image, x, y):
     dry.location = (x - 300, y)
     tree.links.new(coords, dry.inputs['Vector'])
     mix = tree.nodes.new('ShaderNodeMixRGB')
-    mix.label = 'Rain / ' + wet_image.removesuffix('.png')
+    mix.label = ('Rain / ' if condition == 'rain' else 'Original / ') + wet_image.removesuffix('.png')
     mix.location = (x, y)
-    drive(mix.inputs[0], 'default_value', 'rain')
+    drive(mix.inputs[0], 'default_value', condition)
     tree.links.new(dry.outputs['Color'], mix.inputs[1])
     tree.links.new(wet.outputs['Color'], mix.inputs[2])
     for target in targets:
@@ -135,6 +142,8 @@ def weather():
             mix.inputs[2].default_value = 0.59
         skin.links.new(target.links[0].from_socket, mix.inputs[3])
         skin.links.new(mix.outputs[0], target)
+    for original, clean, y in [('Skin', 'Wet shave', 1250), ('Dry skin', 'Dry shave', 845), ('Surface', 'Shave surface', -590)]:
+        switch_texture(skin, original + '.png', clean + '.png', -1750, y, 'beard == 0')
     skin.nodes['Epidermis'].location = (-286, -677)
     lengths = bpy.data.materials['Black  /  damp lengths'].node_tree
     glints = lengths.nodes['Wet glints'].outputs['Vector'].links[0].to_node
@@ -162,7 +171,7 @@ def soft_sheen(tree, color, base, factor):
     return mix
 
 
-def fibre_material():
+def fibre_material(gel=False):
     """Keep the palette in the packed scene. The shaft varies in pigment, while the lights supply the reflections."""
     mat = bpy.data.materials.new('Hair  /  pigment and sheen')
     tree = mat.node_tree
@@ -192,10 +201,15 @@ def fibre_material():
     drive(base.inputs['Emission Strength'], 'default_value', '.30 if rain else .48')
     base.inputs['Roughness'].default_value = .6
     base.inputs['Specular IOR Level'].default_value = .005
-    mix = soft_sheen(tree, color.outputs[0], base, '.18 if rain else .10')
+    mix = soft_sheen(tree, color.outputs[0], base, '.32' if gel else '.18 if rain else .10')
     hair = mix.inputs[2].links[0].from_node
     hair.inputs['Random Roughness'].default_value = .17
     hair.inputs['Radial Roughness'].default_value = .44
+    if gel:
+        mat.name = 'Hair  /  gel'
+        hair.inputs['Roughness'].driver_remove('default_value')
+        hair.inputs['Roughness'].default_value = .18
+        hair.inputs['Radial Roughness'].default_value = .29
     return mat
 
 
@@ -275,9 +289,7 @@ def gather():
     return tree
 
 
-def plant(group, name, data, children, material, seed, style=None):
-    """Build one layer from positions, radii and optional rain offsets in mm. Return wet points for the bead pass."""
-    co, radius, *wet = data
+def fibres(group, name, co, radius, children, material, seed):
     curves = bpy.data.hair_curves.new(name)
     curves.add_curves([co.shape[1]] * len(co))
     curves.attributes['position'].data.foreach_set('vector', (co * .001).astype('f').ravel())
@@ -287,6 +299,32 @@ def plant(group, name, data, children, material, seed, style=None):
     obj.parent = face().parent
     group.objects.link(obj)
     pigment(obj, material, seed, children)
+    return obj
+
+
+def facial_hair(material):
+    group = bpy.data.collections['03   •   Facial hair']
+    for name in ['03   /   Moustache', '04   /   Chin and lower lip']:
+        obj = group.objects[name]
+        obj[BEARD] = 0
+        hide_when(obj, 'beard != 0')
+    model = face().evaluated_get(bpy.context.evaluated_depsgraph_get())
+    roots = beard.follicles(model.data)
+    for index, name in enumerate(LOOKS['beards'][2:], 2):
+        pos, radius, anchor = beard.strands(roots, name)
+        obj = fibres(group, name, pos, radius, 1, material, 216)
+        obj[BEARD] = index
+        binding = obj.data.attributes.new('Binding', 'INT', 'POINT')
+        binding.data.foreach_set('value', np.repeat(anchor, pos.shape[1]).astype('i'))
+        obj.modifiers.new('Follow surface', 'NODES').node_group = bpy.data.node_groups['Follow facial motion']
+        hide_when(obj, f'beard != {index}')
+
+
+def plant(group, name, data, children, material, seed, style=None):
+    """Build one layer from positions, radii and optional rain offsets in mm. Return wet points for the bead pass."""
+    co, radius, *wet = data
+    obj = fibres(group, name, co, radius, children, material, seed)
+    curves = obj.data
     if style is not None:
         hide_when(obj, f'style != {style}')
     if not wet:
@@ -307,8 +345,22 @@ def layer_group(name):
     return group
 
 
+def new_cuts(skin, material):
+    for index, name in enumerate(LOOKS['styles'][3:], 3):
+        if name == 'Bald':
+            continue
+        group = layer_group(name)
+        beads = []
+        mat = fibre_material(gel=True) if name == 'Gel spikes' else material
+        for label, data, children in cuts.layers(skin, name):
+            wet = plant(group, label, data, children, mat, 128, index)
+            beads.append(wet[:, 3::3].copy())
+        hair_drops(np.random.default_rng(137 + index), beads, index)
+
+
 def hairstyle():
     material = fibre_material()
+    facial_hair(material)
     tied = bpy.data.collections['02   •   Tied hair']
     for name in ['01   /   Undergrowth', '02   /   Combed bundles', '03   /   Frizz']:
         bpy.data.objects.remove(tied.objects[name], do_unlink=True)
@@ -326,6 +378,8 @@ def hairstyle():
         data = rooted_locks(np.random.default_rng(seed), skin, count, children, samples, layer)
         plant(shared, layer.title(), data, children, material, seed + 100)
     plant(shared, 'Sideburns', temple_curls(np.random.default_rng(954), skin), 1, material, 42)
+    for obj in shared.objects:
+        hide_when(obj, ' and '.join(f'style != {i}' for i in LOOKS['roots']))
     q, roots = groom.follicles(375, 3.8, 15)
     for style, (group, shape) in enumerate([
         (tied, groom.tied), (layer_group('Side part'), groom.side_part), (layer_group('Textured crop'), groom.crop),
@@ -341,6 +395,7 @@ def hairstyle():
             fringe = plant(group, 'Forelocks', groom.forelocks(skin), 16, material, 129, style)
             beads.append(fringe[:, 3::3].copy())
         hair_drops(np.random.default_rng(137 + style), beads, style)
+    new_cuts(skin, material)
 
 
 def mouth():
@@ -384,9 +439,9 @@ def build():
     mouth()
     scene = bpy.context.scene
     scene.frame_set(1)
-    scene.camera.data.lens = 59
-    scene.camera.data.shift_x = -.082
-    scene.camera.data.shift_y = .177
+    scene.camera.data.lens = 55
+    scene.camera.data.shift_x = -.076
+    scene.camera.data.shift_y = .184
     scene.cycles.filter_width = 1.18
     scene.render.filepath = '//Studio-'
     OUTPUT.mkdir(parents=True, exist_ok=True)
