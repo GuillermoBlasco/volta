@@ -6,7 +6,7 @@ She can walk everywhere, go down into every metro and FGC station, tap her card,
 `src/transit/clock.js`. The city's clock is the real time in Barcelona (`Europe/Madrid`), second by second, never faster: a train that takes 90 s takes 90 s.
 - `now()` gives `{ day: 'YYYYMMDD', s }`: the service day and seconds since its midnight. A service day ends about 04:00, so `s` may pass 86400 as in GTFS.
 - `at(day, s)`, `skip(seconds)`, `real()` go to another moment and back; `emit('clock', ...)` tells everybody. `hold()`, `step(seconds)`, `hold(false)`: for a camera slower than time (`docs/TRAINS.md`, "For the film"). Everything that moves by timetable is a pure function of this clock: after a jump all stands where it should.
-- The menu's times of day are places on this clock (`go(place)`): `Now` (standard), morning 08:30, noon 12:30, golden hour (40 minutes before the real sunset), night 22:00, always today's date. The light follows it and the true sun of that day (`src/play/day.js`).
+- The menu's times of day are places on this clock (`go(place)`): `Now` (standard), morning 08:30, noon 12:30, golden hour (40 minutes before the real sunset), night 22:00, late night 03:00, always today's date. The light follows it and the true sun of that day (`src/play/day.js`).
 - Waiting is no fun: on a platform or at a stop a key brings the next departure near (`skip` to 20 s before it, with a short fade). When nothing runs, the sign says when the first one goes, and the same key goes there.
 - The hire meter of the bike keeps its own compressed hours (1 s = 30 s); it no longer shows the time of day.
 

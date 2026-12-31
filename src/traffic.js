@@ -8,6 +8,7 @@ import { Fleet } from './world.js';
 import { riseOf } from './sticky.js';
 import { Tuners } from './drive/race/tuners.js';
 import { lightState } from './streets.js';
+import { city } from './light/rhythm.js';
 import { yieldToRiders, closesOnRider, riderBox } from './together/give-way.js';
 import { People } from './people.js';
 
@@ -219,10 +220,10 @@ export class Traffic {
     this.trimIn = left ? .5 : .1;
   }
   update(dt, B, t, on) {
-    const wantV = on ? Math.round(74 * this.density) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120, !cold && this.eye); const P = this.people;
+    const wantV = on ? Math.round(74 * this.density * city.traffic) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120, !cold && this.eye); const P = this.people;
     P.riders.length = 0;
     for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
-    if (this.density < P.density) this.trimIn = P.trimIn = 0;
+    if (this.density < P.density) this.trimIn = P.trimIn = 0; else if (this.v.length > wantV + 4) this.trimIn ??= 1; // the roads empty in the evening
     if (on && this.trimIn != null) {
       if (this.v.length <= wantV) this.trimIn = null;
       else if (P.cam?.isPerspectiveCamera && (this.trimIn -= dt) <= 0) this.trimCars(B, wantV);
