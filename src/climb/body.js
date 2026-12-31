@@ -61,7 +61,7 @@ export class Climber {
     this.state = 'top'; this.top(this.p); F.landed = .1; F.hit = 1;
   }
   /** On her feet on top of something. */
-  top(p) { const F = this.foot, yaw = F.yaw, o = { ...p }; this.car.floor = Object.assign(new Top(this.G, o), { room: this.air.room }); this.car.matrix.makeTranslation(o.x, o.y, o.z); Object.assign(F.at, { x: 0, y: 0, z: 0, yaw }); }
+  top(p) { const F = this.foot, yaw = F.yaw, o = { ...p }; this.car.floor = new Top(this.G, o, this.air.room); this.car.matrix.makeTranslation(o.x, o.y, o.z); Object.assign(F.at, { x: 0, y: 0, z: 0, yaw }); }
   stand(dt) {
     const F = this.foot, p = F.pos, S = this.G.streets, L = this.car.floor.see(p.x, p.z, dt); if (F.air || F.y > S.height(p.x, p.z) + .06 || L.shut(p, .2)) return;
     F.alight(null); this.state = '';
@@ -106,5 +106,4 @@ export class Climber {
     for (let r = .6; r < 4 && !b; r += .4) for (let i = 0; i < 12; i++) { const a = F.yaw + i * Math.PI / 6, q = { x: p.x + Math.sin(a) * r, z: p.z - Math.cos(a) * r }, y = S.height(q.x, q.z); if (S.surface(q.x, q.z) > 0 && L.fits(q.x, y + .03, q.z)) { b = q; break; } }
     b ||= S.nearest(p.x, p.z, 400, 7) || p; F.land(null, b.x, b.z, undefined, F.yaw);
   }
-  frame() {}
 }

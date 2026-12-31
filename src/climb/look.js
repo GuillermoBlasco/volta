@@ -22,7 +22,7 @@ export class Look {
   constructor(G, x, z, r = 4) {
     const S = this.S = G.streets, solid = this.solid = G.pigeon.solid, L = this.things = []; this.x = x; this.z = z;
     for (const c of solid.copies(x, z, r)) {
-      const moves = c.q.v !== undefined && G.traffic.v.includes(c.q), hard = moves || HARD.test(c.what), shape = hard ? c.s : shapeOf(solid, c.f, c.s); if (!shape) continue;
+      const hard = c.traffic || HARD.test(c.what), shape = hard ? c.s : shapeOf(solid, c.f, c.s); if (!shape) continue;
       const tall = tallOf(c.q); L.push({ q: c.q, id: c.what, shape, hard, x: c.q.x, z: c.q.z, y: c.y, k: c.k, tall, c: Math.cos(c.q.yaw), s: Math.sin(c.q.yaw), top: c.y + shape.y1 * tall });
     }
     const own = (px, pz, m) => L.find(t => !t.hard && this.within(t, px, pz, m)); this.walls = []; this.posts = []; this.boxes = [];

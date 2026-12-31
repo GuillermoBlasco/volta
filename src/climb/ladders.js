@@ -28,20 +28,20 @@ function shape(high, roof, seed) {
 }
 
 export class Ladders {
-  constructor(G, scene) { this.G = G; this.scene = scene; this.solid = G.pigeon.solid; this.list = []; this.mine = new Set(); fetch('./data/ladders.json').then(r => r.json()).then(L => { this.list = L.map(q => this.read(q)); }).catch(e => console.error('ladders', e)); }
+  constructor(G, scene) { this.G = G; this.scene = scene; this.solid = G.pigeon.solid; this.list = []; this.mine = new Set(); fetch('./data/ladders.json').then(r => r.json()).then(L => { this.list = L.map(this.read); }).catch(e => console.error('ladders', e)); }
   read([x, z, yaw, roof, lip], i) { const l = { i, x: x / 100, z: z / 100, yaw: yaw / 1000, roof: roof / 100, high: lip / 100 }; l.dx = Math.sin(l.yaw); l.dz = -Math.cos(l.yaw); return l; }
   /** Now and then: what is drawn, and whose house can be climbed. */
   look(x, z) {
-    this.here = null; let best = SOLID;
+    this.here = null; let best = SOLID * SOLID;
     for (const l of this.list) {
-      const d = Math.hypot(l.x - x, l.z - z); if (d < DRAWN && !l.mesh) this.draw(l); else if (d > GONE && l.mesh) { l.mesh.removeFromParent(); l.mesh.geometry.dispose(); l.mesh = l.ok = null; }
+      const d = (l.x - x) ** 2 + (l.z - z) ** 2; if (d < DRAWN * DRAWN && !l.mesh) this.draw(l); else if (d > GONE * GONE && l.mesh) { l.mesh.removeFromParent(); l.mesh.geometry.dispose(); l.mesh = l.ok = null; }
       if (d < best) { best = d; this.here = l; }
     }
     const l = this.here; if (l?.ok?.none && !--l.ok.none) l.ok = null; if (l?.mesh && !l.ok) this.ready(l);
     for (const m of this.mine) { const b = m.geometry.boundingBox; if (!m.parent || Math.max(b.min.x - x, x - b.max.x, b.min.z - z, z - b.max.z) > FORGET) { this.solid.tiles.delete(m); this.mine.delete(m); } }
   }
   draw(l) {
-    l.ground = this.G.streets.height(...Object.values(ladderPoint(l, LADDER.gap))); paint ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .35 }), { name: 'ladder' });
+    const { x, z } = ladderPoint(l, LADDER.gap); l.ground = this.G.streets.height(x, z); paint ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .35 }), { name: 'ladder' });
     const m = l.mesh = new THREE.Mesh(shape(l.high - l.ground, l.roof - l.ground, l.i), paint); m.position.set(l.x, l.ground, l.z); m.rotation.y = Math.atan2(-l.dx, -l.dz); m.castShadow = m.receiveShadow = true; m.name = 'ladder'; this.G.world.prepare(m).then(() => { if (l.mesh === m) this.scene.add(m); });
   }
   /** Its house is made solid; then the roof is looked for, as it stands today. */
