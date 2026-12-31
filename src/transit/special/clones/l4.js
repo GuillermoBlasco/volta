@@ -6,7 +6,7 @@ const turned = w => ({ at: s => { const o = w.at(-s); return { x: o.x, z: o.z, y
 /** The end e (-1 or 1) of the platforms of P as one sees it who walks out of it: -z leads away from the trains, +x is the right hand. inn(x, z) brings a point of the station there, sides are the platforms right (d 1) and left (d -1). */
 export function outward(P, e) {
   const L = e < 0 ? P.way : turned(P.way), inn = (x, z) => { let s = e < 0 ? -z : z, q = 0; for (let i = 0; i < 6; i++) { const o = L.at(s), C = Math.cos(o.yaw), D = Math.sin(o.yaw), dx = x - o.x, dz = z - o.z; q = dx * C + dz * D; s -= dz * C - dx * D; } return [q, -s]; };
-  return { L, inn, half: P.half, sides: [1, -1].map(d => { const q = P.strips.find(q => q.wall === -e * d), v = [Math.abs(q.x0), Math.abs(q.x1)]; return { d, q, rim: Math.min(...v), far: Math.max(...v) }; }) };
+  return { L, inn, half: P.half, sides: [1, -1].map(d => { const q = P.strips.find(q => q.wall === -e * d) ?? P.strips[0], v = [Math.abs(q.x0), Math.abs(q.x1)]; return { d, q, rim: Math.min(...v), far: Math.max(...v) }; }) };
 }
 
 /** Upright faces along the line at x, seen from the side of d: 1 from the left (it looks to -x), -1 from the right. */
