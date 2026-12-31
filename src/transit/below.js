@@ -4,7 +4,7 @@
 //   below    only this world is drawn
 import { MetroPlan } from './map.js';
 import * as THREE from 'three'; import { U, clamp, lerp } from '../data.js'; import { L } from '../light/chunks.js'; import { LOOK } from '../light/finish.js'; import { H } from '../land.js'; import { sunMap } from '../lean.js';
-import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath, hurry } from './kit/breath.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js'; import { beyond } from './gate.js';
+import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath, hurry } from './kit/breath.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js'; import { aside, beyond } from './gate.js';
 
 /** How a picture is developed under the ground. */
 export const EXPOSURE = 1.3, INSIDE = { con: 1.5, sat: .98, cool: .3, warm: .1, bloom: .05, key: .43, open: 1 };
@@ -114,8 +114,8 @@ export class Below {
     if (this.nightclub?.on) return this.nightclub.render(finish, camera, dt);
     if (this.shops?.on) return this.shops.render(finish, camera, dt);
     if (this.bank?.on) return this.bank.render(finish, camera, dt);
-    const F = this.foot, eye = camera.position.y + (F.deep ? F.lift : H(camera.position.x, camera.position.z)), near = this.near = this.mouth(camera), deep = F.deep, on = deep && near && F.floor === near.S.floors && near.S.floors.now === near.zone; let mode = 'street';
-    if (deep) mode = on ? (near.tall ? beyond(near, camera.position.x, camera.position.z) < 0 : eye > near.top + .16) ? 'street' : seen(near, camera, eye) ? 'mouth' : 'below' : F.car?.outside || F.floor?.outside ? 'street' : 'below';
+    const F = this.foot, eye = camera.position.y + (F.deep ? F.lift : H(camera.position.x, camera.position.z)), near = this.near = this.mouth(camera), deep = F.deep, glass = near?.S.glass?.has(near.S.floors.now), on = deep && near && F.floor === near.S.floors && (near.S.floors.now === near.zone || glass); let mode = 'street';
+    if (deep) mode = on ? (near.tall ? beyond(near, camera.position.x, camera.position.z) < 0 && (!glass || near.S.floors.now === near.zone && aside(near, camera.position.x, camera.position.z) < near.half) : eye > near.top + .16) ? 'street' : glass || seen(near, camera, eye) ? 'mouth' : 'below' : F.car?.outside || F.floor?.outside ? 'street' : 'below';
     if (mode !== 'mouth') this.third = 0; this.mode = mode; const top = near ? near.top : H(camera.position.x, camera.position.z); this.depth = mode === 'street' ? 0 : on ? near.tall ? soft(beyond(near, camera.position.x, camera.position.z), 0, 4) : soft(top - eye, 0, 3.2) : 1; this.rooms(mode); const home = mode === 'street' ? this.street : this.scene; if (this.hero.parent !== home) home.add(this.hero); if (camera.parent && camera.parent !== home) home.add(camera);
     for (const p of this.parts) p.frame?.(dt, camera); this.tubes(); COMMON.uTime.value = U.uTime.value; COMMON.uSky.value.copy(L.lSky.value).multiplyScalar(.75).addScaledVector(L.lSunC.value, .035); this.blobs(); if (this.quick) this.quick(mode);
     if (mode === 'street') { this.open(F.on ? near : null); finish.render(scene, camera, ex); for (const p of this.parts) p.after?.(dt, camera); return; } this.open(null); if (mode === 'below') this.above.tick();
@@ -126,7 +126,7 @@ export class Below {
   }
   /** The street as it shows through one opening: only that part of the picture is drawn, and only what lies in it. */
   through(m, c, eye) {
-    const { renderer: r, finish, sky } = this.G, rt = finish.rt, B = [1, 1, -1, -1], q = this.corner ||= new THREE.Vector4(), sh = sky.sun.shadow, auto = sh.autoUpdate; let all = false, near = 1e9;
+    const { renderer: r, finish, sky } = this.G, rt = finish.rt, B = [1, 1, -1, -1], q = this.corner ||= new THREE.Vector4(), sh = sky.sun.shadow, auto = sh.autoUpdate; let all = !!m.S.glass, near = 1e9;
     for (const u of [-1, 1]) for (const v of [-1, 1]) { const w = (m.half || WELL.half) + .15, l = m.tall ? 0 : (m.open || WELL.open) / 2 + .3; q.set(m.x + Math.cos(m.yaw) * u * w + Math.sin(m.yaw) * v * l, c.position.y + m.top - eye + (m.tall ? v > 0 ? m.tall + .1 : -.7 : 0), m.z + Math.sin(m.yaw) * u * w - Math.cos(m.yaw) * v * l, 1).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); if (q.w < .15) { all = true; break; } near = Math.min(near, q.w); const x = q.x / q.w, y = q.y / q.w; B[0] = Math.min(B[0], x); B[1] = Math.min(B[1], y); B[2] = Math.max(B[2], x); B[3] = Math.max(B[3], y); }
     /* its shadows change little: every third picture is enough, and they are drawn for the whole city round her */ this.third = (this.third || 0) + 1; sh.autoUpdate = false; if (this.third % 3 === 1) sh.needsUpdate = true;
     try { if (all) { r.render(this.street, c); return; } const W = rt.width, H = rt.height, x0 = Math.max(0, Math.floor((B[0] + 1) / 2 * W)), x1 = Math.min(W, Math.ceil((B[2] + 1) / 2 * W)), y0 = Math.max(0, Math.floor((B[1] + 1) / 2 * H)), y1 = Math.min(H, Math.ceil((B[3] + 1) / 2 * H)); if (x1 - x0 < 2 || y1 - y0 < 2) return;
@@ -135,8 +135,8 @@ export class Below {
   }
   /** The mirror in the floor she walks on; none on stairs and in trains. */
   glass(dt) { const F = this.foot, p = F.pos, q = F.floor && !F.car && F.floor.piece(p.x, p.z, F.y), M = this.mirror ??= new Mirror(); M.follow(q && q.y0 === q.y1 && !q.lift ? q.y0 : null, dt); return M; }
-  /** The entrance whose opening may be in the picture, or null. */
-  mouth(camera) { const F = this.foot, S = F.floor && this.mouths.find(m => m.S.floors === F.floor && m.zone === F.floor.now); return S || this.doors.pick(camera.position.x, camera.position.z); }
+  /** The entrance whose opening may be in the picture, or null; in a hall with several doors the nearest, and from every room of S.glass, whose walls show the street. */
+  mouth(camera) { const F = this.foot, c = camera.position, far = m => Math.hypot(m.x - c.x, m.z - c.z), S = F.floor && this.mouths.reduce((b, m) => m.S.floors === F.floor && (m.zone === F.floor.now || m.S.glass?.has(F.floor.now)) && (!b || far(m) < far(b)) ? m : b, null); return S || this.doors.pick(camera.position.x, camera.position.z); }
   open(m) { this.doors.open(m); }
   /** Corridors to other lines lead under and over the rest of a station: from inside one its two halls, and where it had to cross something not their ways to the street; from elsewhere only those that open into her own room. */
   seenFrom(F) { const z = F.now, k = z[0] === 'k', N = F.round(z, k ? 2 : 3), mine = F.links.get(z); for (const q of N) if (q !== z && (k ? q[0] === 'k' || F.crossed?.has(z) && q[0] === 'e' : F.crossed?.has(q) && !mine?.has(q))) N.delete(q); return N; }

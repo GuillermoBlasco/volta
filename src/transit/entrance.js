@@ -4,7 +4,7 @@ import { T } from './timetable.js';
 const NEAR = 75, FAR = 240, HOLE = 45; // metres: a station is built, is let go, shows its steps
 
 function stairs(m) {
-  if (m.tall) return [-.06, 2.6].map(d => ({ x: m.x + Math.sin(m.yaw) * d, z: m.z - Math.cos(m.yaw) * d, y: m.top }));
+  if (m.tall) return [-.06, m.step ?? 2.6].map(d => ({ x: m.x + Math.sin(m.yaw) * d + Math.cos(m.yaw) * (m.lane || 0), z: m.z - Math.cos(m.yaw) * d + Math.sin(m.yaw) * (m.lane || 0), y: m.top })); // lane: gates stand close behind the door, and one of them lies so far to the right of its middle
   const flights = m.S.floors.pieces.filter(q => q.zone === m.zone && q.steps).map(q => {
     const a = { x: q.ax, z: q.az, y: q.y0 }, b = { x: q.ax + q.ux * q.l, z: q.az + q.uz * q.l, y: q.y1 };
     return a.y > b.y ? [a, b] : [b, a];
