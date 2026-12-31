@@ -4,8 +4,8 @@ The block between Gran Via and Carrer de la Diputació is taken out of the wall 
 
 | Odd side, from Gran Via | Even side, from Gran Via |
 |---|---|
-| | 18: Swatch, Uniqlo |
-| | 20: Bel y Cía |
+| 13 Palau Marcet: Massimo Dutti, Guess, Oysho | 18: Swatch, Uniqlo |
+| 15: FC Barcelona, Tommy Hilfiger | 20: Bel y Cía |
 | | 22: Mango Kids |
 | | 24 Casa Pere Llibre: Oassis, with its terrace; Hotel Praktik Èssens in the passage |
 | | Passatge de Maria Canals: gate of El Nacional |
