@@ -30,6 +30,8 @@ const STREET = {
   traffic_light: [{ near: 34, far: 300 }, .1],
   bus_stop: [{ near: 36, far: 300 }],
   tube_entrance: [{ near: 40, far: 380 }],
+  tube_door: [{ near: 40, far: 300 }],
+  tube_house: [{ near: 40, far: 380 }],
   road_works: [{ near: 50, far: 260 }, 1.5],
   bicing_dock: [{ near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }],
   bicing_bike: [{ near: 13, far: 190, maxNear: 26, maxFar: 420 }],
@@ -38,7 +40,7 @@ const STREET = {
 
 // The lists keep the names roads, people and trees know them by; this is what is drawn for each: [model, places].
 const OLD_TOWN = new Set(['gotic', 'raval', 'born', 'barceloneta']), oldTown = o => OLD_TOWN.has(district(o.x, o.z)), split = (L, f, a, b) => [[a, L.filter(f)], [b, L.filter(o => !f(o))]];
-const DRAWN = { traffic_light: 'semafor', bus_stop: 'parada_bus', tube_entrance: 'metro_entrada', litter_bin: 'paperera', bollard: 'pilona' };
+const DRAWN = { traffic_light: 'semafor', bus_stop: 'parada_bus', tube_entrance: 'metro_entrada', tube_door: 'metro_porta', tube_house: 'metro_caseta', litter_bin: 'paperera', bollard: 'pilona' };
 const EARS = ['tube_entrance', 'park_bench', 'terrassa', 'terrassa_petita'], modelsOf = id => id === 'street_lamp' ? ['fanal_antic', 'fanal_eixample', 'fanal_gracia'] : id === 'park_bench' ? ['cadira', 'banc_fusta', 'banc_liviano'] : id === 'litter_bin' ? ['paperera', 'paperera_passeig'] : [DRAWN[id] || id];
 const drawn = (id, L) => id === 'street_lamp' ? [...split(L.filter(o => o.v !== LANTERN), o => o.v ? o.v === CANDELABRUM : oldTown(o) || CAT.placa_francesc_macia.onIsland(o.x, o.z), 'fanal_antic', 'fanal_eixample'), ['fanal_gracia', L.filter(o => o.v === LANTERN)]] : id === 'park_bench' ? [...split(L.filter(o => !isLaid(o.x, o.z)), o => hash(o.x * 10 | 0, o.z * 10 | 0) < .16, 'cadira', 'banc_fusta'), ['banc_liviano', L.filter(o => isLaid(o.x, o.z))]] : id === 'litter_bin' ? split(L, o => isLaid(o.x, o.z), 'paperera_passeig', 'paperera') : [[DRAWN[id] || id, L]];
 // nothing that has stood in a pavement for twenty years is quite upright: radians, and how many are far worse
@@ -81,7 +83,7 @@ export class Props {
   async build(say, used, renderer) {
     await doorsReady;
     const { w, s: S } = this, make = async (id, o, r) => { const f = await w.add(id, [], o); say?.(); if (f) { weather(f); this.crowds.set(id, { f, r }); } };
-    for (const [id, [o, r]] of Object.entries(STREET)) if (used[id]) for (const m of modelsOf(id)) await make(m, o, r);
+    for (const [id, [o, r]] of Object.entries(STREET)) if (used[id] || id.startsWith('tube_')) for (const m of modelsOf(id)) await make(m, o, r);
     await make('bicing_dock', { near: 26, far: 190, maxNear: 60, maxFar: 700, farShadow: false }); this.dockPosts = this.crowds.get('bicing_dock')?.f; await make('bicing_bike', { near: 13, far: 190, maxNear: 26, maxFar: 420 }); this.dockBikes = this.crowds.get('bicing_bike')?.f; await make('bicing_totem', { near: 40, far: 300 }, .3);
     for (const b of SHARED) { const id = BRANDS[b].bike, f = await this.still(new Still(this.scene, id, [], { near: 15, far: 130, maxNear: 8, maxFar: 44, farShadow: false })); if (f) { weather(f); this.crowds.set(id, { f }); } say?.(); }
     this.racks = await new Racks(this).load(); await this.shared.first(this.racks);
@@ -93,15 +95,15 @@ export class Props {
   plain(c) { const K = c.K; return { street_lamp: K.lamp, park_bench: K.bench, bollard: K.bollard, litter_bin: K.bin, traffic_light: K.signal, docks: K.dock.map(d => this.stand(d)), rows: [], things: {} }; }
   /** The ways down to the trains stand where the network says (src/transit/doors.js); what stood in their place makes room, and their sides are walls. */
   wells(c, L) {
-    const D = inCell(c.cx, c.cz); L.tube_entrance = D.filter(d => d.kind !== 2).map(d => ({ ...stand(d), y: KERB, state: {}, id: d.id })); for (const k of ['park_bench', 'bollard', 'litter_bin', 'street_lamp']) if (L[k]?.length) L[k] = L[k].filter(o => !D.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 5 && Math.abs((o.x - d.x) * Math.cos(d.yaw) + (o.z - d.z) * Math.sin(d.yaw)) < (BUILT[d.id]?.[0] ?? 1.06) + .64 && Math.abs((o.x - d.x) * Math.sin(d.yaw) - (o.z - d.z) * Math.cos(d.yaw)) < (BUILT[d.id]?.[1] ?? 2.5) + 1.1));
-    for (const d of D) { if (d.kind === 2) continue; const s = Math.sin(d.yaw), q = Math.cos(d.yaw), at = (u, v) => [d.x + q * u + s * v, d.z + s * u - q * v], [h, l] = BUILT[d.id] || [1.06, 2.5], A = at(-h, .1 - l), B = at(-h, l), C = at(h, l), E = at(h, .1 - l); this.s.wall(...A, ...B, true); this.s.wall(...B, ...C, true); this.s.wall(...C, ...E, true); }
+    const D = inCell(c.cx, c.cz); L.tube_entrance = D.filter(d => d.kind < 2).map(d => ({ ...stand(d), y: KERB, state: {}, id: d.id })); for (const [k, kind] of [['tube_door', 3], ['tube_house', 4]]) L[k] = D.filter(d => d.kind === kind).map(d => ({ x: d.x, z: d.z, yaw: d.yaw + Math.PI, y: KERB, state: {}, id: d.id })); for (const k of ['park_bench', 'bollard', 'litter_bin', 'street_lamp']) if (L[k]?.length) L[k] = L[k].filter(o => !D.some(d => Math.hypot(d.x - o.x, d.z - o.z) < 5 && Math.abs((o.x - d.x) * Math.cos(d.yaw) + (o.z - d.z) * Math.sin(d.yaw)) < (BUILT[d.id]?.[0] ?? 1.06) + .64 && Math.abs((o.x - d.x) * Math.sin(d.yaw) - (o.z - d.z) * Math.cos(d.yaw)) < (BUILT[d.id]?.[1] ?? 2.5) + 1.1));
+    for (const d of D) { if (d.kind === 2 || d.kind === 3) continue; const s = Math.sin(d.yaw), q = Math.cos(d.yaw), at = (u, v) => [d.x + q * u + s * v, d.z + s * u - q * v], house = d.kind === 4, [h, l] = house ? [1.6, 1.5] : BUILT[d.id] || [1.06, 2.5], to = house ? 1.5 : 0, A = at(-h, .1 - l + to), B = at(-h, l + to), C = at(h, l + to), E = at(h, .1 - l + to); this.s.wall(...A, ...B, true); this.s.wall(...B, ...C, true); this.s.wall(...C, ...E, true); }
   }
   *add(c) {
     const P = c.pack.get('pts'), id = c.pack.get('pid'), K = c.K = Object.fromEntries(this.kinds.map(k => [k, []])), S = this.s, at = (x, z, yaw, o = {}) => ({ x, y: KERB, z, yaw, state: {}, ...o }); c.crowds = []; for (let i = 0; i < id.length; i++) { const k = this.kinds[P[i * 6]]; K[k].push(k === 'dock' ? this.dockBy.get(id[i]) : this.point(P, i, id[i])); if (i % 400 === 399) yield; }
     for (const o of K.signal) o.yaw = o.raw - Q; const L = c.L = c.street ? Props.unpack(c.street.layout, c.cx, c.cz) : this.plain(c); L.traffic_light = K.signal; L.street_lamp = K.lamp; if (doors().length) this.wells(c, L); yield; for (const [g, list] of [[this.sigGrid, K.signal], [this.lampGrid, K.lamp], [this.trees, K.tree], [this.vents, L.things.steam_vent || []]]) for (const o of list) g.add(o, o.x, o.z, o.x, o.z); yield;
     for (const k of EARS) for (const o of L[k] || L.things[k] || []) (k in L ? this.L[k] ??= [] : this.L.things[k] ??= []).push(o);
     const give = (m, list) => {
-      if (m === 'metro_entrada') list = list.filter(o => !BUILT[o.id]);
+      if (m === 'metro_entrada' || m === 'metro_porta') list = list.filter(o => !BUILT[o.id]);
       list = clear(list); const q = this.crowds.get(m); if (!q || !list.length) return;
       if (q.r) for (const item of list) {
         const prop = { item, fleet: q.f };

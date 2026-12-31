@@ -25,6 +25,7 @@ export async function start(G) {
   below.tunnelWalk = below.use(new TunnelWalk(below));
   below.riders = below.use(new Riders(below)); below.echo = below.use(new Echo(below));
   import('./special/urquinaona/street.js').then(m => m.stand(below.street, G)).catch(e => console.error('street of Urquinaona', e));
+  import('./special/clones/viaduct-street.js').then(m => { below.viaduct = below.use(new m.Viaduct(below)); }).catch(e => console.error('viaduct of L10', e));
   below.norrsken = below.use(new Norrsken(below));
   below.poblenou = below.use(new Poblenou(below));
   below.penthouse = below.use(new Penthouse(below));

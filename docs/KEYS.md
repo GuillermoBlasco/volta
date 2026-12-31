@@ -34,6 +34,8 @@ In the sea, off a beach (`src/beach/swim/index.js`, docs/SWIMMING.md): W A S D w
 
 In the car (`src/drive/index.js`, docs/DRIVE.md): W go, S brake and at a stop backwards, A D steer, Space handbrake, Shift boost, C slow motion, V cycle through chase, driver’s seat, bonnet and wheel views, Q look behind, B horn, F flash the headlamps, J self-drive to the map goal or take over, Y open or close the radio, [ and ] tune the previous and next stations, U show the doors while stopped in or standing beside your own car (1–4 toggle front left, front right, rear left and rear right), E stop and get out, R back to the street, Enter at a golden ring or beside a rival at a red light: race, X gives the race up, N out again, Z on foot, Tab the pigeon. M, T, P, H, G and Esc as always. N on the bike or on foot calls the car; as the pigeon it is a dare.
 
+At the desk of a train (`src/transit/drive/`, docs/TRANSIT.md): B on a platform or on board takes the train, and leaves it at a platform with the doors open; W and S move the handle one step, held they go on; E doors, Space emergency brake, C stop assist, T on to the time of departure, V cab or beside the track. X leaves like B. The buttons on the screen do the same.
+
 In a hire boat (`src/boats/`, docs/BOATS.md): W throttle, S brake and at a stop astern, A D steer, Shift faster, V helm or chase view, E step ashore at a quay, R back to the mooring at once.
 
 On a ladder up a house wall ([Climbing](CLIMB.md)): walk into it to take hold, W up, S down, Space jumps off low down, R back to the street. Gamepad: A jumps and climbs on foot too.
