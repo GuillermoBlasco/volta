@@ -19,7 +19,7 @@ function trim(line, a, b) {
 export class Bore {
   /** o: an entry of BORES; down, way, up: lines [[x, z], ...] of the street before it, of itself and of the street behind it, in the direction of traffic; ground(x, z): the height of the land. */
   constructor(o, down, way, up, ground) {
-    this.id = o.id; this.name = o.name; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
+    this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
     this.a = lengthOf(down) - o.start + o.early; this.b = this.long - (lengthOf(up) - o.stop) - o.late;
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     this.road = this.#lay();

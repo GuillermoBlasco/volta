@@ -2,7 +2,8 @@ import { H, FLAT } from '../land.js';
 import { Room } from '../drive/room.js';
 import { SIZE } from './bore.js';
 import { findBores } from './find.js';
-import { open, RAMPS } from './cut.js';
+import { open, sink, RAMPS } from './cut.js';
+import { mediansOf } from './median.js';
 import { buildBore, materials } from './build.js';
 
 const MANY = 4;
@@ -23,8 +24,9 @@ export class Tunnels {
     this.s = streets; this.on = null; this.at = 0; this.last = null; this.looks = null; const { bores, shut } = FLAT ? { bores: [], shut: new Set() } : findBores(streets, H); this.bores = bores; streets.shut = shut; streets.mouths = new Set(); streets.tunnels = this; if (!bores.length) return;
     this.M = materials(noise); const wall = q => streets.wall(...q), out = SIZE.half + SIZE.wall;
     bores.flatMap(b => [[0, b.a], [b.b, b.long]].map(([s, e]) => [...b.at(s), ...b.at(e)])).forEach((r, i) => RAMPS.value[i]?.set(...r));
+    const medians = mediansOf(bores); for (const m of medians) { sink(m, H); for (const r of [m.head, m.mouth]) wall([...r.a, ...r.c]); }
     for (const b of bores) {
-      open(b.holes()); b.inside = new Inside(b); b.room = new Room(b.inside, NOBODY); b.group = buildBore(b, this.M, H); scene.add(b.group);
+      open(b.holes()); b.inside = new Inside(b); b.room = new Room(b.inside, NOBODY); b.group = buildBore(b, this.M, H, medians.filter(m => m.b === b), bores.some(o => o.beside === b.id)); scene.add(b.group);
       for (const [a, e] of [[0, b.a], [b.b, b.long]]) { for (const q of b.sides(out, a, e)) wall(q); const mouth = a ? b.long : 0, head = a ? b.b : b.a; wall([...b.at(head, -out), ...b.at(head, out)]); for (const k of [-1, 1]) wall([...b.at(mouth, k * SIZE.half), ...b.at(mouth, k * out)]); streets.mouths.add(wall([...b.at(mouth, -SIZE.half), ...b.at(mouth, SIZE.half)])); }
     }
   }

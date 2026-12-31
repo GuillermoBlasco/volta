@@ -10,6 +10,12 @@ export function open(pieces) { const site = around({ holes: [] }); sites.push(si
 /** Does x, z lie in one of them, or less than `rim` metres beside it? */
 export const isOpen = (x, z, rim = 0) => sites.some(o => x > o.x0 - rim && x < o.x1 + rim && z > o.z0 - rim && z < o.z1 + rim && o.holes.some(h => x > h.x0 - rim && x < h.x1 + rim && z > h.z0 - rim && z < h.z1 + rim && h.c.every(([a, b], i) => { const [u, w] = h.c[(i + 1) % 4], l = Math.hypot(u - a, w - b) || 1; return ((u - a) * (z - b) - (w - b) * (x - a)) / l > -rim; })));
 
+/** The sunken strips between two ramps, and the land over them. */
+const strips = [];
+export const sink = (median, ground) => { open(median.holes()); strips.push({ median, ground }); };
+/** How much lower than in the street a thing at x, z stands because it is on such a strip; null if it is not. */
+export const sunk = (x, z) => { for (const { median, ground } of strips) { const y = median.drop(x, z, ground); if (y !== null) return y; } return null; };
+
 /** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. */
 export function carve(g, ox = 0, oz = 0) {
   const P = g.attributes.position; if (!P || !sites.length) return g; const n = P.count, I = g.index?.array, count = I ? I.length : n, A = Object.entries(g.attributes); if (A.some(([, a]) => a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute)) return g;

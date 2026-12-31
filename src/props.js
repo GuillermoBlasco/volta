@@ -1,5 +1,5 @@
 // Everything that stands on the pavement: lamps, seats, stops, stairs to the metro, trees, and the hire docks.
-import { isOpen } from './tunnel/cut.js';
+import { isOpen, sunk } from './tunnel/cut.js';
 import { doors, doorsReady, inCell, stand, BUILT } from './transit/doors.js';
 import * as THREE from 'three';
 import { U, hash, project } from './data.js';
@@ -49,8 +49,8 @@ const lean = (id, L) => { const [a, bad = 0] = LEAN[id] || []; if (a) L.forEach(
 
 const BREAKABLE = new Set(['aparcabicis', 'patinet', 'parquimetre', 'carregador', 'armari', 'bustia', 'font_ferro', 'banc_fanal', 'escultura_columna', 'tanca_obra', 'terrassa', 'terrassa_petita']);
 
-/** Without what would hang over the ramp of a tunnel. */
-const clear = list => list.some(o => isOpen(o.x, o.z)) ? list.filter(o => !isOpen(o.x, o.z)) : list;
+/** Without what would hang over the ramp of a tunnel. What stands on the strip between two ramps goes down with it. */
+const clear = list => list.some(o => isOpen(o.x, o.z)) ? list.filter(o => { if (!isOpen(o.x, o.z)) return true; const y = sunk(o.x, o.z); if (y === null) return false; o.y = KERB + y; return true; }) : list;
 export class Props {
   /** sp: streets.json. The docks are known for the whole city from the start, their bikes only where the window is. */
   constructor(sp, scene, T, streets, world) {
