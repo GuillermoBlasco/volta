@@ -22,7 +22,7 @@ async function l5(b) {
 export const platform = clone((b, part) => (part.line === 'L3' ? l3 : l5)(b));
 
 const PLATE = { kind: 'panel', color: '#4c5051', joint: '#26292a', gloss: .3, size: [120, 60], gap: .4 }, DEEP = { amb: [.05, .051, .052], room: [[.05, .05, .05], [.18, .19, .18], [.06, .06, .06]] };
-export function facts(f) { const [a, b] = f.parts; a.high = 4.2; b.high = 6.4; for (const h of f.halls) Object.assign(h, { light: DEEP, ceiling: PLATE, floor: COAL, wide: 14, wall: [{ from: 0, to: 3, ...PEBBLE }], ...(h.id === 'muntanya' && { machines: 3 }) }); }
+export function facts(f) { const [a, b] = f.parts; a.high = 4.2; b.high = 6.4; for (const h of f.halls) Object.assign(h, { light: DEEP, ceiling: PLATE, floor: COAL, wide: 14, wall: [{ from: 0, to: 3, ...PEBBLE }], passage: { wall: [{ from: 0, to: 3, kind: 'panel', color: '#6d6f6e', joint: '#3b3d3c', gloss: .25, size: [240, 60], gap: .3 }] }, ...(h.id === 'muntanya' && { machines: 3 }) }); }
 /** Slabs of a coarse conglomerate, grey and olive, polished flat (2020). */
 const PEBBLE = { kind: 'terrazzo', color: '#6d7066', joint: '#41453d', gloss: .45, size: [90, 45], gap: .3, chip: 6 };
 /** The red wall of the ticket machines, and thin lines of light that lie at random in the ceiling. */
