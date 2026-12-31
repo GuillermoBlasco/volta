@@ -1,4 +1,3 @@
-// Road tunnels the player's car can drive through. Read docs/TUNNELS.md first.
 import { H, FLAT } from '../land.js';
 import { Room } from '../drive/room.js';
 import { SIZE } from './bore.js';
@@ -6,12 +5,9 @@ import { findBores } from './find.js';
 import { open, RAMPS } from './cut.js';
 import { buildBore, materials } from './build.js';
 
-/** So many cars at most are put into one bore; more may drive in. */
 const MANY = 4;
 const RIM = 1.5, UNDER = 2, BEHIND = 12, SEEN = 900, HEAD = .4, DUSK = 14, LAMP = [1, .83, .6], NOBODY = { v: [], types: [], loose: [], racers: [], police: [] };
-// metres: how far before its mouth a cutting takes the car in; from where the city above no longer touches it; how long the camera stays with it afterwards; how far off a tunnel is drawn; room between eye and ceiling; how far in it is quite dark
 
-/** The walls of one bore for a camera or a car, in place of the streets above it (src/streets.js). */
 class Inside {
   constructor(b) { this.w = b.sides(SIZE.half); this.solid = { near: (x, z, r) => this.near(x, z, r) }; this.posts = { near: () => [] }; }
   near(x, z, r) { const L = []; this.w.forEach(([a, b, c, d], i) => { if (Math.min(a, c) < x + r && Math.max(a, c) > x - r && Math.min(b, d) < z + r && Math.max(b, d) > z - r) L.push(i); }); return L; }
@@ -24,7 +20,7 @@ class Inside {
 export class Tunnels {
   /** Has to be made after the land is there and before the first cell is built, because the cells leave the cuttings out. */
   constructor(scene, streets, noise) {
-    this.s = streets; this.on = null; /** Metres along the bore the car is in. */ this.at = 0; this.last = null; this.looks = null; const { bores, shut } = FLAT ? { bores: [], shut: new Set() } : findBores(streets, H); this.bores = bores; streets.shut = shut; streets.mouths = new Set(); streets.tunnels = this; if (!bores.length) return;
+    this.s = streets; this.on = null; this.at = 0; this.last = null; this.looks = null; const { bores, shut } = FLAT ? { bores: [], shut: new Set() } : findBores(streets, H); this.bores = bores; streets.shut = shut; streets.mouths = new Set(); streets.tunnels = this; if (!bores.length) return;
     this.M = materials(noise); const wall = q => streets.wall(...q), out = SIZE.half + SIZE.wall;
     bores.flatMap(b => [[0, b.a], [b.b, b.long]].map(([s, e]) => [...b.at(s), ...b.at(e)])).forEach((r, i) => RAMPS.value[i]?.set(...r));
     for (const b of bores) {
@@ -73,10 +69,9 @@ export class Tunnels {
   back(c) { const b = this.on, y = b.yaw(this.at), [x, z] = b.at(this.at); return { x, z, yaw: Math.cos(c.yaw - y) < 0 ? y + Math.PI : y }; }
   /** The highest an eye at x, z may be under this roof, over the flat town at the car; it comes down before it gets there. land: the ground at the car. */
   static under(b, x, z, land) { const f = b.find(x, z, SIZE.half + 2); if (!f) return Infinity; const s = Math.max(b.a, Math.min(b.b, f.s)); return b.floor(s) + SIZE.clear - HEAD + Math.abs(f.s - s) * .3 - land; }
-  /** The headlamp of the player's car, for the walls inside: they are lit by hand, so the lamp of the scene does not reach them. */
   #shine(lamp) {
     const { uBeam, uBeamAt, uBeamTo, uBeamIs } = this.M.light, on = lamp && this.last && lamp.intensity > 0; uBeam.value.setRGB(0, 0, 0); if (!on) return;
-    lamp.updateWorldMatrix(true, false); lamp.target.updateWorldMatrix(true, false); const a = uBeamAt.value.setFromMatrixPosition(lamp.matrixWorld), t = uBeamTo.value.setFromMatrixPosition(lamp.target.matrixWorld); t.sub(a).normalize(); a.y += H(this.car.x, this.car.z); /* the hills come on only when the scene is drawn (whole() in src/land.js) */ uBeam.value.copy(lamp.color).multiplyScalar(lamp.intensity / Math.PI); uBeamIs.value.set(Math.cos(lamp.angle), Math.cos(lamp.angle * (1 - lamp.penumbra)), lamp.decay, lamp.distance);
+    lamp.updateWorldMatrix(true, false); lamp.target.updateWorldMatrix(true, false); const a = uBeamAt.value.setFromMatrixPosition(lamp.matrixWorld), t = uBeamTo.value.setFromMatrixPosition(lamp.target.matrixWorld); t.sub(a).normalize(); a.y += H(this.car.x, this.car.z); uBeam.value.copy(lamp.color).multiplyScalar(lamp.intensity / Math.PI); uBeamIs.value.set(Math.cos(lamp.angle), Math.cos(lamp.angle * (1 - lamp.penumbra)), lamp.decay, lamp.distance);
   }
   /** Once a frame: which bores are drawn, how their lamps look to the eye of the hour, and where no rain falls. */
   draw(camera, sky, exposure, lamp) {

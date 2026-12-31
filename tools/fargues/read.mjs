@@ -1,8 +1,7 @@
-// What stands in La Font d'en Fargues in Volta itself, read out of the running game: ground, kerbs, houses, doors, trees and street things. Part of tools/fargues/make.mjs.
 import { play } from '../game.mjs';
 
 export async function read(box) {
-  const g = await play({ w: 500, h: 320 }), at = [41.4255, 2.165]; await g.p.route('**/data/fargues.json', r => r.abort()); // the town as it is without what we are about to make
+  const g = await play({ w: 500, h: 320 }), at = [41.4255, 2.165]; await g.p.route('**/data/fargues.json', r => r.abort());
   await g.p.evaluate(a => LDN.go(...a, 0), at); await g.p.waitForTimeout(3000); await g.p.waitForFunction(() => !LDN.cells.busy, null, { timeout: 120000 });
   const T = await g.p.evaluate(async B => {
     const S = LDN.streets, W = (B[2] - B[0]) * 2, H = (B[3] - B[1]) * 2, a = new Uint8Array(W * H), inb = (x, z) => x > B[0] && x < B[2] && z > B[1] && z < B[3], cm = v => +v.toFixed(2), cells = [...LDN.cells.live.values()];

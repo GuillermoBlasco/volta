@@ -1,4 +1,3 @@
-// What she has earned, in one sum. The bank, the taxi, the deliveries and the races go on counting what they ever brought; what was spent is counted by itself, so none of their totals ever drops.
 const earned = s => (s.bank?.cash || 0) + (s.taxi?.money || 0) + (s.delivery?.money || 0) + (s.races?.money || 0);
 const spent = s => (s.homes?.spent || 0) + (s.fees || 0);
 

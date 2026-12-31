@@ -1,12 +1,10 @@
-// Stands the garden walls and trees of La Font d'en Fargues against Volta's own streets and houses. Pure sums: no game, no files. docs/FARGUES.md
-// A wall that would stand on a road or in the way on a pavement moves into its garden, never further than MOVE; where there is no room it gives way.
 import { Grid } from '../../src/grid.js';
 import { HEDGE, GATE, GAP, BACK, ousts } from '../../src/fargues/rules.js';
 
-const CALM = 7; // metres
-const PAVE = 2.1, MOVE = 6, EASE = .35, STEP = .2; // metres of pavement that stay free beside a road; the most a wall moves; how steeply it leaves its line; between two looks
-const HALF = .12, AIR = .16, YARD = .72; // half a wall; air round a post; a strip narrower than this between wall and house is no garden
-const OPEN = { step: 1.3, door: 2.6, shop: 3.2, bar: 3.2, garage: 4.2 }; // what stands this near before an opening of a house gives way
+const CALM = 7;
+const PAVE = 2.1, MOVE = 6, EASE = .35, STEP = .2;
+const HALF = .12, AIR = .16, YARD = .72;
+const OPEN = { step: 1.3, door: 2.6, shop: 3.2, bar: 3.2, garage: 4.2 };
 
 
 const dot = (a, b, c, d) => a * c + b * d;
@@ -40,7 +38,7 @@ function link(L) {
   const at = new Map(), key = (x, z) => Math.round(x) + ',' + Math.round(z), used = new Uint8Array(L.length), find = (x, z, j) => { let b = -1, bd = .35; for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const q of at.get((Math.round(x) + i) + ',' + (Math.round(z) + k)) || []) { if (used[q]) continue; const d = Math.hypot(L[q][j] - x, L[q][j + 1] - z); if (d < bd) { bd = d; b = q; } } return b; };
   const out = [], ends = L.map(w => key(w[2], w[3])), has = new Set(ends);
   L.forEach((w, i) => { const k = key(w[0], w[1]); if (!at.has(k)) at.set(k, []); at.get(k).push(i); });
-  const first = L.map((_, i) => i).sort((a, b) => has.has(key(L[a][0], L[a][1])) - has.has(key(L[b][0], L[b][1])) || a - b); // those that nothing leads to begin a front
+  const first = L.map((_, i) => i).sort((a, b) => has.has(key(L[a][0], L[a][1])) - has.has(key(L[b][0], L[b][1])) || a - b);
   for (const s of first) { if (used[s]) continue; const f = []; let i = s; while (i >= 0) { used[i] = 1; f.push(L[i]); i = find(L[i][2], L[i][3], 0); } out.push(f); }
   return out;
 }
@@ -56,7 +54,7 @@ export function fit(source, W, say = () => {}) {
     for (let k = 0; k < 10; k++) { const e = W.kerbAt(q[0], q[1]); if (!e || e[0] >= PAVE - .01) return dot(q[0] - x, q[1] - z, vx, vz) > -.05 && Math.hypot(q[0] - x, q[1] - z) <= MOVE ? q : null; if (e[0] < .01) { q = [q[0] + vx * .1, q[1] + vz * .1]; continue; } const m = (PAVE - e[0]) / e[0]; q = [q[0] + (q[0] - e[1][0]) * m, q[1] + (q[1] - e[1][1]) * m]; if (W.surface(q[0], q[1]) <= 0) return null; }
     return null;
   };
-  const round = (x, z, vx, vz) => { // past the lamps, trees, bins and benches on the pavement
+  const round = (x, z, vx, vz) => {
     let t = 0; for (let k = 0; k < 6; k++) { let more = 0; for (const [px, pz, r] of W.postsNear(x + vx * t, z + vz * t, 2.4)) { const need = r + HALF + AIR, ax = x + vx * t - px, az = z + vz * t - pz; if (Math.hypot(ax, az) >= need - .005) continue; const b = dot(ax, az, vx, vz), c = ax * ax + az * az - need * need; more = Math.max(more, -b + Math.sqrt(b * b - c)); } if (!more) return t; t += more; if (t > 2.6) return -1; } return -1;
   };
 
@@ -64,16 +62,16 @@ export function fit(source, W, say = () => {}) {
     const P = []; F.forEach((w, k) => { const L = Math.hypot(w[2] - w[0], w[3] - w[1]), n = Math.max(1, Math.round(L / STEP)), ux = (w[2] - w[0]) / L, uz = (w[3] - w[1]) / L; for (let i = 0; i <= n; i++) P.push({ x: w[0] + (w[2] - w[0]) * i / n, z: w[1] + (w[3] - w[1]) * i / n, vx: -uz, vz: ux, k, t: w[4], c: w[5], dx: 0, dz: 0, ok: 1, why: '' }); });
     const s = P.map((p, i) => i ? Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z) : 0), len = p => Math.hypot(p.dx, p.dz), lose = (p, why) => { if (p.ok) { p.ok = 0; p.why = why; } };
     for (const p of P) { const q = off(p.x, p.z, p.vx, p.vz); if (!q) lose(p, 'no room beside the road'); else { p.dx = q[0] - p.x; p.dz = q[1] - p.z; } }
-    const ease = () => { for (const [a, b, d] of [[1, P.length, 1], [P.length - 2, -1, -1]]) for (let i = a; i !== b; i += d) { const p = P[i], q = P[i - d]; if (!q.ok || !p.ok) continue; const l = len(q), m = l - EASE * s[d > 0 ? i : i + 1]; if (m > len(p)) { p.dx = q.dx / l * m; p.dz = q.dz / l * m; } } }; // from a place that had to move the wall comes back to its line at a slant
-    const at = []; s.forEach((v, i) => at[i] = v + (i ? at[i - 1] : 0)); // metres along the front
-    const calm = () => { // a wall does not wriggle between one tree and the next: it stays back until the last of them
+    const ease = () => { for (const [a, b, d] of [[1, P.length, 1], [P.length - 2, -1, -1]]) for (let i = a; i !== b; i += d) { const p = P[i], q = P[i - d]; if (!q.ok || !p.ok) continue; const l = len(q), m = l - EASE * s[d > 0 ? i : i + 1]; if (m > len(p)) { p.dx = q.dx / l * m; p.dz = q.dz / l * m; } } };
+    const at = []; s.forEach((v, i) => at[i] = v + (i ? at[i - 1] : 0));
+    const calm = () => {
       const near = i => { const L = [i]; for (const d of [-1, 1]) for (let j = i + d; j >= 0 && j < P.length && Math.abs(at[j] - at[i]) < CALM && P[j].ok && dot(P[j].vx, P[j].vz, P[i].vx, P[i].vz) > .97; j += d) L.push(j); return L; }, N = P.map((p, i) => p.ok ? near(i) : []), l = P.map(len), far = P.map((p, i) => Math.max(0, ...N[i].map(j => l[j]))), back = P.map((p, i) => Math.min(...N[i].map(j => far[j])));
       P.forEach((p, i) => { const m = back[i] - l[i]; if (!p.ok || m < .02) return; const x = p.x + p.dx + p.vx * m, z = p.z + p.dz + p.vz * m; if (W.wallNear(x, z, YARD) || W.house(x, z) || W.surface(x, z) <= 0) return; p.dx += p.vx * m; p.dz += p.vz * m; });
     };
     const gates = []; for (let i = 0; i < P.length;) { let j = i; while (j + 1 < P.length && P[j + 1].k === P[i].k) j++; if (P[i].t === GATE) gates.push([i, j]); i = j + 1; }
     for (let r = 0; r < 5; r++) {
       if (r === 1 || r === 2) calm(); ease(); for (const p of P) { if (!p.ok) continue; const t = round(p.x + p.dx, p.z + p.dz, p.vx, p.vz); if (t < 0) lose(p, 'no room beside a post'); else { p.dx += p.vx * t; p.dz += p.vz * t; } }
-      for (const [a, b] of gates) { let m = P[a]; for (let i = a; i <= b; i++) if (len(P[i]) > len(m)) m = P[i]; const { dx, dz } = m; for (let i = a; i <= b; i++) { P[i].dx = dx; P[i].dz = dz; } } // a gate stays straight
+      for (const [a, b] of gates) { let m = P[a]; for (let i = a; i <= b; i++) if (len(P[i]) > len(m)) m = P[i]; const { dx, dz } = m; for (let i = a; i <= b; i++) { P[i].dx = dx; P[i].dz = dz; } }
     }
     for (const p of P) { p.X = p.x + p.dx; p.Z = p.z + p.dz; }
     for (const p of P) {
@@ -84,20 +82,18 @@ export function fit(source, W, say = () => {}) {
       for (const i of openings.cell(p.X, p.Z) || []) { const o = fronts[i]; if (p.t === GATE && o.use !== 'shop' && o.use !== 'bar') continue; const ax = p.X - o.x, az = p.Z - o.z, out = dot(ax, az, o.nx, o.nz); if (out > -.1 && out < OPEN[o.use] + (p.t === HEDGE ? 1.1 : 0) && Math.abs(dot(ax, az, -o.nz, o.nx)) < o.w / 2 + (p.t === HEDGE ? .6 : .35)) { lose(p, 'before a ' + o.use); break; } }
       if (p.ok) for (const i of pathGrid.cell(p.X, p.Z) || []) { const w = paths[i], f = foot(p.X, p.Z, w), d = Math.hypot(f[0] - p.X, f[1] - p.Z), l = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1, along = Math.abs(dot(-p.vz, p.vx, (w[2] - w[0]) / l, (w[3] - w[1]) / l)); if (d < (along < .8 ? w[4] : .9)) { lose(p, 'across a path'); break; } }
     }
-    // the trodden paths of the parks
     for (let i = 0; i < P.length;) { if (W.surface(P[i].X, P[i].Z) !== 3) { i++; continue; } let j = i, l = 0; while (j + 1 < P.length && W.surface(P[j + 1].X, P[j + 1].Z) === 3) l += s[++j]; const m = P[(i + j) >> 1]; if (i && j < P.length - 1 && l < 7 && [1.6, -1.6].every(o => W.surface(m.X + m.vx * o, m.Z + m.vz * o) === 3)) for (let k = i; k <= j; k++) lose(P[k], 'across a path'); i = j + 1; }
-    for (const [a, b] of gates) { // a gate stands whole or not at all, with a garden behind it
+    for (const [a, b] of gates) {
       const m = P[(a + b) >> 1]; let bad = 0; for (let i = a; i <= b; i++) if (!P[i].ok) bad++; if (bad && bad <= 2 && !P.slice(a + 2, b - 1).some(p => !p.ok)) for (let i = a; i <= b; i++) P[i].ok = 1; else if (bad) { const why = P.slice(a, b + 1).find(p => !p.ok).why; for (let i = a; i <= b; i++) P[i].ok = 0; no('gates: ' + why); m.said = 1; }
       if (P[a].ok && W.toWall(m.X, m.Z, m.vx, m.vz, 1.1) < 1.1) { for (let i = a; i <= b; i++) P[i].ok = 0; no('gates: a house right behind'); m.said = 1; }
     }
-    // what is left, in runs
     let run = null; const runs = []; P.forEach((p, i) => { if (!p.ok) { if (p.why) no('m ' + p.why, s[i]); run = null; return; } if (!run || i && Math.hypot(p.X - P[i - 1].X, p.Z - P[i - 1].Z) > .6) runs.push(run = []); run.push(p); });
     for (const R of runs) {
       const L = R.reduce((t, p, i) => t + (i ? Math.hypot(p.X - R[i - 1].X, p.Z - R[i - 1].Z) : 0), 0), plain = R.reduce((t, p, i) => t + (i && p.t !== GATE ? Math.hypot(p.X - R[i - 1].X, p.Z - R[i - 1].Z) : 0), 0);
       const held = [R[0], R[R.length - 1]].filter(p => W.wallNear(p.X, p.Z, 1.3)).length, gate = R.some(p => p.t === GATE); if (L < [2.5, 1.6, 1][held] && !(gate && held) || plain < .7 && held < 2) { if (R.some(p => p.t === GATE)) no('gates: no wall beside'); else no('m crumbs', L); continue; }
       const parts = []; for (const p of R) { const q = parts[parts.length - 1]; if (q && q.k === p.k) q.P.push([p.X, p.Z]); else { if (q && q.t === p.t && q.c === p.c && p.t !== GATE) { q.k = p.k; q.P.push([p.X, p.Z]); } else parts.push({ k: p.k, t: p.t, c: p.c, P: [[p.X, p.Z]], v: [p.vx, p.vz] }); } }
       parts.forEach((q, i) => { if (i) { const o = parts[i - 1]; if (q.t === GATE) o.P[o.P.length - 1] = q.P[0].slice(); else q.P[0] = o.P[o.P.length - 1].slice(); } });
-      for (const e of [0, 1]) { const q = parts[e ? parts.length - 1 : 0]; if (q.t === GATE || q.P.length < 3) continue; const a = q.P[e ? q.P.length - 1 : 0], b = q.P[e ? Math.max(0, q.P.length - 4) : Math.min(3, q.P.length - 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, dx = (a[0] - b[0]) / l, dz = (a[1] - b[1]) / l, d = W.toWall(a[0], a[1], dx, dz, 1.6); if (d < 1.6 && d > .05) { const X = a[0] + dx * d, Z = a[1] + dz * d; if (!fronts.some(o => Math.hypot(o.x - X, o.z - Z) < o.w / 2 + .2)) e ? q.P.push([X, Z]) : q.P.unshift([X, Z]); } } // up to the house beside it
+      for (const e of [0, 1]) { const q = parts[e ? parts.length - 1 : 0]; if (q.t === GATE || q.P.length < 3) continue; const a = q.P[e ? q.P.length - 1 : 0], b = q.P[e ? Math.max(0, q.P.length - 4) : Math.min(3, q.P.length - 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, dx = (a[0] - b[0]) / l, dz = (a[1] - b[1]) / l, d = W.toWall(a[0], a[1], dx, dz, 1.6); if (d < 1.6 && d > .05) { const X = a[0] + dx * d, Z = a[1] + dz * d; if (!fronts.some(o => Math.hypot(o.x - X, o.z - Z) < o.w / 2 + .2)) e ? q.P.push([X, Z]) : q.P.unshift([X, Z]); } }
       for (const q of parts) { const A = q.t === GATE ? [q.P[0], q.P[q.P.length - 1]] : simple(q.P, .05); for (let i = 1; i < A.length; i++) if (Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]) > .06) out.push([...A[i - 1], ...A[i], q.t, q.c]); else if (i < A.length - 1) A[i] = A[i - 1]; }
     }
   }
@@ -138,7 +134,7 @@ export function open(W, walls, trunks) {
 export function trees(W, list, walls) {
   const S = {}, no = k => { S[k] = (S[k] || 0) + 1; }, have = new Grid(16), g = segGrid(walls), out = []; for (const [x, z] of [...W.T.trees, ...W.T.woods]) have.add([x, z], x, z, x, z);
   for (let [x, z, s, k] of list) {
-    const h = s * (k === 4 ? 10 : 13.5), free = k === 4 ? 1.1 : h > 8 ? 1.8 : 1.3, x0 = x, z0 = z; // the highest point of a crown is measured, which often hangs against the house: the trunk stands a step away from it
+    const h = s * (k === 4 ? 10 : 13.5), free = k === 4 ? 1.1 : h > 8 ? 1.8 : 1.3, x0 = x, z0 = z;
     if (!W.house(x, z)) for (let n = 0; n < 6; n++) { let b = null, bd = free; for (const i of W.wg.near(x, z, free)) { const f = foot(x, z, W.walls[i]), d = Math.hypot(f[0] - x, f[1] - z); if (d < bd) { bd = d; b = f; } } if (!b || bd < .01) break; const m = (free + .02 - bd) / bd; x += (x - b[0]) * m; z += (z - b[1]) * m; }
     if (Math.hypot(x - x0, z - z0) > 1.8) { no('no room beside a house'); continue; } if (W.surface(x, z) <= 0) { no('on a road'); continue; } if (W.surface(x, z) !== 2) { const e = W.kerbAt(x, z); if (e && e[0] < 2.6) { no('on a pavement'); continue; } }
     if (W.house(x, z) || W.wallNear(x, z, free - .02)) { no('in a house'); continue; } if (have.near(x, z, 3).some(q => Math.hypot(q[0] - x, q[1] - z) < 3)) { no('Volta has one there'); continue; }
@@ -153,6 +149,6 @@ export function trees(W, list, walls) {
 export function settle(W, walls, list) {
   const trunk = q => [q[0], q[1], .15 + q[2] * .028]; let opened = 0, felled = 0;
   for (let turn = 0; turn < 8; turn++) { const o = open(W, walls, list.map(trunk)), Q = pockets(W, o.walls, list.map(trunk)).pockets; walls = o.walls; opened += o.opened; if (!Q.length) break; const C = .2, nx = Math.round((W.T.B[2] - W.T.B[0]) / C), n = list.length; list = list.filter(q => !Q.some(p => p.cells.some(k => Math.hypot(W.T.B[0] + (k % nx + .5) * C - q[0], W.T.B[1] + (Math.floor(k / nx) + .5) * C - q[1]) < 1.3))); felled += n - list.length; if (n === list.length && !o.opened) walls = walls.filter(w => w[4] >= GATE || !Q.some(p => { const f = foot(p.x, p.z, w); return Math.hypot(f[0] - p.x, f[1] - p.z) < 1.4; })); }
-  const P = pockets(W, walls, list.map(trunk)), shut = W.T.doors.map(d => [d.x + d.nx * .6, d.z + d.nz * .6]).filter(q => P.before(...q) && !P.at(...q)); walls = walls.filter(w => w[4] >= GATE || !shut.some(q => { const f = foot(...q, w); return Math.hypot(f[0] - q[0], f[1] - q[1]) < 1.4; })); // and no door stays shut in
+  const P = pockets(W, walls, list.map(trunk)), shut = W.T.doors.map(d => [d.x + d.nx * .6, d.z + d.nz * .6]).filter(q => P.before(...q) && !P.at(...q)); walls = walls.filter(w => w[4] >= GATE || !shut.some(q => { const f = foot(...q, w); return Math.hypot(f[0] - q[0], f[1] - q[1]) < 1.4; }));
   return { walls, trees: list, opened, felled };
 }

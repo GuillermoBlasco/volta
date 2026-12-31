@@ -1,11 +1,7 @@
-// What stands round her and how high it is. The town's own walls (src/streets.js) are lines on the ground without a height; the shapes of street things and parked cars come from the pigeon's world (src/pigeon/world.js).
-// A line or a post that belongs to such a shape counts as high as the shape is; all the others (houses, water's edges, trees) go up for ever.
-// One look is a snapshot of a few metres, made when a key asks for one, and thrown away.
 import * as THREE from 'three';
 import { clamp } from '../data.js';
 
-// Not to be climbed: stairs into the ground, laid tables, bicycles, whatever sails or carries passengers. The traffic is not either, moving or waiting.
-const HARD = /metro_entrada|terrassa|bike|patinet|boat|bus_|tram/, GLOW = /glow/, BALLS = [.27, .65, 1.05, 1.42], LOW = [.24, .6, .92], EYES = [.55, .75, .95, 1.2, 1.5, 1.8, 2.12], KNEE = [.42]; // metres over her feet: her body standing, her body drawn up, where she looks for something to climb
+const HARD = /metro_entrada|terrassa|bike|patinet|boat|bus_|tram/, GLOW = /glow/, BALLS = [.27, .65, 1.05, 1.42], LOW = [.24, .6, .92], EYES = [.55, .75, .95, 1.2, 1.5, 1.8, 2.12], KNEE = [.42];
 const tallOf = q => Array.isArray(q.scale) ? q.scale[1] : q.scale ?? 1;
 const glazed = new Map(), CAR = /^(car_|white_van|van_|taxi)/;
 /** A car's shape with its panes, which the pigeon's leaves out: nobody steps through a windscreen. */
@@ -28,7 +24,7 @@ export class Look {
     const own = (px, pz, m) => L.find(t => !t.hard && this.within(t, px, pz, m)); this.walls = []; this.posts = []; this.boxes = [];
     for (const i of S.solid.near(x, z, r)) { const w = S.side(i), t = own((w[0] + w[2]) / 2, (w[1] + w[3]) / 2, .35); if (!t || !this.within(t, w[0], w[1], .35) || !this.within(t, w[2], w[3], .35)) this.walls.push(w); }
     for (const q of S.posts.near(x, z, r)) if (!own(q[0], q[1], .25)) this.posts.push(q);
-    this.folk = G.traffic.people.p.filter(q => !q.gone && Math.hypot(q.x - x, q.z - z) < r); // nobody is climbed over, and nobody's lap is stood on
+    this.folk = G.traffic.people.p.filter(q => !q.gone && Math.hypot(q.x - x, q.z - z) < r);
     for (const q of S.parking?.boxes.near(x, z, r) || []) if (!L.some(t => CAR.test(t.id) && Math.hypot(t.x - q[0], t.z - q[1]) < .6 || /moto/.test(t.id) && Math.hypot(t.x - q[0], t.z - q[1]) < q[4] + .6)) this.boxes.push(q);
   }
   local(t, x, z) { const dx = (x - t.x) / t.k, dz = (z - t.z) / t.k; return [dx * t.c + dz * t.s, -dx * t.s + dz * t.c]; }
@@ -64,7 +60,6 @@ export class Look {
   }
   /** Is what lies under a place as wide as she stands? Not the bar of a bicycle rack. */
   broad(p, dx, dz) { return [.11, -.11].every(a => this.down(p.x - dz * a, p.y + .1, p.z + dx * a, 0).y > p.y - .15); }
-  // people sit half a metre behind their feet, and it is the feet that are known
   someone(x, z, r) { return this.folk.some(q => Math.hypot(q.x - x, q.z - z) < r); }
   /** Is there room for her to stand with her feet there? */
   fits(x, y, z) { return !this.someone(x, z, .5) && !this.shut({ x, z }, .28) && !this.solid.water(x, z) && !BALLS.some(h => this.touch(x, y + h, z, .24)); }
@@ -77,7 +72,6 @@ export class Look {
   }
 }
 
-/** The top of things as a floor to walk on, down to the street round them: what Foot asks of a carrier's floor. at: the carrier's place. */
 export class Top {
   constructor(G, at, room) { this.G = G; this.o = at; this.room = room; this.at = 0; this.q = { top: 60 }; this.look = null; }
   /** Looks again when she has moved on, and now and then in case a car has gone. */

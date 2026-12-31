@@ -1,4 +1,3 @@
-// Her body while she climbs, as aims for src/hero/acts.js: metres in her own frame, feet at the origin, facing -z, x to her right.
 import * as THREE from 'three';
 import { mix } from '../hero/acts.js';
 import { FIST, FLAT, REST, SIDE, mixGrip, turn } from '../hero/body.js';
@@ -19,10 +18,8 @@ export function up(t, { k, top, wall, cut }) {
   P.hip.z += .05; const tuck = ease(k, .4, .58) * (1 - ease(k, .66, .95)); P.hip.y -= .4 * tuck;
   const reach = ease(k, 0, .14), off = 1 - ease(k, .5, .7), step = .1 * Math.sin(k * Math.PI * 4) * (1 - ease(k, .3, .45));
   for (const [s, m] of SIDES) {
-    // the hands stay on the edge while the body goes up: first it hangs from the fingers, then it pushes with the palms
     const H = palm(s, V(m * lerp(.2, .27, press), top + .015, -(wall + .06)), V(m * .25 * press, .35 * (1 - press), -1), V(0, -1, -.35 * (1 - press)), V(m * lerp(.6, .9, press), lerp(-1, .25, press), lerp(.2, .8, press)), mixGrip(FLAT, FIST, .35 * (1 - press)));
     P['hand' + s] = aim(B['hand' + s], H, reach * off);
-    // on tiptoe against the wall, one after the other; the right foot is the first on the edge
     const from = m > 0 ? .4 : .52, y0 = m > 0 ? .3 + step : .2 - step, z1 = m > 0 ? Math.max(.1, wall + .17) : Math.max(.02, Math.min(.12, wall + .17)), rise = ease(k, from, from + .15), on = ease(k, from + .09, from + .24), free = Math.max(on, ease(.42 - top, 0, .2)), face = Math.max(-.05, Math.min(.2, wall - .19));
     const F = ankle(m, lerp(.15, .12, on), lerp(y0, Math.max(.1, top + .11), rise), -lerp(face, z1, on), lerp(-.75, 0, on), V(m * lerp(1.6, .3, free), .15, -lerp(.35, 1, free)), .5 * (1 - on)); P['foot' + s] = aim(B['foot' + s], F, ease(k, 0, .12));
   }

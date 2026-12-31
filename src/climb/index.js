@@ -1,5 +1,3 @@
-// Climbing on foot: over a low wall, up onto a parked car, and up the ladders of a few houses. docs/CLIMB.md
-// This small part is always there; the rest is fetched the first time she walks.
 export class Climb {
   constructor(below) { this.below = below; this.foot = below.foot; this.body = null; this.foot.more.push(this); }
   key(k) { return this.body?.key(k) || false; }

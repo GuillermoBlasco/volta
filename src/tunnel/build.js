@@ -1,13 +1,11 @@
-// Draws a bore: the open cutting in daylight, and behind the mouth a room with its own lamps, whose light is worked out here once for every corner.
 import * as THREE from 'three';
 import { U } from '../data.js';
 import { aloof } from '../land.js';
 import { SIZE } from './bore.js';
 
-const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, PITCH = 8, TUBE = 1.5, HANG = .14, OUT = 2.35, DAY = 9, BOUNCE = .3; // metres between lamps, their length, how far they hang down and lie from the middle; how far daylight reaches in
+const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, PITCH = 8, TUBE = 1.5, HANG = .14, OUT = 2.35, DAY = 9, BOUNCE = .3;
 const { half: HALF, wall: W, clear: CLEAR, rail: RAIL } = SIZE, FULL = HALF + W;
 
-/** Corners with a normal, a place on the surface (metres along, metres across or up, what it is) and light (lamps, day). */
 class Sheet {
   constructor() { this.P = []; this.N = []; this.T = []; this.L = []; this.I = []; }
   /** rows: lines of corners [x, y, z, u, v, lamps, day], one behind the other; n(i): the normal of row i. */
@@ -17,8 +15,7 @@ class Sheet {
   mesh(mat) { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.P, 3], ['normal', this.N, 3], ['aT', this.T, 3], ['aL', this.L, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.I); return new THREE.Mesh(g, mat); }
 }
 
-/** What the surfaces are made of; both materials share it, so that road and walls go on through the mouth. */
-const MADE = /* glsl */`
+const MADE = `
 varying vec3 vT; varying vec2 vL; uniform sampler2D tNoise; uniform float uWet;
 float line(float d, float w) { float a = fwidth(d) + 1e-4; return 1. - smoothstep(w - a, w + a, abs(d)); }
 vec3 made() {
@@ -30,8 +27,7 @@ vec3 made() {
   if (k == 4.) return vec3(.42, .41, .385) * (.75 + .5 * n2.r) * (1. - .4 * line(mod(vT.x, 4.) - 2., .012));
   return vec3(1.);
 }`;
-/** The headlamp, reckoned as three.js reckons a SpotLight, so that its light goes on through the mouth. */
-const BEAM = /* glsl */`
+const BEAM = `
 varying vec3 vAt, vUp; uniform vec3 uBeam, uBeamAt, uBeamTo; uniform vec4 uBeamIs;
 vec3 beam() { vec3 l = uBeamAt - vAt; float d = length(l); l /= d; float far = clamp(1. - pow(d / uBeamIs.w, 4.), 0., 1.); return uBeam * max(dot(l, normalize(vUp)), 0.) * smoothstep(uBeamIs.x, uBeamIs.y, dot(-l, uBeamTo)) * far * far / max(pow(d, uBeamIs.z), .01); }
 `;
@@ -41,18 +37,16 @@ const share = (m, noise, more, key) => { m.onBeforeCompile = s => { Object.assig
 export function materials(noise) {
   const light = { uLamp: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uBeam: { value: new THREE.Color(0, 0, 0) }, uBeamAt: { value: new THREE.Vector3() }, uBeamTo: { value: new THREE.Vector3() }, uBeamIs: { value: new THREE.Vector4(1, 1, 1, 1) } };
   const own = { light, open: share(new THREE.MeshStandardMaterial({ roughness: .92 }), noise, light, 'out'), inside: share(new THREE.MeshBasicMaterial(), noise, light, 'in'), dark: aloof(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })), depth: aloof(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })) };
-  for (const k of ['open', 'inside', 'dark']) own[k].userData.noStandIn = true; return own; // a stand-in would lie on the ground (src/main.js)
+  for (const k of ['open', 'inside', 'dark']) own[k].userData.noStandIn = true; return own;
 }
 
 export function buildBore(b, M, ground) {
   const open = new Sheet(), inn = new Sheet(), side = s => { const [x, z] = b.at(s, 1), [u, w] = b.at(s); return [x - u, 0, z - w]; }, times = (v, k) => v.map(q => q * k), point = (s, off, y) => { const [x, z] = b.at(s, off); return [x, y, z]; }, land = (s, off) => ground(...b.at(s, off)), up = [0, 1, 0];
-  // ---- the lamps, two rows, and what they give to a place: s along, off to the right, y over the road, looking along n [along, right, up]
   const lamps = []; for (let s = b.a + 4; s < b.b - 3; s += PITCH) for (const k of [-1, 1]) lamps.push([s, k * OUT]);
   const lit = (s, off, y, [na, no, nu]) => { let sum = BOUNCE * Math.min(1, .35 + Math.min(s - b.a, b.b - s) / 10); for (const [ls, lo] of lamps) { const a = ls - s; if (Math.abs(a) > 22) continue; const o = lo - off, h = CLEAR - HANG - y, d2 = a * a + o * o + h * h + .05, d = Math.sqrt(d2), face = Math.max(0, (a * na + o * no + h * nu) / d), down = .25 + .75 * Math.max(0, h / d); sum += 5.2 * face * down / d2; } return sum; };
   const day = s => { const d = Math.min(s - b.a, b.b - s); return Math.exp(-d / DAY); };
-  // ---- the cuttings
   for (const [a, e] of [[0, b.a], [b.b, b.long]]) {
-    const S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5); // less of the sky is seen from the foot of the walls
+    const S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5);
     open.skin(S.map(s => [-1, -.5, 0, .5, 1].map(k => [...point(s, k * HALF, b.height(s, k * HALF)), s, k * HALF, 0, shade(s)])), ROAD, () => up);
     for (const k of [-1, 1]) {
       const top = s => Math.max(land(s, k * HALF), land(s, k * FULL)) + RAIL, low = s => b.height(s, k * HALF);
@@ -61,20 +55,17 @@ export function buildBore(b, M, ground) {
       open.skin(S.map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(s)), s, RAIL + .4]]), STONE, i => times(side(S[i]), k));
       const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([HALF, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, RAIL + .4]]), STONE, () => times(dir, a ? 1 : -1));
     }
-    // over the mouth: the edge of the roof, and a wall one can look over from the square
     const m = a ? b.b : b.a, back = m + (a ? -W : W), out = [Math.sin(b.yaw(m)), 0, -Math.cos(b.yaw(m))], cols = [-1, -.5, 0, .5, 1].map(k => k * FULL), top = o => land(m, o) + RAIL;
     open.skin(cols.map(o => { const y0 = b.floor(m) + CLEAR; return [[...point(m, o, y0), o, 0], [...point(m, o, top(o)), o, top(o) - y0]]; }), STONE, () => times(out, a ? 1 : -1));
     open.skin(cols.map(o => [[...point(m, o, top(o)), o, 0], [...point(back, o, top(o)), o, W]]), STONE, () => up);
     open.skin(cols.map(o => [[...point(back, o, land(back, o) - .4), o, 0], [...point(back, o, top(o)), o, RAIL + .4]]), STONE, () => times(out, a ? -1 : 1));
     for (const k of [-1, 1]) open.skin([m, back].map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(k * FULL)), s, RAIL + .4]]), STONE, () => times(side(m), k));
   }
-  // ---- the inside
   const S = b.steps(b.a, b.b).flatMap((s, i, L) => i ? [(s + L[i - 1]) / 2, s] : [s]), put = (s, off, y, n, u, v) => [...point(s, off, b.floor(s) + y), u, v, lit(s, off, y, n), day(s) * (n[2] < 0 ? .35 : .8)];
   inn.skin(S.map(s => [-1, -.7, -.4, 0, .4, .7, 1].map(k => put(s, k * HALF, 0, [0, 0, 1], s, k * HALF))), ROAD, () => up);
   inn.skin(S.map(s => [-1, -.71, -.4, 0, .4, .71, 1].map(k => put(s, k * HALF, CLEAR, [0, 0, -1], s, k * HALF))), CEILING, () => [0, -1, 0]);
   for (const k of [-1, 1]) inn.skin(S.map(s => [0, .14, .3, .5, .7, .86, 1].map(t => put(s, k * HALF, CLEAR * t, [0, -k, 0], s, CLEAR * t))), WALL, i => times(side(S[i]), -k));
   for (const [s, off] of lamps) { const y = CLEAR - HANG, q = [[-TUBE / 2, -.09], [TUBE / 2, .09]], c = (t, o, h) => [...point(s + t, off + o, b.floor(s + t) + h), 0, 0]; inn.skin(q.map(([t]) => [c(t, -.09, y), c(t, .09, y)]), LAMP, () => [0, -1, 0]); for (const k of [-1, 1]) inn.skin(q.map(([t]) => [c(t, k * .09, y), c(t, k * .09, CLEAR)]), LAMP, () => times(side(s), k)); }
-  // ---- no sun comes through the roof
   const lid = new Sheet(), T = b.steps(b.a, b.b); lid.skin(T.map(s => [-FULL, FULL].map(o => [...point(s, o, b.floor(s) + CLEAR + .12), 0, 0])), CEILING, () => up);
   const g = new THREE.Group(), a = open.mesh(M.open), i = inn.mesh(M.inside), d = lid.mesh(M.dark); g.name = b.id; a.receiveShadow = a.castShadow = d.castShadow = true; a.customDepthMaterial = d.customDepthMaterial = M.depth; g.add(a, i, d); for (const o of g.children) { o.matrixAutoUpdate = false; o.name = 'tunnel'; } return g;
 }

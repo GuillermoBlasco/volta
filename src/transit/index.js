@@ -38,7 +38,7 @@ export async function start(G) {
   below.cablecar = below.use(new CableCar(below));
   below.bank = below.use(new Bank(below));
   below.jumps = below.use(new Jumps(below)); // off four towers by parachute: docs/PARACHUTE.md
-  below.climb = below.use(new Climb(below)); // over walls and up ladders: docs/CLIMB.md
+  below.climb = below.use(new Climb(below));
   await buses(G);
   below.temple = below.use(new Inside(below)); // the inside of the Sagrada Família: docs/INSIDE.md
   below.use(below.air = await new Air(G).start());

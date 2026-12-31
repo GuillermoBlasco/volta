@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 
-/** What is open to the sky: four-cornered pieces of the map, all turning the same way, with the box round each. */
 const holes = [];
 const bounds = new THREE.Box2();
-/** Both ends of each open cutting, x, z, x, z, for the cars that src/horizon.js shows from afar. Room for four. */
 export const RAMPS = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1e6, 1e6, 1e6, 1e6)) };
 export function open(pieces) { for (const q of pieces) { const turn = q.reduce((s, [x, z], i) => { const [u, w] = q[(i + 1) % 4]; return s + x * w - u * z; }, 0), c = turn < 0 ? [...q].reverse() : q, X = c.map(p => p[0]), Z = c.map(p => p[1]); for (const [x, z] of c) bounds.expandByPoint(new THREE.Vector2(x, z)); holes.push({ c, x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) }); } }
 /** Does x, z lie in one of them, or less than `rim` metres beside it? */
@@ -19,7 +17,7 @@ export function carve(g, ox = 0, oz = 0) {
   for (let i = 0; i < count; i += 3) {
     const t = I ? [I[i], I[i + 1], I[i + 2]] : [i, i + 1, i + 2], xs = t.map(X), zs = t.map(Z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), hit = near.filter(h => h.x1 > x0 && h.x0 < x1 && h.z1 > z0 && h.z0 < z1); if (!hit.length) { keep.push(...t); continue; }
     let left = [t.map(corner)], touched = false; const thin = flat(left[0]);
-    for (const h of hit) { const next = []; for (const whole of left) { // what lies outside each side in turn stays; what is inside all four goes
+    for (const h of hit) { const next = []; for (const whole of left) {
       let rest = whole; const out = []; for (let k = 0; k < 4 && rest.length > 2; k++) { const [a, b] = h.c[k], [u, w] = h.c[(k + 1) % 4], d = rest.map(p => (u - a) * (p[1] - b) - (w - b) * (p[0] - a)), inn = [], off = []; for (let q = 0; q < rest.length; q++) { const r = (q + 1) % rest.length, p = rest[q]; (d[q] >= 0 ? inn : off).push(p); if (d[q] * d[r] < 0) { const m = between(p, rest[r], d[q] / (d[q] - d[r])); inn.push(m); off.push(m); } } if (off.length > 2) out.push(off); rest = inn; }
       if (rest.length > 2 && (thin ? span(rest) > .002 : size(rest) > 1e-5)) { touched = true; next.push(...out); } else next.push(whole); } left = next; }
     if (!touched) { keep.push(...t); continue; } cut = true; for (const p of left) for (let q = 2; q < p.length; q++) if (thin || size([p[0], p[q - 1], p[q]]) > 1e-6) more.push(p[0], p[q - 1], p[q]);

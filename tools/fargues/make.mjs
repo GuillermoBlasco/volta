@@ -1,6 +1,3 @@
-// Makes public/data/fargues.json: the garden walls and garden trees of La Font d'en Fargues, stood against Volta's own streets and houses. docs/FARGUES.md
-// node tools/fargues/make.mjs <the pack of Barcelona Open City> [report.json]
-// The pack, gzipped JSON, belongs to the game this was ported from and is not kept here: walls [x0, z0, x1, z1, type, colour] and trees [x, z, scale, kind], in metres round 41.38702 N, 2.17005 E, z to the south.
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { project } from '../../src/city.js'; import { CELL, cellOf } from '../../src/pack.js';
 import { read } from './read.mjs'; import { town, fit, open, settle, trees, pockets } from './fit.mjs';

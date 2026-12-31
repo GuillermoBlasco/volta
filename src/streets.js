@@ -5,7 +5,6 @@ import { Grid } from './grid.js';
 import { laneHeight } from './passeig/pavement.js';
 export { Grid };
 
-/** Room behind the streets of the map for those that src/tunnel/find.js adds. */
 const SPARE = 8;
 
 export class Streets {
@@ -14,7 +13,7 @@ export class Streets {
     this.a = new Int32Array(n + SPARE); this.b = new Int32Array(n + SPARE); this.name = new Int32Array(n + SPARE); this.rank = new Uint8Array(n + SPARE); this.one = new Uint8Array(n + SPARE); this.w = new Float32Array(n + SPARE); this.nobike = pack.get('nobike'); this.len = new Float32Array(n + SPARE); this.speed = new Uint8Array(n + SPARE); this.adj = Array.from({ length: this.nodes.length / 2 }, () => []); this.grid = new Grid(); this.segs = [];
     for (let e = 0; e < n; e++) { [this.a[e], this.b[e], this.name[e], this.rank[e], this.one[e]] = E.subarray(e * 8, e * 8 + 5); this.w[e] = E[e * 8 + 5] / 10; this.speed[e] = E[e * 8 + 7]; const p = this.pts.of(e); let s = 0; for (let k = 0; k < p.length / 2 - 1; k++) { const x1 = p[k * 2], z1 = p[k * 2 + 1], x2 = p[k * 2 + 2], z2 = p[k * 2 + 3], L = Math.hypot(x2 - x1, z2 - z1); if (L > 1e-3) { this.grid.add(this.segs.length, x1, z1, x2, z2); this.segs.push([e, x1, z1, x2, z2, L, s]); } s += L; } this.len[e] = s; this.adj[this.a[e]].push(e); this.adj[this.b[e]].push(e); }
     const W = pack.lines('walk'), wn = pack.get('walkname'); this.wgrid = new Grid(); this.wsegs = []; for (let i = 0; i < W.n; i++) { const p = W.of(i); for (let k = 0; k < p.length / 2 - 1; k++) { this.wgrid.add(this.wsegs.length, p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]); this.wsegs.push([wn[i], p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]]); } }
-    this.solid = new Grid(12); this.sw = new Float64Array(400000); this.ns = 0; this.spare = []; this.own = null; /* the cell that is being built: walls and posts put up meanwhile go with it */ this.posts = new Grid(12); this.loose = new Set(); /* walls that belong to no house: a kiosk, the steps of the metro */ this.low = new Set(); /* those of them one sees over: loose = 'low' */ this.wallProps = new Map();
+    this.solid = new Grid(12); this.sw = new Float64Array(400000); this.ns = 0; this.spare = []; this.own = null; /* the cell that is being built: walls and posts put up meanwhile go with it */ this.posts = new Grid(12); this.loose = new Set(); /* walls that belong to no house: a kiosk, the steps of the metro */ this.low = new Set(); this.wallProps = new Map();
     this.wall = (a, b, c, d, loose = false, prop) => {
       const n = this.spare.length ? this.spare.pop() : this.ns++;
       if (prop) { this.wallProps.set(n, prop); (prop.walls ??= []).push(n); }

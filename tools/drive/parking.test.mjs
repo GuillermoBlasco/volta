@@ -1,4 +1,3 @@
-// The money, the hours and the places of the blue zone and the tow service: node --test tools/drive/parking.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { fined, inBay, inTheWay, paying } from '../../src/drive/parking/rules.js';
 import { balance, charge } from '../../src/play/wallet.js';
@@ -19,7 +18,7 @@ test('everything she earned pays, once and never below zero, and no total drops'
 
 test('bays along the kerb are not in the way', () => {
   assert.ok(inTheWay(0, 10)); assert.ok(inTheWay(-2.5, 10)); assert.ok(!inTheWay(3.9, 10)); assert.ok(inTheWay(1.5, 5)); assert.ok(!inTheWay(6, 10));
-  const line = [0, 0, 20, 0]; // eastwards, z points south: right of it is z > 0
+  const line = [0, 0, 20, 0];
   assert.ok(inBay([line, 1], 10, .8)); assert.ok(!inBay([line, 1], 10, -.9)); assert.ok(inBay([line, -1], 10, -.8)); assert.ok(!inBay([line, 1], 10, 3)); assert.ok(!inBay([line, 1], 22, .8));
 });
 

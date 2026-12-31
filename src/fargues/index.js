@@ -1,15 +1,13 @@
-// La Font d'en Fargues: the garden walls, railings, hedges, gates and garden trees of its villas. docs/FARGUES.md
-// A part of the moving window (src/cells.js) that does nothing at all outside six cells. What is drawn is in build.js, fetched with the walls themselves the first time one of the six is built.
 import { KERB } from '../ground.js';
 import { Grid } from '../streets.js';
 import { CELL } from '../pack.js';
 import { hash } from '../data.js';
 import { GATE, HEDGE, GAP, BACK, away, ousts } from './rules.js';
 
-const TALL = [1.9, 2, 1.75, 1.2, 1.95]; // railing on a plinth, high wall, hedge on a plinth, low wall, gate
+const TALL = [1.9, 2, 1.75, 1.2, 1.95];
 const here = c => c.cx >= -2 && c.cx <= 0 && c.cz >= -9 && c.cz <= -8;
-const PIECE = 2.6; // metres: the longest piece of wall that is one thing to climb over or to perch on
-const NEAR = 1.9, FAR = 2.6, SLOW = 1.5; // a gate opens for who comes this near, walking at it; it shuts behind her; how slowly one may ride to push it
+const PIECE = 2.6;
+const NEAR = 1.9, FAR = 2.6, SLOW = 1.5;
 
 let got = null, asked = null;
 const ask = () => asked ??= Promise.all([fetch('./data/fargues.json').then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); }), import('./build.js')]).then(([d, B]) => { got = { cells: d.cells, B }; }, e => { console.error('La Font d\'en Fargues: ' + e.message); got = { cells: {} }; });
@@ -27,14 +25,14 @@ export class Fargues {
   /** o: { streets, world, foot, bike } */
   constructor(o) {
     Object.assign(this, o); this.gates = new Grid(8); this.open = []; const grid = this.grid = new Grid(24);
-    this.fleet = { id: 'garden_wall', list: [], grid, o: { live: true }, size: 1.8, a: { items: [], meshes: [] } }; // the pigeon looks through world.fleets for what is solid, and how high it is
+    this.fleet = { id: 'garden_wall', list: [], grid, o: { live: true }, size: 1.8, a: { items: [], meshes: [] } };
   }
   *add(c) {
     const G = yield* gardensOf(c); if (!G?.walls.length) return; const { B } = got, S = this.streets; c.fences = []; c.gates = [];
     if (!this.fleet.a.meshes.length) { this.fleet.a.meshes.push(B.solid(PIECE)); this.world.fleets.push(this.fleet); }
     let n = 0; for (const w of G.walls) {
       const [x0, z0, x1, z1, t] = w; if (t === GAP) continue; const L = Math.hypot(x1 - x0, z1 - z0), k = t === GATE ? 1 : Math.ceil(L / PIECE), yaw = Math.atan2(z1 - z0, x1 - x0), at = i => [x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k];
-      for (let i = 0; i < k; i++) { const a = at(i), b = at(i + 1), q = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, y: KERB, yaw, scale: [L / k / PIECE, TALL[t]] }, wall = S.wall(...a, ...b, 'low'); if (t !== HEDGE) { this.grid.add(q, q.x, q.z, q.x, q.z); c.fences.push(q); } /* a hedge has no top to stand on */ if (t === GATE) { const gate = { x: q.x, z: q.z, w, wall, c, turn: 0, shut: true, L, q }; this.gates.add(gate, q.x, q.z, q.x, q.z); c.gates.push(gate); } }
+      for (let i = 0; i < k; i++) { const a = at(i), b = at(i + 1), q = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, y: KERB, yaw, scale: [L / k / PIECE, TALL[t]] }, wall = S.wall(...a, ...b, 'low'); if (t !== HEDGE) { this.grid.add(q, q.x, q.z, q.x, q.z); c.fences.push(q); } if (t === GATE) { const gate = { x: q.x, z: q.z, w, wall, c, turn: 0, shut: true, L, q }; this.gates.add(gate, q.x, q.z, q.x, q.z); c.gates.push(gate); } }
       if (t === HEDGE) { const ux = -(z1 - z0) / L * BACK, uz = (x1 - x0) / L * BACK; S.wall(x0 + ux, z0 + uz, x1 + ux, z1 + uz, 'low'); }
       if (++n % 200 === 0) yield;
     }
@@ -42,7 +40,6 @@ export class Fargues {
   }
   *remove(c) { for (const q of c.fences || []) this.grid.take(q, q.x, q.z, q.x, q.z); for (const g of c.gates || []) this.gates.take(g, g.x, g.z, g.x, g.z); if (c.gates?.length && this.open.length) { this.open = this.open.filter(g => g.c !== c); got.B.swing(this.open); } c.fences = c.gates = c.gardens = c.hedges = null; yield; }
 
-  /** Trees and hedges for src/green/index.js. all: what it is about to plant in the cell. */
   *plant(c, all, kinds, names, hedge) {
     const G = c.gardens; if (!G || !got.B) return; let n = 0;
     for (const q of G.trees) { const o = got.B.tree(q, kinds, names); if (!o) continue; o.y = KERB; o.pit = 0; all.push(o); this.streets.post(o.x, o.z, Math.max(.1, (o.kind.geo.userData.girth || .1) * o.sx * 1.15)); if (++n % 200 === 0) yield; }

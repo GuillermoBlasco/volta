@@ -1,8 +1,5 @@
-// The numbers of the blue zone and of the tow service, without the game around them. Euros, seconds and metres.
 export const TICKET = 3, LASTS = 180, FINE = 60, FEE = 150;
-/** The warden does not come at once. */
 const WARDEN = 45;
-/** Left in the road this long while she is this far away; only this near to Plaça de Catalunya. */
 export const TOW = { after: 45, far: 60, within: 3200 };
 
 /** hour: 0 to 24 on the city's clock. */
@@ -10,7 +7,6 @@ export const paying = hour => hour >= 9 && hour < 20;
 /** Is there a fine on the windscreen? blue: it stands in a blue bay. gone: seconds since she left it. paid: seconds her ticket lasts. */
 export const fined = ({ blue, hour, gone, paid }) => blue && paying(hour) && gone >= WARDEN && gone > paid;
 
-/** Streets wider than this have bays along the kerb, painted or not, and this deep (src/road/paint.js). */
 const ROOMY = 6.4, BAY = 2.1;
 /** Does a car stand where others drive? across: metres from the middle of a street of this width to the middle of the car. */
 export const inTheWay = (across, width) => Math.abs(across) < width / 2 - (width > ROOMY ? BAY : 0) - .3;

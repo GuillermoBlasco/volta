@@ -1,30 +1,27 @@
-// What can be climbed, and which way her feet go while she does it. Plain sums: no three.js, no page. Who looks at the town is look.js, who moves her is body.js.
-// Places are { x, y, z }, y counted like the feet she starts from. The way she goes is a direction of length 1: dx, dz.
 import { clamp } from '../data.js';
 
 export const CLIMB = {
-  min: .5, max: 2.2, // metres over her feet: lower is a step or a jump, higher is out of reach
-  reach: 1, ahead: .08, // metres to her hand from the middle of her body; seconds of running that count as well
-  vault: 1.15, thick: .9, // what she goes over without stopping: how high, how deep
-  fast: .45, slow: .9, // seconds for the lowest and the highest
-  off: .34, drop: 1.3, // metres to the wall while she goes up; how far down she lets herself on the other side
+  min: .5, max: 2.2,
+  reach: 1, ahead: .08,
+  vault: 1.15, thick: .9,
+  fast: .45, slow: .9,
+  off: .34, drop: 1.3,
 };
-const FALL = 16; // metres a second each second: a little more than nature, so that it does not float
+const FALL = 16;
 export const ease = (t, a, b) => { const k = clamp((t - a) / (b - a || 1e-6), 0, 1); return k * k * (3 - 2 * k); };
 export const climbTime = height => CLIMB.fast + (CLIMB.slow - CLIMB.fast) * clamp((height - CLIMB.min) / (CLIMB.max - CLIMB.min), 0, 1);
 
 /** Is there something to climb towards dx, dz? null: no, so she jumps. w: Look. Whatever it returns has been gone through with her body first: no wall is crossed, and there is room where it ends.
  *  { kind: 'up' (she stays on it) | 'over', from, start, to, dx, dz, height, time, k1, k2, near, lag, speed } */
 export function planClimb(w, feet, dx, dz, speed = 0) {
-  const far = CLIMB.reach + Math.max(0, speed) * CLIMB.ahead; return plan(w, feet, dx, dz, speed, w.front(feet, dx, dz, far)) || plan(w, feet, dx, dz, speed, w.front(feet, dx, dz, far, true)); // what she can lay a hand on, and then what is only as high as her knee: the nose of a car
+  const far = CLIMB.reach + Math.max(0, speed) * CLIMB.ahead; return plan(w, feet, dx, dz, speed, w.front(feet, dx, dz, far)) || plan(w, feet, dx, dz, speed, w.front(feet, dx, dz, far, true));
 }
 function plan(w, feet, dx, dz, speed, f) {
   if (!f || f.hard) return null;
   const facing = -(f.nx * dx + f.nz * dz);
-  if (facing < .45) return null; // along a wall, not at it
+  if (facing < .45) return null;
   const hx = feet.x + dx * f.d, hz = feet.z + dz * f.d;
-  if (facing < .92) { dx = -f.nx; dz = -f.nz; } // at a slant she turns to face it
-  // the shape of what lies behind the edge, every ten centimetres
+  if (facing < .92) { dx = -f.nx; dz = -f.nz; }
   const h = [], level = [];
   for (let i = 0; i < 15; i++) {
     const s = .04 + i * .1, d = w.down(hx + dx * s, feet.y + CLIMB.max + .12, hz + dz * s);
@@ -33,12 +30,11 @@ function plan(w, feet, dx, dz, speed, f) {
   }
   const at = (s, y) => ({ x: hx + dx * s, y, z: hz + dz * s });
   const start = at(-Math.min(f.d * facing, CLIMB.off), feet.y);
-  const free = (y, s) => w.clear({ ...start, y: feet.y + .35 }, { ...start, y }) && w.clear({ ...start, y }, at(s, y)); // straight up beside it, then straight on
+  const free = (y, s) => w.clear({ ...start, y: feet.y + .35 }, { ...start, y }) && w.clear({ ...start, y }, at(s, y));
   const made = (kind, height, to) => ({ kind, from: { ...feet }, start, to, lip: at(0, feet.y + height), dx, dz, height, time: 0, k1: 0, k2: 1, near: 0, lag: 1, speed: 0 });
 
   const lip = Math.max(...h.slice(0, 3));
   if (lip >= CLIMB.min && lip <= CLIMB.vault) {
-    // the first foot of ground behind it with room for her; what stands before it (the seat of a bench, seen from the front) makes her go up sooner
     let peak = lip, near = f.d; for (let u = .1; u < f.d; u += .1) if (w.down(feet.x + (hx - feet.x) * u / f.d, feet.y + 1.2, feet.z + (hz - feet.z) * u / f.d).y - feet.y > .2) { near = u; break; }
     for (let i = 1; i < h.length && .04 + i * .1 <= CLIMB.thick + .1 && peak <= CLIMB.vault; i++) {
       if (h[i] >= peak - .35) { peak = Math.max(peak, h[i]); continue; }
@@ -46,11 +42,10 @@ function plan(w, feet, dx, dz, speed, f) {
       const o = made('over', peak, at(s, feet.y + Math.max(peak - .35, y + .04))), D = Math.hypot(o.to.x - feet.x, o.to.z - feet.z), across = o.near = Math.min(D - s, near);
       o.lag = 1 + clamp((.9 - across) / .5, 0, 1); o.k1 = clamp((across + .05) / D, .25 + .1 * (o.lag - 1), .6);
       o.time = Math.max(.36, D / clamp(speed, 3.4, 9), peak * (speed > 6 ? .08 : .14) / o.k1); o.k2 = clamp((D - s + far) / D, o.k1 + .05, .85); o.speed = Math.max(speed, 2.6);
-      o.to.y = Math.max(g.y + .04, feet.y + peak + .02 - .5 * FALL * ((1 - o.k2) * o.time) ** 2); // she is let go in the air, already falling, and lands like after a jump
+      o.to.y = Math.max(g.y + .04, feet.y + peak + .02 - .5 * FALL * ((1 - o.k2) * o.time) ** 2);
       if (w.along(t => climbAt(o, t * o.time, {}))) return o;
     }
   }
-  // on top: the first level place that carries her and has room
   for (const s of [.34, .44, .54, .64, .74, .84, .94, .24, .14]) {
     const i = Math.round((s - .04) / .1); if (i >= h.length) continue;
     const y = Math.max(...h.slice(Math.max(0, i - 2), i + 3)); if (y < CLIMB.min || y > CLIMB.max || h[i] < y - .12 || level[i] < .75) continue;
@@ -63,7 +58,7 @@ function plan(w, feet, dx, dz, speed, f) {
 export function climbAt(c, t, out) {
   const k = clamp(t / c.time, 0, 1), A = c.from, B = c.to;
   if (c.kind === 'over') {
-    const top = A.y + c.height + .02, D = Math.hypot(B.x - A.x, B.z - A.z) || 1, q = c.lag > 1 ? (k < c.k1 ? c.near * (k / c.k1) ** c.lag : c.near + (D - c.near) * (k - c.k1) / (1 - c.k1)) / D : k; // close to it she goes up first and then on
+    const top = A.y + c.height + .02, D = Math.hypot(B.x - A.x, B.z - A.z) || 1, q = c.lag > 1 ? (k < c.k1 ? c.near * (k / c.k1) ** c.lag : c.near + (D - c.near) * (k - c.k1) / (1 - c.k1)) / D : k;
     out.x = A.x + (B.x - A.x) * q; out.z = A.z + (B.z - A.z) * q; out.y = k < c.k2 ? A.y + (top - A.y) * ease(k, 0, c.k1) : top + (B.y - top) * ((k - c.k2) / (1 - c.k2)) ** 2; return out;
   }
   const near = ease(k, 0, .25), up = ease(k, .05, .72), on = ease(k, .56, 1), S = c.start;
@@ -72,12 +67,11 @@ export function climbAt(c, t, out) {
 /** Metres a second downwards when she lets go on the other side. */
 export const letGo = c => 2 * (c.from.y + c.height + .02 - c.to.y) / (1 - c.k2) / c.time;
 
-// ---------- ladders. l: { x, z, dx, dz, y0, y1 }: where it is fixed, the way into the wall, the ground below and the roof, both true heights
 export const LADDER = {
-  rung: .3, out: .17, half: .21, rail: .33, // metres between rungs, from the wall to them, from the middle to a rail
-  gap: .42, inside: .9, speed: 3, // from the wall to her feet; how far in she stands on the roof; metres a second
-  mount: .28, over: .75, // seconds to take hold, and from the last rung to the roof
-  below: .85, swing: .42, // her feet end so far under the edge; how much of a round a hand or a foot is in the air
+  rung: .3, out: .17, half: .21, rail: .33,
+  gap: .42, inside: .9, speed: 3,
+  mount: .28, over: .75,
+  below: .85, swing: .42,
 };
 /** A place before the ladder: out metres from the wall, side metres to the right of somebody who faces it. */
 export const ladderPoint = (l, out, side = 0) => ({ x: l.x - l.dx * out - l.dz * side, z: l.z - l.dz * out + l.dx * side });
@@ -88,7 +82,6 @@ export function ladderGrab(l, p, dx, dz, far) {
   if (Math.abs(p.y - l.y0) < .8 && q.out > -.1 && q.out < (far ? 1.25 : .72) && side < (far ? .75 : .6) && into > (far ? .35 : .7)) return 'low';
   if (p.y > l.y1 - .5 && p.y < l.y1 + 1.3 && q.out > (far ? -1.7 : -1.25) && q.out < .35 && side < (far ? .8 : .7) && into < (far ? -.35 : -.6)) return 'high'; return null;
 }
-/** Somebody on a ladder. exit: { x, y, z, lip }: where she stands on the roof, and the highest thing before it. want: 1 up, -1 down. state: 'grab' 'on' 'exit' 'top' 'ground' */
 export class Ride {
   constructor(l, from, exit, high) { this.l = l; this.from = { ...from }; this.pos = { ...from }; this.exit = exit; this.high = high; this.state = 'grab'; this.t = 0; this.end = exit.lip - LADDER.below; this.y = high ? this.end : l.y0; this.k = high ? 1 : 0; }
   get height() { return this.pos.y - this.l.y0; }
@@ -96,7 +89,7 @@ export class Ride {
     const { l, pos } = this; this.t += dt;
     if (this.state === 'grab' && this.high) { this.k = 1 - clamp(this.t / LADDER.over, 0, 1); this.over(this.from); if (!this.k) this.state = 'on'; return this.state; }
     if (this.state === 'exit') { this.k = clamp(this.k + dt / LADDER.over, 0, 1); this.over(this.exit); if (this.k >= 1) this.state = 'top'; return this.state; }
-    const go = want ? want * LADDER.speed : clamp((restHeight(this.y - l.y0) + l.y0 - this.y) / Math.max(dt, 1e-4), -.5, .5); /* standing still she ends the step, all four on their rungs */ this.y = Math.min(this.end, this.y + go * dt);
+    const go = want ? want * LADDER.speed : clamp((restHeight(this.y - l.y0) + l.y0 - this.y) / Math.max(dt, 1e-4), -.5, .5); this.y = Math.min(this.end, this.y + go * dt);
     const k = ease(this.t, 0, LADDER.mount), a = ladderPoint(l, LADDER.gap); if (k >= 1 && this.state === 'grab') this.state = 'on'; pos.x = this.from.x + (a.x - this.from.x) * k; pos.z = this.from.z + (a.z - this.from.z) * k; pos.y = this.y;
     if (want < 0 && this.y <= l.y0 + .02) { pos.y = this.y = l.y0; this.state = 'ground'; } else if (want > 0 && this.y >= this.end - 1e-4) { this.state = 'exit'; this.k = 0; } this.y = Math.max(l.y0, this.y); return this.state;
   }

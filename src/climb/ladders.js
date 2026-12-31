@@ -1,12 +1,11 @@
-// The ladders themselves: which are near, how they are drawn, and whether the house behind one is still what it was when tools/ladders.mjs chose it. docs/CLIMB.md
 import * as THREE from 'three';
 import { hash } from '../data.js';
 import { H } from '../land.js';
 import { box, cyl, merge, rod } from '../shapes.js';
 import { LADDER, ladderPoint } from './rules.js';
 
-const DRAWN = 170, GONE = 220, SOLID = 40, FORGET = 330, AGAIN = 5; // metres: drawn, taken away, its house made solid, that forgotten again; looks until a ladder without a house is tried once more, for the house may not be built yet
-const IRON = 0x6b6862, RUST = 0x6a3d24, YELLOW = 0xe8b21e, PAINT = 2.05, RAIL = 1.05, CAGE = 2.6, HOOP = .9, TALL = 4.2; // yellow up to a man's height and above the edge; a cage from there up on whatever is taller than TALL
+const DRAWN = 170, GONE = 220, SOLID = 40, FORGET = 330, AGAIN = 5;
+const IRON = 0x6b6862, RUST = 0x6a3d24, YELLOW = 0xe8b21e, PAINT = 2.05, RAIL = 1.05, CAGE = 2.6, HOOP = .9, TALL = 4.2;
 let paint = null;
 
 export const topRung = high => Math.floor((high - .05) / LADDER.rung);
@@ -16,7 +15,7 @@ function shape(high, roof, seed) {
   for (let k = 1; k <= n; k++) L.push(cyl(.0135, .0135, half * 2, col(k * rung, k), 6, 0, k * rung, out, 0, 0, Math.PI / 2));
   for (const s of [-1, 1]) {
     for (let y = 0, i = 0; y < high - .3; i++) { const h = Math.min(y < PAINT ? PAINT - y : 2.4, high - .3 - y); L.push(box(.014, h, .055, col(y, i + 90), s * half, y + h / 2, out)); y += h; }
-    L.push(rod([s * half, high - .32, out], [s * rail, high + .02, out], .018, IRON), rod([s * rail, high, out], [s * rail, high + RAIL, out], .018, YELLOW), rod([s * rail, high + RAIL, out + .01], [s * rail, high + RAIL, -.42], .018, YELLOW), rod([s * rail, high + RAIL, -.42], [s * rail, roof - .02, -.42], .018, YELLOW)); // over the edge the rails step apart and turn in
+    L.push(rod([s * half, high - .32, out], [s * rail, high + .02, out], .018, IRON), rod([s * rail, high, out], [s * rail, high + RAIL, out], .018, YELLOW), rod([s * rail, high + RAIL, out + .01], [s * rail, high + RAIL, -.42], .018, YELLOW), rod([s * rail, high + RAIL, -.42], [s * rail, roof - .02, -.42], .018, YELLOW));
     for (let k = 2; k <= n; k += 7) L.push(box(.03, .03, out, IRON, s * (half + .018), k * rung + .07, out / 2), box(.075, .13, .012, IRON, s * (half + .018), k * rung + .07, .006));
   }
   if (high > TALL) {

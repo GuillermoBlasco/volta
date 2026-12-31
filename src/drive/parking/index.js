@@ -6,19 +6,15 @@ import { hour } from '../../transit/clock.js';
 import { Marks } from '../race/marks.js';
 import { FEE, FINE, LASTS, TICKET, TOW, fined, inBay, inTheWay, paying } from './rules.js';
 
-/** How far from the car, and for how long, the meter asks; how near to the pound its mark shows, and E works. */
 const METER = 7, ASKS = 25, SEEN = 60, REACH = 3;
-const [CX, CZ] = project(41.38702, 2.17005); // Plaça de Catalunya
+const [CX, CZ] = project(41.38702, 2.17005);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** What happens to a car she gets out of: a ticket or a fine in a blue bay, and the council's tow truck, which nobody ever sees, if it stands in the road. docs/PARKING.md */
 export class Parking {
   constructor(drive) {
     this.drive = drive;
     this.t = 0;
-    /** The car she sat in a moment ago: a vehicle of the traffic, or the body of her own. */
     this.was = null;
-    /** The one she got out of last, and the one that stands in the way. */
     this.parked = this.left = null;
     drive.foot.more.push({ key: k => k === 'use' && this.atPound && this.counter(), hint: () => this.atPound ? '<kbd class="tap">E</kbd> Car pound' : '' });
   }
@@ -45,7 +41,7 @@ export class Parking {
     }
     if (this.parked?.blue) this.meter();
     if (this.left) this.tow(dt);
-    if (saved.pound && !this.towed) { delete saved.pound; D.save(); } // she has a new one from Saló Motors
+    if (saved.pound && !this.towed) { delete saved.pound; D.save(); }
     if (saved.pound || this.signed) this.sign(dt);
   }
 
@@ -76,7 +72,6 @@ export class Parking {
     D.ui.toast(`Parking fine: €${taken}`, 'Blue zone, no ticket.', taken < FINE ? `It is €${FINE}. That was all you had.` : '', 4000);
   }
 
-  // ---------- the blue zone
   meter() {
     const D = this.drive, p = this.parked, F = D.foot, { ask } = F;
     const near = !D.on && this.t - p.at < ASKS && distance(F.pos, p) < METER && paying(hour());
@@ -98,7 +93,6 @@ export class Parking {
     D.ui.toast('Ticket paid', 'You can leave the car for a while.', '', 3000);
   }
 
-  // ---------- the tow service
   tow(dt) {
     const D = this.drive, { left } = this, b = this.body(left.car), eye = bird.on ? bird.pos : D.bike.pos;
     if (!b) return void (this.left = null);
