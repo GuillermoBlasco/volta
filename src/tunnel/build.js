@@ -4,10 +4,10 @@ import { aloof } from '../land.js';
 import { SIZE } from './bore.js';
 
 /** What a surface is made of. */
-const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, PITCH = 8, TUBE = 1.5, HANG = .14, OUT = 2.35, DAY = 9, BOUNCE = .3;
+const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, DARK = 14, GIRDER = 15, UNDER = 16, PITCH = 8, TUBE = 1.5, HANG = .14, OUT = 2.35, DAY = 9, BOUNCE = .3;
 const { half: HALF, wall: W, clear: CLEAR, rail: RAIL } = SIZE, FULL = HALF + W;
-/** How a ramp is clad: panels, the parapet over them, its height, how far it stands out over the panels, the strip in the middle. */
-const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY } }, LINING = { rust: RUSTY }, OVER = .07, FIT = 11;
+/** How a ramp is clad (deck: a steel deck crosses it aslant before the roof begins): panels, the parapet over them, its height, how far it stands out over the panels, the strip in the middle. */
+const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY }, deck: { panel: DARK, edge: GIRDER, high: .6, strip: PAVED, deck: true } }, LINING = { rust: RUSTY }, OVER = .07, FIT = 11, SKEW = 6;
 
 class Sheet {
   constructor() { this.P = []; this.N = []; this.T = []; this.L = []; this.I = []; }
@@ -36,6 +36,10 @@ vec3 made() {
   if (k == 10.) { vec2 q = abs(fract(vT.xy / .4) - .5); return vec3(.36, .33, .29) * (.75 + .5 * n2.r) * (.9 + .2 * n1.g) * (1. - .3 * smoothstep(.47, .49, max(q.x, q.y))); }
   if (k == 11.) return vec3(.3, .32, .34);
   if (k == 12.) { float up = vT.y; vec3 c = vec3(.27, .135, .075) * (.75 + .5 * n2.g) * (1. - .5 * line(mod(vT.x, 1.2) - .6, .012)); c = mix(vec3(.36, .35, .32) * (.7 + .6 * n2.r), c, smoothstep(.5, .52, up)); return mix(c, vec3(.13, .125, .12), smoothstep(2.7, 2.72, up)); }
+  if (k == 14.) { /* nearly black panels that end in steps over pale concrete */
+    float up = vT.y, i = floor(vT.x / 1.8), low = .75 + .22 * floor(3. * fract(sin(i * 12.9898) * 43758.5453)), rib = line(mod(vT.x, 1.8), .02), plank = line(mod(up, .4), .012); vec3 c = vec3(.034, .032, .034) * (.65 + .7 * n2.g) * (1. - .5 * rib) * (1. - .45 * plank); return mix(vec3(.43, .42, .39) * (.7 + .6 * n2.r) * (1. - .35 * smoothstep(.4, .75, n1.r)), c, smoothstep(low - .01, low + .01, up)); }
+  if (k == 15.) return vec3(.3, .325, .34) * (.82 + .36 * n2.r) * (1. - .35 * line(mod(vT.x, 6.) - 3., .012));
+  if (k == 16.) return vec3(.085, .088, .09) * (.7 + .6 * n2.g) * (1. - .55 * max(line(mod(vT.x, 1.6) - .8, .09), line(mod(vT.y, 2.2) - 1.1, .12)));
   if (k == 13.) return vec3(.85);
   if (k == 4.) return vec3(.42, .41, .385) * (.75 + .5 * n2.r) * (1. - .4 * line(mod(vT.x, 4.) - 2., .012));
   return vec3(1.);
@@ -62,6 +66,16 @@ export function buildBore(b, M, ground, medians = [], shared = false) {
   const rail = (P, n) => { const R = .045; /* a tube on posts; P: points on top of the parapet */
     for (const [w, h, u, v] of [[-R, 0, -R, 2 * R], [-R, 2 * R, R, 2 * R], [R, 2 * R, R, 0]]) open.skin(P.map(([x, y, z], i) => { const [nx, , nz] = n(i); return [[x + nx * w, y + .42 + h, z + nz * w, i, 0], [x + nx * u, y + .42 + v, z + nz * u, i, 1]]; }), STEEL, i => w === u ? times(n(i), Math.sign(w)) : up);
     for (let i = 1; i < P.length - 1; i += 2) { const [x, y, z] = P[i], [nx, , nz] = n(i), T = [-nz, 0, nx]; for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const N = [nx * c + T[0] * d, 0, nz * c + T[2] * d], Q = [-N[2], 0, N[0]]; open.skin([-R, R].map(q => [0, .44].map(h => [x + N[0] * R + Q[0] * q, y + h, z + N[2] * R + Q[2] * q, q, h])), STEEL, () => N); } } };
+  /** An upright box: x, z its middle, from y0 to y1, reaching a along dir and c across it. */
+  const box = (x, z, y0, y1, a, c, dir, kind) => { const e = [dir[2] * -1, 0, dir[0]], P = (i, j, y) => [x + dir[0] * a * i + e[0] * c * j, y, z + dir[2] * a * i + e[2] * c * j]; for (const [i, j, n] of [[1, 0, dir], [-1, 0, times(dir, -1)], [0, 1, e], [0, -1, times(e, -1)]]) open.skin([-1, 1].map(q => [y0, y1].map(y => [...P(i || q, j || q, y), q * a, y - y0])), kind, () => n); open.skin([-1, 1].map(i => [-1, 1].map(j => [...P(i, j, y1), i, j])), kind, () => up); open.skin([-1, 1].map(i => [-1, 1].map(j => [...P(i, j, y0), i, j])), kind, () => [0, -1, 0]); };
+  /** A piece of the steel deck that crosses the cutting aslant. rows: its underside, lines of corners from the roof out to the girder; edge: the girder's line on the map; low: its underside there; out: the way it looks. */
+  const deck = (rows, edge, low, out) => {
+    const lie = (x, z) => ground(x, z) + .06, last = edge.length - 1, span = Math.hypot(edge[last][0] - edge[0][0], edge[last][1] - edge[0][1]), far = i => span * i / last;
+    open.skin(rows.map(r => r.map(q => [...q, 0, .55])), UNDER, () => [0, -1, 0]); open.skin(rows.map(r => r.map(([x, , z, u, v]) => [x, lie(x, z), z, u, v])), PAVED, () => up);
+    const y0 = i => low[i] - .22, y1 = i => Math.max(lie(...edge[i]), low[i] + .35) + .3, at = (i, y, d) => [edge[i][0] + out[0] * d, y, edge[i][1] + out[2] * d];
+    open.skin(edge.map((_, i) => [[...at(i, y0(i), .06), far(i), 0], [...at(i, y1(i), .06), far(i), 1]]), GIRDER, () => out); open.skin(edge.map((_, i) => [[...at(i, y0(i), .06), far(i), 0], [...at(i, y0(i), -.3), far(i), 1]]), GIRDER, () => [0, -1, 0]); open.skin(edge.map((_, i) => [[...at(i, y1(i), .06), far(i), 0], [...at(i, y1(i), -.3), far(i), 1]]), GIRDER, () => up); open.skin(edge.map((_, i) => [[...at(i, lie(...edge[i]) - .1, -.3), far(i), 0], [...at(i, y1(i), -.3), far(i), 1]]), GIRDER, () => times(out, -1)); open.skin(edge.map((_, i) => [[...at(i, y0(i), -.3), far(i), 0], [...at(i, low[i], -.3), far(i), 1]]), GIRDER, () => times(out, -1));
+    rail(edge.map((_, i) => at(i, y1(i), -.12)), () => out);
+  };
   /** The outer sides of a ramp with panels, and the kerb of the strip instead of the inner one. */
   function clad(a, e, S, look, strip, shade) {
     for (const k of strip ? [1] : [-1, 1]) {
@@ -76,15 +90,20 @@ export function buildBore(b, M, ground, medians = [], shared = false) {
     }
   }
   for (const m of medians) {
-    const look = LOOKS[m.look], R = m.rows, across = r => { const x = r.c[0] - r.a[0], z = r.c[1] - r.a[1], l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }, on = (r, t, y = 0) => [r.a[0] + (r.c[0] - r.a[0]) * t, r.ya + (r.yc - r.ya) * t + y, r.a[1] + (r.c[1] - r.a[1]) * t], wide = r => Math.hypot(r.c[0] - r.a[0], r.c[1] - r.a[1]), rim = r => .16 / wide(r), soft = r => look.strip === IVY ? .22 * Math.min(1, (r.up - .12) / .1) : 0;
-    for (const [t, k] of [[0, -1], [1, 1]]) { open.skin(R.map(r => [[...on(r, t), r.s, 0], [...on(r, t, r.up), r.s, r.up]]), STONE, i => times(across(R[i]), k)); open.skin(R.map(r => [t, t ? 1 - rim(r) : rim(r)].map(q => [...on(r, q, r.up), r.s, q])), STONE, () => up); }
-    open.skin(R.map(r => [0, .12, .3, .5, .7, .88, 1].map((q, i) => { const t = rim(r) + (1 - 2 * rim(r)) * q; return [...on(r, t, r.up + soft(r) * [0, .85, 1, .9, 1, .85, 0][i] * (.8 + .2 * Math.sin(r.s * 1.7 + i * 2))), r.s, t * wide(r)]; })), look.strip, () => up);
+    const look = LOOKS[m.look], R = m.rows, across = r => { const x = r.c[0] - r.a[0], z = r.c[1] - r.a[1], l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }, on = (r, t, y = 0) => [r.a[0] + (r.c[0] - r.a[0]) * t, r.ya + (r.yc - r.ya) * t + y, r.a[1] + (r.c[1] - r.a[1]) * t], top = (r, t, y = 0) => { const p = on(r, t); return [p[0], r.top + y, p[2]]; }, wide = r => Math.hypot(r.c[0] - r.a[0], r.c[1] - r.a[1]), rim = r => .16 / wide(r), soft = r => look.strip === IVY ? .22 * Math.min(1, (r.up - .12) / .1) : 0;
+    for (const [t, k] of [[0, -1], [1, 1]]) { open.skin(R.map(r => [[...on(r, t), r.s, 0], [...top(r, t), r.s, r.up]]), STONE, i => times(across(R[i]), k)); open.skin(R.map(r => [t, t ? 1 - rim(r) : rim(r)].map(q => [...top(r, q), r.s, q])), STONE, () => up); }
+    open.skin(R.map(r => [0, .12, .3, .5, .7, .88, 1].map((q, i) => { const t = rim(r) + (1 - 2 * rim(r)) * q; return [...top(r, t, soft(r) * [0, .85, 1, .9, 1, .85, 0][i] * (.8 + .2 * Math.sin(r.s * 1.7 + i * 2))), r.s, t * wide(r)]; })), look.strip, () => up);
     // the head of the strip: a wall between the two openings, pale at its edges, and the beam that runs on over it
-    const h = m.head, back = m.end ? 1 : -1, y = [Math.sin(b.yaw(h.s)), 0, -Math.cos(b.yaw(h.s))], out = times(y, back), set = (p, d) => [p[0] - out[0] * d, p[1], p[2] - out[2] * d], w = wide(h), pale = Math.min(.45, w / 2), land2 = t => ground(on(h, t)[0], on(h, t)[2]), roof = t => b.floor(h.s) + CLEAR + (m.mate.floor(h.t) - b.floor(h.s)) * t, sill = t => land2(t) + look.high, cut = [0, pale / w, 1 - pale / w, 1];
+    const h = m.head, back = m.end ? 1 : -1, y = [Math.sin(b.yaw(h.s)), 0, -Math.cos(b.yaw(h.s))], chord = across(h), n = [-chord[2], 0, chord[0]], out = times(n, Math.sign((n[0] * y[0] + n[2] * y[2]) * back) || 1), set = (p, d) => [p[0] - out[0] * d, p[1], p[2] - out[2] * d], w = wide(h), pale = Math.min(.45, w / 2), land2 = t => ground(on(h, t)[0], on(h, t)[2]), roof = t => b.floor(h.s) + CLEAR + (m.mate.floor(h.t) - b.floor(h.s)) * t, sill = t => land2(t) + look.high, cut = [0, pale / w, 1 - pale / w, 1];
     for (let i = 0; i < 3; i++) open.skin([cut[i], cut[i + 1]].map(t => [[...on(h, t), t * w, 0, 0, .8], [...on(h, t, roof(t) - on(h, t)[1]), t * w, 4, 0, .6]]), i === 1 ? look.panel : STONE, () => out);
     const T = [0, .25, .5, .75, 1], at = (t, y, d = 0) => { const p = on(h, t); return set([p[0], y, p[2]], d); };
     open.skin(T.map(t => [[...at(t, roof(t)), t * w, 0], [...at(t, sill(t)), t * w, 1]]), look.edge, () => out); open.skin(T.map(t => [[...at(t, sill(t)), t * w, 0], [...at(t, sill(t), W), t * w, W]]), look.edge, () => up); open.skin(T.map(t => [[...at(t, land2(t) - .4, W), t * w, 0], [...at(t, sill(t), W), t * w, 1]]), look.edge, () => times(out, -1));
     rail(T.map(t => at(t, sill(t), W / 2)), () => out);
+    if (look.deck) { /* the deck goes on over the strip, on a pillar */
+      const s0 = h.s + (m.end ? 0 : -SKEW), t0 = h.t - (m.end ? SKEW : 0), A = b.at(s0, -HALF), C = m.mate.at(t0, -HALF), ya = b.floor(h.s) + CLEAR, yc = m.mate.floor(h.t) + CLEAR, rows = [[h.a, A], [h.c, C]].map(([p, q], i) => [p, q].map(([x, z], j) => [x, i ? yc : ya, z, i * w, j * SKEW]));
+      deck(rows, [A, C], [ya, yc], out);
+      const [px, pz] = [(A[0] + C[0]) / 2 - out[0] * .7, (A[1] + C[1]) / 2 - out[2] * .7], foot = Math.min(...R.map(r => r.top)), head = Math.min(ya, yc) - .1; box(px, pz, foot, head - .7, .32, .26, chord, STONE); box(px, pz, head - .7, head + .1, .55, .36, chord, STONE); box(px, pz, foot, foot + 1, .6, .42, chord, STONE);
+    }
   }
   for (const [a, e] of [[0, b.a], [b.b, b.long]]) {
     const S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5);
@@ -96,10 +115,11 @@ export function buildBore(b, M, ground, medians = [], shared = false) {
       open.skin(S.map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(s)), s, RAIL + .4]]), STONE, i => times(side(S[i]), k));
       const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([HALF, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, RAIL + .4]]), STONE, () => times(dir, a ? 1 : -1));
     }
-    const m = a ? b.b : b.a, back = m + (a ? -W : W), out = [Math.sin(b.yaw(m)), 0, -Math.cos(b.yaw(m))], cols = [-1, -.5, 0, .5, 1].map(k => k * FULL), high = look?.high ?? RAIL, FACE = look?.edge ?? STONE, top = o => land(m, o) + high;
+    const m = a ? b.b : b.a, back = m + (a ? -W : W), out = [Math.sin(b.yaw(m)), 0, -Math.cos(b.yaw(m))], cols = [-1, -.5, 0, .5, 1].map(k => k * FULL), sign = a ? 1 : -1, reach = o => m + sign * SKEW * (a ? o + HALF : HALF - o) / (2 * HALF), high = look?.high ?? RAIL, FACE = look?.edge ?? STONE, top = o => land(m, o) + high;
     open.skin(cols.map(o => { const y0 = b.floor(m) + CLEAR; return [[...point(m, o, y0), o, 0], [...point(m, o, top(o)), o, top(o) - y0]]; }), FACE, () => times(out, a ? 1 : -1));
     open.skin(cols.map(o => [[...point(m, o, top(o)), o, 0], [...point(back, o, top(o)), o, W]]), FACE, () => up);
     open.skin(cols.map(o => [[...point(back, o, land(back, o) - .4), o, 0], [...point(back, o, top(o)), o, RAIL + .4]]), FACE, () => times(out, a ? -1 : 1));
+    if (look?.deck) { const C = [-1, -.5, 0, .5, 1].map(k => k * HALF), edge = C.map(o => b.at(reach(o), o)), l = Math.hypot(edge[4][0] - edge[0][0], edge[4][1] - edge[0][1]), n = [-(edge[4][1] - edge[0][1]) / l, 0, (edge[4][0] - edge[0][0]) / l], y = b.floor(m) + CLEAR; deck(C.map(o => [0, .5, 1].map(t => { const s = m + (reach(o) - m) * t; return [...point(s, o, y), o, s]; })), edge, edge.map(() => y), times(n, Math.sign((n[0] * out[0] + n[2] * out[2]) * sign))); }
     if (look) rail(cols.map(o => point((m + back) / 2, o, top(o))), () => out);
     for (const k of [-1, 1]) open.skin([m, back].map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(k * FULL)), s, high + .4]]), FACE, () => times(side(m), k));
   }

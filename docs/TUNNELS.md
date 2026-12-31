@@ -7,7 +7,7 @@ Two tunnels can be driven through, by the player's car and by the cars and vans 
 
 All other tunnels are still left out (docs/MAP.md).
 
-![Into the bore at night, among the traffic inside, and by day](tunnel-look.webp)
+![Lesseps: the ways in from Ronda del General Mitre and from Travessera de Dalt, and the first of them at night](tunnel-look.webp)
 
 ![Travessera de Dalt: the ways in from Ronda del Guinardó and from Travessera de Dalt, and the first of them at night](tunnel-travessera-look.webp)
 
@@ -30,7 +30,9 @@ All other tunnels are still left out (docs/MAP.md).
 
 **Light.** Lamps and daylight are baked. The player's headlamp is added in the shader (`beam()` in `build.js`) with the sums three.js uses for a SpotLight, so that it goes on through the mouth.
 
-**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. `LOOKS` and `LINING` in `build.js` say how each is clad.
+**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. `LOOKS` and `LINING` in `build.js` say how each is clad.
+
+**Roadworks** of the register that lie over a ramp are left out (`src/worksites/index.js`).
 
 **Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramp has 15 %, because the approach streets on the map are short. Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
 
