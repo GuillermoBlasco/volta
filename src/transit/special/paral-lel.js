@@ -1,7 +1,10 @@
 // Paral·lel (2, 3 and the funicular): four tracks side by side, the two inner platforms one broad floor; white panels with loose oblongs in the colour of the line, a light shelf with pale fins over every rim, black above the tracks. The funicular waits in a long white curved room under dark mesh.
-import { usual, close, LETTERS, dice } from './clones/usual.js'; import { tidy } from './clones/hall.js'; import { plan } from './clones/x.js';
+import { usual, close, LETTERS, dice } from './clones/usual.js'; import { plan } from './clones/x.js'; import { DIM } from './clones/halls.js'; import { foyer, paint } from './clones/foyer.js';
 
-export function facts(f) { tidy(f, { ceiling: { kind: 'panel', color: '#55534a', joint: '#1f1e1b', size: [60, 240], gloss: .3 }, floor: { kind: 'terrazzo', color: '#55575a', size: [60, 60], joint: '#36383a', gloss: .7 } }); for (const h of f.halls) h.wall = [{ from: 0, to: 3, kind: 'marble', color: '#7d4029', joint: '#b99b80', size: [90, 60], gloss: .75 }]; }
+/** Both halls as rebuilt with the platforms: a white grid of coffers under the black slab, every second one lit, white panels with stripes in the colours of the two lines, a red one beside the way out (2020). */
+export function facts(f) { for (const h of f.halls) Object.assign(h, { gates: 9, wide: 13.5, high: 3.3, gateAt: h.id === 'ronda-sant-pau' ? .75 : .25, light: DIM, lamps: false, machines: 3, things: ['info', 'plan', 'advert', 'bin'], ceiling: { kind: 'paint', color: '#1a1b1c', gloss: .2 }, floor: { kind: 'stone', color: '#46484b', joint: '#333538', size: [60, 60], gap: .12, gloss: 1.55 }, wall: [{ from: 0, to: 3.4, kind: 'panel', color: '#d6d2c6', joint: '#2b2b2a', size: [90, 400], gap: .8, gloss: .55 }] }); }
+const STRIPES = { colors: ['#4f9d3f', '#a3216f', '#d6d2c6', '#4f9d3f'], size: [.9, 3.2], from: 0, to: 2.95, walls: ['back', 'left', 'right'], share: .22 }, GRID = { f: paint('#cfccc3', .35), every: [1.2, 1.2], h: .36, w: .05 };
+export const dress = foyer({ '*': { coffers: GRID, panels: { size: [1.02, .56], every: [2.4, 2.4], glow: 5 }, patches: STRIPES } });
 
 /** Both halls stand over both lines; L3 and L2 meet on the broad floor between their tracks. From the hall of Nou de la Rambla, behind the gates, a corridor slants down to the funicular. */
 const WHITE = [{ from: 0, to: 1.05, kind: 'marble', color: '#7d4029', joint: '#b99b80', size: [90, 60], gloss: .75 }, { from: 1.05, to: 3, kind: 'panel', color: '#c9c2ae', joint: '#37342e', size: [90, 400], gap: .8, gloss: .5 }];

@@ -5,8 +5,8 @@ const PALE = { kind: 'stone', color: '#c4c1b3', joint: '#96938a', size: [60, 60]
 
 export function facts(f) {
   f.parts[0].high = 5; tidy(f, {}); const [up, down] = f.halls;
-  Object.assign(up, { gates: 10, ownBeam: true, high: 3.5, open: true, gateAt: .3, wide: 15, floor: PALE, ceiling: { kind: 'panel', color: '#6b675f', joint: '#2f2d29', gloss: .5, size: [30, 600] }, light: { amb: [.12, .125, .13], room: [[.3, .3, .3], [.24, .25, .25], [.08, .08, .08]] }, wall: [{ from: 0, to: 4, ...WALL }] });
-  Object.assign(down, { gates: 7, wide: 10.5, ownBeam: true, open: true, gateAt: .35, floor: PALE, ceiling: { kind: 'panel', color: '#55524c', joint: '#3b3935', gloss: .5, size: [120, 600] }, light: { amb: [.075, .073, .068], room: [[.2, .2, .19], [.28, .27, .24], [.07, .07, .065]] }, wall: [{ from: 0, to: 3, ...CREAM }] });
+  Object.assign(up, { gates: 10, beam: false, high: 3.5, open: true, gateAt: .3, wide: 15, floor: PALE, ceiling: { kind: 'panel', color: '#6b675f', joint: '#2f2d29', gloss: .5, size: [30, 600] }, light: { amb: [.12, .125, .13], room: [[.3, .3, .3], [.24, .25, .25], [.08, .08, .08]] }, wall: [{ from: 0, to: 4, ...WALL }] });
+  Object.assign(down, { gates: 7, wide: 10.5, beam: false, open: true, gateAt: .35, floor: PALE, ceiling: { kind: 'panel', color: '#55524c', joint: '#3b3935', gloss: .5, size: [120, 600] }, light: { amb: [.075, .073, .068], room: [[.2, .2, .19], [.28, .27, .24], [.07, .07, .065]] }, wall: [{ from: 0, to: 3, ...CREAM }] });
 }
 const brick = { kind: 'brick', color: '#7d3a2c', joint: '#4d3a30', size: [24, 7], gap: 1, bond: true };
 /** Above: blue pillars and an open front full of daylight. Beneath: piers of red brick along the cream walls. */

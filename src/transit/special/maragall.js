@@ -1,5 +1,5 @@
 // Maragall: L5 is an island in a bend under one stained vault, its name on the walls across the tracks and a bench of pale wood down the middle; L4 was made new in white combed panels and yellow under two great silver ducts. The walk between them is a row of glass boards in white, teal and grey-green, like a bar code.
-import { clone } from './clones/platform.js'; import { dressing, DIM } from './clones/halls.js'; import { plan } from './clones/x.js';
+import { clone } from './clones/platform.js'; import { DIM } from './clones/halls.js'; import { foyer, HELP, paint } from './clones/foyer.js'; import { plan } from './clones/x.js';
 const GREY = { kind: 'terrazzo', color: '#94969b', joint: '#74767b', gloss: 1.7, size: [60, 40], gap: .1 }, COMB = { kind: 'flute', color: '#d9d9d6', joint: '#a9a9a6', gloss: .25, size: [3, 230], gap: .5 }, YELLOW = { kind: 'panel', color: '#d2a80f', joint: '#8a6f0c', gloss: .45, size: [180, 230], gap: .2 }, SILVER = { kind: 'metal', color: '#a7abad', gloss: .6 };
 
 async function l4(b) {
@@ -28,8 +28,10 @@ async function l5(b) {
 export const platform = clone((b, part) => (part.line === 'L4' ? l4 : l5)(b));
 
 const PALE = { kind: 'panel', color: '#c3d3c6', joint: '#1f2422', gloss: .85, size: [180, 120], gap: .7 }, NIGHT = { kind: 'paint', color: '#121314', gloss: .25 };
-export function facts(f) { const [a, b] = f.parts; a.high = 4.8; b.high = 5.5; for (const h of f.halls) if (h.id === 'borbo') Object.assign(h, { light: DIM, ceiling: NIGHT }); else Object.assign(h, { light: DIM, ceiling: NIGHT, floor: GREY, wall: h.id === 'ramon-albo' ? [{ from: 0, to: 3, ...PALE }] : [{ from: 0, to: 3, kind: 'panel', color: '#d9d9d6', joint: '#9a9a97', gloss: .4, size: [120, 230], gap: .4 }] }); }
-export const dress = dressing({ '*': { beams: { f: NIGHT, every: 1.6, h: .16, w: .14 } } });
+export function facts(f) { const [a, b] = f.parts; a.high = 4.8; b.high = 5.5; for (const h of f.halls) if (h.id === 'borbo') Object.assign(h, { light: DIM, gates: 7, wide: 14, gateAt: .7, ceiling: { kind: 'paint', color: '#a5a49e', gloss: .2 }, floor: { kind: 'tile', color: '#6d655b', joint: '#3c3731', gloss: 1.05, size: [10, 10], gap: .5 }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#c9c7be', joint: '#8f8d84', gloss: .8, size: [15, 15], gap: .3 }] }); else if (h.id === 'ronda-guinardo') Object.assign(h, { light: DIM, gates: 4, gateAt: .5, machines: 2, bare: ['back'], ceiling: NIGHT, floor: { kind: 'terrazzo', color: '#532d23', joint: '#532d23', gloss: 1.5, size: [300, 300], chip: 2.4 }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#b8a17e', joint: '#54442d', gloss: .45, size: [100, 280], gap: .4 }] }); else Object.assign(h, { light: DIM, ceiling: NIGHT, floor: GREY, wall: h.id === 'ramon-albo' ? [{ from: 0, to: 3, ...PALE }] : [{ from: 0, to: 3, kind: 'panel', color: '#d9d9d6', joint: '#9a9a97', gloss: .4, size: [120, 230], gap: .4 }] }); }
+const COLUMN = { kind: 'tile', color: '#bfbdb5', joint: '#85837b', gloss: .8, size: [15, 15], gap: .3 };
+/** At Avinguda dels Quinze tiled pillars stand in the row of gates; behind those of Ronda Guinardó a stall sells bags (2020). */
+export const dress = foyer({ '*': { beams: { f: NIGHT, every: 1.6, h: .16, w: .14 } }, borbo: { beams: { f: paint('#85847e', .2), every: 2.6, h: .22, w: .3 }, blocks: [[3.4, 5.9], [10.8, 5.9]].map(at => ({ at, size: [.6, .6], f: COLUMN })), drums: [HELP([3.4, 7])] }, 'ronda-guinardo': { drums: [HELP([1, 5.6])], stands: [['shop', 'back', 9.6, { name: 'Bosses', wide: 3.2, head: '#d8d2c4', ink: '#8a1f2a', goods: ['#22262b', '#8a1f2a', '#c8a26a', '#3a4a6a', '#d9438a', '#5a3a26'], glow: .85 }]] } });
 
 /** Glass boards of many widths in five colours, never twice the same row; over them a slatted ceiling between two dark strips with the lamps. */
 const code = (k, c) => {

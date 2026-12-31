@@ -8,7 +8,7 @@ const hue = (t, r = .5) => Math.max(0, Math.min(HUES.length - 1, Math.floor(t * 
 
 export function facts(f) {
   tidy(f, { ceiling: { kind: 'panel', color: '#1f2021', joint: '#0b0b0c', gloss: .3, size: [14, 400] }, floor: FLOOR });
-  f.halls.forEach((h, i) => Object.assign(h, { gates: 6, gateAt: .5, open: true, ownBeam: true, light: { amb: [.06, .06, .06], room: [[.03, .03, .03], [.22, .22, .2], [.07, .07, .07]] }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#a39a8f', joint: '#6f675d', gloss: .4, size: [120, 240] }] }));
+  f.halls.forEach((h, i) => Object.assign(h, { gates: 6, gateAt: .5, open: true, beam: false, light: { amb: [.06, .06, .06], room: [[.03, .03, .03], [.22, .22, .2], [.07, .07, .07]] }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#a39a8f', joint: '#6f675d', gloss: .4, size: [120, 240] }] }));
 }
 /** Behind the gates the wall is orange and yellow, as on the platforms; before them it is grey stone. */
 export const dress = housed({ '*': { beam: true, post: -.12, more: (k, { X, ports, x0, x1, y, hh, gz }, fin) => { const tones = HUES.slice(3, 6).map(color => fin({ kind: 'panel', color, joint: '#0f1113', gloss: .8, size: [93, 78] })); let a = x0, i = 0; for (const [m, w] of [...X.map((x, j) => [x, ports[j].w]).sort((p, q) => p[0] - q[0]), [x1, 0]]) { if (m - w - a > .1) k.box(a, y, -.03, m - w, y + hh, 0, tones[i++ % 3], 'Zy'); a = m + w; } for (const x of [x0, x1]) k.box(x === x0 ? x : x - .03, y, gz + .3, x === x0 ? x + .03 : x, y + hh, 0, tones[1], 'y'); } } });

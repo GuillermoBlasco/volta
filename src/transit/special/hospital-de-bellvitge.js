@@ -5,7 +5,7 @@ const TILE = { kind: 'tile', color: '#e2e1dc', joint: '#a9a7a0', size: [60, 30],
 
 export function facts(f) {
   f.parts[0].high = 4.4; tidy(f, { ceiling: { kind: 'panel', color: '#6d685f', joint: '#3a3731', gloss: .2, size: [60, 60] }, floor: { kind: 'stone', color: '#4d4039', joint: '#2a221e', size: [60, 60], gap: .5, gloss: 1.15 } });
-  Object.assign(f.halls[0], { gates: 8, ownGates: true, ownBeam: true, office: 'no', machines: 2, things: ['advert', 'plan', 'bin'], open: true, gateAt: .3, light: { amb: [.06, .057, .052], room: [[.06, .055, .05], [.22, .21, .18], [.05, .04, .035]] }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#d9d7cf', joint: '#8f8c84', gloss: .65, size: [15, 15] }] });
+  Object.assign(f.halls[0], { gates: 8, ownGates: true, beam: false, office: 'no', machines: 2, things: ['advert', 'plan', 'bin'], open: true, gateAt: .3, light: { amb: [.06, .057, .052], room: [[.06, .055, .05], [.22, .21, .18], [.05, .04, .035]] }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#d9d7cf', joint: '#8f8c84', gloss: .65, size: [15, 15] }] });
 }
 /** Doors of steel tubes under red discs, a wall of steel sheets, turnstiles; strips of orange stone in the brown floor. */
 export const dress = housed({ '*': { gates: 'ttttdddd', beam: true, more: (k, { x0, x1, y, gz, Lh, row: [g0, n, pitch] }, fin) => { const steel = fin({ ...STEEL, size: [90, 300] }), orange = fin({ kind: 'stone', color: '#b9714a', joint: '#8a5133', size: [40, 40], gloss: 1.1 }), b = g0 + n * pitch + .5; if (x1 - b > 1) k.box(b, y, gz - .12, x1 - .02, y + 2.3, gz + .12, steel, 'y'); k.floor(x0 + .4, gz - 1.9, x1 - .4, gz - 1.5, y + .003, orange); k.floor(x1 - 3.4, -Lh + 1.2, x1 - 1.2, -Lh + 3.4, y + .003, orange); } } });

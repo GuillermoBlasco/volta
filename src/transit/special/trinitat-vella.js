@@ -3,7 +3,7 @@ import { tiled, midway, close, daylight, LETTERS } from './clones/l1.js'; import
 
 const TILE = { kind: 'tile', color: '#e4decd', joint: '#6e695d', size: [20, 10], gap: .4, gloss: .75, bond: true }, WHITE = { kind: 'tile', color: '#e3dfd6', joint: '#a29d92', size: [30, 20], gap: .3, gloss: .6 }, FLOOR = { kind: 'terrazzo', color: '#8b8577', joint: '#6b665a', size: [40, 40], gap: .15, gloss: 1.2 }, RED = { kind: 'paint', color: '#a21c36', gloss: .45 }, SKY = { amb: [.12, .122, .125], room: [[.3, .31, .33], [.3, .3, .29], [.06, .06, .06]] }, HIGH = 5.6;
 
-export function facts(f) { f.parts[0].high = 4.4; tidy(f, {}); const h = f.halls[0]; Object.assign(h, { gates: 7, ownGates: true, ownBeam: true, office: 'no', bare: ['left'], long: 10.5, high: HIGH, open: true, gateAt: .5, light: SKY, floor: { kind: 'granite', color: '#a39c90', joint: '#6f695f', size: [60, 60], gap: .25, gloss: .85 }, ceiling: { kind: 'panel', color: '#cfcdc6', joint: '#8b8983', gloss: .2, size: [60, 400] }, wall: [{ from: 0, to: 6, ...WHITE }] }); }
+export function facts(f) { f.parts[0].high = 4.4; tidy(f, {}); const h = f.halls[0]; Object.assign(h, { gates: 7, ownGates: true, beam: false, office: 'no', bare: ['left'], long: 10.5, high: HIGH, open: true, gateAt: .5, light: SKY, floor: { kind: 'granite', color: '#a39c90', joint: '#6f695f', size: [60, 60], gap: .25, gloss: .85 }, ceiling: { kind: 'panel', color: '#cfcdc6', joint: '#8b8983', gloss: .2, size: [60, 400] }, wall: [{ from: 0, to: 6, ...WHITE }] }); }
 
 /** A lattice girder from (x0, z0) to (x1, z1), y its lower edge, high: two booms, posts and crossed bars, all of them red. */
 function girder(k, f, [x0, z0], [x1, z1], y, high, bays) {

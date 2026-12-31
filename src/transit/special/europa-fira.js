@@ -1,11 +1,11 @@
 // Europa | Fira: two stations on one wide public underpass. L9 is raw: grey concrete, black sheet steel, planks of stone, light from hard white lines. The FGC is cool: a band of black glass along grey walls, bell lamps in a row. Whoever changes goes out through one row of gates and in through the other.
-import { clone } from './clones/platform.js'; import { dressing } from './clones/halls.js'; import { plan } from './clones/x.js'; import { screen } from '../kit/screen.js';
+import { clone } from './clones/platform.js'; import { fgcBoard, foyer } from './clones/foyer.js'; import { plan } from './clones/x.js'; import { screen } from '../kit/screen.js';
 
 const RAW = { kind: 'concrete', color: '#5f5b53', size: [300, 240], gloss: .08 }, SOFFIT = { kind: 'concrete', color: '#3f3e3b', size: [0, 0] }, BLACK = { kind: 'panel', color: '#1c1d1e', joint: '#070707', gloss: .75, size: [125, 300], gap: .4 }, PLANK = { kind: 'stone', color: '#8d8c84', joint: '#6c6b64', gloss: .6, size: [20, 90], gap: .2, bond: true }, RIBS = { kind: 'ribs', color: '#c9c1ae', size: [5, 1], gloss: .3 };
-const GLASS = { kind: 'panel', color: '#15171a', joint: '#050606', gloss: 1.5, size: [240, 160], gap: .3 }, GREY = { kind: 'panel', color: '#85888a', joint: '#4d5052', gloss: .45, size: [120, 100], gap: .35 }, FAIR = { kind: 'panel', color: '#a9a8a2', joint: '#5f5f5c', gloss: .2, size: [150, 115], gap: .3 }, TILE = { kind: 'tile', color: '#8d8b86', joint: '#5a5854', gloss: .8, size: [10, 10], gap: .5 }, POLISHED = { kind: 'granite', color: '#75777a', joint: '#65676a', gloss: 1.5, size: [300, 300], gap: .1 }, LATHS = { kind: 'slats', color: '#4c5052', gloss: .4, size: [14, 10] };
+const GLASS = { kind: 'panel', color: '#15171a', joint: '#050606', gloss: 1.5, size: [240, 160], gap: .3 }, GREY = { kind: 'panel', color: '#85888a', joint: '#4d5052', gloss: .45, size: [120, 100], gap: .35 }, FAIR = { kind: 'panel', color: '#a9a8a2', joint: '#5f5f5c', gloss: .2, size: [150, 115], gap: .3 }, TILE = { kind: 'tile', color: '#8d8b86', joint: '#5a5854', gloss: .8, size: [10, 10], gap: .5 }, POLISHED = { kind: 'terrazzo', color: '#7a6a5a', joint: '#6c5d4f', gloss: 1.55, size: [300, 300], gap: .1, chip: .7 }, LATHS = { kind: 'slats', color: '#4c5052', gloss: .4, size: [14, 10] };
 export function facts(f) {
   const [nine, eight] = f.parts; Object.assign(nine, { sides: [1, -1], high: 3.9, columns: null }); Object.assign(eight, { shape: 'box', high: 4.5 }); f.halls = f.halls.filter(h => h.id !== 'mar');
-  for (const h of f.halls) Object.assign(h, h.id === 'fgc' ? { office: 'no', wall: [{ from: 0, to: 3, ...GREY }], floor: TILE, ceiling: LATHS } : { wall: [{ from: 0, to: 4, ...RAW }], floor: PLANK, ceiling: SOFFIT });
+  for (const h of f.halls) Object.assign(h, h.id === 'fgc' ? { office: 'no', beam: false, gates: 8, wall: [{ from: 0, to: 3, ...GREY }], floor: POLISHED, ceiling: LATHS } : { wall: [{ from: 0, to: 4, ...RAW }], floor: PLANK, ceiling: SOFFIT });
 }
 
 async function nine(b) {
@@ -37,7 +37,9 @@ const railway = (k, { w, y }, fin) => {
   ribbon([[2.14, 1.86], [1.66, 1.42], [1.66, .8], [2.06, .62], [2.6, 1.44], [2.98, 1.44]]); ribbon([[2.6, 1.86], [2.08, 1.3], [2.08, 1.08]]); ribbon([[2.36, .62], [2.92, 1.12]]);
   for (const [u, L] of [[3.6, [[0, 0, .16, 1.1], [0, .94, .7, 1.1], [0, .5, .55, .66]]], [4.6, [[0, 0, .16, 1.1], [0, .94, .75, 1.1], [0, 0, .75, .16], [.59, 0, .75, .55], [.4, .42, .75, .56]]], [5.65, [[0, 0, .16, 1.1], [0, .94, .7, 1.1], [0, 0, .7, .16]]]]) for (const [a, h0, c, h1] of L) at(u + a, .7 + h0, u + c, .7 + h1, g, .015);
 };
-export const dress = dressing({ muntanya: { beams: { f: SOFFIT, every: 2.4, h: .35, w: .3 } } });
+/** Brown bands cross the polished floor of the public passage and of the hall of the FGC beside it (November 2020). */
+const belts = (k, d, fin) => { const f = fin({ kind: 'terrazzo', color: '#4b362b', joint: '#4b362b', gloss: 1.5, size: [300, 300], chip: .7 }), [x0, x1, l] = d.w ? [-d.w / 2, d.w / 2, d.l] : [d.x0, d.x1, d.Lh]; for (let z = -4; z > 1 - l; z -= 9) k.floor(x0, z - 1.1, x1, z, d.y + .003, f); };
+export const dress = foyer({ fgc: { more: belts, over: fgcBoard([['L8', '#d2609c'], ['S3', '#3b8fc0'], ['S4', '#9a8a3a'], ['S8', '#5fb4c8'], ['S9', '#d0407a']]) }, muntanya: { beams: { f: SOFFIT, every: 2.4, h: .35, w: .3 } } });
 
 /** Metres along the platforms of L9 towards the sea from their middle, and across them towards the FGC. */
 const nineAt = (a, r) => [-3678.2 + a * .682 - r * .731, 3274.9 + a * .731 + r * .682];
@@ -46,7 +48,7 @@ const STAIRS = { wall: [{ from: 0, to: 3, ...RAW }], floor: PLANK, roof: SOFFIT,
 export const halls = plan(S => { const [lower, upper] = [0, 1].sort((a, b) => S.parts[a].y - S.parts[b].y), towards = i => i ? -1 : 1; /* both platforms lie on the side of the FGC, right of the one track and left of the other */ return {
   look: STAIRS,
   rooms: {
-    pas: { at: nineAt(2, -3), dir: 137, size: [10, 40], y: ['L8', 4.7], high: 3.3, door: 2.6, look: { wall: [{ from: 0, to: 4, ...FAIR }], floor: POLISHED, roof: LATHS }, more: railway, light: { amb: [.05, .052, .054], room: [[.06, .06, .06], [.22, .22, .22], [.12, .12, .12]] } },
+    pas: { at: nineAt(2, -3), dir: 137, size: [10, 40], y: ['L8', 4.7], high: 3.3, door: 2.6, look: { wall: [{ from: 0, to: 4, ...FAIR }], floor: POLISHED, roof: LATHS }, more: (k, c, fin) => { railway(k, c, fin); belts(k, c, fin); }, light: { amb: [.05, .052, .054], room: [[.06, .06, .06], [.22, .22, .22], [.12, .12, .12]] } },
     fgc: { hall: true, ends: 'L8', at: [-3705, 3255] }, muntanya: { hall: true, at: nineAt(15.9, 16.4), dir: 47, y: ['L8', 4.7], port: 2.3 },
     repla: { at: nineAt(17.5, 35), dir: 227, size: [13, 5], y: [upper, 5.95], high: 3.2 }, fons: { at: nineAt(17, 9.6), dir: 227, size: [26, 7], y: [upper, 0], high: 3.7, look: { ...STAIRS, wall: [{ from: 0, to: 2.9, ...BLACK }, { from: 2.9, to: 4, ...RAW }] }, ads: true },
   },

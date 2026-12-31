@@ -1,5 +1,5 @@
 // Clot: L1 has a platform on either hand of each track, three in all, under one white vault of 1951 with black girders in it, and white stairs that rise from all of them to a gallery over the tunnel mouths. L2 crosses below in two tubes: slats of dark metal over grey granite, and beyond the track one long field of purple.
-import { clone } from './clones/platform.js'; import { dressing, DIM } from './clones/halls.js'; import { plan } from './clones/x.js';
+import { clone } from './clones/platform.js'; import { DIM } from './clones/halls.js'; import { foyer, paint } from './clones/foyer.js'; import { plan } from './clones/x.js';
 const PALE = { kind: 'panel', color: '#aab0b6', joint: '#6f757b', gloss: .45, size: [230, 115], gap: .4 }, BLOCK = { kind: 'tile', color: '#8f8b83', joint: '#5b5851', gloss: .45, size: [10, 20], gap: .5 }, WHITE = { kind: 'paint', color: '#dcdad4', gloss: .4 }, GIRDER = { kind: 'paint', color: '#1b1c1e', gloss: .3 }, EDGE = { kind: 'stone', color: '#d0c6b0', joint: '#94897a', gloss: .8, size: [60, 60], gap: .2 };
 
 async function l1(b) {
@@ -28,10 +28,12 @@ export const platform = clone((b, part) => (part.line === 'L1' ? l1 : l2)(b));
 
 const STONE = { kind: 'stone', color: '#b5b0a3', joint: '#837e72', gloss: .4, size: [90, 45], gap: .25 }, SPECK = { kind: 'terrazzo', color: '#77797a', joint: '#626465', gloss: 1.3, size: [60, 60], gap: .1 }, BEAM = { kind: 'paint', color: '#15171b', gloss: .3 };
 /** Three platforms: the timetable lays the tracks of L1 closer than they are, so the one between them is narrow here; it is about 4 m wide. */
-export function facts(f) { const [a, b] = f.parts; Object.assign(a, { high: 6.4, slim: true, platform: [3.5, 4, 3.5] }); b.high = 4; for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: BEAM, floor: SPECK, wall: [{ from: 0, to: 3, ...STONE }] }); f.halls.find(h => h.id === 'valencia').note = 'L1'; }
+export function facts(f) { const [a, b] = f.parts; Object.assign(a, { high: 6.4, slim: true, platform: [3.5, 4, 3.5] }); b.high = 4; for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: BEAM, floor: SPECK, wall: [{ from: 0, to: 3, ...STONE }] }); f.halls.find(h => h.id === 'valencia').note = 'L1';
+  for (const h of f.halls) if (h.id === 'arago') Object.assign(h, { gates: 7, wide: 12, gateAt: .7, floor: { ...SPECK, color: '#4b4f54', joint: '#3a3d41', gloss: 1.5 }, ceiling: { kind: 'concrete', color: '#5f5d58', size: [0, 0] }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#b39b78', joint: '#5f4d35', gloss: .4, size: [90, 280], gap: .4 }] }); else Object.assign(h, { gates: 6, wide: 10.5, gateAt: .3, lamps: false, floor: { ...SPECK, color: '#696661', joint: '#53504b', chip: .8 }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#d5d1c6', joint: '#8d897d', gloss: .85, size: [60, 30], gap: .3, bond: true }] }); }
 /** Short lamps set aslant between dark beams, and doors painted dark blue. */
 const slant = (k, d, fin) => { const l = fin({ kind: 'glow', color: '#fffaf2', glow: 6 }), c = Math.cos(.45) * .6, s = Math.sin(.45) * .6; for (let x = d.x0 + 1.2; x < d.x1 - .8; x += 2.1) for (let z = -1.1; z > .8 - d.Lh; z -= 1.8) k.quad([x - c - .05, d.y + d.hh - .1, z - s], [x + c - .05, d.y + d.hh - .1, z + s], [x + c + .05, d.y + d.hh - .1, z + s + .1], [x - c + .05, d.y + d.hh - .1, z - s + .1], l); };
-export const dress = dressing({ '*': { beams: { f: BEAM, every: 1.8, h: .2, w: .3 }, more: slant } });
+/** Towards València and Sibelius short tubes in broken rows under a black ceiling, between white glazed tiles; towards Aragó long ones under bare concrete and a duct (2020). */
+export const dress = foyer({ '*': { beams: { f: BEAM, every: 1.8, h: .2, w: .3 }, more: slant }, arago: { beams: null, pipes: [[2.4, 2.62, .13, paint('#77756f', .4)], [9.2, 2.66, .1, paint('#77756f', .4)]], more: null } });
 
 /** Two ways straight between the middles of the platforms, and at the far end of L2 a landing from which both its platforms and the one of L1 for Fondo are reached. */
 const DUCT = { wall: [{ from: 0, to: 3, ...STONE }], floor: SPECK, roof: { kind: 'slats', color: '#8f9092', gloss: .4, size: [8, 10] } };

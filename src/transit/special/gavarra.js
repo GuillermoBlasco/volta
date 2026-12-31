@@ -1,9 +1,9 @@
-import { usual, close, LETTERS, crest, cables, green, midHall } from './clones/l5.js';
+import { usual, close, LETTERS, crest, cables, green, midHall } from './clones/l5.js'; import { turnstiles } from './clones/l5-halls.js';
 
-const STONE = { kind: 'marble', color: '#8d7f66', joint: '#5d5240', size: [130, 90], gloss: .6 }, DARK = { kind: 'granite', color: '#26231f', joint: '#100f0e', size: [60, 60], gap: .2, gloss: .96 }, SLATS = { kind: 'panel', color: '#b3a57f', joint: '#4a4229', size: [13, 600], gap: .8, gloss: .5 };
+const STONE = { kind: 'marble', color: '#8d7f66', joint: '#5d5240', size: [130, 90], gloss: .6 }, DARK = { kind: 'granite', color: '#26231f', joint: '#100f0e', size: [60, 60], gap: .2, gloss: .96 }, SLATS = { kind: 'panel', color: '#a8a496', joint: '#45423a', size: [13, 600], gap: .8, gloss: .5 };
 export async function halls(K, S) {
   const f = o => S.finishes.add(o), stone = f(STONE), dark = f(DARK), slats = f(SLATS), black = f({ kind: 'paint', color: '#141413', gloss: .25 }), post = f({ kind: 'metal', color: '#6f7274', gloss: .6 }), cream = f({ kind: 'stone', color: '#cfc7b2', joint: '#8d8570', size: [40, 60], gloss: .6 });
-  S.street = []; await midHall(K, S, { z: 4, y: 4.9, l: 18, dir: 1, high: 3.1, gates: 5, look: { wall: [[0, 9, stone]], floor: dark, roof: slats, step: '#5b4a3e' }, esc: [-1], exits: [{ wall: 'left', at: -6, street: 'Lindavista' }, { wall: 'right', at: -5, street: 'Pl. Catalunya' }], amb: [.06, .058, .052], room: [[.12, .1, .07], [.24, .21, .16], [.02, .02, .02]],
+  S.street = []; await midHall(K, S, { z: 4, y: 4.9, l: 18, dir: 1, high: 3.1, gates: 3, gate: { old: turnstiles(S, { kind: 'bar', second: { from: 2.2, n: 2 } }) }, look: { wall: [[0, 9, stone]], floor: dark, roof: slats, step: '#5b4a3e' }, esc: [-1], exits: [{ wall: 'left', at: -6, street: 'Lindavista' }, { wall: 'right', at: -5, street: 'Pl. Catalunya' }], amb: [.06, .058, .052], room: [[.12, .1, .07], [.24, .21, .16], [.02, .02, .02]],
     more: (h, { X0, X1, z0, z1, cx, zg }) => h.solid(s => { for (let z = z0 + 2.2; z < z1; z += 4.4) s.box(X0, 4.9 + 2.65, z - .3, X1, 8, z + .3, black, 'Y'); for (const x of [cx - 3.4, cx + 3.4]) s.box(x - .16, 4.9, zg - 3.4, x + .16, 8, zg - 3.08, post, 'yY'); s.floor(X0, zg - 2.9, X1, zg - 2.5, 4.904, cream); s.floor(X0, zg + 2.3, X1, zg + 2.7, 4.904, cream); }) });
 }
 

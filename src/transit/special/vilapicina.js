@@ -1,16 +1,30 @@
-import { usual, close, LETTERS, plaster, frames, duct, cables, piers, green, beam, crest, overRim, obelisks, islandBenches, shut } from './clones/l5.js'; import { platform as built } from '../kit/platform.js'; import { dressing } from './clones/halls.js'; import { toward } from './clones/tools.js';
+import { usual, close, LETTERS, plaster, frames, duct, cables, piers, green, beam, crest, overRim, obelisks, islandBenches, shut } from './clones/l5.js'; import { platform as built } from '../kit/platform.js'; import { dressing } from './clones/halls.js'; import { toward } from './clones/tools.js'; import { vaultHall, line5, finish } from './clones/l5-halls.js'; import { hung } from './clones/hall.js';
 
 const LILAC = { kind: 'tile', color: '#a9aab0', joint: '#75767c', size: [20, 20], gap: .35, gloss: .95 }, GRID = { kind: 'tile', color: '#6f6350', joint: '#3d362c', size: [10, 10], gap: .6, gloss: .8 };
-export function facts(f) { for (const h of f.halls) Object.assign(h, { ceiling: { kind: 'concrete', color: '#b5ab99', size: [0, 0] }, floor: GRID, wall: [{ from: 0, to: 3, ...LILAC, color: '#b3acbd' }] }); }
-
-export const dress = dressing({ '*': { beams: { f: { kind: 'concrete', color: '#bdb3a1', size: [0, 0] }, every: 4.2, h: .26, w: .36 } } });
+/** Towards the workshops each platform has a hall of its own on its level, one for either way of the trains. */
+export function facts(f) {
+  const [cartella, palmeres] = f.halls, small = { depth: 8, clear: true, gates: 4, gateAt: .1, wide: 7.5, office: 'no', machines: 2, things: [], floor: { ...GRID, color: '#655c4f' }, ceiling: { kind: 'concrete', color: '#8d8a83', size: [0, 0] }, wall: [{ from: 0, to: 2.35, ...LILAC, color: '#b3acbd' }, { from: 2.35, to: 3, kind: 'concrete', color: '#8d8a83', size: [0, 0] }], light: { amb: [.075, .074, .07] } };
+  f.halls = [cartella, { ...palmeres, ...small, entrances: ['E.53011', 'E.1053011'] }, { ...palmeres, ...small, id: 'teide', entrances: ['E.53012', 'E.1053012'] }];
+}
+export const dress = async (S, h, d) => { if (h.id === 'cartella') return; await dressing({ '*': { beams: { f: { kind: 'concrete', color: '#8d8a83', size: [0, 0] }, every: 3.3, h: .24, w: .4 } } })(S, h, d); };
+/** Beside the gates of the two small halls hangs the board of the line. */
+export function add(K, S) { for (const [id, to, turn] of [['palmeres', 'Cornellà Centre', 0], ['teide', "Vall d'Hebron", 0]]) { const h = S.plans?.find(q => q.id === id), R = S.built?.[h?.zone]; if (R) hung(S, h.zone, line5(S, to, turn), { wall: 'left', at: R.gz - 1.7, y: .3, w: .8, h: 1.95, glow: .35 }); } }
+/** The hall of Cartellà and Canfranc over the tracks: machines before the old lanes, turnstiles beside the stairs. The platform between two tracks counts as one with a wall while its stairs are built. */
+export async function halls(K, S, below) {
+  const P = S.parts[0], q = P.strips.find(q => !q.wall), all = S.facts.halls, tile = S.finishes.add({ ...LILAC, color: '#b3acbd' }), grid = S.finishes.add({ ...GRID, color: '#5f574c' });
+  S.skip = new Set(['E.53001', 'E.53002']); S.facts.halls = all.slice(1); await K.halls(S, below); S.facts.halls = all; S.skip = null; q.wall = 1;
+  await vaultHall(K, S, P, { tile, grid, e: -1, side: -1, free: 1, moving: [1], outer: true, room: [-2.2, 7.43], kind: 'bar', guard: 'bars', spring: 3.0, crown: 6.2, gates: 2, gateAt: .9, office: null, m: { grille: finish(S, 'paint', '#a9aaa6', { gloss: .45 }), kerb: finish(S, 'plain', '#7b7368') }, machines: { n: 2, x: -.1, z: -57.05, yaw: 0 }, boards: 2.2,
+    ways: { 'E.53002': { on: 'out', at: -59.5, via: [[13.3, -59.5]] }, 'E.53001': { on: 'in', at: -59.5, via: [[-13.2, -59.5]] } },
+    dress(hall, q) { const f = finish(S, 'paint', '#1b1a19', { gloss: .3 }), pale = hall.mat('panel', '#a8a9a6', { joint: '#5d5e5d', size: [120, 240], gap: .3, gloss: .5 }); hall.solid(s => { s.box(-q.sides[1].rim, q.up, q.HEAD - .02, q.sides[0].rim, q.up + .98, q.HEAD + .16, f, 'y'); s.box(-3.3, q.up + .12, q.row - .04, -2.2, q.up + 1.02, q.row + .04, pale); }); } });
+  q.wall = 0;
+}
 
 /** The platform towards Vall d'Hebron has a rim on both sides: at its back lies the third track, to the workshops. */
 export function platform(...a) { const P = built(...a), q = P.strips.find(q => q.wall > 0), rim = P.rim; Object.assign(q, { wall: 0, rims: [-1, 1] }); P.tracks.push(q.x1 + rim); P.X1 = q.x1 + 2 * rim + .75; return P; }
 
 export async function stage(K, S, P, cut) {
   const sheet = S.sheet, { half } = P, mat = (kind, color, o) => S.finishes.add({ kind, color, ...o }), tile = S.finishes.add(LILAC), grid = S.finishes.add(GRID), edge = mat('stone', '#d9d5c9', { joint: '#a9a497', size: [100, 60], gap: .2, gloss: .35 }), slab = mat('stone', '#b8894f', { size: [240, 90], joint: '#7d5a30', gap: .2, gloss: .8 }), guide = mat('tile', '#cfc5a6', { joint: '#6d6450', size: [40, 10], gap: .9, gloss: .4 }), out = [LETTERS.out(sheet, 'Cartellà', 0), LETTERS.out(sheet, 'Pg. de les Palmeres', 0)];
-  const { st, R } = usual(K, S, P, cut, { h: 6.4, wire: 3.7, at: 2.24, up: .75, trayWide: .2, tray: '#9a9fa1', beams: 0, amb: [.026, .026, .025], mirror: [[.05, .048, .044], [.16, .16, .16], [.03, .03, .03]], bed: 'slab', bedColor: '#5b5853', deck: { field: grid, edge, strip: guide, w: .42, lines: [], guide: [1.55, 2.0] }, roof: plaster({ spring: 3.0, crown: 6.2 }),
+  const { st, R } = usual(K, S, P, cut, { h: 6.4, open: [-1], wire: 3.7, at: 2.24, up: .75, trayWide: .2, tray: '#9a9fa1', beams: 0, amb: [.026, .026, .025], mirror: [[.05, .048, .044], [.16, .16, .16], [.03, .03, .03]], bed: 'slab', bedColor: '#5b5853', deck: { field: grid, edge, strip: guide, w: .42, lines: [], guide: [1.55, 2.0] }, roof: plaster({ spring: 3.0, crown: 6.2 }),
     wall: (s, a, L, st) => { for (const [p, q] of L) st.skin(s, a, [[a.W, 0], [a.W, 2.26]], p, q, tile); }, ends: tile, band: { h: .36, strip: .2, lean: .06, out: .26 },
     info: a => a.wall && { z: a.d * 9, l: 4.4, deep: .5, top: 2.7, color: '#d8d6cd' }, posters: a => a.wall ? [[-11.6, 1], [-14, 4]].map(([z, i]) => [z, i, { w: 1.1, h: 1.7, glow: .7, u: a.W - .02 }]) : [], hoses: a => a.wall ? [a.d * -27] : [], bins: a => a.wall ? [13.6, -20] : [], signs: a => a.wall ? [[-28, ...out], [27, ...out]] : a.d > 0 ? [[-24, ...out], [23, ...out]] : [], screens: a => a.wall || a.d > 0 ? [-12, 17] : [] });
   const wide = st.sides.find(a => a.wall), back = st.sides.find(a => !a.wall && a.d < 0), front = st.sides.find(a => !a.wall && a.d > 0), mid = (back.rim + front.rim) / 2, away = -toward({ P }, 'Horta');

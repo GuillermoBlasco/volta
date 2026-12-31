@@ -1,5 +1,5 @@
 // Trinitat Nova: L3 at the bottom, a broad grey hall with a long white bench like folded cloth; three flights of escalators above one another lead up to L4 and the little driverless L11, which share one island: one stands on its left hand, the other on its right behind glass.
-import { clone } from './clones/platform.js'; import { dressing, DIM } from './clones/halls.js'; import { plan, across } from './clones/x.js'; import { screen } from '../kit/screen.js'; import { T } from '../timetable.js';
+import { clone } from './clones/platform.js'; import { DIM } from './clones/halls.js'; import { foyer, paint } from './clones/foyer.js'; import { plan, across } from './clones/x.js'; import { screen } from '../kit/screen.js'; import { T } from '../timetable.js';
 const GREY = { kind: 'terrazzo', color: '#7d7f80', joint: '#6a6c6d', gloss: 1.7, size: [90, 60], gap: .1 }, CREAM = { kind: 'stone', color: '#cfc8b8', joint: '#8d8778', gloss: .7, size: [60, 60], gap: .2 }, GUIDE = { kind: 'stone', color: '#cfc8b8', joint: '#47443c', gloss: .5, size: [8, 40], gap: 1.1 }, BLACK = { kind: 'granite', color: '#26282c', joint: '#15171a', gloss: 1.8, size: [60, 60], gap: .12 }, NIGHT = { kind: 'paint', color: '#141517', gloss: .25 };
 
 async function l3(b) {
@@ -29,23 +29,28 @@ const drawn = clone((b, part) => (part.line === 'L3' ? l3 : l4)(b));
 export const platform = (S, part, V, sheet, zone) => drawn(S, part, part.line === 'L4' ? { ...V, line: LINE('L4') } : V, sheet, zone);
 export function facts(f) {
   const [a, b] = f.parts; f.parts = [a, { ...b, lines: ['L11'], columns: null, platform: [5.8], high: 4.4 }]; a.high = 5.4;
-  for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: { kind: 'slats', color: '#9a9c9d', gloss: .5, size: [10, 14] }, floor: h.id === 'aiguablava' ? BLACK : GREY, wall: [{ from: 0, to: 3, kind: 'panel', color: h.id === 'palamos' ? '#c9cbca' : '#5d6061', joint: '#2b2c2d', gloss: .55, size: [240, 90], gap: .4 }] });
+  for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: { kind: 'slats', color: '#9a9c9d', gloss: .5, size: [10, 14] }, floor: h.id === 'aiguablava' ? BLACK : GREY, wall: [{ from: 0, to: 3, kind: 'panel', color: '#5d6061', joint: '#2b2c2d', gloss: .55, size: [240, 90], gap: .4 }] }, {
+    pedrosa: { gates: 5, gateAt: .5, office: 'no', floor: BLACK, ceiling: { kind: 'slats', color: '#4b4c4d', gloss: .35, size: [14, 14] }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#bdbdb8', joint: '#77777a', gloss: .4, size: [120, 280], gap: .3 }] },
+    aiguablava: { rise: 19.45, gates: 4, gateAt: .4, ceiling: { kind: 'paint', color: '#1d1e1f', gloss: .3 }, wall: [{ from: 0, to: 3, kind: 'tile', color: '#c0bbad', joint: '#847f72', gloss: .55, size: [20, 10], gap: .3, bond: true }] },
+    palamos: { gates: 6, ceiling: { kind: 'slats', color: '#6d6b63', gloss: .5, size: [5, 5] }, wall: [{ from: 0, to: 3, kind: 'concrete', color: '#8d8f8c', size: [0, 0] }] } }[h.id]);
 }
-export const dress = dressing({ palamos: { more: (k, d, fin) => { const g = fin({ kind: 'glow', color: '#dfeaf2', glow: 1.6 }); for (const x of [d.x0 + .03, d.x1 - .03]) for (let z = -5.6; z > 1 - d.Lh; z -= 1.5) { const p = [[x, d.y + .9, z], [x, d.y + .9, z - 1.4], [x, d.y + 2.7, z - 1.4], [x, d.y + 2.7, z]]; if (x < 0) p.reverse(); k.quad(...p, g); } } } });
+/** By Pedrosa a bright green frame and lamps across the hall, by Palamós glass from the park between posts of black steel (2020). */
+export const dress = foyer({ pedrosa: { more: (k, d, fin) => { const f = fin(paint('#55a51e', .5)), z = d.gz - 1.1, x = d.x1; k.box(x - .16, d.y, z - 2.6, x, d.y + 2.5, z - 2.2, f, 'yX').box(x - .16, d.y, z - .4, x, d.y + 2.5, z, f, 'yX').box(x - .16, d.y + 2.15, z - 2.2, x, d.y + 2.5, z - .4, f, 'X'); } }, palamos: { bands: [[2.72, 2.84, paint('#17181a', .5), .06]], more: (k, d, fin) => { const g = fin({ kind: 'glow', color: '#dfeaf2', glow: 1.6 }); for (const x of [d.x0 + .03, d.x1 - .03]) for (let z = -5.6; z > 1 - d.Lh; z -= 1.5) { const p = [[x, d.y + .9, z], [x, d.y + .9, z - 1.4], [x, d.y + 2.7, z - 1.4], [x, d.y + 2.7, z]]; if (x < 0) p.reverse(); k.quad(...p, g); } } } });
 
 /** Along and across the well between L3 and the hall of Pedrosa, in metres from its middle. */
 const O = [1130, -6961], U = [.9241, .3822], at = (u, v) => [O[0] + u * U[0] - v * U[1], O[1] + u * U[1] + v * U[0]], DIR = 112.5, E3 = [1227.2, -6915.2], east = (u, v) => [E3[0] + u * .9245 - v * .3811, E3[1] + u * .3811 + v * .9245];
 const LIT = { wall: [{ from: 0, to: 1, kind: 'panel', color: '#3a3c3e', joint: '#1a1b1c', gloss: .7, size: [240, 100] }, { from: 1, to: 3, kind: 'panel', color: '#e3e8ea', joint: '#5a5d5f', gloss: .8, size: [240, 100], gap: .5 }], floor: BLACK, roof: { kind: 'panel', color: '#3b3c3d', joint: '#1d1e1f', gloss: .35, size: [120, 120] }, step: '#8d8f90' };
+/** All three doors stand level with the street, two of them in a slope: no step between door and gates (photographs of November 2020). */
 export const halls = plan({
   look: LIT,
   rooms: {
-    aiguablava: { hall: true, ends: 'L4', at: [1000, -6855] }, pedrosa: { hall: true, at: [1098.6, -6933.2], dir: 151.5, y: ['L3', 25.5] }, palamos: { hall: true, at: east(-19.6, 6), dir: 292.4, y: ['L3', 20.7] },
-    r1: { at: at(-16.6, -2.8), dir: DIR, size: [11.6, 4.2], y: ['L3', 8.5], high: 3.2 }, r2: { at: at(14.6, -.1), dir: DIR, size: [17, 4.6], y: ['L3', 17], high: 3.2 }, ped: { at: [1094.6, -6941], dir: 151.5, size: [9, 7], y: ['L3', 25.5], high: 3 },
-    p1: { at: east(16.2, 3), dir: DIR, size: [11.6, 4.4], y: ['L3', 6.9], high: 3.2 }, p2: { at: east(-3, 6), dir: DIR, size: [6, 3.6], y: ['L3', 13.8], high: 3 },
+    aiguablava: { hall: true, ends: 'L4', at: [1000, -6855] }, pedrosa: { hall: true, at: [1098.6, -6933.2], dir: 151.5, y: { sea: 73.37 } }, palamos: { hall: true, at: east(-26.4, 6), dir: 292.4, y: { sea: 68.87 } },
+    r1: { at: at(-16.6, -2.8), dir: DIR, size: [11.6, 4.2], y: ['L3', 8.5], high: 3.2 }, r2: { at: at(14.6, -.1), dir: DIR, size: [17, 4.6], y: ['L3', 17], high: 3.2 }, ped: { at: [1094.6, -6941], dir: 151.5, size: [9, 7], y: { sea: 73.37 }, high: 3 },
+    p1: { at: east(16.2, 3), dir: DIR, size: [11.6, 4.4], y: ['L3', 7.5], high: 3.2 }, p2: { at: east(-3, 6), dir: DIR, size: [6, 3.6], y: ['L3', 15], high: 3 },
   },
   ways: [
     { from: { part: 'L3', at: [1134.8, -6953.3], end: true }, to: 'r1:far:2.7', w: 2.4, esc: 2, lead: .5 }, { from: 'r1:far:-2.7', to: 'r2:back:-5.4', w: 2.4, esc: 2, lead: .3 }, { from: 'r2:back:5.5', to: 'ped:left:0', w: 2.4, esc: 2, lead: .3, via: [[...at(-13, 5.5), 8.5], [1108.6, -6957.4, 8.5]] },
-    { from: 'ped:far', to: 'pedrosa', w: 1.5 }, { from: { part: 'L4', at: [1071.2, -6941.7], end: true }, to: 'ped:back:0', w: 1.9, esc: true, via: [[1080.8, -6952.4, 3.52], [1086.5, -6948.2, 3.52]] },
+    { from: 'ped:far', to: 'pedrosa', w: 1.5 }, { from: { part: 'L4', at: [1071.2, -6941.7], end: true }, to: 'ped:back:0', w: 1.9, esc: true, via: [[1080.8, -6952.4, 5], [1086.5, -6948.2, 5]] },
     { from: { part: 'L3', at: E3, end: true }, to: 'p1:back:-3', w: 2.4, esc: 2, lead: .3 }, { from: 'p1:back:3', to: 'p2:far:0', w: 2.4, esc: 2, lead: .3 }, { from: 'p2:back', to: 'palamos', w: 1.9, esc: true, lead: .3 },
   ],
 });

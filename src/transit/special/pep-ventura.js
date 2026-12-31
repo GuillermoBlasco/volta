@@ -1,8 +1,10 @@
 // Pep Ventura, L2 (1985): walls and benches in one skin of small ochre tiles laid by hand, slate-grey polished floor, a low roof of bare dark concrete; beyond the end towards the centre of Badalona the trains used to turn.
-import { eighties, grille, close, beyond, LETTERS } from './clones/l2.js'; import { tidy } from './clones/hall.js';
+import { eighties, grille, close, beyond, LETTERS } from './clones/l2.js'; import { tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js'; import { hang } from '../kit/signs.js'; import { DRAW } from './clones/vestibule.js';
 const OCHRE = { kind: 'mosaic', color: '#bba681', joint: '#94805c', size: [5.4, 4.6], gap: .7, gloss: .75 }, SLATE = { kind: 'terrazzo', color: '#6d7174', size: [40, 40], joint: '#4a4d50', gap: .3, gloss: 1.5 };
 
-export function facts(f) { for (const h of f.halls) { h.wall = [{ from: 0, to: 3, ...OCHRE }]; h.floor = { ...SLATE, gloss: 1 }; h.light = { amb: [.065, .06, .052], room: [[.04, .04, .04], [.24, .2, .14], [.04, .04, .045]] }; } tidy(f, { ceiling: { kind: 'concrete', color: '#38342f', size: [0, 0] } }); }
+export function facts(f) { for (const h of f.halls) { h.office = 'no'; h.wide = 14.6; h.bare = ['row']; h.wall = [{ from: 0, to: 3, ...OCHRE, color: '#cdbb98', joint: '#8f7f62' }]; h.floor = { ...SLATE, gloss: 1 }; h.light = { amb: [.065, .06, .052], room: [[.04, .04, .04], [.24, .2, .14], [.04, .04, .045]] }; } tidy(f, { ceiling: { kind: 'concrete', color: '#38342f', size: [0, 0] } }); }
+/** Beside the gates the staff sits behind a great pane in a red wall. */
+export const dress = async (S, h, d) => { const { way, x0, x1, y, gz, light, row: [g0, n, pitch] } = d, L = [[x0, g0 - .13], [g0 + n * pitch + .13, x1]].sort((p, q) => q[1] - q[0] - p[1] + p[0])[0], w = Math.min(5, L[1] - L[0] - .1); if (w < 2.2) return; const r = DRAW.office(S.sheet, S.facts.name, +w.toFixed(1)); await S.room({ ...light, map: S.sheet.map }, k => k.along(way, () => hang(k, r, L[0] > x0 + .1 ? L[0] + w / 2 + .1 : L[1] - w / 2 - .1, y, gz - .14, w, 2.6, Math.PI, .3))); };
 export const halls = (K, S, below) => beyond(K, S, below, [{ id: 'pep-ventura', end: -1, rise: 4.6, outs: [{ wall: 'left', at: -7.2, name: 'Alfons XIII' }, { wall: 'right', at: -7.2, name: 'Pl. Països Catalans' }] }]);
 
 export async function stage(K, S, P, cut) {
