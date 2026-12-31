@@ -1,7 +1,7 @@
 // The four stations of L10 over Carrer A as the street sees them, and the viaduct between them, 2.8 km: a beam of concrete on single piers for each track, between them the platforms with their white roof and loft, and under these the hall of glass with its white piers, the brick round the stairs and the ticket machines in their niche. After photographs of 2020 and 2021. The rooms themselves are built by l10.js; its passages show through the doorways here (src/transit/gate.js).
 import * as THREE from 'three';
 import { H, aloof, cutGeometry, lies } from '../../../land.js'; import { Bag } from '../../kit/tubelight/mesh.js'; import { Sheet, signs } from '../../kit/signs.js'; import { doorsOf, doorsReady } from '../../doors.js'; import { breath } from '../../kit/breath.js'; import { T, net, point, track } from '../../timetable.js';
-import { CEILING, COVER, DOOR, HALL, OPEN, PICTURE, PIER, PORCH, ROOM, SHAFT, SKYLIGHT, SLOPE, site, stairs } from './viaduct.js';
+import { CEILING, COVER, DOOR, HALL, OPEN, PICTURE, PIER, ROOM, SHAFT, SKYLIGHT, SLOPE, site, stairs } from './viaduct.js';
 
 const STATIONS = { 'zal-riu-vell': { window: true, covered: true }, ecoparc: {}, 'port-comercial-la-factoria': {}, 'zona-franca': {} }, TRACK = 6.06, HALF = 60, SPAN = 28.5, KERB = .12, EDGE = 1.05; // HALF: of a platform; EDGE: the platform over the top of the rail
 const C = { white: 0xe9e9e4, cream: 0xd5d2c8, panel: 0xdfe1df, grey: 0xb9bdbb, iron: 0x26282a, dark: 0x35302c, slot: 0x0f1011, steel: 0x9fa4a5, concrete: 0xa09a8d, pale: 0xaaa497, soffit: 0x8c8273, tile: 0x68635e, door: 0x5c5e60, red: 0xc0141f, glass: 0x9fb4b2, tar: 0x64625e, ochre: 0xa39163, slate: 0x5f6163, rose: 0x93736d };

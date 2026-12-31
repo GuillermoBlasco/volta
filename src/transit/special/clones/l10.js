@@ -1,6 +1,6 @@
 // What the stations of L10 share. First the four on the viaduct of Carrer A: an island platform between two single tracks, walled with screen doors and open to the sky at its ends; under it a glass hall on the level of the street, joined to it by two flights of stairs, an escalator and a lift that all go up.
 import { Color } from 'three'; import { H as land } from '../../../land.js'; import { Way, breath } from '../../kit/shape.js'; import { COMMON, STEEL } from '../../kit/surface.js'; import { Screen, arrow, hang, lozenge, signs, text } from '../../kit/signs.js'; import { screen, stopsAt } from '../../kit/screen.js'; import { escalator, hall as room, passage } from '../../kit/halls.js'; import { T } from '../../timetable.js';
-import { Led, SIGN, lean, mirror, seats, well } from '../l9.js'; import { Hall, doors, finish, rail, stairs } from './hall.js'; import { LETTERS, span } from './stage.js'; import { BAY, BLOCK, BRACED, CEILING, COVER, DOOR, DOORS, HALL, OPEN, OUTER, PICTURE, PIER, POST, PORCH, ROOM, SHAFT, SKYLIGHT, SLOPE, stairs as stairway } from './viaduct.js';
+import { Led, SIGN, lean, mirror, seats, well } from '../l9.js'; import { Hall, doors, finish, rail, stairs } from './hall.js'; import { LETTERS, span } from './stage.js'; import { BAY, BLOCK, BRACED, CEILING, COVER, DOOR, DOORS, HALL, OPEN, OUTER, PICTURE, PIER, POST, ROOM, SHAFT, SKYLIGHT, SLOPE, stairs as stairway } from './viaduct.js';
 
 const NOON = .38; // the light of the sky at midday
 
@@ -343,12 +343,9 @@ const mean = L => L.reduce((a, b) => a + b, 0) / L.length, DARK = { kind: 'grani
 export const level = (S, D) => D.length ? mean(D.map(d => d.top)) - 6 : floors(S)[1].y + S.facts.parts[0].depths[0] - 1.05 - (S.facts.halls[0].depth ?? 6);
 /** Lamps, frames and signs of a hall that the kit has built: fn(s, finishes, place) puts them in. */
 export const adorn = async (S, p, fn, pics) => { const f = finishes(S); S.floors.in(p.zone); S.room(p.light, s => s.along(p.way, () => fn(s, f, p))); await breath(); if (pics) { S.floors.in(p.zone); S.room({ ...p.light, map: S.sheet.map, glow: 1.4 }, s => s.along(p.way, () => pics(s, f, p))); await breath(); } };
-/** The pieces of a side wall of a hall between z a and b that no doorway takes away. */
-const clearOf = (gaps, a, b, margin) => gaps.reduce((L, [m, w]) => L.flatMap(([p, q]) => m + w + margin <= p || m - w - margin >= q ? [[p, q]] : [[p, m - w - margin], [m + w + margin, q]].filter(v => v[1] - v[0] > .6)), [[a, b]]);
-
-/** Daniel Freixes. o: { ring, sides, at: where the well stands, flights, r: its radius, lifts: big lifts instead of escalators, columns: round ones beside the gates, plaster: a rough pale wall at the head, exits: 2 if a hall lies on either side, exit: half the width of the way out, front: the hall behind it (l10-front.js) } */
+/** Daniel Freixes. o: { ring, sides, at: where the well stands, flights, r: its radius, lifts: big lifts instead of escalators, plaster: a rough pale wall at the head, exits: 2 if a hall lies on either side, exit: half the width of the way out, front: the hall behind it (l10-front.js) } */
 export const freixes = o => ({
-  facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: o.sides, look: arches(o.ring) }); f.lit = true; f.halls = f.halls.map(h => ({ ...h, high: 4.4, lamps: false, wide: 13, gates: 7, machines: 3, wall: [{ from: 0, to: 3.1, kind: 'concrete', color: '#b7b5ad', size: [240, 120], gloss: .1 }, { from: 3.1, to: 5, kind: 'paint', color: '#1b1b1c', gloss: .1 }], floor: DARK, ceiling: { kind: 'concrete', color: '#232323', size: [0, 0] } })); },
+  facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: o.sides, look: arches(o.ring) }); f.lit = true; },
   async halls(K, S, below) {
     const D = street(S), [lo, up] = floors(S), top = level(S, D), rings = (s, y, r, z) => { const f = finishes(S); for (const [x, u, h, R] of [[-3.4, 5, 0, 1.6], [4.4, 7.2, .5, 1.2], [5.6, -3.6, .2, 1.5], [-6, -5.6, .6, 1.1]]) if (Math.hypot(x, u) + R < r) halo(s, f, x, y + h, z(u), R, y + h + 1.4); };
     const w = S.well = o.lifts ? await shaft(S, { at: o.at, r: o.r, exit: o.exit, top, hood: 5, exits: o.exits, wall: [[3.15, 'sheen'], [99, 'bare']], headWall: [[3.15, 'orange'], [99, 'night']], galleries: { every: 8.2, lit: false }, step: '#4a4d52',
@@ -358,28 +355,21 @@ export const freixes = o => ({
         bands: k => k < 2 ? [[2.6, ORANGE], [99, null]] : o.plaster && k === o.flights + 1 ? [[99, { kind: 'concrete', color: '#c4c0af', size: [0, 0], gloss: .05 }]] : null, blades: (s, { r, y, hood, Z }) => rings(s, y + hood - 1.5, r, Z),
         tower: (s, { v, Z, Y, N, hood, steel, f }) => { const g = f.add({ kind: 'plain', color: '#20282a', gloss: 1 }), k = f.add(ORANGE); s.box(v - 2, Y[0], Z(1.5), v + 1.1, Y[N] + hood, Z(-1.5), k, 'yYx'); for (const e of [-1, 1]) { const [a, b] = [Z(e * 2.6 + 1.05), Z(e * 2.6 - 1.05)]; s.box(v - 1, Y[0], a, v + 1, Y[N] + hood, b, g, 'yYx'); for (const z of [a, b]) s.box(v + .96, Y[0], z - .05, v + 1.06, Y[N] + hood, z + .05, steel, 'yY'); for (const y of Y) { s.box(v + 1, y + 2.6, a, v + 1.08, y + 2.95, b, steel); s.box(v + 1, y, a + .55, v + 1.05, y + 2.1, b - .55, f.add({ kind: 'paint', color: '#7f8486', gloss: .5 }), 'yx'); } } },
         extra: ({ way, Z, r, Y, N, lit }) => { for (let k = 1; k < N; k++) if (Y[k + 1] - Y[k] > 5 || k === 1) S.room(lit(k), s => s.along(way, () => { const f = finishes(S); halo(s, f, -r * .42, Y[k] + 3.6, Z((k % 2 ? 1 : -1) * r * .52), 1.5, Y[k] + 4.6); })); } });
-    if (o.front) { S.floors.in(null); await o.front(K, S, w, halo); if (o.exits === 2 && w.other) await o.front(K, S, w.other, halo, 1); return; } const [h, ...more] = S.facts.halls; await lobby(S, below, w, { ...h, entrances: S.facts.halls.flatMap(h => h.entrances || []) }); if (o.exits === 2 && w.other) await lobby(S, below, w.other, { ...h, ...more[0], entrances: [] }, 8);
+    S.floors.in(null); await o.front(K, S, w, halo); if (o.exits === 2 && w.other) await o.front(K, S, w.other, halo, 1);
   },
-  dress: (S, h, p) => adorn(S, p, (s, f, { x0, x1, Lh, y, hh, gz, sides, row }) => {
-    const k = S.finishes.add(ORANGE), white = f.clad, w = x1 - x0, L = [[.26, -1.6, 1.5], [.72, -Lh * .3, 1.9], [.3, -Lh * .56, 1.7], [.74, -Lh * .78, 1.3]]; for (const [u, z, R] of L) halo(s, f, x0 + w * u, y + hh - 1.05 - (R > 1.6 ? .25 : 0), z, Math.min(R, w * .2), y + hh);
-    for (const [a, b] of clearOf(sides.left, -Lh, gz - 1, .25)) { s.box(x0, y + 2.45, a, x0 + .2, y + 3.12, b, k); const n = Math.max(1, Math.round((b - a) / 3.4)); for (let i = 0; i <= n; i++) { const z = a + .28 + (b - a - .56) * i / n; s.box(x0, y, z - .28, x0 + .2, y + 2.45, z + .28, k, 'y'); } s.box(x0, y + .05, a + .5, x0 + .03, y + 2.45, b - .5, white, 'xy'); }
-    if (o.columns) for (const x of [row[0] - .68, row[0] + row[1] * row[2] + .68]) if (x > x0 + .6 && x < x1 - .6) { s.rod([x, y, gz - .75], [x, y + hh, gz - .75], .42, f.pillar, 28); const q = .4, c = [[x - q, gz - .75 - q], [x + q, gz - .75 - q], [x + q, gz - .75 + q], [x - q, gz - .75 + q]]; c.forEach((a, i) => S.floors.fence(p.way, a, c[(i + 1) % 4], y, y + 3)); }
-    for (const u of [.2, .5, .8]) s.rod([x0 + w * u, y + hh - .28, 0], [x0 + w * u, y + hh - .28, -Lh], .1, f.iron, 8); for (let z = -1; z > -Lh; z -= 2.6) s.box(x0, y + hh - .2, z - .06, x1, y + hh, z + .06, f.iron, 'Y');
-  }),
 });
 
-/** Alfons Soldevila. o: { sides, at, r, skylight: an oval hole in the roof over the lifts, lantern: a tall band of lit glass round the hall, exit, front: as above } */
+/** Alfons Soldevila. o: { sides, at, r, skylight: an oval hole in the roof over the lifts, exit, front: as above } */
 export const soldevila = o => {
-  const TIN = { kind: 'panel', color: '#9aa1a5', joint: '#4d5356', gloss: .5, size: [62, 300], gap: .5 }, PALE = { kind: 'stone', color: '#d3cfbb', joint: '#a5a18d', gloss: .92, size: [120, 120], gap: .15 }, LID = { kind: 'panel', color: '#6a6f70', joint: '#33373a', gloss: .7, size: [120, 60], gap: .4 };
+  const PALE = { kind: 'stone', color: '#d3cfbb', joint: '#a5a18d', gloss: .92, size: [120, 120], gap: .15 }, LID = { kind: 'panel', color: '#6a6f70', joint: '#33373a', gloss: .7, size: [120, 60], gap: .4 };
   return {
-    facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: o.sides, look: ribs() }); f.lit = true; f.halls = f.halls.map(h => ({ ...h, high: 3.8, lamps: false, wide: 13, gates: 7, machines: 3, wall: [{ from: 0, to: 5, ...TIN }], floor: PALE, ceiling: LID })); },
+    facts(f) { Object.assign(f.parts[0], { bare: true, columns: null, sides: o.sides, look: ribs() }); f.lit = true; },
     async halls(K, S, below) {
       const D = street(S), top = level(S, D), w = S.well = await shaft(S, { at: o.at, r: o.r, exit: o.exit, top, hood: 4.6, wall: [[3.15, 'front'], [99, 'raw']], headWall: [[3.15, 'front'], [99, 'band']], galleries: { every: 3.9, lit: true }, step: '#b9b3a2',
         paint: { floor: [PALE.kind, PALE.color, PALE], raw: ['wave', '#4c5153', { size: [30, .5], gloss: .35 }], band: ['panel', '#c9d2cf', { joint: '#59605f', size: [300, 48], gap: 1.6, gloss: .6 }], soffit: ['wave', '#5d6365', { size: [22, .7], gloss: .4 }], lid: [LID.kind, LID.color, LID], lock: ['panel', '#a7adae', { joint: '#666d6f', size: [90, 260], gap: .5, gloss: .5 }], post: ['metal', '#9b9da0', { gloss: .7 }], front: ['metal', '#a9a9a3', { ...STEEL, color: '#8f8f8b', size: [138, 260] }], glow: ['glow', '#f3f7f5', { glow: 4.2 }] },
         tubes: (a, b) => [0, 1, 2, 3, 4].map(i => { const y = a + 3.4 + i * (b - a - 5) / 5; return [-6.4, 5.4, y, 6.4, 5.4, y, i ? 1.1 : 1.5]; }).concat([[-6, -6, a + 4, 6, -6, a + 4, 1.1], [-6, -5, (a + b) / 2, 6, -5, (a + b) / 2, .9]]), head: (y, h) => [[-6, 1, y + h - 1.4, 6, 1, y + h - 1.4, o.skylight ? 1.5 : 1], [-6, -6, y + h - 1.4, 6, -6, y + h - 1.4, .9], [-7, 5.4, y + 3.3, 7, 5.4, y + 3.3, .8]],
         above: (s, { f, y, hood, Z, r }) => { for (let x = -r + 2; x < r; x += 2.6) for (let u = -r + 2; u < r - 2; u += 2.6) if (Math.hypot(x, u) < r - 1.4 && !(o.skylight && Math.hypot(x / 2.6, (u - 1) / 1.6) < 1.2)) s.rod([x, y + hood - .01, Z(u)], [x, y + hood - .035, Z(u)], .13, f.spot, 12, .13, true); if (o.skylight) { const n = 32, P = (i, k) => [Math.cos(i / n * Math.PI * 2) * 2.4 * k, y + hood - (k > 1 ? .04 : .02), Z(1 + Math.sin(i / n * Math.PI * 2) * 1.45 * k)]; for (let i = 0; i < n; i++) { s.quad([0, y + hood - .02, Z(1)], P(i, 1), P(i + 1, 1), [0, y + hood - .02, Z(1)], f.lamp); s.quad([0, y + hood - .02, Z(1)], P(i + 1, 1), P(i, 1), [0, y + hood - .02, Z(1)], f.lamp); s.rod(P(i, 1.02), P(i + 1, 1.02), .05, f.black, 6); } } } });
-      if (o.front) await o.front(K, S, w, halo); else await lobby(S, below, w, { ...S.facts.halls[0], entrances: [] });
+      await o.front(K, S, w, halo);
     },
-    dress: (S, h, p) => adorn(S, p, (s, f, { x0, x1, Lh, y, hh }) => { for (let x = x0 + 1.3; x < x1 - .6; x += 2.2) for (let z = -1.2; z > -Lh + .6; z -= 2.2) s.rod([x, y + hh - .005, z], [x, y + hh - .03, z], .12, f.spot, 12, .12, true); if (o.lantern) { for (let h2 = 2.7; h2 < hh; h2 += .36) for (const [a, b] of [[[x0 + .03, 0], [x0 + .03, -Lh]], [[x1 - .03, -Lh], [x1 - .03, 0]]]) s.wall(a, b, y + h2, y + h2 + .31, f.clad); } }),
   };
 };
