@@ -11,6 +11,7 @@ import { square } from './far-ground.js';
 import { H, lies, aloof, coarse, tile, untile, cutBeside, cutGeometry, lyingDepth } from './land.js';
 
 import { openChannel } from './harbour/channel.js';
+import { LANE_RAMPS } from './passeig/pavement.js';
 
 export const KERB = .12; export { WATER };
 const LAYER = [2, 6, 10, 14, 22]; // where road, paving, grass, gravel and sand begin in the row of a tile; 18 to 21 are kerbs and yellow lines
@@ -102,7 +103,7 @@ export function buildGround(head, T, scene) {
   function* add(c) {
   const channel = (c.key === '1_4' || c.key === '2_4') && !/[?&]film/.test(location.search);
   const pack = c.pack, { head } = pack, V = pack.get('v'), I = pack.get('i'), cross = c.cross = crossOf(pack), ramps = new Map(), laid = [], K = pack.lines('kerb'), squares = new Map(), into = (x, z, m) => { const k = x + ',' + z; if (!squares.has(k)) squares.set(k, square(x, z, head.tile)); squares.get(k).meshes.push(m); }; // dropped kerbs, listed under every tile they touch
-  for (const c of cross) for (const r of c.side) if (r?.ramp) for (const k of new Set([[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => Math.floor((r.x + a) / head.tile) + ',' + Math.floor((r.z + b) / head.tile)))) { if (!ramps.has(k)) ramps.set(k, []); ramps.get(k).push(r); }
+  for (const r of [...cross.flatMap(c => c.side), ...LANE_RAMPS]) if (r?.ramp) for (const k of new Set([[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => Math.floor((r.x + a) / head.tile) + ',' + Math.floor((r.z + b) / head.tile)))) { if (!ramps.has(k)) ramps.set(k, []); ramps.get(k).push(r); }
   for (const t of head.tiles) {
     yield; const [tx, tz] = t, rec = { tx, tz, V, I, layers: [], kerbs: [], ramps: ramps.get(tx + ',' + tz) }; for (let i = t[18]; i < t[18] + t[19]; i++) rec.kerbs.push(K.of(i));
     for (let k = 0; k < 5; k++) {
