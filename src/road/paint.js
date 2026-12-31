@@ -6,6 +6,8 @@ import { Grid } from '../streets.js';
 import { SIDE } from '../city.js';
 import { FLAT, grid } from '../land.js';
 import { cutInSteps } from '../land-grid.js';
+import { isLaid } from '../passeig/pavement.js';
+import { isOwnStreet, lanesOf, paintBlock } from '../passeig/markings.js';
 export const WHITE = [152, 150, 143], YELLOW = [158, 104, 10], BLUE = [18, 58, 114], GREEN = [24, 84, 48]; // out of 255, as light reflected (not screen values)
 const BL = 512, Y = .010;
 
@@ -44,7 +46,7 @@ export class Paint {
 export function follow(S, e, s, way, d, o = {}) { s += way * d; for (let k = 0; k < 9; k++) { const L = S.len[e], past = s < 0 ? -s : s > L ? s - L : 0; if (!past) { S.at(e, s, o); if (way < 0) { o.dx = -o.dx; o.dz = -o.dz; } o.e = e; o.s = s; o.way = way; return o; } const v = s < 0 ? S.a[e] : S.b[e], n = S.adj[v]; if (n.length !== 2) return null; const f = n[0] === e ? n[1] : n[0]; if (f === e) return null; if (S.a[f] === v) { way = 1; s = past; } else { way = -1; s = S.len[f] - past; } e = f; } return null; }
 const jn = (S, e, s, way) => { let t = way > 0 ? S.len[e] - s : s; for (let k = 0; k < 8 && t < 60; k++) { const v = way > 0 ? S.b[e] : S.a[e], n = S.adj[v]; if (n.length !== 2) return n.length < 2 ? 99 : t; const f = n[0] === e ? n[1] : n[0]; if (S.a[f] === v) way = 1; else way = -1; e = f; t += S.len[e]; } return t; }; // metres to the next junction that way
 
-/** How a street is shared out, in metres right of its middle: {bus, bikes, park, from, to, lanes}. `bikes` lists {at, w, two, way}; `park` is [left, right]; cars have what lies between `from` and `to`.
+/** How a street is shared out, in metres right of its middle: {bus, bikes, park, from, to, lanes, ways}. `ways`: lanes surveyed one by one, see src/passeig/markings.js. `bikes` lists {at, w, two, way}; `park` is [left, right]; cars have what lies between `from` and `to`.
  *  streets.json says where: `bikeinfo`, five numbers a lane (street, side: 1 right or -1 left, 1 one way or 2 both ways, width in decimetres, 0 on the carriageway or 1 on the pavement), and column 6 of `edges` for the bus (1 right, 2 left, 3 both). */
 export function sections(S, sp) {
   const E = sp.get('edges'), B = new Map(), rows = S.parking?.by, out = new Array(S.n); { const Q = sp.get('bikeinfo'); for (let i = 0; i < Q.length; i += 5) if (!Q[i + 4]) { const L = B.get(Q[i]) || []; if (!L.some(q => q[0] === Q[i + 1])) L.push([Q[i + 1], Q[i + 2], Q[i + 3] / 10]); B.set(Q[i], L); } }
@@ -54,13 +56,14 @@ export function sections(S, sp) {
     const lay = (right, two, wide) => { bikes.push({ at: right ? half - .25 - wide / 2 : -half + .25 + wide / 2, w: wide, two, way: right === own > 0 ? 1 : -1 }); if (right) to = half - .25 - wide - .45; else from = -half + .25 + wide + .45; };
     for (const [side, ways, wide] of B.get(e) || []) lay(side > 0, ways > 1, Math.max(1.3, wide || 2.4));
     const park = full.map((q, i) => { if (q) return true; const taken = bikes.some(b => b.at > 0 === (i === 1)) || bus && i === own; return !taken && r > 1 && r < 7 && to - from > (one ? 5.2 : 8) && hash(id + i, 73) < .62; }); if (park[0] && park[1] && !full[0] && !full[1] && to - from < (one ? 7.4 : 10)) park[hash(id, 76) < .5 ? 0 : 1] = false;
-    if (park[0]) from += 2.05; if (park[1]) to -= 2.05; out[e] = { bus, bikes, park, full, from, to, lanes: one ? Math.max(1, Math.min(5, Math.floor((to - from) / 2.8))) : Math.max(1, Math.floor((to - from) / 2 / 2.8)) };
+    if (park[0]) from += 2.05; if (park[1]) to -= 2.05; out[e] = { bus, bikes, park, full, from, to, lanes: one ? Math.max(1, Math.min(5, Math.floor((to - from) / 2.8))) : Math.max(1, Math.floor((to - from) / 2 / 2.8)), ways: lanesOf(S, e) };
   } return out;
 }
 
 /** Everything painted in one cell that follows from the map: its own streets, junctions and crossings. The crossings close beyond its rim (far) are known, so that lines stop for them, but not painted.
  *  sec: sections() of the whole city; edges, nodes: the numbers of what lies in this cell. Words and symbols go out through say(kind, x, z, yaw, options), rubber separators through seps. */
 export function* markings({ S, gp, sec, edges, nodes, road, cross, stops, say }) {
+  const byHand = new Set(edges.filter(e => isOwnStreet(S, e))); /* painted as surveyed, at the end */ edges = edges.filter(e => !byHand.has(e)); nodes = nodes.filter(v => !isLaid(S.nodes[v * 2], S.nodes[v * 2 + 1])); stops = stops.filter(b => !isLaid(b.x, b.z));
   const P = new Paint(), cg = new Grid(32), sg = new Grid(32), halts = new Grid(32), o = {}, seps = [], bare = e => road[e] > 0 /* nobody paints lanes on setts or slabs */, right = (q, l) => [q.x - q.dz * l, q.z + q.dx * l], head = (q, way = 1) => Math.atan2(q.dx * way, -q.dz * way);
   const rows = cross.map(c => { const q = S.nearest(c.x, c.z, 6, 6); return q && { ...c, e: q.e, sAt: q.s, one: S.one[q.e], tl: c.side[0]?.t ?? c.w / 2, tr: c.side[1]?.t ?? c.w / 2, deep: S.w[q.e] > 7 && S.rank[q.e] < 5 ? 4 : 3 }; }).filter(Boolean), age = (e, k = 0) => .19 + .15 * hash(S.name[e] || e, 61 + k), bays = [];
   for (const c of rows) { c.ja = jn(S, c.e, c.sAt, 1); c.jb = jn(S, c.e, c.sAt, -1); cg.add(c, c.x, c.z, c.x, c.z); } for (const b of stops) sg.add(b, b.x, b.z, b.x, b.z);
@@ -73,7 +76,7 @@ export function* markings({ S, gp, sec, edges, nodes, road, cross, stops, say })
   const solid = (p, off, w, col, wear, skip) => { let run = []; const end = () => { if (run.length > 3) P.line(run, off, w, col, wear); run = []; }, put = (x, z) => { if (clearOf(x, z, 4.1) && !held(x, z) && !skip?.(x, z)) run.push(x, z); else end(); }; if (!p) return; for (let k = 2; k < p.length; k += 2) { const dx = p[k] - p[k - 2], dz = p[k + 1] - p[k - 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.2)); for (let i = k > 2 ? 1 : 0; i <= n; i++) put(p[k - 2] + dx * i / n, p[k - 1] + dz * i / n); } end(); };
   // ---- crossings: bars half a metre wide and half a metre apart, and a stop line for who comes towards them
   let nth = 0; for (const c of rows) {
-    if (++nth % 12 === 0) yield; const { c: cx, s: cz } = c, nx = -cz, nz = cx, W = c.tl + c.tr, mid = (c.tr - c.tl) / 2, X = c.x + nx * mid, Z = c.z + nz * mid, wear = .17 + .14 * hash(Math.round(c.x), 64); if (bare(c.e) && S.rank[c.e] > 3) continue;
+    if (++nth % 12 === 0) yield; if (isLaid(c.x, c.z)) continue; const { c: cx, s: cz } = c, nx = -cz, nz = cx, W = c.tl + c.tr, mid = (c.tr - c.tl) / 2, X = c.x + nx * mid, Z = c.z + nz * mid, wear = .17 + .14 * hash(Math.round(c.x), 64); if (bare(c.e) && S.rank[c.e] > 3) continue;
     const n = Math.max(2, Math.round((W + .3) / 1.0)), st = 1.0, w0 = (n - 1) * st / 2; if (!c.far) for (let k = 0; k < n; k++) { const d = k * st - w0; if (Math.abs(d) + .25 > W / 2 - .02) continue; P.mark(X + nx * d, Z + nz * d, cx, cz, c.deep, .5, WHITE, wear + .05 * hash(k, Math.round(c.z))); }
     for (const y of c.one ? [1] : [1, -1]) { const ahead = y > 0 ? c.ja : c.jb, back = y > 0 ? c.jb : c.ja; if (c.kind === 2 && Math.min(ahead, back) < 26 && ahead > back) continue; stopLine(c.e, c.sAt, y, c.deep / 2 + 1, wear, back, c.kind === 2, c.far); }
   }
@@ -134,6 +137,7 @@ export function* markings({ S, gp, sec, edges, nodes, road, cross, stops, say })
     if (type === 'moto') { const k = Math.max(1, Math.round(L / 1.05)); for (let i = 0; i < k; i += 4) { const q = at(L * (i + .5) / k), c = right(q, out * .55); say('moto', c[0], c[1], Math.atan2(q.dz * side, q.dx * side), { wear, length: .68, width: .8 }); } } // read from the road if (type === 'dum') { for (let s = 0; s + 2 <= L; s += 2) { const p = at(s), q = at(s + 2), k = Math.round(s / 2) & 1, u = right(p, k ? out : 0), v = right(q, k ? 0 : out); P.bar(u[0], u[1], v[0], v[1], .1, YELLOW, wear); } } if (type === 'taxi') for (let s = 3; s < L; s += 9) word('taxi', s, out / 2, { length: 1.1, width: 1.4 });
     if (!cars) bays.push({ e, line: a, side, width: 1.9, length: L, loading: type === 'dum', type });
   }
+  if (byHand.size) paintBlock(P, say);
   return { paint: P, rows, bays, seps };
 }
 /** The piece of a flat polyline between two distances. */

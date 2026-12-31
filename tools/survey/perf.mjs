@@ -1,10 +1,10 @@
-// Time of a frame, memory and loading of one checkout at fixed cameras. perf.mjs <cams.json> --root <checkout> [--free]
+// Time of a frame, memory and loading of one checkout at fixed cameras. perf.mjs <cams.json> --root <checkout> [--free] [--quality high|ultra|medium|low]
 // A screen shows 60 frames a second and hides what a frame costs below 16.7 ms; --free lets Chrome draw as fast as it can.
 import fs from 'node:fs'; import path from 'node:path';
 const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; }, ROOT = path.resolve(val('root', path.resolve(import.meta.dirname, '../..')));
 const { play } = await import(path.join(ROOT, 'tools/game.mjs')), { unproject } = await import(path.join(ROOT, 'src/city.js'));
 const { world } = await import('../../src/passeig/frame.js'), cams = JSON.parse(fs.readFileSync(a[0])).filter(c => !val('only') || val('only').split(',').includes(c.name));
-const g = await play({ w: 1600, h: 1000, saved: { quality: 'high' }, args: a.includes('--free') ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [] }), { p } = g, out = { loaded: g.loaded, views: {} }; await p.evaluate(() => { LDN.ui.saved.time = 'noon'; LDN.A.weather(); LDN.A.quality?.('high'); }); let first = true;
+const g = await play({ w: 1600, h: 1000, saved: { quality: val('quality', 'high') }, args: a.includes('--free') ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [] }), { p } = g, out = { loaded: g.loaded, views: {} }; await p.evaluate(q => { LDN.ui.saved.time = 'noon'; LDN.A.weather(); LDN.A.quality?.(q); }, val('quality', 'high')); let first = true;
 for (const c of cams) {
   const [x, z] = world(c.s, c.t), [lat, lon] = unproject(x, z), [X, Z] = world(c.to[0], c.to[1]), d = Math.hypot(X - x, Z - z), yaw = Math.atan2(X - x, -(Z - z)) * 180 / Math.PI, pitch = Math.atan2(c.to[2] - c.y, d);
   await p.evaluate(async ([lat, lon, y, yaw, pitch, fov, first]) => { if (first) { LDN.go(lat, lon, yaw); await new Promise(r => setTimeout(r, 400)); } LDN.shot(lat, lon, y, yaw, pitch, fov); await LDN.there?.(); }, [lat, lon, c.y, yaw, pitch, c.fov ?? 60, first]); first = false;

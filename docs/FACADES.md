@@ -1,5 +1,7 @@
 # How to add a building style
 
+One block of Passeig de Gràcia, between Gran Via and Carrer de la Diputació, is not made this way but measured house by house: see [PASSEIG.md](PASSEIG.md).
+
 > **Barcelona.** Only styles whose id begins with `bcn_` are chosen. New in the plot `p`: `year` (the map's, 0 = unknown), `chamfer` (metres of the cut corner of an Eixample block, 0 = none), `owner` (one number for all parts of a cadastral building, 0 = none; such a building is not cut again, and its parts share a style). `corner` is true for chamfered corners too. `era` keeps its six words, but they now mean: georgian before 1860, victorian to 1899, edwardian to 1918, interwar to 1939, postwar to 1979, modern since; where the year is unknown it is a guess from the quarter and the height. Roofs are flat terraces with a stair house, light wells and party walls (`azotea()` in `src/buildings.js`); there are no chimney stacks and no slates, and `chimneys` has no effect. `'pitched'` gives clay tiles. A sample may state `year`.
 
 Every ordinary building in the game is dressed by a **style**: one file, `src/facade/styles/<id>.js`, that you own. Write only that file. There is no list to edit: `node tools/catalogue.mjs` finds it. You do not need to read any other code. A good style takes about half an hour, most of it spent looking at pictures.
