@@ -1,15 +1,18 @@
 # Tunnels
 
-Two tunnels can be driven through, by the player's car and by the cars and vans of the traffic. Each has two one-way bores:
+Three tunnels can be driven through, by the player's car and by the cars and vans of the traffic. The first two have a one-way bore for each direction:
 
 - **Plaça de Lesseps**, between Travessera de Dalt and Ronda del General Mitre.
 - **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó.
+- **Plaça d'Espanya**, one bore of three lanes under the square, for Gran Via towards the centre only, like the real one.
 
 All other tunnels are still left out (docs/MAP.md).
 
 ![Lesseps: the ways in from Ronda del General Mitre and from Travessera de Dalt, and the first of them at night](tunnel-look.webp)
 
 ![Travessera de Dalt: the ways in from Ronda del Guinardó and from Travessera de Dalt, and the first of them at night](tunnel-travessera-look.webp)
+
+![Plaça d'Espanya: the way in and the way out, each before and after; the inside, and the way in from above](tunnel-espanya-look.webp)
 
 | File | What it does |
 | --- | --- |
@@ -30,9 +33,11 @@ All other tunnels are still left out (docs/MAP.md).
 
 **Light.** Lamps and daylight are baked. The player's headlamp is added in the shader (`beam()` in `build.js`) with the sums three.js uses for a SpotLight, so that it goes on through the mouth.
 
-**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. `LOOKS` and `LINING` in `build.js` say how each is clad.
+**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. `LOOKS` and `LINING` in `build.js` say how each is clad.
 
 **Roadworks** of the register that lie over a ramp are left out (`src/worksites/index.js`).
+
+**Width.** `half`, `kerb` and `lanes` of an entry in `BORES` make a bore wider than the usual 6.6 m. Cars, the player's too, keep to the road between the kerbs (`drive`). OpenStreetMap gives 7 m for Plaça d'Espanya, but there are three marked lanes; 8.4 m between the kerbs is as much as fits between the streets beside the ramps.
 
 **Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramp has 15 %, because the approach streets on the map are short. Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
 
