@@ -1,5 +1,5 @@
 // Vall d'Hebron: L5 lies 40 m down, an island of polished black stone between two curved walls of dark ribs; one comes down to it by a shaft of steel and green stone in five flights that passes L3 on its way, or from the side of the sea by a long sloping gallery.
-import { clone } from './clones/platform.js'; import { dressing } from './clones/halls.js'; import { plan, across } from './clones/x.js';
+import { clone } from './clones/platform.js'; import { foyer } from './clones/foyer.js'; import { plan, across } from './clones/x.js';
 const COAL = { kind: 'granite', color: '#2b2f30', joint: '#161919', gloss: 1.85, size: [60, 60], gap: .12 }, CREAM = { kind: 'stone', color: '#cdc6b5', joint: '#8f8978', gloss: .75, size: [60, 60], gap: .2 }, GUIDE = { kind: 'stone', color: '#cdc6b5', joint: '#45423a', gloss: .5, size: [8, 40], gap: 1.1 }, NIGHT = { kind: 'paint', color: '#121314', gloss: .25 }, GREEN = { kind: 'marble', color: '#454c42', joint: '#20241f', gloss: .3, size: [90, 45], gap: .4 }, STEEL = { kind: 'metal', color: '#8f9493', gloss: .7 };
 
 async function l3(b) {
@@ -22,10 +22,12 @@ async function l5(b) {
 export const platform = clone((b, part) => (part.line === 'L3' ? l3 : l5)(b));
 
 const PLATE = { kind: 'panel', color: '#4c5051', joint: '#26292a', gloss: .3, size: [120, 60], gap: .4 }, DEEP = { amb: [.05, .051, .052], room: [[.05, .05, .05], [.18, .19, .18], [.06, .06, .06]] };
-export function facts(f) { const [a, b] = f.parts; a.high = 4.2; b.high = 6.4; for (const h of f.halls) Object.assign(h, { light: DEEP, ceiling: PLATE, floor: COAL, wide: 14, wall: [{ from: 0, to: 3, ...GREEN }] }); }
+export function facts(f) { const [a, b] = f.parts; a.high = 4.2; b.high = 6.4; for (const h of f.halls) Object.assign(h, { light: DEEP, ceiling: PLATE, floor: COAL, wide: 14, wall: [{ from: 0, to: 3, ...PEBBLE }], ...(h.id === 'muntanya' && { machines: 3 }) }); }
+/** Slabs of a coarse conglomerate, grey and olive, polished flat (2020). */
+const PEBBLE = { kind: 'terrazzo', color: '#6d7066', joint: '#41453d', gloss: .45, size: [90, 45], gap: .3, chip: 6 };
 /** The red wall of the ticket machines, and thin lines of light that lie at random in the ceiling. */
 const lines = (k, d, fin) => { const l = fin({ kind: 'glow', color: '#f4f8ff', glow: 7 }); let a = 5; const r = () => (a = (a * 16807 + 3) % 2147483647) / 2147483647; for (let i = 0; i < 9; i++) { const x = d.x0 + 1.5 + r() * (d.x1 - d.x0 - 3), z = -1.5 - r() * (d.Lh - 3), g = r() * 3.1, c = Math.cos(g) * 1.1, s = Math.sin(g) * 1.1, n = [-Math.sin(g) * .035, Math.cos(g) * .035]; const q = [[x - c - n[0], z - s - n[1]], [x + c - n[0], z + s - n[1]], [x + c + n[0], z + s + n[1]], [x - c + n[0], z - s + n[1]]].map(p => [Math.max(d.x0 + .1, Math.min(d.x1 - .1, p[0])), d.y + d.hh - .012, Math.max(.1 - d.Lh, Math.min(-.1, p[1]))]); k.quad(...q, l); } };
-export const dress = dressing({ '*': { more: lines } });
+export const dress = foyer({ '*': { more: lines, blocks: [{ at: [11.6, 6.1], size: [1.7, 1.2], f: { ...STEEL, color: '#a3a6a4', joint: '#4a4d4c', size: [170, 90] } }] }, muntanya: { more: lines, stands: [['guide', 'free', [11.6, 6.71, Math.PI]]] } });
 
 /** u metres along L5 from its mountain end towards the sea, v to the right of that. */
 const O = [-2338.7, -4232.7], at = (u, v) => [O[0] + u * .9416 - v * .337, O[1] + u * .337 + v * .9416], DIR = 109.7, level = h => ['L5', h], LAND = { size: [10.8, 4], dir: DIR, high: 3.2 }, FLIGHT = { w: 2.5, esc: 2, lead: .3 };
