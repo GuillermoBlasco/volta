@@ -285,6 +285,19 @@ https://blog.sagradafamilia.org/en/stained-glass-light-colour-creation/
 https://sagradafamilia.org/en/history-of-the-temple
 https://sagradafamilia.org/en/web/guest/schedules-how-to-get
 
+----- Studio OAK, the workshop of Linus Ekenstam (public/data/linus)
+
+3D model by Linus Ekenstam (https://x.com/LinusEkenstam), used in this game with
+his permission. It is not covered by the MIT licence of the code. Ask him before
+using it elsewhere.
+Changed: simplified, packed, lit for the game, the patio made two metres longer.
+
+The surfaces (public/data/linus/00-c.webp to 15-n.webp) are from Poly Haven, CC0:
+painted_brick, garage_floor, beige_wall_001, plastered_wall, walnut_veneer,
+oak_veneer_01, coated_pine_02, plywood, green_metal_rust, rust_coarse_01,
+granular_concrete, velour_velvet, rough_linen, curly_teddy_natural,
+rusty_metal_sheet, jogging_melange. https://polyhaven.com/license
+
 ----- The three cars of Salo Motors (public/data/m/sport/follet, llampec and garbi)
 
 Creative Commons Attribution 4.0 International
