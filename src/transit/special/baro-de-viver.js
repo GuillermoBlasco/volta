@@ -1,14 +1,11 @@
-// Baró de Viver, L1 (platforms of 2010, hall of 2005): the last station before the river, white glazed bricks and round-edged cream seats under a black ceiling, and a hall of small ochre tiles over the tracks.
-import { tiled, midway, close, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js';
+// Baró de Viver, L1 (platforms of 2010, hall of November 2020): the last station before the river, white glazed bricks and round-edged cream seats under a black ceiling, and over the tracks a hall of white tiles with the gates of the eighties; its ochre tiles of 2005 are gone.
+import { tiled, midway, close, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js'; import { housed, ART } from './clones/l1-halls.js';
 
-const TILE = { kind: 'tile', color: '#e8e4d8', joint: '#5f5b52', size: [20, 10], gap: .4, gloss: .8, bond: true }, SMALL = { kind: 'tile', color: '#e4ded0', joint: '#8d887b', size: [7, 7], gap: .5, gloss: .7 }, OCHRE = { kind: 'tile', color: '#cf9546', joint: '#7d5622', size: [15, 15], gap: .4, gloss: .65 }, FLOOR = { kind: 'terrazzo', color: '#857f72', joint: '#4f4b42', size: [40, 40], gap: .5, gloss: 1.15 }, LIGHT = { amb: [.055, .052, .046], room: [[.02, .02, .02], [.24, .2, .13], [.05, .05, .045]] };
+const TILE = { kind: 'tile', color: '#e8e4d8', joint: '#5f5b52', size: [20, 10], gap: .4, gloss: .8, bond: true }, SMALL = { kind: 'tile', color: '#e4ded0', joint: '#8d887b', size: [7, 7], gap: .5, gloss: .7 }, WHITE = { kind: 'tile', color: '#dcd9d0', joint: '#9a968c', size: [10, 10], gap: .35, gloss: .65 }, FLOOR = { kind: 'terrazzo', color: '#857f72', joint: '#4f4b42', size: [40, 40], gap: .5, gloss: 1.15 }, LIGHT = { amb: [.055, .052, .046], room: [[.02, .02, .02], [.22, .215, .2], [.05, .05, .045]] };
 
-export function facts(f) { f.parts[0].high = 4.4; tidy(f, { ceiling: { kind: 'paint', color: '#141414' } }); Object.assign(f.halls[0], { open: true, gateAt: .5, light: LIGHT, floor: { ...FLOOR, joint: '#6b665a', gap: .15 }, wall: [{ from: 0, to: 3, ...OCHRE }] }); }
-/** Two pale steel doors in the ochre wall and the long white box with the signs over the gates. */
-export async function dress(S, h, { way, x0, x1, y, light, far, dw, Lh }) {
-  const fin = o => S.finishes.add(o), grey = fin({ kind: 'paint', color: '#a9aaa6', gloss: .4 }), dark = fin({ kind: 'paint', color: '#6c6d6b', gloss: .3 }), u = [x0 + 1.6, x1 - 1.6].find(x => far.every(q => Math.abs(q - x) > dw + 1.3)); if (u === undefined) return;
-  await S.room(light, k => k.along(way, () => { for (const e of [-.52, .52]) { k.box(u + e - .48, y, -Lh, u + e + .48, y + 2.1, -Lh + .05, grey, 'yz'); for (let i = 0; i < 6; i++) k.box(u + e - .2, y + .3 + i * .05, -Lh + .05, u + e + .2, y + .32 + i * .05, -Lh + .056, dark); } }));
-}
+export function facts(f) { f.parts[0].high = 4.4; tidy(f, { ceiling: { kind: 'paint', color: '#141414' } }); Object.assign(f.halls[0], { gates: 6, ownGates: true, ownBeam: true, office: 'no', bare: ['right'], long: 10, open: true, gateAt: .5, light: LIGHT, floor: { kind: 'granite', color: '#6f6a61', joint: '#4a463f', size: [60, 60], gap: .2, gloss: 1.1 }, wall: [{ from: 0, to: 3, ...WHITE }] }); }
+/** Doors of tubes and turnstiles, the yellow column between them, the pale booth of the staff, a cream strip to follow. */
+export const dress = housed({ '*': { gates: 'tttddd', beam: true, booth: { wall: 'right', at: -7.2, long: 3.8 }, post: .78, more: (k, { x0, x1, y, gz }, fin) => k.floor(x0 + .3, gz - 2.3, x1 - .3, gz - 1.9, y + .003, fin({ kind: 'tile', color: '#cdc7b8', joint: '#3b3833', size: [40, 10], gap: 1.1, gloss: .45 })) } });
 
 export async function halls(K, S, below) {
   const mat = o => finish(S, o.kind, o.color, o);

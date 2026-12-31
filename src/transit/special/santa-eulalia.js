@@ -1,19 +1,20 @@
-// Santa Eulàlia, L1, as rebuilt in 2006 (photographs of 2009 and 2013): trains on the middle one of three levels, half in the ground. Pale blue pillars stand before a grey wall with a dark ledge between them, lamps run across the platform, and at the end towards Mercat Nou the daylight comes in. One hall lies above the tracks, one beneath.
-import { nave, midway, close, daylight, halls as beyond, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js';
+// Santa Eulàlia, L1, as rebuilt in 2006 (photographs of 2009 and 2013, halls of November 2020): trains on the middle one of three levels, half in the ground. Pale blue pillars stand before a grey wall with a dark ledge between them, lamps run across the platform, and at the end towards Mercat Nou the daylight comes in. One hall lies above the tracks, one beneath.
+import { nave, midway, close, daylight, halls as beyond, LETTERS } from './clones/l1.js'; import { finish, tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js'; import { housed, ART } from './clones/l1-halls.js';
 
 const PALE = { kind: 'stone', color: '#c4c1b3', joint: '#96938a', size: [60, 60], gap: .15, gloss: 1.25 }, WALL = { kind: 'panel', color: '#b7b4a8', joint: '#7a786f', size: [300, 230], gap: .35, gloss: .4 }, BLUE = { kind: 'paint', color: '#6f909e', gloss: .45 }, CREAM = { kind: 'panel', color: '#ddd7c2', joint: '#b9b29b', size: [260, 90], gap: .25, gloss: .55 }, BAY = 4.6;
 
 export function facts(f) {
   f.parts[0].high = 5; tidy(f, {}); const [up, down] = f.halls;
-  Object.assign(up, { high: 3.5, open: true, gateAt: .3, wide: 15, floor: PALE, ceiling: { kind: 'panel', color: '#d9d9d4', joint: '#8d8e8a', gloss: .3, size: [30, 600] }, light: { amb: [.12, .125, .13], room: [[.3, .3, .3], [.24, .25, .25], [.08, .08, .08]] }, wall: [{ from: 0, to: 4, ...WALL }] });
-  Object.assign(down, { open: true, gateAt: .5, floor: PALE, ceiling: { kind: 'paint', color: '#b9b7ae' }, light: { amb: [.075, .073, .068], room: [[.2, .2, .19], [.28, .27, .24], [.07, .07, .065]] }, wall: [{ from: 0, to: 3, ...CREAM }] });
+  Object.assign(up, { gates: 10, ownBeam: true, high: 3.5, open: true, gateAt: .3, wide: 15, floor: PALE, ceiling: { kind: 'panel', color: '#6b675f', joint: '#2f2d29', gloss: .5, size: [30, 600] }, light: { amb: [.12, .125, .13], room: [[.3, .3, .3], [.24, .25, .25], [.08, .08, .08]] }, wall: [{ from: 0, to: 4, ...WALL }] });
+  Object.assign(down, { gates: 7, wide: 10.5, ownBeam: true, open: true, gateAt: .35, floor: PALE, ceiling: { kind: 'panel', color: '#55524c', joint: '#3b3935', gloss: .5, size: [120, 600] }, light: { amb: [.075, .073, .068], room: [[.2, .2, .19], [.28, .27, .24], [.07, .07, .065]] }, wall: [{ from: 0, to: 3, ...CREAM }] });
 }
 const brick = { kind: 'brick', color: '#7d3a2c', joint: '#4d3a30', size: [24, 7], gap: 1, bond: true };
 /** Above: blue pillars and an open front full of daylight. Beneath: piers of red brick along the cream walls. */
 const furnished = dressing({
   torrassa: { columns: { f: BLUE, r: .24, at: [[.2, .72], [.55, .72], [.88, .72]] }, more: (k, { x0, x1, Lh, y, hh }, fin) => { const frame = fin(BLUE); for (let x = x0 + .5; x <= x1 - .4; x += (x1 - x0 - 1) / 6) k.box(x - .09, y, -Lh, x + .09, y + hh, -Lh + .12, frame, 'yYz'); k.box(x0 + .5, y + .84, -Lh, x1 - .5, y + .94, -Lh + .1, frame, 'z'); } },
   'riera-blanca': { more: (k, { x0, x1, Lh, y, hh }, fin) => { const f = fin(brick); for (const x of [x0, x1]) for (const z of [-Lh + .5, -.5]) k.box(x === x0 ? x : x - .3, y, z - .3, x === x0 ? x + .3 : x, y + hh, z + .3, f, 'yY'); } } });
-export async function dress(S, h, d) { await furnished(S, h, d); const { way, x0, x1, Lh, y, hh, light } = d, z = -Lh + .02; if (h.id === 'torrassa') daylight(S, light.zone, way, [[[x0 + .5, y + .9, z], [x1 - .5, y + .9, z], [x1 - .5, y + hh - .3, z], [x0 + .5, y + hh - .3, z]]], 1.5); }
+const ruled = housed({ torrassa: { beam: true }, 'riera-blanca': { beam: true, post: 1.12 } });
+export async function dress(S, h, d) { await furnished(S, h, d); await ruled(S, h, d); const { way, x0, x1, Lh, y, hh, light } = d, z = -Lh + .02; if (h.id === 'torrassa') daylight(S, light.zone, way, [[[x0 + .5, y + .9, z], [x1 - .5, y + .9, z], [x1 - .5, y + hh - .3, z], [x0 + .5, y + hh - .3, z]]], 1.5); }
 
 export async function halls(K, S, below) {
   const mat = o => finish(S, o.kind, o.color, o), [up, down] = S.facts.halls;
