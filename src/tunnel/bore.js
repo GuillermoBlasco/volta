@@ -28,7 +28,7 @@ export class Bore {
     this.a = main && o.from ? main.a : lengthOf(down) - start + o.early; this.b = main && o.into ? this.long - main.long + main.b : this.long - (lengthOf(up) - stop) - o.late;
     if (o.aside) { const P = this.p.map((q, i) => { const s = i * this.step, k = o.aside[0] * soft(s / SWAY) * soft((this.a + FADE - s) / FADE) + o.aside[1] * soft((this.long - s) / SWAY) * soft((s - this.b + FADE) / FADE), a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); this.p = P; }
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
-    if (main) this.#fork(); this.road = this.#lay();
+    if (main) this.#fork(); this.road = this.#lay(o);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
   }
   /** The line of a slip road where it shares the main bore. */
@@ -62,8 +62,8 @@ export class Bore {
     const cuts = this.gaps.filter(g => g.k === k).sort((p, q) => p.a - q.a), first = S[0], last = S.at(-1), out = [], put = (a, b) => { a = Math.max(a, first); b = Math.min(b, last); if (b - a > .01) out.push([a, ...S.filter(s => s > a + .01 && s < b - .01), b]); }; let at = -Infinity;
     for (const g of cuts) { if (open) put(g.a, g.b); else put(at, g.a); at = g.b; } if (!open) put(at, Infinity); return out;
   }
-  #lay() {
-    const M = this.main, n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), edge = M ? out + (this.leaves ? Math.ceil : Math.floor)(this.nose / this.step) : 0, first = M && this.leaves ? edge : out + Math.round(this.level / this.step), last = M && !this.leaves ? edge : n - 1 + out - Math.round(SIZE.level / this.step), shared = h => { if (M) for (let i = this.leaves ? 0 : last; i <= (this.leaves ? first : h.length - 1); i++) h[i] = M.floor(clamp(M.find(...this.along((i - out) * this.step), 60)?.s ?? (this.leaves ? 0 : M.long), 0, M.long)); return h; }, top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
+  #lay(o) {
+    const M = this.main, n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), edge = M ? out + (this.leaves ? Math.ceil : Math.floor)(this.nose / this.step) : 0, first = M && this.leaves ? edge : out + Math.round(this.level / this.step), last = M && !this.leaves ? edge : n - 1 + out - Math.round(SIZE.level / this.step), shared = h => { if (M) for (let i = this.leaves ? 0 : last; i <= (this.leaves ? first : h.length - 1); i++) h[i] = M.floor(clamp(M.find(...this.along((i - out) * this.step), 60)?.s ?? (this.leaves ? 0 : M.long), 0, M.long)); return h; }, top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; const [x, z] = this.along(s), deep = Math.min(Infinity, ...(o.under || []).map(u => Math.hypot(x - u.x, z - u.z) < u.wide ? u.low : Infinity)); return Math.min(deep, ...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
     let h = shared(land.slice());
     const supports = [first];
     for (let i = first + 1; i <= last; i++) {
