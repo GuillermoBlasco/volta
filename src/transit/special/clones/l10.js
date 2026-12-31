@@ -155,7 +155,7 @@ async function porch(S, V) {
       for (let k = kiosk; k < end; k += 1.2) { const b = Math.min(end, k + 1.2), P = [[x, rise(k), -k], [x, rise(b), -b], [x, -.6, -b], [x, -.6, -k]]; s.quad(...(d > 0 ? P : [P[1], P[0], P[3], P[2]]), m.fascia); } }
     s.quad([B, rise(kiosk), -kiosk], [-B, rise(kiosk), -kiosk], [-B, -.95, -end], [B, -.95, -end], m.dark); s.quad([-B, rise(kiosk), -kiosk], [B, rise(kiosk), -kiosk], [B, -.95, -end], [-B, -.95, -end], m.dark); s.ceil(-3.35, -head - 20, 3.35, -end, -.95, m.concrete); }))); await breath(); }
   const a = SHAFT, b = 4.15; F.in('h0'); for (const e of [-1, 1]) for (const d of [-1, 1]) { const door = D.find(q => q.e === e && Math.sign(q.u) === -e * d), top = door?.top ?? G; lay(S, V, e, d * a, gate - .1, d * b, gate + .5, G, G, { top: PIER }); lay(S, V, e, d * a, gate + .5, d * b, plane, G, top, { top: PIER }); fence(S, V, e, [d * b, gate], [d * b, plane + 1], G - .4, G + 3); if (door) lay(S, V, e, d * a, plane, d * b, plane + .9, top, top, { top: PIER }); else fence(S, V, e, [d * a, plane], [d * b, plane], G - .4, G + 3); }
-  for (const d of D) S.mouths.push({ id: d.id, station: S.id, door: d.w, x: d.w.x, z: d.w.z, yaw: d.yaw, top: d.top + S.frame.y, zone: 'h0', S, tall: OPEN, half: DOOR.half, step: .5, lane: .44 }); S.glass = new Set(['h0', 'h0s0', 'h0s1']);
+  for (const d of D) S.mouths.push({ id: d.id, station: S.id, door: d.w, x: d.w.x, z: d.w.z, yaw: d.yaw, top: d.top + S.frame.y, zone: 'h0', S, tall: OPEN, half: DOOR.half, step: .5, lane: .44 }); S.seesOut = new Set(['h0', 'h0s0', 'h0s1']);
 }
 
 /** The lift inside the station, and the ways people walk from the doors to the street. */
