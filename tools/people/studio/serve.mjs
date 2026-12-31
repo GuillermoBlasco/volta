@@ -15,7 +15,7 @@ const directory = profile || resolve(root, 'work/characters');
 const scene = resolve(directory, 'Studio.blend');
 const script = resolve(root, 'tools/blender/studio.py');
 const workerScript = profile ? resolve(profile, 'worker.py') : script;
-const looks = JSON.parse(readFileSync(resolve(profile || here, 'looks.json'), 'utf8'));
+const { presets: profilePresets = {}, ...looks } = JSON.parse(readFileSync(resolve(profile || here, 'looks.json'), 'utf8'));
 const { styles, beards, initialStyle = 1, turnLimit = 40 } = looks;
 const pigments = JSON.parse(readFileSync(resolve(here, 'pigments.json'), 'utf8'));
 if (looks.pigment) pigments[0] = looks.pigment;
@@ -30,7 +30,7 @@ const presets = {
   'Eyes shut': { shapes: [[0, { eyeBlink: 1 }]] },
 };
 const poses = Object.keys(presets);
-const samples = Object.values(presets).map(score => expressions(score).at(.5));
+const samples = poses.map(name => expressions(profilePresets[name] ?? presets[name]).at(.5));
 const channels = Object.fromEntries(SHAPES.map(key => [key, samples.map(face => face[key])]));
 const version = createHash('sha256').update(JSON.stringify([statSync(scene).mtimeMs, channels, pigments, looks]))
   .update(profile ? readFileSync(workerScript) : '').update(readFileSync(script))
