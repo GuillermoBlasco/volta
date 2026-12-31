@@ -5,7 +5,7 @@ import { Grid } from './grid.js';
 import { laneHeight } from './passeig/pavement.js';
 export { Grid };
 
-const SPARE = 8;
+const SPARE = 16;
 
 export class Streets {
   constructor(pack, ground) {

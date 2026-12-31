@@ -4,10 +4,10 @@ import { aloof } from '../land.js';
 import { SIZE } from './bore.js';
 
 /** What a surface is made of. */
-const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, DARK = 14, GIRDER = 15, UNDER = 16, LANES = 17, QUILT = 18, PALE = 19, BLOCKS = 20, RIM = 21, SLATS = 22, RUBBLE = 23, PITCH = 8, TUBE = 1.5, HANG = .14, KERB = .14, GLASS = .93, PIER = 2.4, DAY = 9, BOUNCE = .3, SPRING = .9, RING = .6, PART = 150, LONG = 600;
+const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, DARK = 14, GIRDER = 15, UNDER = 16, LANES = 17, QUILT = 18, PALE = 19, BLOCKS = 20, RIM = 21, SLATS = 22, RUBBLE = 23, FORK = 24, SLIP = 25, PITCH = 8, TUBE = 1.5, HANG = .14, KERB = .14, GLASS = .93, PIER = 2.4, DAY = 9, BOUNCE = .3, SPRING = .9, RING = .6, PART = 150, LONG = 600;
 const { wall: W, clear: CLEAR, rail: RAIL } = SIZE;
 /** How a ramp is clad (deck: a steel deck crosses it aslant before the roof begins; glass: panes over the parapet instead of a rail; piers: stone blocks beside the opening; band: a pale line along the panels; arch: a round opening in a brown rim): panels, the parapet over them, its height, how far it stands out over the panels, the strip in the middle. */
-const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY }, deck: { panel: DARK, edge: GIRDER, high: .6, strip: PAVED, deck: true }, quilt: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true }, band: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true, band: true }, arch: { panel: CREAM, edge: CREAM, high: 1.6, strip: IVY, arch: true }, slats: { panel: SLATS, edge: CREAM, high: 1.6, strip: IVY, arch: true }, rubble: { panel: RUBBLE, edge: STONE, high: .9, strip: IVY } }, LINING = { rust: RUSTY, pale: PALE }, OVER = .07, FIT = 11, SKEW = 6;
+const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY }, deck: { panel: DARK, edge: GIRDER, high: .6, strip: PAVED, deck: true }, quilt: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true }, band: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true, band: true }, arch: { panel: CREAM, edge: CREAM, high: 1.6, strip: IVY, arch: true }, slats: { panel: SLATS, edge: CREAM, high: 1.6, strip: IVY, arch: true }, rubble: { panel: RUBBLE, edge: STONE, high: .9, strip: IVY }, grey: { panel: STONE, edge: STONE, high: .3 } }, LINING = { rust: RUSTY, pale: PALE }, OVER = .07, FIT = 11, SKEW = 6;
 
 class Sheet {
   constructor() { this.P = []; this.N = []; this.T = []; this.L = []; this.I = []; }
@@ -25,6 +25,9 @@ vec3 made() {
   float k = floor(vT.z + .5); vec3 n1 = texture2D(tNoise, vT.xy / 3.1).rgb, n2 = texture2D(tNoise, vT.xy / vec2(23., 11.)).rgb;
   if (k == 0.) { vec3 c = vec3(.062, .062, .065) * (.7 + .6 * n2.r) * (.85 + .3 * n1.g); float u = mod(vT.x, 9.) - 4.5, worn = .55 + .45 * smoothstep(.25, .6, n1.r); c *= 1. - .18 * exp(-pow((abs(abs(vT.y) - 1.65) - .8) / .3, 2.));
     c = mix(c, vec3(.56), worn * max(line(vT.y, .06) * step(abs(u), 1.75), line(abs(vT.y) - ${(SIZE.half - .38).toFixed(2)}, .07))); return c; }
+  if (k == 24. || k == 25.) { /* beside the fork, broken there; the one lane of a slip road */
+    vec3 c = vec3(.062, .062, .065) * (.7 + .6 * n2.r) * (.85 + .3 * n1.g); float u = mod(vT.x, 9.) - 4.5, worn = .55 + .45 * smoothstep(.25, .6, n1.r), side = line(abs(vT.y) - ${(SIZE.half - .38).toFixed(2)}, .07);
+    return mix(c, vec3(.56), worn * (k == 25. ? side : max(line(vT.y, .06) * step(abs(u), 1.75), vT.y < 0. ? side : line(vT.y - ${(SIZE.half - .2).toFixed(2)}, .1) * step(abs(mod(vT.x, 2.) - 1.), .5)))); }
   if (k == 1.) { float joint = line(mod(vT.x, 4.) - 2., .012), up = vT.y; vec3 c = mix(vec3(.36, .35, .33), vec3(.52, .51, .47), smoothstep(.55, .57, up) * (1. - smoothstep(2.6, 2.62, up))); c = mix(c, vec3(.16), 1. - smoothstep(.5, .52, up)); c *= .78 + .44 * n2.g; c *= 1. - .35 * smoothstep(.45, .75, texture2D(tNoise, vec2(vT.x / 2.7, up / 31.)).r) * smoothstep(.2, 2.6, up); return c * (1. - .6 * joint); }
   if (k == 2.) return vec3(.2, .195, .185) * (.75 + .5 * n2.r) * (1. - .5 * line(mod(vT.x, 4.) - 2., .02));
   if (k == 5. || k == 6.) { /* sound-proof panels over a low pale wall */
@@ -69,9 +72,11 @@ export function materials(noise) {
 
 /** medians: the sunken strips on its left that are drawn with it; shared: is there one that the bore beside it draws? */
 export function buildBore(b, M, ground, medians = [], shared = false) {
-  const HALF = b.half, FULL = HALF + W, OUT = HALF - .95, SURFACE = b.lanes === 3 ? LANES : ROAD, open = new Sheet(), glass = new Sheet(), side = s => { const [x, z] = b.at(s, 1), [u, w] = b.at(s); return [x - u, 0, z - w]; }, times = (v, k) => v.map(q => q * k), point = (s, off, y) => { const [x, z] = b.at(s, off); return [x, y, z]; }, land = (s, off) => ground(...b.at(s, off)), up = [0, 1, 0];
-  const lamps = []; for (let s = b.a + 4; s < b.b - 3; s += PITCH) for (const k of [-1, 1]) lamps.push([s, k * OUT]);
-  const lit = (s, off, y, [na, no, nu]) => { let sum = BOUNCE * Math.min(1, .35 + Math.min(s - b.a, b.b - s) / 10); for (let i = 2 * Math.max(0, Math.floor((s - b.a - 26) / PITCH)); i < lamps.length; i++) { const [ls, lo] = lamps[i], a = ls - s; if (a > 22) break; if (a < -22) continue; const o = lo - off, h = CLEAR - HANG - y, d2 = a * a + o * o + h * h + .05, d = Math.sqrt(d2), face = Math.max(0, (a * na + o * no + h * nu) / d), down = .25 + .75 * Math.max(0, h / d); sum += 5.2 * face * down / d2; } return sum; };
+  const HALF = b.half, FULL = HALF + W, OUT = HALF - .95, SURFACE = b.lanes === 3 ? LANES : b.lanes === 1 ? SLIP : ROAD, WIDE = b.lanes === 1 ? SIZE.half / HALF : 1, open = new Sheet(), glass = new Sheet(), side = s => { const [x, z] = b.at(s, 1), [u, w] = b.at(s); return [x - u, 0, z - w]; }, times = (v, k) => v.map(q => q * k), point = (s, off, y) => { const [x, z] = b.at(s, off); return [x, y, z]; }, land = (s, off) => ground(...b.at(s, off)), up = [0, 1, 0];
+  const lampsOf = o => { const L = []; for (let s = o.a + 4; s < o.b - 3; s += PITCH) for (const k of [-1, 1]) if (!o.gaps.some(g => g.k === k && s > g.a - 1 && s < g.b + 1)) L.push([s, k * (o.half - .95)]); return L; }, lamps = lampsOf(b);
+  /** Those that light it: beside a fork the other bore's too. */
+  const near = b.kin.length < 2 ? lamps : [...lamps, ...b.kin.filter(o => o !== b).flatMap(o => lampsOf(o).flatMap(([s, off]) => { const f = b.find(...o.at(s, off), HALF + 5); return f && (o.main ? o : b).joined(o.main ? s : f.s) ? [[f.s, f.off]] : []; }))].sort((p, q) => p[0] - q[0]);
+  const lit = (s, off, y, [na, no, nu]) => { let sum = BOUNCE * Math.min(1, .35 + Math.min(s - b.a, b.b - s) / 10); for (let i = near === lamps && !b.gaps.length ? 2 * Math.max(0, Math.floor((s - b.a - 26) / PITCH)) : 0; i < near.length; i++) { const [ls, lo] = near[i], a = ls - s; if (a > 22) break; if (a < -22) continue; const o = lo - off, h = CLEAR - HANG - y, d2 = a * a + o * o + h * h + .05, d = Math.sqrt(d2), face = Math.max(0, (a * na + o * no + h * nu) / d), down = .25 + .75 * Math.max(0, h / d); sum += 5.2 * face * down / d2; } return sum; };
   const day = s => { const d = Math.min(s - b.a, b.b - s); return Math.exp(-d / DAY); };
   const rail = (P, n, panes) => { const R = panes ? .03 : .045, tall = panes ? GLASS : .42; /* a tube on posts, with panes or without; P: points on top of the parapet */
     if (panes) glass.skin(P.map(([x, y, z], i) => [[x, y + .03, z, i, 0], [x, y + tall, z, i, 1]]), WHITE, n);
@@ -119,9 +124,9 @@ export function buildBore(b, M, ground, medians = [], shared = false) {
       const [px, pz] = [(A[0] + C[0]) / 2 - out[0] * .7, (A[1] + C[1]) / 2 - out[2] * .7], foot = Math.min(...R.map(r => Math.min(r.ta, r.tc))), head = Math.min(ya, yc) - .1; box(px, pz, foot, head - .7, .32, .26, chord, STONE); box(px, pz, head - .7, head + .1, .55, .36, chord, STONE); box(px, pz, foot, foot + 1, .6, .42, chord, STONE);
     }
   }
-  for (const [a, e] of [[0, b.a], [b.b, b.long]]) {
+  for (const [a, e] of b.ends) {
     const S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5);
-    open.skin(S.map(s => [-1, -.5, 0, .5, 1].map(k => [...point(s, k * HALF, b.height(s, k * HALF)), s, k * HALF, 0, shade(s)])), SURFACE, () => up);
+    open.skin(S.map(s => [-1, -.5, 0, .5, 1].map(k => [...point(s, k * HALF, b.height(s, k * HALF)), s, k * HALF * WIDE, 0, shade(s)])), SURFACE, () => up);
     if (b.kerb) for (const k of [-1, 1]) { const h = s => b.height(s, k * b.drive) + KERB * Math.min(1, Math.min(s, b.long - s) / 3); open.skin(S.map(s => [b.drive, HALF].map(o => [...point(s, k * o, h(s)), s, o, 0, shade(s)])), PAVED, () => up); open.skin(S.map(s => [[...point(s, k * b.drive, b.height(s, k * b.drive) - .02), s, 0, 0, shade(s)], [...point(s, k * b.drive, h(s)), s, KERB, 0, shade(s)]]), STONE, i => times(side(S[i]), -k)); }
     const look = LOOKS[b.looks[a ? 1 : 0]], strip = shared || medians.length > 0; if (look) clad(a, e, S, look, strip, shade); else for (const k of [-1, 1]) {
       const top = s => Math.max(land(s, k * HALF), land(s, k * FULL)) + RAIL, low = s => b.height(s, k * HALF);
@@ -143,18 +148,19 @@ export function buildBore(b, M, ground, medians = [], shared = false) {
     if (look) rail(cols.map(o => point((m + back) / 2, o, top(o))), () => out, look.glass);
     for (const k of [-1, 1]) open.skin([m, back].map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(k * FULL)), s, high + .4]]), FACE, () => times(side(m), k));
   }
-  const all = b.steps(b.a, b.b).flatMap((s, i, L) => i ? [(s + L[i - 1]) / 2, s] : [s]), put = (s, off, y, n, u, v) => [...point(s, off, b.floor(s) + y), u, v, lit(s, off, y, n), day(s) * (n[2] < 0 ? .35 : .8)];
+  const [from, to] = b.built, fork = b.main && b.nose > from && b.nose < to ? [[from, b.nose], [b.nose, to]] : [[from, to]], all = fork.flatMap(([p, q], i) => b.steps(p, q).slice(i ? 1 : 0)).flatMap((s, i, L) => i ? [(s + L[i - 1]) / 2, s] : [s]), put = (s, off, y, n, u, v) => [...point(s, off, (b.main ? b.height(s, off) : b.floor(s)) + y), u, v, lit(s, off, y, n), day(s) * (n[2] < 0 ? .35 : .8)];
   /** The inside; that of a long bore in parts, so that only those in sight are drawn. */
   const count = b.long > LONG ? Math.round((b.b - b.a) / PART) : 1, parts = Array.from({ length: count }, (_, i) => {
     const n = all.length - 1, S = all.slice(Math.round(n * i / count), Math.round(n * (i + 1) / count) + 1), inn = new Sheet();
-    inn.skin(S.map(s => [-1, -.7, -.4, 0, .4, .7, 1].map(k => put(s, k * HALF, 0, [0, 0, 1], s, k * HALF))), SURFACE, () => up);
-    if (b.kerb) for (const k of [-1, 1]) { inn.skin(S.map(s => [b.drive, HALF].map(o => put(s, k * o, KERB, [0, 0, 1], s, o))), PAVED, () => up); inn.skin(S.map(s => [0, KERB].map(y => put(s, k * b.drive, y, [0, -k, 0], s, y))), STONE, i => times(side(S[i]), -k)); }
-    inn.skin(S.map(s => [-1, -.71, -.4, 0, .4, .71, 1].map(k => put(s, k * HALF, CLEAR, [0, 0, -1], s, k * HALF))), CEILING, () => [0, -1, 0]);
-    for (const k of [-1, 1]) inn.skin(S.map(s => [0, .14, .3, .5, .7, .86, 1].map(t => put(s, k * HALF, CLEAR * t, [0, -k, 0], s, CLEAR * t))), LINING[b.lining] ?? WALL, i => times(side(S[i]), -k));
+    const G = b.gaps.length && !b.main ? b.gaps : [], over = (s, Q, half = HALF) => { const [p, q] = b.span(s, half); return Q.map(k => (p + q) / 2 + (q - p) / 2 * k); }; // a slip road has only the rest of the way across beside the fork
+    for (const k of G.length ? [G[0].k] : [1]) { const road = (S, kind, turn = 1) => inn.skin(S.map(s => over(s, [-1, -.7, -.4, 0, .4, .7, 1]).map(o => put(s, o, 0, [0, 0, 1], s, o * WIDE * turn))), kind, () => up); for (const R of b.main ? [S] : b.runs(k, S)) road(R, SURFACE); if (!b.main) for (const R of b.runs(k, S, true)) road(R, FORK, k); }
+    if (b.kerb) for (const k of [-1, 1]) for (const S1 of b.runs(k, S)) { inn.skin(S1.map(s => [b.drive, HALF].map(o => put(s, k * o, KERB, [0, 0, 1], s, o))), PAVED, () => up); inn.skin(S1.map(s => [0, KERB].map(y => put(s, k * b.drive, y, [0, -k, 0], s, y))), STONE, i => times(side(S1[i]), -k)); }
+    inn.skin(S.map(s => over(s, [-1, -.71, -.4, 0, .4, .71, 1]).map(o => put(s, o, CLEAR, [0, 0, -1], s, o))), CEILING, () => [0, -1, 0]);
+    for (const k of [-1, 1]) for (const S1 of b.runs(k, S)) inn.skin(S1.map(s => [0, .14, .3, .5, .7, .86, 1].map(t => put(s, k * HALF, CLEAR * t, [0, -k, 0], s, CLEAR * t))), LINING[b.lining] ?? WALL, i => times(side(S1[i]), -k));
     for (const [s, off] of lamps) { if (s < S[0] || s >= S.at(-1)) continue; const y = CLEAR - HANG, q = [[-TUBE / 2, -.09], [TUBE / 2, .09]], c = (t, o, h) => [...point(s + t, off + o, b.floor(s + t) + h), 0, 0]; inn.skin(q.map(([t]) => [c(t, -.09, y), c(t, .09, y)]), LAMP, () => [0, -1, 0]); for (const k of [-1, 1]) inn.skin(q.map(([t]) => [c(t, k * .09, y), c(t, k * .09, CLEAR)]), LAMP, () => times(side(s), k)); }
     return inn.mesh(M[b.lamps] ?? M.inside);
   });
   const ends = new Sheet(); if (count > 2) for (const [i, k] of [[1, -1], [count - 1, 1]]) { const s = all[Math.round((all.length - 1) * i / count)], n = [Math.sin(b.yaw(s)) * k, 0, -Math.cos(b.yaw(s)) * k]; ends.skin([-1, 0, 1].map(o => [0, CLEAR / 2, CLEAR].map(y => put(s, o * HALF, y, [0, 0, 1], o * HALF, y))), CEILING, () => n); } // stands for the middle while that is not drawn
-  const lid = new Sheet(), T = b.steps(b.a, b.b); lid.skin(T.map(s => [-FULL, FULL].map(o => [...point(s, o, b.floor(s) + CLEAR + .12), 0, 0])), CEILING, () => up);
+  const lid = new Sheet(), T = b.steps(from, to); lid.skin(T.map(s => b.span(s, FULL).map(o => [...point(s, o, (b.main ? b.height(s, o) : b.floor(s)) + CLEAR + .12), 0, 0])), CEILING, () => up);
   const g = new THREE.Group(), a = open.mesh(M.open), d = lid.mesh(M.dark); g.name = b.id; a.receiveShadow = a.castShadow = d.castShadow = true; a.customDepthMaterial = d.customDepthMaterial = M.depth; g.add(a, ...parts, d); g.userData.hidden = parts.slice(1, -1); g.userData.ends = count > 2 ? [ends.mesh(M[b.lamps] ?? M.inside)] : []; for (const m of g.userData.ends) g.add(m); if (glass.P.length) g.add(glass.mesh(M.glass)); for (const o of g.children) { o.matrixAutoUpdate = false; o.name = 'tunnel'; } return g;
 }

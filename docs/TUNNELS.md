@@ -3,7 +3,7 @@
 Four tunnels can be driven through, by the player's car and by the cars and vans of the traffic. All but Plaça d'Espanya have a one-way bore for each direction:
 
 - **Plaça de Lesseps**, between Travessera de Dalt and Ronda del General Mitre.
-- **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó.
+- **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó. A slip road leaves the eastbound bore under the ground and comes up beside Carrer de Sardenya.
 - **Plaça d'Espanya**, one bore of three lanes under the square, for Gran Via towards the centre only, like the real one.
 - **Túnel de la Rovira**, about 1.3 km under Turó de la Rovira, between Ronda del Guinardó and el Carmel. Bus V21 goes through it.
 
@@ -12,6 +12,8 @@ All other tunnels are still left out (docs/MAP.md).
 ![Lesseps: the ways in from Ronda del General Mitre and from Travessera de Dalt, and the first of them at night](tunnel-look.webp)
 
 ![Travessera de Dalt: the ways in from Ronda del Guinardó and from Travessera de Dalt, and the first of them at night](tunnel-travessera-look.webp)
+
+![The slip road to Carrer de Sardenya: the street and the main bore, each before and after; the lane that leaves, and the ramp at night](tunnel-slip-look.webp)
 
 ![Plaça d'Espanya: the way in and the way out, each before and after; the inside, and the way in from above](tunnel-espanya-look.webp)
 
@@ -25,7 +27,7 @@ All other tunnels are still left out (docs/MAP.md).
 | `src/tunnel/cut.js` | Cuts the ramps out of ground, kerbs and paint; `isOpen(x, z)` |
 | `src/tunnel/median.js` | The sunken strip between two ramps that share one cutting, and how far trees and lamps go down with it (`sunk` in `cut.js`) |
 | `src/tunnel/build.js` | Draws ramps, walls, roof and lamps. The light inside is worked out once |
-| `src/tunnel/level.js` | `apart(a, b)`: do two things on one spot of the map lie at different heights? |
+| `src/tunnel/level.js` | `apart(a, b)`: do two things on one spot of the map lie at different heights? A bore and its slip roads count as one (`net`) |
 | `src/tunnel/index.js` | Which bore the car is in, and what follows for road height, walls, camera and rain |
 
 **Two roads over each other.** The simulation is flat and knows one road for each x, z. So a car is either in the street or in a bore (`tunnels.on`), and it changes only at a mouth. In a bore `Under.height` returns the bore's road, which lies below the flat town, and only the bore's walls count. Over the roof a car stays in the street.
@@ -36,11 +38,20 @@ All other tunnels are still left out (docs/MAP.md).
 
 **Buses** stay in the street, except the lines in `buses` of an entry in `BORES`. The timetable gives such a line no street under the hill, so `Way.under()` in `src/transit/bus/way.js` leads it through the bore. The stops behind it come nearer by as much as the way gets shorter. She can ride along: her eye then goes by the land over the bus (`car.land`).
 
+**Slip roads.** An entry in `BORES` with `from: '<id>'` is a road that leaves that bore under its roof, one with `into: '<id>'` a road that joins it. `way` is only its own part, from where OpenStreetMap has it clearly beside the main one. The bore it hangs on has to stand before it in the list.
+
+- Its line runs on through the main bore to that one's mouth. So it is a whole bore for the traffic, with one street from mouth to mouth, and a driver picks it at the mouth: for a way out only from the lane beside it.
+- Over the last 60 m before the fork it moves over, and the road grows a lane there. `rim` is where its outer wall parts from the main bore, `nose` where the inner one does and the two walls meet. Between them the main bore has a gap in its wall (`gaps`, `runs()`), and only what lies outside the main bore is drawn of the slip road (`span()`).
+- Up to `nose` both roads lie at one height, and 10 m on the slip road has its own (`joined()`).
+- All bores that hang together share their walls (`inside`), so a car can change from one to the other anywhere before the nose (`Tunnels.#where()`).
+
+A fork in the open, on a ramp, is not possible yet. The entry kind is checked only in numbers, against the exit turned round, because no tunnel here has one yet.
+
 **Light.** Lamps and daylight are baked. The player's headlamp is added in the shader (`beam()` in `build.js`) with the sums three.js uses for a SpotLight, so that it goes on through the mouth.
 
 **Under a hill.** Heights in the game count from the land, and over Turó de la Rovira that rises 140 m while the road stays nearly level. So a car's wheels, springs and camera are moved by as much as the land over them changes (`CarBody.carry()`, `Under.land()`), and `Crowd.pose()` in `src/kit.js` leaves out the slope of the land for whatever has `bore`: its `pitch` and `roll` are true ones. A bore longer than 600 m is drawn in parts, and those in the middle only while the player is in it; from outside a dark end stands for them.
 
-**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. `LOOKS` and `LINING` in `build.js` say how each is clad.
+**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. Its slip road comes up between walls of smooth grey concrete. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. `LOOKS` and `LINING` in `build.js` say how each is clad.
 
 **Roadworks** of the register that lie over a ramp are left out (`src/worksites/index.js`).
 
@@ -50,6 +61,6 @@ All other tunnels are still left out (docs/MAP.md).
 
 **Getting out** inside puts driver and car up in the nearest street. **R** puts the car back in the middle of its bore.
 
-**Not there yet:** the slip road that leaves the eastbound bore of Travessera de Dalt under the ground (way 142662132): a bore cannot fork. Police, self-drive and route guidance do not use the tunnel. Bicycles are stopped at the ramps, and walkers turn round there.
+**Not there yet:** police, self-drive and route guidance do not use the tunnel. Bicycles are stopped at the ramps, and walkers turn round there.
 
-**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `SPARE` in `src/streets.js` has room for eight bores; seven are taken.
+**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `SPARE` in `src/streets.js` has room for sixteen bores; eight are taken.

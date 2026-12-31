@@ -11,7 +11,7 @@ const MANY = 4, FAR = 300, REACH = 340;
 const RIM = 1.5, UNDER = 2, BEHIND = 12, SEEN = 900, HEAD = .4, DUSK = 14, LAMP = [1, .83, .6], AMBER = [1, .66, .36], NOBODY = { v: [], types: [], loose: [], racers: [], police: [] };
 
 class Inside {
-  constructor(b) { this.w = b.sides(b.drive); this.solid = { near: (x, z, r) => this.near(x, z, r) }; this.posts = { near: () => [] }; }
+  constructor(net) { this.w = net.kin.flatMap(b => b.walls(b.drive)); this.solid = { near: (x, z, r) => this.near(x, z, r) }; this.posts = { near: () => [] }; }
   near(x, z, r) { const L = []; this.w.forEach(([a, b, c, d], i) => { if (Math.min(a, c) < x + r && Math.max(a, c) > x - r && Math.min(b, d) < z + r && Math.max(b, d) > z - r) L.push(i); }); return L; }
   side(i) { return this.w[i]; }
   bumpPosts() { return null; }
@@ -24,36 +24,39 @@ export class Tunnels {
   constructor(scene, streets, noise) {
     this.s = streets; this.on = null; this.at = 0; this.last = null; this.looks = null; const { bores, shut } = FLAT ? { bores: [], shut: new Set() } : findBores(streets, H); this.bores = bores; streets.shut = shut; streets.mouths = new Set(); streets.tunnels = this; if (!bores.length) return;
     this.M = materials(noise); const wall = q => streets.wall(...q);
-    bores.flatMap(b => [[0, b.a], [b.b, b.long]].map(([s, e]) => [...b.at(s), ...b.at(e)])).forEach((r, i) => RAMPS.value[i]?.set(...r));
+    bores.flatMap(b => b.ends.map(([s, e]) => [...b.at(s), ...b.at(e)])).forEach((r, i) => RAMPS.value[i]?.set(...r));
     const medians = mediansOf(bores); for (const m of medians) { sink(m, H); for (const r of [m.head, m.mouth]) wall([...r.a, ...r.c]); }
+    for (const b of bores) if (!b.main) { const M = new Inside(b), R = new Room(M, NOBODY); for (const o of b.kin) { o.inside = M; o.room = R; } }
     for (const b of bores) {
-      const out = b.half + SIZE.wall; open(b.holes()); b.inside = new Inside(b); b.room = new Room(b.inside, NOBODY); b.group = buildBore(b, this.M, H, medians.filter(m => m.b === b), bores.some(o => o.beside === b.id)); scene.add(b.group);
-      for (const [a, e] of [[0, b.a], [b.b, b.long]]) { for (const q of b.sides(out, a, e)) wall(q); const mouth = a ? b.long : 0, head = a ? b.b : b.a; wall([...b.at(head, -out), ...b.at(head, out)]); for (const k of [-1, 1]) wall([...b.at(mouth, k * b.half), ...b.at(mouth, k * out)]); streets.mouths.add(wall([...b.at(mouth, -b.half), ...b.at(mouth, b.half)])); }
+      const out = b.half + SIZE.wall; open(b.holes()); b.group = buildBore(b, this.M, H, medians.filter(m => m.b === b), bores.some(o => o.beside === b.id)); scene.add(b.group);
+      for (const [a, e] of b.ends) { for (const q of b.sides(out, a, e)) wall(q); const mouth = a ? b.long : 0, head = a ? b.b : b.a; wall([...b.at(head, -out), ...b.at(head, out)]); for (const k of [-1, 1]) wall([...b.at(mouth, k * b.half), ...b.at(mouth, k * out)]); streets.mouths.add(wall([...b.at(mouth, -b.half), ...b.at(mouth, b.half)])); }
     }
   }
   /** Is the car so far in that nothing above touches it, and it nothing above? */
   get below() { return !!this.on && this.at > UNDER && this.at < this.on.long - UNDER; }
   /** How dark it is round the car, 0 to 1. */
   get dark() { const b = this.on; return b && b.roofed(this.at) ? Math.min(1, Math.min(this.at - b.a, b.b - this.at) / DUSK) : 0; }
+  /** Which of the bores that hang together with b holds x, z: { b, f }. It stays b until the place lies beside its road and on that of another. */
+  #where(b, x, z) { const f = b.find(x, z, b.half + 3); if (b.kin.length > 1 && (!f || Math.abs(f.off) > b.half)) for (const o of b.kin) { const q = o !== b && o.find(x, z, o.half); if (q && q.s > -RIM && q.s < o.long + RIM) return { b: o, f: q }; } return { b, f }; }
   /** Before each step of the car. It comes in only through a mouth: over the roof it stays in the street. */
   step(drive) {
     const c = drive.body; if (this.looks !== drive.looks) { if (this.looks?.under) this.looks.under.deep = false; this.looks = drive.looks; } if (this.looks?.under) this.looks.under.deep = true; drive.under.deep = true; if (this.car !== c) { this.#mark(this.car, null); this.car = c; }
-    if (this.on) { const f = this.on.find(c.x, c.z, this.on.half + 3); if (f && f.s > -RIM - .5 && f.s < this.on.long + RIM + .5) this.at = f.s; else this.on = null; }
-    if (!this.on) for (const b of this.bores) { const f = b.find(c.x, c.z, b.half - .2); if (f && (f.s > -RIM && f.s < b.a || f.s > b.b && f.s < b.long + RIM)) { this.on = this.last = b; this.at = f.s; if (drive.selfDrive.active) drive.selfDrive.stop('You have control', 'Self-drive does not know the tunnel.'); break; } }
+    if (this.on) { const { b, f } = this.#where(this.on, c.x, c.z); if (this.on !== b) this.on = this.last = b; if (f && f.s > -RIM - .5 && f.s < this.on.long + RIM + .5) this.at = f.s; else this.on = null; }
+    if (!this.on) for (const b of this.bores) { const f = b.find(c.x, c.z, b.half - .2); if (f && b.ends.some(([p, q]) => f.s > (p || -RIM) && f.s < (p ? b.long + RIM : q))) { this.on = this.last = b; this.at = f.s; if (drive.selfDrive.active) drive.selfDrive.stop('You have control', 'Self-drive does not know the tunnel.'); break; } }
     if (this.last && !this.on) { const f = this.last.find(c.x, c.z, 9); if (!f || f.s < -BEHIND || f.s > this.last.long + BEHIND) this.last = null; } drive.view.den = this.last; this.#mark(c, this.on, this.at);
   }
   #mark(o, b, s) { if (!o) return; o.bore = b ?? null; o.below = !!b && s > UNDER && s < b.long - UNDER; }
   /** The same for a car knocked loose: it rolls on in its bore until it is out of it. */
-  follow(o) { if (!o.bore) return; const f = o.bore.find(o.x, o.z, o.bore.half + 3), on = f && f.s > -RIM && f.s < o.bore.long + RIM; this.#mark(o, on ? o.bore : null, f?.s); }
+  follow(o) { if (!o.bore) return; const { b, f } = this.#where(o.bore, o.x, o.z), on = f && f.s > -RIM && f.s < b.long + RIM; this.#mark(o, on ? b : null, f?.s); }
   /** Height of the road of bore b under x, z over the flat town. */
   depth(b, x, z) { const f = b.find(x, z, b.half + 3); return f && f.s >= 0 && f.s <= b.long ? b.height(f.s, f.off) - H(x, z) : 0; }
   /** A place under a roof for one more of the cars, where nobody sees it come: { e, s, x, z, dx, dz }, or null. a, b: two throws of the dice. eye: the player's car. */
   place(cars, a, b, eye, x, z) {
     const near = this.bores.filter(({ box: [x0, z0, x1, z1] }) => x > x0 - 340 && x < x1 + 340 && z > z0 - 340 && z < z1 + 340), o = near[Math.floor(a * near.length)];
-    if (!o || eye?.bore === o && o.long < 2 * FAR) return null;
+    const hers = !!o && eye?.bore?.net === o.net; if (!o || hers && o.long < 2 * FAR) return null;
     let count = 0; const many = Math.max(MANY, Math.floor(o.long / 170));
-    for (const v of cars) if (v.bore === o && ++count >= many) return null;
-    const S = this.s, e = o.edge, L = S.len[e], far = q => Math.hypot(q[0] - x, q[1] - z), at = o.find(x, z, Infinity)?.s ?? (far(o.p[0]) < far(o.p.at(-1)) ? 0 : L), from = Math.max(.1 * L, at - REACH), to = Math.min(.9 * L, at + REACH), s = from + (to - from) * b, q = S.at(e, s); /* high over the middle of a long one nobody misses them */ return to < from || eye?.bore !== o && at > REACH && at < L - REACH || eye?.bore === o && Math.hypot(q.x - x, q.z - z) < FAR ? null : { e, s, ...q };
+    for (const v of cars) if (v.bore?.net === o.net && ++count >= many) return null;
+    const S = this.s, e = o.edge, L = S.len[e], far = q => Math.hypot(q[0] - x, q[1] - z), at = o.find(x, z, Infinity)?.s ?? (far(o.p[0]) < far(o.p.at(-1)) ? 0 : L), from = Math.max(.1 * L, at - REACH), to = Math.min(.9 * L, at + REACH), s = from + (to - from) * b, q = S.at(e, s); /* high over the middle of a long one nobody misses them */ return to < from || !hers && at > REACH && at < L - REACH || hers && Math.hypot(q.x - x, q.z - z) < FAR ? null : { e, s, ...q };
   }
   /** Puts a vehicle of the traffic on the road of its bore, if its street leads into one. half: metres from its middle to an axle. */
   sink(v, half) {
@@ -71,7 +74,7 @@ export class Tunnels {
   /** Back into the middle of the bore: { x, z, yaw }. */
   back(c) { const b = this.on, y = b.yaw(this.at), [x, z] = b.at(this.at); return { x, z, yaw: Math.cos(c.yaw - y) < 0 ? y + Math.PI : y }; }
   /** The highest an eye at x, z may be under this roof, over the flat town at the car; it comes down before it gets there. land: the ground at the car. */
-  static under(b, x, z, land) { const f = b.find(x, z, b.half + 2); if (!f) return Infinity; const s = Math.max(b.a, Math.min(b.b, f.s)); return b.floor(s) + SIZE.clear - HEAD + Math.abs(f.s - s) * .3 - land; }
+  static under(b, x, z, land) { let f = b.find(x, z, b.half + 2); if (b.kin.length > 1 && (!f || Math.abs(f.off) > b.half)) for (const o of b.kin) { const q = o.find(x, z, o.half); if (q) { b = o; f = q; } } if (!f) return Infinity; const s = Math.max(b.a, Math.min(b.b, f.s)); return b.floor(s) + SIZE.clear - HEAD + Math.abs(f.s - s) * .3 - land; }
   #shine(lamp) {
     const { uBeam, uBeamAt, uBeamTo, uBeamIs } = this.M.light, on = lamp && this.last && lamp.intensity > 0; uBeam.value.setRGB(0, 0, 0); if (!on) return;
     lamp.updateWorldMatrix(true, false); lamp.target.updateWorldMatrix(true, false); const a = uBeamAt.value.setFromMatrixPosition(lamp.matrixWorld), t = uBeamTo.value.setFromMatrixPosition(lamp.target.matrixWorld); t.sub(a).normalize(); a.y += H(this.car.x, this.car.z); uBeam.value.copy(lamp.color).multiplyScalar(lamp.intensity / Math.PI); uBeamIs.value.set(Math.cos(lamp.angle), Math.cos(lamp.angle * (1 - lamp.penumbra)), lamp.decay, lamp.distance);
