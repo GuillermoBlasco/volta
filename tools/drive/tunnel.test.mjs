@@ -19,12 +19,14 @@ test('each tunnel connects its two streets, meets the land and leaves room above
   assert.equal(bores.length, BORES.length);
   for (const [i, bore] of bores.entries()) {
     const e = streets.n + i;
-    assert.equal(streets.through.get(streets.a[e]), e);
-    assert.equal(streets.through.get(streets.b[e]), e);
-    for (const s of [0, bore.long]) assert.equal(bore.height(s, 0), ground(...bore.at(s)));
-    for (const s of bore.steps(bore.a, bore.b)) {
+    for (const node of [streets.a[e], streets.b[e]]) assert.ok(streets.through.get(node).includes(e));
+    for (const [start, end] of bore.ends) {
+      const s = start === 0 ? start : end;
+      assert.equal(bore.height(s, 0), ground(...bore.at(s)));
+    }
+    for (const s of bore.steps(...bore.built)) {
       assert.ok(Math.abs(bore.find(...bore.at(s)).s - s) < 1e-6);
-      for (const off of [-SIZE.half, 0, SIZE.half]) {
+      for (const off of [-bore.half, 0, bore.half]) {
         const point = bore.at(s, off);
         assert.ok(ground(...point) - bore.floor(s) >= SIZE.clear + SIZE.lid);
         assert.ok(bore.find(...point));
@@ -34,9 +36,9 @@ test('each tunnel connects its two streets, meets the land and leaves room above
 });
 
 test('traffic can meet only on the same level, including at the mouth', () => {
-  const bore = {}, car = { bore, below: true }, ramp = { bore, below: false };
+  const bore = { net: {} }, car = { bore, below: true }, ramp = { bore, below: false };
   assert.ok(apart(car, {}));
-  assert.ok(apart(car, { bore: {}, below: true }));
+  assert.ok(apart(car, { bore: { net: {} }, below: true }));
   assert.ok(!apart(car, ramp));
   assert.ok(!apart(ramp, {}));
 });

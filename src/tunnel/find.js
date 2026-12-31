@@ -22,5 +22,6 @@ export function findBores(S, ground) {
     if (down < 0 || up < 0) { console.warn('tunnel: no street leads to ' + o.id); continue; }
     shut.add(down); shut.add(up); const b = new Bore(o, line(down), way, line(up), ground, main); bores.push(b); join(S, b, down, up, S.n + bores.length - 1);
   }
+  /* a stub of a street that hung only on a mouth goes nowhere now, and nobody turns into it from the ramp */ for (const v of S.through?.keys() ?? []) S.adj[v] = S.adj[v].filter(e => S.bores.has(e) || !shut.add(e));
   return { bores, shut };
 }
