@@ -1,6 +1,6 @@
 # Passeig de Gràcia, house by house
 
-The block between Gran Via and Carrer de la Diputació is taken out of the wall shader house by house. Its houses are measured from photographs: each is a landmark of its own and every shop on it a store of its own. Reference date for all that changes: **September 2024**.
+The block between Gran Via and Carrer de la Diputació is taken out of the wall shader house by house. Its houses are measured from photographs: each is a landmark of its own and every shop on it a store of its own. Lamps, trees, kerbs and terraces stand where the city's map has them. Reference date for all that changes: **September 2024**.
 
 | Odd side, from Gran Via | Even side, from Gran Via |
 |---|---|
@@ -18,9 +18,11 @@ The block between Gran Via and Carrer de la Diputació is taken out of the wall 
 - `src/passeig/frame.js` The frame of the street: `s` metres up from the middle of the Gran Via fountain, `t` metres to the right of the axis (even numbers positive). `front(side, from, to)` gives the place and direction of a front; `houses.js` has the fronts of the block from the Cadastre.
 - `src/passeig/house.js` One house: stones with `add()`, painted things with `put()`, panes with `glass()`. Near it is a few meshes, far it goes into the slots that all landmarks share. `rise(share)` after the ground floor saves steps round the curves of the storeys above.
 - `src/passeig/parts.js` Plates, arches, ashlar, windows, shutters, balusters, thin iron. Behind the panes of `casement()` stands the wall of a room, lit at night while somebody is in (`occupied()` in `src/kit.js`); what each house is for stands in `src/models/_purpose.js`. `letters.js` cuts solid letters from a font, `room.js` darkens what stands behind shop glass, `terrace.js` has tables and chairs.
-- `src/models/` The houses and terraces; the helpers of one house stand in `src/passeig/` under its name (`marcet*` for Palau Marcet, `p20_*` for no. 20, ...). `src/stores/` The shops: the house has the stone and the holes, the store has frames, glass, letters and the room. What goes through `dimmed()` of `room.js` keeps its own light by day and night, and the panes before it mirror the street.
+- `src/models/` The houses, terraces and street things; the helpers of one house or thing stand in `src/passeig/` under its name (`marcet*`, `fifteen*`, `corner*`, `p20_*`, `lamp_*`, ...). `src/stores/` The shops: the house has the stone and the holes, the store has frames, glass, letters and the room. What goes through `dimmed()` of `room.js` keeps its own light by day and night, and the panes before it mirror the street.
 - `src/passeig/roofs.js` What lies above the cornices, one list a house; `roof_things.js` builds it.
-- `docs/passeig/` What is known. `block.json`: frame, shared sources, sections of 10 m. One file a house: every statement with its sources and a grade: A observed, B confirmed by a second source, C inferred, D unknown or known to differ. `plots.json`: footprints, pavement levels and the heights at which the LiDAR of 2025 finds balconies and cornices.
+- `src/passeig/pavement.js` The ground: kerbs, side lanes level with the pavement, crossings. `paving.js` has its look for the shader, `markings.js` the paint and the lanes that traffic keeps to.
+- `src/passeig/survey.js` What stands on it: trees, lamps, bench-lamps, benches, bins, planters, signs, covers. After a change here or in `pavement.js`, and after `tools/cells.mjs` has cut a new map, run `node tools/surveyed-street.mjs`, then `node tools/bake.mjs` with the cells it names.
+- `docs/passeig/` What is known. `block.json`: frame, shared sources, sections of 10 m. One file a house, and `street.json` and `street_lamp.json`: every statement with its sources and a grade: A observed, B confirmed by a second source, C inferred, D unknown or known to differ. `plots.json`: footprints, pavement levels and the heights at which the LiDAR of 2025 finds balconies and cornices.
 
 ## How to measure a house
 
@@ -44,4 +46,4 @@ The tools stand in `tools/survey/`. They work in a folder outside git, `work/gra
 6. Let somebody who did not build it compare it with the photographs again and list what differs, most visible first.
 7. `node tools/monument.mjs <id>` works out the shade of nooks, `node tools/shade-far.mjs` the small file for the far version. Both again after every change of shape.
 
-A house may have 160,000 triangles near, or 5,500 for each metre of front when that is more (`fronts` in its `meta`). `node tools/test.mjs models` checks it. `node tools/survey/perf.mjs cams.json --root <checkout>` measures frame time, calls, triangles and memory of a checkout at fixed cameras.
+A house may have 160,000 triangles near, or 5,500 for each metre of front when that is more (`fronts` in its `meta`); the bench-lamp may have 45,000 (`hero`). `node tools/test.mjs models` checks it. `node tools/survey/perf.mjs cams.json --root <checkout>` measures frame time, calls, triangles and memory of a checkout at fixed cameras.
