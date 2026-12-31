@@ -1,7 +1,8 @@
 // Mercè at her counter and the talk with her. What is said and what follows from it lies in talk.js, the money in homes.js; here the camera turns to her or to the table, and the answers are carried out.
 import { damp } from '../data.js';
 import { H } from '../land.js';
-import { balance, buy, homeOf, record } from './homes.js';
+import { buy, homeOf, record } from './homes.js';
+import { balance } from '../play/wallet.js';
 import { shotOf } from './maquette.js';
 import { AGENT, toOffice, toWorld } from './site.js';
 import * as T from './talk.js';

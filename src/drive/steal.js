@@ -33,7 +33,7 @@ export class Theft {
   near() {
     const now = performance.now(); if (now - this.asked < 160) return this.found; this.asked = now; this.found = null; const D = this.drive, T = D.traffic, p = D.bike.pos; let best = REACH;
     const far = o => { const x = p.x - o.x, z = p.z - o.z, u = Math.abs(x * o.fx + z * o.fz) - o.hl, w = Math.abs(z * o.fx - x * o.fz) - o.hw; return Math.hypot(Math.max(0, u), Math.max(0, w)); };
-    for (const v of T.v) { if (v.gone || v.v > SLOW || !this.kind(v) || Math.abs(v.x - p.x) > 5 || Math.abs(v.z - p.z) > 5) continue; const d = far(D.obstacles.outline(v)); if (d < best) { best = d; this.found = { v }; } }
+    for (const v of T.v) { if (v.gone || v.below || v.v > SLOW || !this.kind(v) || Math.abs(v.x - p.x) > 5 || Math.abs(v.z - p.z) > 5) continue; const d = far(D.obstacles.outline(v)); if (d < best) { best = d; this.found = { v }; } }
     for (const v of T.loose) { if (!this.kind(v) || v.loose.speed > SLOW || v.loose.damage?.dead) continue; const d = far(v.loose); if (d < best) { best = d; this.found = { v }; } }
     for (const q of D.streets.parking?.stood?.near(p.x, p.z, 4) || []) { if (!CARS[q.id]) continue; const d = far(q); if (d < best) { best = d; this.found = { parked: q }; } }
     const moto = this.motos.near(p, far); if (moto && moto.d < best) this.found = { moto };

@@ -252,7 +252,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 | Gràcia | L6 | island platform | 1 lift, 1 stair, 1 escalator | [own file](../src/transit/special/gracia.js) | Sky blue columns and sky blue bands across the vault: the mark of the station. |
 | Pl. Molina |  | side platforms | 2 stairs, 2 lifts | [own file](../src/transit/special/placa-molina.js) | All yellow: walls and passages like a tube of lemon tiles. |
 | Pàdua |  | side platforms | 1 lift, 2 stairs | [own file](../src/transit/special/padua.js) | Cream tiled tubes: every passage is a small barrel. |
-| El Putxet |  | side platforms | 1 stair, 1 lift, 1 door | [own file](../src/transit/special/el-putxet.js) | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
+| El Putxet |  | side platforms | 1 stair, 1 door | [own file](../src/transit/special/el-putxet.js) | A white glazed vault from the floor of one platform to the other: the loveliest of the old Tibidabo line. |
 | Av. Tibidabo |  | one platform | 1 lift, 1 stair | [own file](../src/transit/special/avinguda-tibidabo.js) | End of the line under Plaça de John F. Kennedy: one track, two platforms. |
 
 ## L8
@@ -275,7 +275,7 @@ Written by `node tools/transit/list.mjs` from the survey, the timetable and the 
 
 | Station | Other lines | Layout | Way down from the street | Built from | What makes it itself |
 |---|---|---|---|---|---|
-| Reina Elisenda |  | side platforms | 2 doors, 1 lift | [own file](../src/transit/special/reina-elisenda.js) | Entrances below a road bridge. |
+| Reina Elisenda |  | side platforms | 2 doors | [own file](../src/transit/special/reina-elisenda.js) | Entrances below a road bridge. |
 | Sarrià | L6 | island platform | 2 stairs, 1 door, 1 lift | [own file](../src/transit/special/sarria.js) | The green relief of Orensanz along both walls, framed in lime green. |
 
 ## Funicular de Vallvidrera
