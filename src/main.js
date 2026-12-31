@@ -7,6 +7,7 @@ import { makeTextures, makeSigns } from './textures.js';
 import { loadBrands } from './facade/brands.js';
 import { loadFronts } from './facade/place.js';
 import { buildGround } from './ground.js';
+import { Tunnels } from './tunnel/index.js';
 import { Roads } from './road/index.js'; import { WaterMirror } from './road/reflection.js';
 import { Houses } from './buildings.js';
 import { coffeeHouse } from './poblenou/coffice.js';
@@ -35,6 +36,7 @@ import { Quay } from './port/quay/index.js';
 import { Terraces } from './port/terraces/index.js';
 import { Beaches } from './beach/index.js';
 import { Ciutadella } from './ciutadella/index.js';
+import { Fargues } from './fargues/index.js';
 import { Boats } from './boats/index.js';
 import { campNou } from './penalties/gate.js';
 import { tibidabo } from './tibidabo/gate.js';
@@ -171,7 +173,7 @@ async function boot() {
   const fronts = Promise.all([loadBrands(), loadFronts()]); /* on their way beside the map */ const T = makeTextures(); T.wall = wallSurface(); /* brick and stone are unpacked beside all the rest */ setNoise(T.noise); early(); // work that needs no map is done while the map is on its way
   await Promise.all([districtsReady, usesReady]); const berths = FILM ? null : harbourPlan(); const land = loadLand(), [sp, parked, zones] = await Promise.all([loadPack('./data/streets.json', on), fetch('./data/parked.json').then(r => r.json()), fetch('./data/zones.json').then(r => r.json()), loadArt()]); await land; mapHere(); ui.progress(.62, 'Mixing brick, stone and tarmac'); await wait(); sky = new Sky(renderer, scene, T.noise); await document.fonts?.ready; await fronts;
   scene.userData.berths = await berths;
-  ground = buildGround(sp.head, T, scene); streets = new Streets(sp, ground); city = new Houses(streets, T, { tex: makeSigns() }, scene, renderer); cells = new Cells(scene, streets, sp.head, parked.cells, { top: WALL_H, col: COL }); cells.seen = new Seen(scene, camera, renderer);
+  ground = buildGround(sp.head, T, scene); streets = new Streets(sp, ground); new Tunnels(scene, streets, T.noise); city = new Houses(streets, T, { tex: makeSigns() }, scene, renderer); cells = new Cells(scene, streets, sp.head, parked.cells, { top: WALL_H, col: COL }); cells.seen = new Seen(scene, camera, renderer);
   const s = home(ui.saved.play) || STARTS[0], [x, z] = project(s[1], s[2]);
   cells.follow(x, z);
   ui.progress(.66, 'Raising the landmarks'); await wait();
@@ -205,7 +207,8 @@ async function boot() {
       for (const k in play.keys.held) play.keys.held[k] = false;
     } else canvas.focus();
   });
-  sky.raise(props, streets, cells, !/[?&]film/.test(location.search) && { houses: city, world, traffic }); sky.cars = traffic; sound.attach({ port, traffic, life, props, streets, sky, camera, bounds: ground.bounds }); for (const [n, p] of Object.entries({ ground, streets, houses: city, props, halts: { *add(c) { traffic.stops(c.L.bus_stop || []); }, *remove(c) { traffic.stops(c.L?.bus_stop || [], 1); } }, ...(signs && { signs }), roads: dress, worksites: street.worksites, people: traffic.people, life, quay, terraces, beaches, port, plates: game.houses, sky, sound })) cells.use(n, p); horizon.cells = cells; farGround = new FarGround(cells, () => horizon.stir()); cells.onchange = (c, on) => horizon.roofs(c, on);
+  const gardens = world.gardens = new Fargues({ streets, world, foot, bike });
+  sky.raise(props, streets, cells, !/[?&]film/.test(location.search) && { houses: city, world, traffic }); sky.cars = traffic; sound.attach({ port, traffic, life, props, streets, sky, camera, bounds: ground.bounds }); for (const [n, p] of Object.entries({ ground, streets, houses: city, gardens, props, halts: { *add(c) { traffic.stops(c.L.bus_stop || []); }, *remove(c) { traffic.stops(c.L?.bus_stop || [], 1); } }, ...(signs && { signs }), roads: dress, worksites: street.worksites, people: traffic.people, life, quay, terraces, beaches, port, plates: game.houses, sky, sound })) cells.use(n, p); horizon.cells = cells; farGround = new FarGround(cells, () => horizon.stir()); cells.onchange = (c, on) => horizon.roofs(c, on);
   pigeon = await new Pigeon({ scene, renderer, camera, canvas, streets, ground, city, world, props, traffic, life, bike, ui, sound, game, gps, gp: sp, street, sky, clock: () => clock, mode: () => foot?.active || foot?.ask.open ? 'foot' : mode, busy: () => !!fly || !!frozen, put, arrive }).load();
   walk = play.walk = new Walk({ foot, pigeon, bike, game, streets, people: traffic.people, traffic, street, sound, ui, canvas, I, K, A, ground, gps: () => gps, play, put, glide: d => { fly = d ? { t: 0, d, from: cam0() } : null; }, mode: () => mode, busy: () => !!fly || !!frozen || !!pigeon.fly });
   drive = play.drive = new Drive({ scene, bike, foot, walk, pigeon, traffic, streets, street, cells, ground, ui, sound, I, K, keys: play.keys, fx: play.fx, gps: () => gps, hour: () => play.day.text, glide: walk.glide, mode: () => mode, busy: () => !!fly || !!frozen || !!pigeon.fly, prepare: o => world.prepare(o), arrive: (x, z) => arrive(x, z), saved: () => play.saved, save: () => ui.save(), now: () => clock });
@@ -353,9 +356,10 @@ function render(raw, dt) {
   pigeon?.draw(dt); const high = camera.position.y; const own = pigeon?.nearest || foot?.nearest || foot?.car?.nearest, nr = own || (high > 30 ? camera.userData.near || clamp(high * .03, 1, 30) : .08); if (Math.abs(camera.near - nr) > nr * .1) { camera.near = nr; camera.updateProjectionMatrix(); } const f = camera.getWorldDirection(new THREE.Vector3()), l = Math.hypot(f.x, f.z) || 1; sky.follow(high > 14 && mode === 'aloft' ? { x: aloft.x, z: aloft.z } : camera.position, f.x / l, f.z / l, high); farGround?.update(camera); horizon?.update(camera); nearGround(camera.position.x, high, camera.position.z, !finish.level); const far = q.far * (1 + Math.max(0, high - 6) / 4); for (const m of city.meshes) { if (m.parent === cells.stage) continue; const s = m.geometry.boundingSphere, d = Math.hypot(s.center.x - camera.position.x, s.center.z - camera.position.z) - s.radius; m.visible = d < far || m.geometry.boundingBox.max.y > 70; }
   { const rise = riseOf(high), cx = mode === 'aloft' ? aloft.x : camera.position.x, cz = mode === 'aloft' ? aloft.z : camera.position.z; props.update(cx, cz, clock, rise); city.relief.samples = finish.remembers ? 1 : q.ms; city.relief.dots = innerHeight * Math.min(devicePixelRatio, q.dpr) / (2 * Math.tan(camera.fov * Math.PI / 360)); city.update(cx, cz, rise); world.update(cx, cz, clock, rise); for (const m of world.marks) horizon.marks.leave(m.id, !!m.near?.visible || m.on && (m.ids.length > 0 || !!m.far)); horizon.marks.leave('fabra', cells.live.get('-8_-7')?.state === 'ready'); } if (sky.rain.visible) { sky.rain.follow(camera.position, dt); sky.rain.visible = high < 60 && sky.wet > .1; } else if (sky.wet > .1 && high < 60) sky.rain.visible = true;
   if (!below?.on || below.overlook) traffic.draw(clock, FILM ? null : camera, sky.sun, waterMirror);
-  streets.beaches?.update(camera, sky, clock);
+  streets.beaches?.update(camera, sky, clock); streets.tunnels.draw(camera, sky, sky.exposure, drive?.looks?.lamp);
   ciutadella.update(camera.position, clock);
   boats.update(camera.position, dt);
+  world.gardens?.update(dt, mode === 'ride' && !fly && !pigeon?.on && !drive?.on, city.relief.samples);
   if (!below?.on || below.overlook) workingPort?.update(camera, dt, mode === 'ride' && !fly);
   if (mode !== 'pause') gps?.update(dt, p, pigeon?.on ? pigeon.bird.yaw : bike.yaw, { speed: pigeon?.on ? pigeon.pace : bike.v, on: mode === 'ride' && !fly });
   if (mode === 'aloft') { ui.mapEl.style.opacity = fly ? 0 : 1; ui.mapEl.style.pointerEvents = fly ? 'none' : ''; if (!fly) ui.layout(camera); } roads.visible = mode === 'aloft' && !fly; if (mode === 'ride') { tW += dt; if (tW > .3) { tW = 0; const [fx, fz] = pigeon?.on ? pigeon.fwd() : bike.fwd(); W = below?.place || streets.where(p.x, p.z, fx, fz); } ui.tick(pigeon?.on ? { v: pigeon.pace } : boats.aboard ?? bike, W); tD += dt; if (tD > .066 && !fly) { tD = 0; ui.dial(bike); } tS += dt; if (tS > .4 && !fly && !pigeon?.on) { see(tS); tS = 0; } } sound.update(dt, bike, traffic.near ?? 99, mode === 'ride' || mode === 'docked', traffic.siren, life.flap, mode); if (mode === 'photo') { tS += dt; if (tS > .15) { tS = 0; game.seen = game.subjects(camera); } ui.tags(game.seen || [], camera, ui.saved.album); } play?.frame(dt, mode === 'ride' && !fly);
