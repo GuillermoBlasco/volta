@@ -45,5 +45,6 @@ import * as s42 from './vuitton.js';
 import * as s43 from './xampanyet.js';
 import * as s44 from './xurreria.js';
 import * as s45 from './zara.js';
-import * as s46 from './zurich.js';
-export const STORES = { alpargatera: s0, apple: s1, apple_side: s2, arket: s3, beethoven: s4, bel: s5, bolos: s6, chanel: s7, corteingles: s8, culleretes: s9, desigual: s10, escriba: s11, escriba_side: s12, estanc: s13, eulalia: s14, fiveguys: s15, fnac: s16, footlocker: s17, gispert: s18, gucci: s19, hardrock: s20, hermes: s21, hm: s22, mango: s23, mangokids: s24, marsella: s25, massimodutti: s26, mediamarkt: s27, mostra: s28, murria: s29, nadal: s30, oassis: s31, opera: s32, primark: s33, quatregats: s34, quilez: s35, quimet: s36, subira: s37, swatch: s38, uniqlo: s39, urban: s40, viader: s41, vuitton: s42, xampanyet: s43, xurreria: s44, zara: s45, zurich: s46 };
+import * as s46 from './zarahome.js';
+import * as s47 from './zurich.js';
+export const STORES = { alpargatera: s0, apple: s1, apple_side: s2, arket: s3, beethoven: s4, bel: s5, bolos: s6, chanel: s7, corteingles: s8, culleretes: s9, desigual: s10, escriba: s11, escriba_side: s12, estanc: s13, eulalia: s14, fiveguys: s15, fnac: s16, footlocker: s17, gispert: s18, gucci: s19, hardrock: s20, hermes: s21, hm: s22, mango: s23, mangokids: s24, marsella: s25, massimodutti: s26, mediamarkt: s27, mostra: s28, murria: s29, nadal: s30, oassis: s31, opera: s32, primark: s33, quatregats: s34, quilez: s35, quimet: s36, subira: s37, swatch: s38, uniqlo: s39, urban: s40, viader: s41, vuitton: s42, xampanyet: s43, xurreria: s44, zara: s45, zarahome: s46, zurich: s47 };
