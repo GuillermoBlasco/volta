@@ -1,4 +1,6 @@
 
+/** A slip road keeps to the lane beside it, and for TAPER metres before it leaves the main bore it moves over and makes that one wider; BLEND: so far behind the fork both roads still lie at one height. */
+const TAPER = 60, BLEND = 10;
 export const SIZE = { half: 3.3, wall: .3, clear: 4.1, lid: .45, spare: .2, level: 4, round: 6, rail: .95, step: 2 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -17,17 +19,49 @@ function trim(line, a, b) {
   return cut(cut(line, a).reverse(), b).reverse();
 }
 export class Bore {
-  /** o: an entry of BORES; down, way, up: lines [[x, z], ...] of the street before it, of itself and of the street behind it, in the direction of traffic; ground(x, z): the height of the land. */
-  constructor(o, down, way, up, ground) {
-    this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.half = o.half ?? SIZE.half; this.kerb = o.kerb ?? 0; this.drive = this.half - this.kerb; this.lanes = o.lanes ?? 2; this.lamps = o.lamps; this.buses = o.buses || []; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
-    this.a = lengthOf(down) - o.start + o.early; this.b = this.long - (lengthOf(up) - o.stop) - o.late;
+  /** o: an entry of BORES; down, way, up: lines [[x, z], ...] of the street before it, of itself and of the street behind it, in the direction of traffic; ground(x, z): the height of the land. main: the bore that a slip road leaves (o.from) or runs into (o.into). Its line runs on through that one to its mouth, but only what lies outside it is built; down or up is then empty. */
+  constructor(o, down, way, up, ground, main = null) {
+    this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.half = o.half ?? SIZE.half; this.kerb = o.kerb ?? 0; this.drive = this.half - this.kerb; this.lanes = o.lanes ?? 2; this.lamps = o.lamps; this.buses = o.buses || []; this.ground = ground; this.main = main; this.net = main || this; this.kin = [this]; this.gaps = []; this.leaves = !!main && !!o.from; const start = o.start ?? 0, stop = o.stop ?? 0; if (main) { const run = this.#beside(way); if (o.from) down = run; else up = run; }
+    const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - start); this.after = trim(all, long - stop, 0); const E = even(trim(all, start, stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
+    this.a = main && o.from ? main.a : lengthOf(down) - start + o.early; this.b = main && o.into ? this.long - main.long + main.b : this.long - (lengthOf(up) - stop) - o.late;
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
-    this.road = this.#lay();
+    if (main) this.#fork(); this.road = this.#lay();
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
   }
+  /** The line of a slip road where it shares the main bore. */
+  #beside(way) {
+    const M = this.main, q = M.find(...(this.leaves ? way[0] : way.at(-1)), 30), out = []; this.side = Math.sign(q.off); const lane = this.side * Math.max(0, M.half - this.half - .05); this.aside = this.side * M.drive / 2 - lane;
+    for (let s = this.leaves ? 0 : M.long; this.leaves ? s < q.s - 2 : s > q.s + 2; s += this.leaves ? 4 : -4) { const t = clamp(1 - Math.abs(q.s - s) / TAPER, 0, 1); out.push(M.at(s, lane + (q.off - lane) * t * t * (3 - 2 * t))); }
+    return this.leaves ? out : out.reverse();
+  }
+  /** Finds where its outer and its inner wall part from the main bore (rim, nose), and opens the wall of that one between them. */
+  #fork() {
+    const M = this.main, dir = this.leaves ? 1 : -1, end = this.leaves ? this.long : 0, past = (s, k) => { const f = M.find(...this.at(s, k * this.half), 60); return !f || f.off * this.side > M.half; };
+    const leave = k => { let s = this.leaves ? 0 : this.long; while (!past(s, k) && (end - s) * dir > 0) s += dir; let a = s - dir, b = s; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (past(m, k)) b = m; else a = m; } return b; };
+    this.rim = leave(this.side); this.nose = leave(-this.side); const on = (s, k) => M.find(...this.at(s, k * this.half), 60).s, [a, b] = [on(this.rim, this.side), on(this.nose, -this.side)].sort((p, q) => p - q);
+    M.gaps.push({ k: this.side, a, b }); for (const [k, s] of [[this.side, this.rim], [-this.side, this.nose]]) this.gaps.push(this.leaves ? { k, a: -Infinity, b: s } : { k, a: s, b: Infinity }); M.kin.push(this); this.kin = M.kin;
+  }
+  /** How far it still belongs to the main bore there: 1 before the fork, 0 a little behind it. */
+  joined(s) { return this.main ? clamp(1 - (this.leaves ? s - this.nose : this.nose - s) / BLEND, 0, 1) : 0; }
+  /** How far beside its line one drives: in the main bore in the middle of the lane there. */
+  lead(s) { return this.main ? this.aside * clamp((this.leaves ? this.rim - s : s - this.rim) / 20, 0, 1) : 0; }
+  /** Its own part under the roof: [from, to]. */
+  get built() { return [this.main && this.leaves ? this.rim : this.a, this.main && !this.leaves ? this.rim : this.b]; }
+  /** Its ramps. A slip road has one. */
+  get ends() { return [[0, this.a], [this.b, this.long]].filter((_, i) => !this.main || i === (this.leaves ? 1 : 0)); }
+  /** From where to where across it its road is its own: beside the fork the rest is that of the main bore. */
+  span(s, half = this.half) {
+    const M = this.main; if (!M || (this.leaves ? s >= this.nose : s <= this.nose)) return [-half, half]; const f = k => { const q = M.find(...this.at(s, k * half), 60); return q.off * this.side - M.half; }, i = f(-this.side), o = f(this.side), t = clamp(-i / (o - i || 1), 0, 1), off = -this.side * half * (1 - 2 * t);
+    return this.side > 0 ? [off, half] : [-half, off];
+  }
+  /** Pieces of S, a list of places along it, where the wall on side k stands; with open: where it does not. */
+  runs(k, S, open = false) {
+    const cuts = this.gaps.filter(g => g.k === k).sort((p, q) => p.a - q.a), first = S[0], last = S.at(-1), out = [], put = (a, b) => { a = Math.max(a, first); b = Math.min(b, last); if (b - a > .01) out.push([a, ...S.filter(s => s > a + .01 && s < b - .01), b]); }; let at = -Infinity;
+    for (const g of cuts) { if (open) put(g.a, g.b); else put(at, g.a); at = g.b; } if (!open) put(at, Infinity); return out;
+  }
   #lay() {
-    const n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = out + Math.round(SIZE.level / this.step), last = n - 1 + out - Math.round(SIZE.level / this.step), top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
-    let h = land.slice();
+    const M = this.main, n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), edge = M ? out + (this.leaves ? Math.ceil : Math.floor)(this.nose / this.step) : 0, first = M && this.leaves ? edge : out + Math.round(SIZE.level / this.step), last = M && !this.leaves ? edge : n - 1 + out - Math.round(SIZE.level / this.step), shared = h => { if (M) for (let i = this.leaves ? 0 : last; i <= (this.leaves ? first : h.length - 1); i++) h[i] = M.floor(clamp(M.find(...this.along((i - out) * this.step), 60)?.s ?? (this.leaves ? 0 : M.long), 0, M.long)); return h; }, top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
+    let h = shared(land.slice());
     const supports = [first];
     for (let i = first + 1; i <= last; i++) {
       if (i !== last && !Number.isFinite(top[i])) continue;
@@ -44,7 +78,7 @@ export class Bore {
       for (let i = a + 1; i < b; i++) h[i] = h[a] + slope * (i - a);
     }
     for (let r = 0; r < SIZE.round; r++) h = h.map((v, i, a) => i && i < a.length - 1 ? (a[i - 1] + 2 * v + a[i + 1]) / 4 : v);
-    return h.slice(out, out + n);
+    return shared(h).slice(out, out + n);
   }
   /** As at(), but straight on beyond both ends. */
   along(s) { const e = s < 0 ? 0 : s > this.long ? this.long : s, [x, z] = this.at(e), [dx, dz] = this.d[e === this.long ? this.d.length - 1 : 0]; return [x + dx * (s - e), z + dz * (s - e)]; }
@@ -61,13 +95,16 @@ export class Bore {
   /** Height of the road s metres along. */
   floor(s) { const u = clamp(s / this.step, 0, this.road.length - 1), i = Math.min(this.road.length - 2, Math.floor(u)); return this.road[i] + (this.road[i + 1] - this.road[i]) * (u - i); }
   /** The same off metres to the right: level, but at both ends as the street lies there. */
-  height(s, off) { const e = Math.min(s, this.long - s) / 6; if (e >= 1) return this.floor(s); const k = 1 - Math.max(0, e), u = clamp(s, 0, this.long); return this.floor(s) + (this.ground(...this.at(u, off)) - this.floor(s)) * k * k * (3 - 2 * k); }
+  height(s, off) { const j = this.joined(s), y = j < 1 ? this.#own(s, off) : 0; if (!j) return y; const f = this.main.find(...this.at(s, off), 60); return y + (this.main.height(f.s, f.off) - y) * j; }
+  #own(s, off) { const e = Math.min(s, this.long - s) / 6; if (e >= 1) return this.floor(s); const k = 1 - Math.max(0, e), u = clamp(s, 0, this.long); return this.floor(s) + (this.ground(...this.at(u, off)) - this.floor(s)) * k * k * (3 - 2 * k); }
   slope(s, r = 1.4) { return (this.floor(s + r) - this.floor(s - r)) / (2 * r); }
   roofed(s) { return s > this.a && s < this.b; }
   /** All s where something is built: the steps of the line from a to b, with a and b themselves. */
   steps(a, b) { const L = [a]; for (let i = Math.ceil(a / this.step + .01); i * this.step < b - .01; i++) L.push(i * this.step); L.push(b); return L; }
   /** The open cuttings as four-cornered pieces of the map, edge to edge: [[x, z] x 4]. */
-  holes(off = this.half + SIZE.wall) { return [[0, this.a], [this.b, this.long]].flatMap(([a, b]) => { const L = this.steps(a, b); return L.slice(1).map((s, i) => [this.at(L[i], -off), this.at(L[i], off), this.at(s, off), this.at(s, -off)]); }); }
+  holes(off = this.half + SIZE.wall) { return this.ends.flatMap(([a, b]) => { const L = this.steps(a, b); return L.slice(1).map((s, i) => [this.at(L[i], -off), this.at(L[i], off), this.at(s, off), this.at(s, -off)]); }); }
+  /** Its side walls for whatever drives in it, as [x, z, x, z]. */
+  walls(off) { return [-1, 1].flatMap(k => this.runs(k, this.steps(0, this.long)).flatMap(L => L.slice(1).map((s, i) => [...this.at(L[i], k * off), ...this.at(s, k * off)]))); }
   /** Both side walls as [x, z, x, z], from a to b, off metres from the middle. */
   sides(off, a = 0, b = this.long) { const L = this.steps(a, b); return [-off, off].flatMap(k => L.slice(1).map((s, i) => [...this.at(L[i], k), ...this.at(s, k)])); }
 }
