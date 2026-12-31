@@ -19,14 +19,14 @@ function trim(line, a, b) {
 export class Bore {
   /** o: an entry of BORES; down, way, up: lines [[x, z], ...] of the street before it, of itself and of the street behind it, in the direction of traffic; ground(x, z): the height of the land. */
   constructor(o, down, way, up, ground) {
-    this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
+    this.id = o.id; this.name = o.name; this.looks = o.looks || []; this.lining = o.lining; this.beside = o.beside; this.half = o.half ?? SIZE.half; this.kerb = o.kerb ?? 0; this.drive = this.half - this.kerb; this.lanes = o.lanes ?? 2; this.lamps = o.lamps; this.ground = ground; const all = [...down, ...way, ...up], long = lengthOf(all); this.before = trim(all, 0, long - o.start); this.after = trim(all, long - o.stop, 0); const E = even(trim(all, o.start, o.stop), SIZE.step); this.p = E.p; this.step = E.step; this.long = E.long; const n = this.p.length;
     this.a = lengthOf(down) - o.start + o.early; this.b = this.long - (lengthOf(up) - o.stop) - o.late;
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     this.road = this.#lay();
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
   }
   #lay() {
-    const n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = out + Math.round(SIZE.level / this.step), last = n - 1 + out - Math.round(SIZE.level / this.step), top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (SIZE.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
+    const n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = out + Math.round(SIZE.level / this.step), last = n - 1 + out - Math.round(SIZE.level / this.step), top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; return Math.min(...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
     let h = land.slice();
     const supports = [first];
     for (let i = first + 1; i <= last; i++) {
@@ -53,7 +53,7 @@ export class Bore {
   /** Its bearing there, as a yaw. */
   yaw(s) { const [dx, dz] = this.d[clamp(Math.round(s / this.step), 0, this.d.length - 1)]; return Math.atan2(dx, -dz); }
   /** Where x, z lies: { s, off }, or null if that is not on or near the line. s runs on before 0 and past the end. */
-  find(x, z, reach = SIZE.half + 2) {
+  find(x, z, reach = this.half + 2) {
     const [x0, z0, x1, z1] = this.box; if (x < x0 - 12 || z < z0 - 12 || x > x1 + 12 || z > z1 + 12) return null; let s = 0, cross = 0, len2 = 1, bd = Infinity; const P = this.p, n = P.length;
     for (let i = 0; i < n - 1; i++) { const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, L = dx * dx + dz * dz; let t = ((x - ax) * dx + (z - az) * dz) / L; if (i) t = Math.max(0, t); if (i < n - 2) t = Math.min(1, t); const ex = x - ax - dx * t, ez = z - az - dz * t, d = ex * ex + ez * ez; if (d < bd) { bd = d; s = (i + t) * this.step; cross = dx * ez - dz * ex; len2 = L; } }
     const off = cross / Math.sqrt(len2); return Math.abs(off) <= reach ? { s, off } : null;
@@ -67,7 +67,7 @@ export class Bore {
   /** All s where something is built: the steps of the line from a to b, with a and b themselves. */
   steps(a, b) { const L = [a]; for (let i = Math.ceil(a / this.step + .01); i * this.step < b - .01; i++) L.push(i * this.step); L.push(b); return L; }
   /** The open cuttings as four-cornered pieces of the map, edge to edge: [[x, z] x 4]. */
-  holes(off = SIZE.half + SIZE.wall) { return [[0, this.a], [this.b, this.long]].flatMap(([a, b]) => { const L = this.steps(a, b); return L.slice(1).map((s, i) => [this.at(L[i], -off), this.at(L[i], off), this.at(s, off), this.at(s, -off)]); }); }
+  holes(off = this.half + SIZE.wall) { return [[0, this.a], [this.b, this.long]].flatMap(([a, b]) => { const L = this.steps(a, b); return L.slice(1).map((s, i) => [this.at(L[i], -off), this.at(L[i], off), this.at(s, off), this.at(s, -off)]); }); }
   /** Both side walls as [x, z, x, z], from a to b, off metres from the middle. */
   sides(off, a = 0, b = this.long) { const L = this.steps(a, b); return [-off, off].flatMap(k => L.slice(1).map((s, i) => [...this.at(L[i], k), ...this.at(s, k)])); }
 }
