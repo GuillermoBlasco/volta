@@ -11,6 +11,9 @@ export const meta = {
   at: [41.40345, 2.17433],              // the model's origin on the real map
   covers: [[[x,z],[x,z],...], ...],     // outlines in metres from the origin: map buildings whose middle lies inside are left out
   solid: [[[x,z],[x,z],...], ...],      // OPTIONAL footprints the bike cannot enter, relative to the origin
+  footing: false,                       // OPTIONAL: its own walls and doorsteps go 0.3 m into the ground, so no footing is built under it
+  hero: true,                           // OPTIONAL: a street thing that people come to see and that stands in few places; allows 45,000 triangles near
+  fronts: 17,                           // OPTIONAL: metres of street front of a house measured from photographs (docs/PASSEIG.md); allows 160,000 triangles near, or 5,500 a metre
   // animated models: state used for photographs
   demo: { speed: 1 },
 };
