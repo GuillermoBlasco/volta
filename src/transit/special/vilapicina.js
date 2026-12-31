@@ -3,7 +3,7 @@ import { usual, close, LETTERS, plaster, frames, duct, cables, piers, green, bea
 const LILAC = { kind: 'tile', color: '#a9aab0', joint: '#75767c', size: [20, 20], gap: .35, gloss: .95 }, GRID = { kind: 'tile', color: '#6f6350', joint: '#3d362c', size: [10, 10], gap: .6, gloss: .8 };
 /** Towards the workshops each platform has a hall of its own on its level, one for either way of the trains. */
 export function facts(f) {
-  const [cartella, palmeres] = f.halls, small = { depth: 8, gates: 4, gateAt: .1, wide: 7.5, office: 'no', machines: 2, things: [], floor: { ...GRID, color: '#655c4f' }, ceiling: { kind: 'concrete', color: '#8d8a83', size: [0, 0] }, wall: [{ from: 0, to: 2.35, ...LILAC, color: '#b3acbd' }, { from: 2.35, to: 3, kind: 'concrete', color: '#8d8a83', size: [0, 0] }], light: { amb: [.075, .074, .07] } };
+  const [cartella, palmeres] = f.halls, small = { depth: 8, clear: true, gates: 4, gateAt: .1, wide: 7.5, office: 'no', machines: 2, things: [], floor: { ...GRID, color: '#655c4f' }, ceiling: { kind: 'concrete', color: '#8d8a83', size: [0, 0] }, wall: [{ from: 0, to: 2.35, ...LILAC, color: '#b3acbd' }, { from: 2.35, to: 3, kind: 'concrete', color: '#8d8a83', size: [0, 0] }], light: { amb: [.075, .074, .07] } };
   f.halls = [cartella, { ...palmeres, ...small, entrances: ['E.53011', 'E.1053011'] }, { ...palmeres, ...small, id: 'teide', entrances: ['E.53012', 'E.1053012'] }];
 }
 export const dress = async (S, h, d) => { if (h.id === 'cartella') return; await dressing({ '*': { beams: { f: { kind: 'concrete', color: '#8d8a83', size: [0, 0] }, every: 3.3, h: .24, w: .4 } } })(S, h, d); };
