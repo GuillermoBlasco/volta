@@ -1,5 +1,5 @@
 // Les Corts (1975): concrete with fine upright waves like the grain of wood, a floor of terracotta and cream like a chequer nobody finished, and over the gates a great sun of black iron.
-import { twin, central, close, walls, steps, bench, free, finish, stuff, LETTERS, thing, signs, dice } from './clones/l3.js';
+import { DRAW } from './clones/vestibule.js'; import { twin, central, close, walls, steps, bench, free, finish, stuff, LETTERS, thing, signs, dice } from './clones/l3.js';
 const CLAY = ['terrazzo', '#884c3a', { size: [40, 40], joint: '#6b3a2b', gap: .2, gloss: 1.05 }], CREAM = ['terrazzo', '#b7a27a', { size: [40, 40], joint: '#927f5b', gap: .2, gloss: 1.05 }];
 
 /** Rays of twisted iron round a dark wheel: the idea of the piece on the wall behind the gates, put together from bars. */
@@ -13,7 +13,9 @@ export async function halls(K, S) {
     streets: [{ id: 'E.31702', via: [[13.5, 21], [13.5, -3.2]], to: ['right', 7.2] }, { id: 'E.31701', via: [[9.4, -7.4]], to: ['right', 11.4], r: 1.6 }, { id: 'E.1031701', to: ['far', 1.5], via: [[8.2, -12.2], [-.75, -12.2]], r: 1.5 }],
     dress(hall, { paid, g0, end, U, cx, Z }) {
       const beam = hall.mat('paint', '#161617', { gloss: .3 }), y = hall.y, z0 = Math.min(Z(-g0), Z(end)), z1 = Math.max(Z(-g0), Z(end)); hall.solid(s => { for (let i = 0; i < 5; i++) { const w = 2 * U / 5, x = cx - U + i * w; s.box(Math.max(x + .2, cx - U), y + hall.h - .04, z0 + .15, x + w - .2, y + hall.h, z1 - .15, white, 'Y'); } }); void paid; void beam; sun(hall, cx - .9, y + 2.15, Z(-g0) + (Z(0) < Z(-g0) ? -.12 : .02) - (Z(0) < Z(-g0) ? .12 : 0));
-      hall.machines(cx - U, Z(g0 + 8.6), Math.PI / 2, 4); thing(hall, 'office', cx - U, Z(g0 + 2.2), Math.PI / 2); thing(hall, 'info', cx + U, Z(g0 + 1.4), -Math.PI / 2); thing(hall, 'advert', cx - 2.4, Z(end), 0, 1); thing(hall, 'plan', cx - 5.6, Z(end), 0); thing(hall, 'bin', cx + 5.6, Z(end), 0);
+      hall.machines(cx - U, Z(g0 + 5.2), Math.PI / 2, 2); hall.put(DRAW.booth(S.sheet), cx - U, 0, Z(g0 + 2.2), 2.7, 2.45, Math.PI / 2, .3, '#121314');
+      { // the second row of gates, for the lift alone, looks at the first one; beside it a blue and a red column
+        const a = cx - U, b = a + 4.9, e = Z(end), f = e + 2.9, night = hall.mat('stone', '#2c2c2e', { size: [60, 60], joint: '#1f1f20', gap: .15, gloss: 1.4 }), glass = hall.mat('panel', '#8f9a99', { joint: '#d5d8d6', size: [300, 26], gap: 1.4, gloss: .8 }); hall.before = hall.after; hall.row({ x: (a + b) / 2, t: -f, out: 'in', n: 3, lo: 1.05, hi: 1.05, beam: { top: 2.2 } }); hall.solid(s => { s.floor(a, e, b, f + .9, y + .002, night); s.box(b - .02, y, e, b + .02, y + 1.8, f, glass, 'yz'); }).bar([[b, -e], [b, -f]], 2).lift(a + 2.45, -e, 'in').column(b + .42, -f, .27, hall.mat('paint', '#23479a', { gloss: .6 })).column(b + 1.5, -f, .27, hall.mat('paint', '#a5202a', { gloss: .6 })); } thing(hall, 'info', cx + U, Z(g0 + 1.4), -Math.PI / 2); thing(hall, 'bin', cx + 5.6, Z(end), 0); hall.guide([[cx, Z(g0 + 1.4)], [cx, Z(g0 + 4)], [cx + U - .4, Z(g0 + 4)]], .6);
     } });
 }
 export async function stage(K, S, P, cut) {
