@@ -4,12 +4,12 @@ import { STEEL } from '../kit/surface.js';
 const STONE = ['terrazzo', '#6d5942', { size: [60, 90], joint: '#4c3a26', gap: .15, chip: 11, gloss: .85 }], DARK = ['stone', '#3c4147', { size: [60, 60], joint: '#2a2e33', gap: .15, gloss: 1.3 }];
 
 export async function halls(K, S) {
-  const mat = (...a) => finish(S, ...a), stone = mat(...STONE), floor = mat('stone', '#4a4038', { size: [60, 60], joint: '#362e28', gap: .15, gloss: 1.25 }), cream = mat('paint', '#bfb79f', { gloss: .3 }), slats = mat('slats', '#b7ad93', { size: [14, 6], gloss: .35 });
-  await central(K, S, { at: 34.8, y: 4.6, h: 2.95, out: 1, gates: 9, deep: 12, flights: [-1], look: { wall: [[0, 9, stone]], floor, roof: cream, step: '#8d8577', riser: '#4d463f' }, down: { wall: [[0, 9, stone]], floor: mat(...DARK), roof: stuff(S, 'black'), step: '#8d8577', riser: '#4d463f' },
+  const mat = (...a) => finish(S, ...a), stone = mat(...STONE), floor = mat('stone', '#2a2929', { size: [60, 60], joint: '#1d1c1c', gap: .15, gloss: 1.35 }), cream = mat('paint', '#bfb79f', { gloss: .3 }), slats = mat('slats', '#857b69', { size: [14, 6], gloss: .45 });
+  await central(K, S, { at: 34.8, y: 4.6, h: 2.95, out: 1, gates: 7, deep: 12, flights: [-1], look: { wall: [[0, 9, stone]], floor, roof: cream, step: '#8d8577', riser: '#4d463f' }, down: { wall: [[0, 9, stone]], floor: mat(...DARK), roof: stuff(S, 'black'), step: '#8d8577', riser: '#4d463f' },
     streets: [{ id: 'E.33101', drop: 6, flat: 3.4, on: 1.8, to: ['left', 10.6] }, { id: 'E.33102', via: [[-14.6, 13.6], [-14.6, 39]], to: ['left', 4.2] }, { id: 'E.33103', via: [[2.75, 54.4]], to: ['far', 4.5] }, { id: 'E.1033101', via: [[-20.8, 42.2]], to: ['left', 7.4] }],
     dress(hall, { gx, g0, end, U, cx, Z }) {
       const y = hall.y, a = Z(-g0) + .02, b = Z(end) - .02; hall.solid(s => { s.ceil(gx[0] + .02, a, gx[1] - .02, Z(g0), y + hall.h - .03, slats); s.ceil(cx - U + .02, Z(g0), cx + U - .02, b, y + hall.h - .03, slats); });
-      hall.machines(cx + U, Z(g0 + 5.6), -Math.PI / 2, 4); thing(hall, 'office', cx + U, Z(g0 + 7.6), -Math.PI / 2); thing(hall, 'drinks', cx + U, Z(g0 + 10.4), -Math.PI / 2); thing(hall, 'info', cx - 3.4, Z(end), Math.PI); for (const [i, x] of [-5.4, -.6].entries()) thing(hall, 'advert', cx + x, Z(end), Math.PI, i + 2);
+      hall.guide([[cx, Z(g0 + 1.4)], [cx, Z(g0 + 4.2)], [cx - U + .3, Z(g0 + 4.2)]], .6).guide([[cx, Z(g0 + 4.2)], [cx + 4.5, Z(g0 + 4.2)], [cx + 4.5, Z(end) - .3]], .6); hall.machines(cx + U, Z(g0 + 5.6), -Math.PI / 2, 4); thing(hall, 'office', cx + U, Z(g0 + 7.6), -Math.PI / 2); thing(hall, 'drinks', cx + U, Z(g0 + 10.4), -Math.PI / 2); thing(hall, 'info', cx - 3.4, Z(end), Math.PI); for (const [i, x] of [-5.4, -.6].entries()) thing(hall, 'advert', cx + x, Z(end), Math.PI, i + 2);
       for (const [i, x] of [-4.2, -2.2, 2.2, 4.2].entries()) thing(hall, 'advert', cx + x, Z(-g0), 0, i); thing(hall, 'plan', cx, Z(-g0), 0);
     } });
 }
