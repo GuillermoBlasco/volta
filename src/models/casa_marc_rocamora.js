@@ -3,6 +3,7 @@ import { house } from '../passeig/house.js';
 import { FRONTS } from '../passeig/houses.js';
 import { bloom, palmette } from '../passeig/roses.js';
 import { acanthus, basket, box, casement, closed, fan, follow, plate, ring, shutter, stone, string, way, wire } from '../passeig/parts.js';
+import { carvings, relief } from '../passeig/ornament.js';
 import { roofs as roofscape } from '../passeig/roof_things.js';
 import { ROOFS } from '../passeig/roofs.js';
 
@@ -29,6 +30,7 @@ export const meta = {
   kind: 'landmark',
   album: false,
   footing: false,
+  tiers: true,
   fronts: 40,
   reach: 60,
   at: SITE.at,
@@ -37,16 +39,16 @@ export const meta = {
 };
 
 const STONES = {
-    wall: ['montjuic', { color: 0xa1968a, color2: 0x8b8074, course: 0.2285, length: 0.47, joint: 0.009, mortar: 0xb3a899, relief: 1.7, vary: 0.13, dirt: 0.55, far: { color: 0x94897e } }],
-    cut: ['montjuic', { color: 0xb0a496, color2: 0x998d7f, relief: 0.5, vary: 0.09, dirt: 0.7, far: { color: 0xa29688 } }],
-    base: ['montjuic', { color: 0x918c84, color2: 0x7c776f, relief: 1.8, vary: 0.07, course: 0.92, length: 1.5, joint: 0.004, dirt: 0.45, far: { color: 0x8a847b } }],
-    foot: ['montjuic', { color: 0x949089, color2: 0x7f7b76, relief: 0.6, vary: 0.08, dirt: 0.6, far: { color: 0x928c83 } }],
-    pale: ['limestone', { color: 0xd2c9c1, color2: 0xbdb2a9, relief: 0.4, vary: 0.04, dirt: 0.35, far: { color: 0xcac0b7 } }],
-    shaft: ['granite', { color: 0xc3c4c1, color2: 0xa9aaa6, relief: 0.4, vary: 0.05, dirt: 0.5, far: { color: 0xb6b7b3 } }],
-    back: ['render', { color: 0xc2ad8c, color2: 0xa8936f, dirt: 0.55, far: { color: 0xb29d7b } }],
+    wall: ['montjuic', { color: 0xbcaa8f, course: 0.2285, length: 0.47, joint: 0.004, mortar: 0xb5a892, vary: 0.15, dirt: 0.4, wash: 0.3, skin: 'hammered', draft: 0.02, proud: 0.22, slope: 0.6, blotch: 0.35, far: { color: 0xab9b84 } }],
+    cut: ['montjuic', { color: 0xbcac96, vary: 0.07, dirt: 0.45, wash: 0.3, skin: 'dressed', grain: 1.7, slope: 1.4, blotch: 0.3, far: { color: 0xab9c86 } }],
+    base: ['montjuic', { color: 0xb3a088, vary: 0.07, course: 0.92, length: 1.5, joint: 0.004, dirt: 0.5, skin: 'hammered', slope: 0.35, grain: 0.8, blotch: 0.4, far: { color: 0xa2917a } }],
+    foot: ['montjuic', { color: 0xb1a089, vary: 0.08, dirt: 0.5, skin: 'dressed', grain: 1.7, slope: 1.4, blotch: 0.35, far: { color: 0xa2927b } }],
+    pale: ['limestone', { color: 0xd3cabf, vary: 0.04, dirt: 0.35, skin: 'dressed', grain: 1.2, slope: 1, blotch: 0.25, far: { color: 0xc8beb1 } }],
+    shaft: ['granite', { color: 0xc3c4c1, vary: 0.05, dirt: 0.35, skin: 'granite', grain: 0.7, slope: 0.12, blotch: 0.3, far: { color: 0xb6b7b3 } }],
+    back: ['render', { color: 0xc2ad8c, dirt: 0.55, skin: 'ochre', far: { color: 0xb29d7b } }],
   },
   /** What a hundred years of traffic have done to the undersides. */
-  SOOT = 0xcabdae,
+  SOOT = 0xe0d6ca,
   RAIL = 0x8a8a76,
   RAIL_DARK = 0x4a4c43,
   SHUTTER = 0x9fbac8,
@@ -57,7 +59,8 @@ const STONES = {
 const FLOOR = [0, 5.03, 9.53, 13.85, 17.95];
 
 export async function build(k, detail) {
-  const h = house(k, detail, meta.id, SITE, STONES);
+  if (detail === 0) await carvings('rocamora');
+  const h = house(k, detail, meta.id, SITE, STONES, { carving: ['rocamora'] });
   ground(h);
   terrace(h);
   h.rise(0.6);
@@ -138,7 +141,7 @@ function ground(h) {
     h.add('base', level([[0.14, 0], [0.1, 0.1], [0.085, 0.6], [0.085, 0.72], [0, 0.72]], path, 0));
     h.add('foot', level([[0.085, 0.7], [0.12, 0.72], [0.125, 0.8], [0.075, 0.83], [0.07, 0.86], [0.1, 0.885], [0.1, 0.94], [0.03, 0.98], [0, 0.98]], path, 0));
   }
-  quoins(h, 0.98, 4.72, 8, 1, 'foot');
+  quoins(h, 0.98, 4.72, 8, 0, 'foot');
   h.put('plain', 0xdcdad5, M.prism([[-4.06, 0.17], [4.06, 0.17], [4.06, GLASS - 0.1], [-4.06, GLASS - 0.1]], -0.4, 0.13, { blocks: 0 }));
   h.put('plain', 0xd3d1cb, M.surface([[[-4.02, 0.13, 0.12], [4.02, 0.13, 0.12]], [[-4.02, 0.2, GLASS], [4.02, 0.2, GLASS]]], { blocks: 0 }));
 }
@@ -278,7 +281,7 @@ function walls(h) {
     holes = WINDOWS.flatMap(w => BAYS.map(x => closed(opening(w, x))));
   h.add('wall', M.fine(M.face(box(-H, H, 4.95, 22.6), { z: 0, holes }), 1.7));
   h.add('cut', ...holes.map(o => M.sides(o, 0, -0.34, { inside: true, blocks: 0 })));
-  quoins(h, 5.044, 8.7, 8, 1);
+  quoins(h, 5.044, 8.7, 8, 0);
   quoins(h, 9.6, 17.4, 17, 0);
   WINDOWS.forEach((w, floor) => {
     BAYS.forEach((x, bay) => {
@@ -294,7 +297,7 @@ function walls(h) {
       const crown = w.spring + w.rise;
       if (floor !== 1) {
         const tall = floor === 3 ? 0.36 : 0.43;
-        h.add('cut', stone(x - 0.115, x + 0.115, crown - 0.02, crown + 0.1, -0.05, 0.1, { bevel: 0.012 }), put3(palmette({ foot: 0.2, top: tall * 1.35, h: tall, lobes: 7, deep: 0.06, curl: 0.12, droop: 0.22 }), x, crown + 0.05, 0.07));
+        h.add('cut', stone(x - 0.115, x + 0.115, crown - 0.02, crown + 0.1, -0.05, 0.1, { bevel: 0.012 }), put3(relief('rocamora/keystone', { h: tall * 1.12, curl: 0.09 }), x, crown + 0.05 + tall / 2, 0.055));
       }
     });
     sashes(h, w, floor);
@@ -303,14 +306,10 @@ function walls(h) {
   h.add('cut', level(STRING.map(([a, b]) => [a, b * 2]), [[-4.1, 0], [3.75, 0]], 17.33));
 }
 
-/** Carved leaves beside a window: a broad one that hangs away from it, a small one above, a slim one along its moulding, and between them a flower or a curled tip. x: the edge of the window's moulding, side: -1 left, 1 right. */
+/** Carved leaves beside a window on a small ledge: a scroll of acanthus, or a passion flower over a curled leaf. x: the edge of the window's moulding, side: -1 left, 1 right. */
 function spray(h, x, y, side, flower) {
-  const lay = (g, dx, dy, angle, out = 0.03) => at([g], x + side * dx, y + dy, out, -side * angle * (M.PI / 180));
   h.add('cut', stone(...(side < 0 ? [x - 0.345, x - 0.2] : [x + 0.2, x + 0.345]), y, y + 0.075, 0, 0.075, { bevel: 0.012 }));
-  h.add('cut', lay(acanthus(0.09, 0.44, { deep: 0.03, curl: 0.04, teeth: 3 }), 0.01, 0.08, 6, 0.02));
-  h.add('cut', lay(palmette({ foot: 0.07, top: 0.36, h: 0.36, lobes: 5, deep: 0.045, curl: 0.07 }), 0.05, 0.24, flower ? 98 : 112));
-  if (flower) h.add('cut', lay(palmette({ foot: 0.05, top: 0.2, h: 0.2, lobes: 5 }), 0.1, 0.3, 30), put3(bloom(0.088), x + side * 0.17, y + 0.4, 0.05));
-  else h.add('cut', lay(palmette({ foot: 0.06, top: 0.3, h: 0.27, lobes: 5, deep: 0.05, curl: 0.08 }), 0.06, 0.27, 48), put3(M.volute(0.075, 0.06, { turns: 1.5, n: 16, side }), x + side * 0.14, y + 0.35, 0.07));
+  h.add('cut', put3(M.put(relief(flower ? 'rocamora/passion' : 'rocamora/scroll'), { scale: [flower ? -side : side, 1, 1] }), x + side * (flower ? 0.17 : 0.16), y + 0.29, 0.01));
 }
 
 /** How far the shutters of each window of the first floor stood open on 29 September 2024: outer and inner leaf on the left, outer and inner leaf on the right. */
