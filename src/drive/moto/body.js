@@ -40,14 +40,14 @@ export class MotoBody extends CarBody {
   place(x, z, yaw) { super.place(x, z, yaw); this.bank = this.fall = this.dive = this.nose = 0; }
   assist() {}
   /** Stands on the ground there is, upright. */
-  rest(under) { this.ground(under, 1); this.y = this.ride.y; this.vy = 0; this.pitch = this.dive = this.heave = 0; for (const w of this.wheels) { w.rate = this.v / w.radius; w.vy = w.side = w.along = w.across = w.far = w.slip = w.steer = 0; w.load = w === this.wheels[0] || w === this.wheels[2] ? 1 : 0; } this.fresh = false; }
+  rest(under) { for (const w of this.wheels) w.land = null; this.ground(under, 1); this.y = this.ride.y; this.vy = 0; this.pitch = this.dive = this.heave = 0; for (const w of this.wheels) { w.rate = this.v / w.radius; w.vy = w.side = w.along = w.across = w.far = w.slip = w.steer = 0; w.load = w === this.wheels[0] || w === this.wheels[2] ? 1 : 0; } this.fresh = false; }
   /** Where its two wheels stand. There are four in the list, as everywhere; the second of each pair carries nothing. */
   ground(under, k) {
     const W = this.wheels, R = this.ride; for (let i = 0; i < 4; i += 2) { const w = W[i], x = this.x + this.fx * w.a, z = this.z + this.fz * w.a; w.ground = under ? under.kind(x, z) : 0; const was = w.y; w.y = under ? under.height(x, z, w.ground) + under.rough(x, z, w.ground) * .6 : 0; w.up = w.y - was; W[i + 1].ground = w.ground; W[i + 1].y = w.y; }
     const pitch = (W[0].y - W[2].y) / this.length, y = (W[0].y + W[2].y) / 2 - (this.front - this.back) / 2 * pitch; R.y += (y - R.y) * k; R.pitch += (pitch - R.pitch) * k; R.lean = 0; for (let i = 0; i < 2; i++) W[i * 2].up = W[i * 2].y - R.y - W[i * 2].a * R.pitch;
   }
   settle(dt, { under } = {}) {
-    const W = this.wheels; this.ground(under, 1 - Math.exp(-dt * 20));
+    const W = this.wheels; if (under) this.carry(under); this.ground(under, 1 - Math.exp(-dt * 20));
     // the body on its springs: it dives under the brake and squats under the gas
     this.pitch = this.dive; this.heave = clamp(this.y - this.ride.y, -.05, .05); this.slip = this.scrub = 0; const h = dt; this.vy += ((this.ride.y - this.y) * 260 - this.vy * 19) * h; this.y += this.vy * h;
     const shift = clamp(this.push2 * HIGH / G / this.length * 1.6, -.9, .9), slide = Math.abs(this.slide);

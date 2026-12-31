@@ -90,7 +90,7 @@ export class Bike {
   /** The cloth of the sleeves shifts as the bars turn, as she leans on them to brake and with each push on the pedals. */
   folds(dt, turn) { const f = this.arms.fold, b = Math.sin(this.crank) * .05 * this.effort * (1 + this.stand), k = .12 + this.brake * .22 - this.stand * .3 + clamp(this.bump * 4, -.15, .15); f.x = damp(f.x, clamp(k + b - turn / .32, -.6, 1.3), 9, dt); f.y = damp(f.y, clamp(k - b + turn / .32, -.6, 1.3), 9, dt); }
   camera(cam, dt, I) {
-    const R = cam.userData.rider ??= {}; R.x = this.pos.x; R.z = this.pos.z; R.h = H(this.pos.x, this.pos.z);
+    const R = cam.userData.rider ??= {}; R.x = this.pos.x; R.z = this.pos.z; R.y = 0; R.h = H(this.pos.x, this.pos.z);
     this.camYaw += angleTo(this.camYaw, this.yaw) * (1 - Math.exp(-dt * 9)); if (!I.looking) { this.look = damp(this.look, I.back ? 2.75 : 0, I.back ? 9 : 2.6, dt); this.camPitch = damp(this.camPitch, 0, 2.2, dt); }
     if (this.view === 0) { this.feel.eyes(cam, dt); cam.position.y += .04; cam.rotation.x -= .038; /* the Bicing sits its rider a little higher; the gauge stays in the picture */ } else this.feel.chase(cam, dt);
     cam.updateProjectionMatrix();

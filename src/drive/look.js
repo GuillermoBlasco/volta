@@ -60,8 +60,8 @@ export class CarLook {
   park(car) { car.rest(this.under); this.pose(1, car, { brake: 0 }); }
 
   pose(dt, car, { brake, night = 0 }) {
-    const { x, z, fx, fz, yaw, ride } = car, R = this.root, climb = rise(x, z, fx, fz, 1.4), lean = rise(x, z, -fz, fx, .85); R.userData.climb = damp(R.userData.climb, climb + (this.under.deep && this.streets.tunnels?.on ? ride.pitch : 0), 9, Math.min(dt, .5));
-    R.position.set(x, ride.y, z); R.rotation.set(Math.atan(climb) + ride.pitch, -yaw, Math.atan(lean) - ride.lean); this.shell.position.y = car.heave; this.shell.rotation.set(car.pitch, 0, -car.lean);
+    const { x, z, fx, fz, yaw, ride } = car, R = this.root, [climb, lean] = car.bore ? car.hill : [rise(x, z, fx, fz, 1.4), rise(x, z, -fz, fx, .85)]; R.userData.climb = damp(R.userData.climb, climb + (this.under.deep && this.streets.tunnels?.on ? ride.pitch : 0), 9, Math.min(dt, .5));
+    R.position.set(x, ride.y, z); if (car.bore) R.rotation.set(Math.atan(climb + ride.pitch), -yaw, Math.atan(lean - ride.lean)); /* a hill over it may be steep */ else R.rotation.set(Math.atan(climb) + ride.pitch, -yaw, Math.atan(lean) - ride.lean); this.shell.position.y = car.heave; this.shell.rotation.set(car.pitch, 0, -car.lean);
     this.way += car.v * dt; this.model?.tick?.(performance.now() / 1000, { roll: this.way / .32, speed: car.v, brake, steer: car.steer }); if (this.hubs) this.wheels(car);
     if (this.lamp) this.lamp.intensity = night * LAMP.power;
     this.own?.step(dt, car, brake, night);
@@ -89,5 +89,5 @@ export class HotLook extends CarLook {
   constructor(scene, streets) { super(scene, streets); this.root.name = 'stolen-car'; this.root.add(this.shell); }
   seat() {}
   /** Moves the vehicle of the traffic to where the body has got to. */
-  carry(v, car, brake) { const R = car.ride; v.x = car.x; v.z = car.z; v.yaw = car.yaw; v.v = car.v; v.brake = brake; v.y = R.y; v.pitch = R.pitch + car.pitch * SWAY; v.roll = -R.lean - car.lean * SWAY; }
+  carry(v, car, brake) { const R = car.ride; v.x = car.x; v.z = car.z; v.yaw = car.yaw; v.v = car.v; v.brake = brake; v.y = R.y; v.pitch = R.pitch + car.pitch * SWAY; v.roll = -R.lean - car.lean * SWAY; v.bore = car.bore; if (v.bore) { const [climb, lean] = car.hill; v.pitch += climb; if (car.bank === undefined) v.roll += lean; } /* the traffic leaves out the hill */ }
 }

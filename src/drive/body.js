@@ -40,6 +40,16 @@ export class CarBody {
       sideRatio: this.sideRatio, steer: 0, turn: 0, rate: 0, load: 1, slip: 0, ground: 0, up: 0, y: 0, vy: 0, n: 0, side: 0, along: 0, far: 0
     })); this.fresh = true;
   }
+  /** Heights count from the land. Over a tunnel the land rises and falls while the road below does not, so there they are all moved by as much as the land over each wheel has changed. */
+  carry(under) {
+    let y = 0, pitch = 0, lean = 0; for (const w of this.wheels) {
+      const h = under.land?.(this.x + this.fx * w.a - this.fz * w.b, this.z + this.fz * w.a + this.fx * w.b) ?? null, d = h === null || w.land == null ? 0 : w.land - h; w.land = h;
+      if (d) { w.y += d; y += d / 4; pitch += Math.sign(w.a) * d / 2 / this.length; lean -= d / 4 / w.b; }
+    }
+    if (!y && !pitch && !lean) return; y -= (this.front - this.back) / 2 * pitch; const R = this.ride; this.y += y; R.y += y; this.nose += pitch; R.pitch += pitch; this.tip += lean; R.lean += lean;
+  }
+  /** How much the land over its wheels rises ahead and to its right, by which ride has to be mended in a tunnel. */
+  get hill() { const [p, q, r, s] = this.wheels; return [(p.land + q.land - r.land - s.land) / 2 / (p.a - r.a), (q.land + s.land - p.land - r.land) / 2 / (q.b - p.b)]; }
   /**
    * What the wheels and the springs do, for everything that draws, sounds or smokes. `wheels` are front left, front right, rear left, rear right, each with
    * a, b: metres ahead of the middle and to the right of it; arm: metres ahead of the centre of mass; steer: radians, right is positive; turn, rate: radians rolled so far and a second, 0 for a locked wheel;
@@ -61,7 +71,7 @@ export class CarBody {
   /** Stands still on its springs on the ground there is. under: see under.js; without it the ground is level. */
   rest(under) {
     let y = 0, pitch = 0, lean = 0; for (const w of this.wheels) { const x = this.x + this.fx * w.a - this.fz * w.b, z = this.z + this.fz * w.a + this.fx * w.b; w.ground = under ? under.kind(x, z) : 0; w.y = under ? under.height(x, z, w.ground) : 0; w.vy = w.side = w.along = w.across = w.far = w.steer = 0; w.rate = (this.v - this.spin * w.b) / w.radius; w.n = w.rest; y += w.y / 4; pitch += Math.sign(w.a) * w.y / 2 / this.length; lean -= w.y / 4 / w.b; }
-    y -= (this.front - this.back) / 2 * pitch; Object.assign(this.ride, { y, pitch, lean }); this.y = y; this.nose = pitch; this.tip = lean; this.vy = this.vnose = this.vtip = 0; this.fresh = false; this.settle(0, { under });
+    y -= (this.front - this.back) / 2 * pitch; Object.assign(this.ride, { y, pitch, lean }); this.y = y; this.nose = pitch; this.tip = lean; this.vy = this.vnose = this.vtip = 0; for (const w of this.wheels) w.land = null; this.fresh = false; this.settle(0, { under });
   }
   /** Metres a second forwards, and to the right. */
   get v() { return this.vx * this.fx + this.vz * this.fz; }
@@ -127,6 +137,7 @@ export class CarBody {
     let X = 0, Y = 0, M = 0, up = 0, nod = 0, rock = 0, sum = 0, down = 0; for (const w of W) { sum += w.n; if (w.n > 0) down += .25; } sum = Math.max(sum, 1);
     const rearRatio = this.rearSteer ? this.rearSteer / this.lock * lerp(-1, .3, ease(4, 22, fast)) : 0;
     const frontTan = Math.tan(this.steer), rearTan = Math.tan(this.steer * rearRatio), slope = (frontTan - rearTan) / length;
+    if (under) this.carry(under);
     for (let i = 0; i < 4; i++) {
       const w = W[i], radius = w.radius, front = i < 2, x = this.x + fx * w.a - fz * w.b, z = this.z + fz * w.a + fx * w.b, k = front ? 0 : 1; let [hard, drag] = ground, floor = 0;
       if (under) { w.ground = under.kind(x, z); [hard, drag] = GROUND[w.ground] || GROUND[0]; floor = under.height(x, z, w.ground) + under.rough(x, z, w.ground); }

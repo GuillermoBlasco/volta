@@ -32,5 +32,7 @@ export class Under {
     if (side > 0) y = KERB; else if (side < 0) y = best < REACH * REACH ? KERB + Math.sqrt(RADIUS * RADIUS - best) - RADIUS : 0;
     return y;
   }
+  /** The land over the road of a tunnel; null in the street. */
+  land(x, z) { return this.deep ? this.streets.tunnels?.land(x, z) ?? null : null; }
   rough(x, z, kind) { return rough(x, z, kind, this.laid); }
 }

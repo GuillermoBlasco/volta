@@ -1,6 +1,7 @@
 // People at the stops: when the doors stand open some of those who wait step in at the front, and others come out in the middle and walk on.
 import { angleTo, clamp, damp, hash } from '../../data.js';
 import { FLOOR } from './inside.js';
+import { H } from '../../land.js';
 const SEEN = 55; // metres from the eye beyond which nobody would notice
 
 export class Boarding {
@@ -25,7 +26,7 @@ export class Boarding {
   fill(v) { const P = this.people, L = v.riders = []; for (const s of v.car.seats) { s.taken = false; if (s.up || L.length > 11 /* their legs would go through the box of the wheel */ || hash(Math.round(v.hue * 9999), 300 + s.id) > .4 || P.free.length < 30) continue; const p = P.make({ id: P.who(v.x, v.z, 'still'), x: v.x, z: v.z, yaw: v.yaw + s.yaw, mode: 'sit', sit: s.y - .02, deck: FLOOR, home: [v.x, v.z, v.yaw], ctl: () => {} }); if (!p) continue; s.taken = true; p.seat = s; L.push(p); } }
   empty(v) { for (const p of v.riders || []) p.gone = 1; v.riders = null; }
   /** They go with the bus, after it has moved. */
-  carry(v) { for (const p of v.riders) { const [x, z] = this.at(v, p.seat.x, p.seat.z + (p.seat.yaw ? -.06 : .06)); p.x = p.ox = x; p.z = p.oz = z; p.yaw = v.yaw + p.seat.yaw; p.y = FLOOR + v.y; p.v = 0; p.each = false; } }
+  carry(v) { for (const p of v.riders) { const [x, z] = this.at(v, p.seat.x, p.seat.z + (p.seat.yaw ? -.06 : .06)); p.x = p.ox = x; p.z = p.oz = z; p.yaw = v.yaw + p.seat.yaw; p.y = FLOOR + v.y + (v.bore ? H(v.x, v.z) - H(x, z) - p.seat.z * v.pitch : 0); p.v = 0; p.each = false; } }
   /** Back to the life of the street. */
   free(p) { p.ctl = null; p.how = undefined; p.mode = 'walk'; p.over1 = false; const q = this.s.nearest(p.x, p.z, 30, 6); if (!q) { p.gone = 1; return; } p.e = q.e; p.s = q.s; p.sd = (p.x - q.x) * -q.dz + (p.z - q.z) * q.dx > 0 ? 1 : -1; p.dir = 1; p.off = clamp(q.d - this.s.w[q.e] / 2, .7, 3); p.sp ||= 1.25; p.hop = 1; }
   step(p, x, z, speed, dt) { const y = Math.atan2(x - p.x, p.z - z), t = angleTo(p.yaw, y); p.yaw += clamp(t * 5, -4, 4) * dt; p.v = damp(p.v, Math.abs(t) > 1.2 ? .25 : speed, 5, dt); const d = Math.hypot(x - p.x, z - p.z) || 1, m = Math.min(d, p.v * dt); p.x += (x - p.x) / d * m; p.z += (z - p.z) / d * m; }
