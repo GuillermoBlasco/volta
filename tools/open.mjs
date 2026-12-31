@@ -11,6 +11,8 @@ export const publicPortraits = new Map([
   ['madue', { company: 'itnig', name: 'Berta Madueño' }],
   ['bernat', { company: 'itnig', name: 'Bernat Farrero' }],
   ['jordi', { company: 'itnig', name: 'Jordi Romero' }],
+  ['eze', { company: 'agent-swarm', name: 'Eze' }],
+  ['taras', { company: 'agent-swarm', name: 'Taras Yarema' }],
 ]);
 const publicInterviewer = (company, p) => {
   const portrait = publicPortraits.get(p.person);

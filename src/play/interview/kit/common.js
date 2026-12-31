@@ -88,7 +88,7 @@ export const COMMON = {
         { text: 'Insurance against boredom. The first year is free.', tone: 'funny', add: { fit: 6 }, sets: 'laughed', then: 'bored' }] },
       monday: { who: 'a', say: 'Monday. ... {B}, what is on Monday? ... Rather a lot is on Monday.', do: 'think', shot: 'two' },
       buy: { who: 'a', say: 'Then I ought to have tidied up. Do not open the left-hand cupboard.', do: 'laugh', shot: 'close' },
-      pen: { who: 'b', say: 'The insurance man said that, too. He left a very nice pen behind. I still use it.', do: 'write', shot: 'close' },
+      pen: { who: 'b', say: 'The insurance man said that, too. He left a very nice pen behind. I still use it.', plain: 'The insurance man said that, too. He left a very nice pen behind.', do: 'write', shot: 'close' },
       bored: { who: 'b', say: 'We had a case of that in November. It got through the whole second row of desks.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'a', say: 'Suppose we did take somebody, although we are looking for nobody. What would this person do that none of us here can do?', do: 'think', shot: 'over', options: [
@@ -97,7 +97,7 @@ export const COMMON = {
         { text: 'Whatever is asked of me.', tone: 'safe', add: { nerve: -5, craft: -2 }, then: 'gap' },
         { text: 'Open the door. I was standing down there for quite a while.', tone: 'funny', add: { fit: 6, nerve: 1 }, sets: 'laughed', then: 'door' }] },
       box: { who: 'b', say: 'There is a box in our corridor. We all walk round it. It has just come back to me that it is a box.', do: 'laugh', shot: 'close' },
-      seven: { who: 'a', say: 'The last one to tell me that was seven years old, and visiting. She was right as well.', do: 'nod', shot: 'close' },
+      seven: { who: 'a', say: 'The last one to tell me that was seven years old, and visiting. She was right as well.', plain: 'Children do that, too, when they visit. They are always right as well.', do: 'nod', shot: 'close' },
       gap: { who: 'b', say: 'Then we would have to know what to ask. That is exactly what is missing.', do: 'think', shot: 'close' },
       door: { who: 'a', say: 'We all heard it. Each of us thought that it was for the others.', do: 'laugh', shot: 'two' } } },
     { nodes: {
@@ -106,25 +106,25 @@ export const COMMON = {
         { text: 'Whether anybody up there would be quick enough. You were.', tone: 'bold', add: { nerve: 7 }, then: 'ran' },
         { text: 'That it is a very impressive building.', tone: 'safe', add: { fit: -5 }, then: 'building' },
         { text: 'That somebody up there drinks a great deal of coffee.', tone: 'funny', add: { fit: 6, craft: 1 }, sets: 'laughed', then: 'second' }] },
-      gracia: { who: 'a', say: 'I still think of a door in Gràcia. Eleven years ago. I walked on.', do: 'nod', shot: 'close' },
-      ran: { who: 'b', say: 'I ran. Please do not tell anybody. I have a name here as somebody who strolls.', do: 'laugh', shot: 'close' },
+      gracia: { who: 'a', say: 'I still think of a door in Gràcia. Eleven years ago. I walked on.', plain: 'Most people do walk on. Then a bell is only a button.', do: 'nod', shot: 'close' },
+      ran: { who: 'b', say: 'I ran. Please do not tell anybody. I have a name here as somebody who strolls.', plain: 'That was the whole floor, running. Please do not tell anybody. We have a name as people who stroll.', do: 'laugh', shot: 'close' },
       building: { who: 'a', say: 'We have only rented it. But I shall pass it on to the pigeons, they were here first.', do: 'coffee', shot: 'close' },
-      second: { who: 'b', say: 'This is my second. ... Of this hour.', do: 'coffee', shot: 'close' } } },
+      second: { who: 'b', say: 'This is my second. ... Of this hour.', plain: 'That is the second cup today. ... The second of this hour.', do: 'coffee', shot: 'close' } } },
   ],
   /** The part about money, time and place. */
   pay: [
     { goal: { text: 'Say a number before they do', flag: 'number' }, nodes: {
-      q: { who: 'a', say: 'Money. I do not like this part either. What do you think we are going to offer you? Say a number, and look at our faces.', do: 'lean', shot: 'two', options: [
+      q: { who: 'a', say: 'Money. I do not like this part either. What do you think we are going to offer you? Say a number, and look at our faces.', plain: 'Money. What do you think we are going to offer you? Say a number, and look at our faces.', do: 'lean', shot: 'two', options: [
         { text: 'I say the number I want, once, and then I stop talking.', tone: 'bold', add: { nerve: 9 }, sets: 'number', then: 'quiet' },
         { text: 'First tell me the range that you wrote down before I came. Then I will tell you where I am in it.', tone: 'honest', add: { nerve: 6, fit: 4 }, sets: 'number', then: 'range' },
         { text: 'Money is not so important to me.', tone: 'safe', add: { nerve: -8 }, then: 'poor' },
         { text: 'The number plus the menu of the day, for life.', tone: 'funny', add: { fit: 5, nerve: 2 }, sets: 'laughed', then: 'menu' }] },
       quiet: { who: 'b', say: '... {A} always loses this one. {AHe} starts talking after four seconds. Look. Now.', do: 'laugh', shot: 'two' },
       range: { who: 'a', say: 'It is on this piece of paper. I wrote it before you came. ... Fine. That was fair. You are in the upper third, and now we both know it.', do: 'write', shot: 'close' },
-      poor: { who: 'b', say: 'It is important to my landlord. Is yours different?', do: 'coffee', shot: 'close' },
+      poor: { who: 'b', say: 'It is important to my landlord. Is yours different?', plain: 'It is important to landlords. Is yours different?', do: 'coffee', shot: 'close' },
       menu: { who: 'a', say: 'With coffee and dessert? ... Coffee or dessert. We are not a bank.', do: 'laugh', shot: 'close' } } },
     { nodes: {
-      q: { who: 'a', say: 'Practical things. When could you start? And before you answer: my answer to that question used to be "tomorrow", and it was a lie.', do: 'write', shot: 'over', options: [
+      q: { who: 'a', say: 'Practical things. When could you start? And before you answer: my answer to that question used to be "tomorrow", and it was a lie.', plain: 'Practical things. When could you start? And before you answer: people like to say "tomorrow" here, and it is never tomorrow.', do: 'write', shot: 'over', options: [
         { text: 'In a month. I finish things where I am. You would want me to do the same to you.', tone: 'honest', add: { fit: 8, nerve: 3 }, then: 'month' },
         { text: 'Tomorrow!', tone: 'safe', add: { fit: -3, nerve: -4 }, then: 'tomorrow' },
         { text: 'After the summer. I have promised somebody a very long bicycle ride.', tone: 'bold', add: { nerve: 7, fit: 1 }, then: 'summer' },
@@ -132,7 +132,7 @@ export const COMMON = {
       month: { who: 'b', say: 'Write that down. Somebody who leaves well also arrives well.', do: 'nod', shot: 'close' },
       tomorrow: { who: 'b', say: 'Tomorrow the cleaners come, and there is no chair for you.', do: 'coffee', shot: 'close' },
       summer: { who: 'a', say: 'In this city nobody starts anything between Sant Joan and the Mercè. I respect somebody who says it out loud.', do: 'laugh', shot: 'close' },
-      poster: { who: 'b', say: 'It has been crooked for two years. I had a bet running on it.', do: 'laugh', shot: 'close' } } },
+      poster: { who: 'b', say: 'It has been crooked for two years. I had a bet running on it.', plain: 'It has been crooked for two years. There was a bet running on it.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'a', say: 'How many days in the office? Slide it. Watch out, the two of us do not agree on this.', do: 'lean', shot: 'two', task: { kind: 'slider', ask: 'Days a week in this building', min: 0, max: 5, step: 1, start: 0, unit: ' days', best: [3, 4], fair: [2, 5], faces: [{ to: 1, do: 'frown', say: '{A} is counting empty chairs.' }, { to: 2, do: 'think', say: '{B} nods. {A} does not.' }, { to: 4, do: 'nod', say: 'Both of them breathe out.' }, { to: 5, do: 'laugh', say: '"Five? Not even I am here for five."' }], good: { add: { fit: 7, nerve: 2 }, then: 'fine' }, ok: { add: { fit: 2 }, then: 'hm' }, bad: { add: { fit: -6 }, then: 'far' } } },
       fine: { who: 'b', say: 'Then you will be here on Thursdays. On Thursdays somebody always brings coca.', do: 'nod', shot: 'close' },
@@ -157,14 +157,14 @@ export const COMMON = {
       menu: { who: 'a', say: 'Go on, say it. ... Good. That is quieter than I was afraid of.', do: 'write', shot: 'close' },
       ow: { who: 'b', say: 'Ow. ... {A} is looking out of the window. That means it was a fair question.', do: 'laugh', shot: 'two' },
       usual: { who: 'a', say: 'The usual is what people get who ask for the usual. I should not be the one to tell you that.', do: 'think', shot: 'close' },
-      cheese: { who: 'b', say: 'With me it is the twenty-second. But I have a weakness for cheese.', do: 'laugh', shot: 'close' } } },
+      cheese: { who: 'b', say: 'With me it is the twenty-second. But I have a weakness for cheese.', plain: 'With some people it is the tenth. They have a weakness for cheese.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'a', say: 'What would I have to do so that you are gone again in a year? I would like to know it now. Then I can leave it alone.', do: 'lean', shot: 'close', options: [
         { text: 'Say "we shall talk about it" three times about the same thing. I count.', tone: 'honest', add: { nerve: 6, fit: 3 }, then: 'five' },
         { text: 'Decide before the meeting, and then hold the meeting.', tone: 'bold', add: { nerve: 8 }, then: 'who' },
         { text: 'Nothing at all. I am very loyal.', tone: 'safe', add: { nerve: -6, fit: -1 }, then: 'plant' },
         { text: 'Take away my window.', tone: 'funny', add: { fit: 6, nerve: 1 }, sets: 'laughed', then: 'window' }] },
-      five: { who: 'b', say: 'I am at five. ... What? I count, too.', do: 'coffee', shot: 'two' },
+      five: { who: 'b', say: 'I am at five. ... What? I count, too.', plain: 'That makes one, by my count. ... What? I count, too.', do: 'coffee', shot: 'two' },
       who: { who: 'a', say: '... Whom have you been talking to?', do: 'think', shot: 'close' },
       plant: { who: 'b', say: 'The plant in the corner said that, too. Look at it.', do: 'point', shot: 'close' },
       window: { who: 'a', say: 'You do not have one yet. You negotiate quickly.', do: 'laugh', shot: 'close' } } },

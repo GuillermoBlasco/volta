@@ -22,6 +22,14 @@ function lids(P, T, e) { const near = T.filter(t => t.some(v => Math.hypot(P[v *
 const webp = (img, size, q, opt = {}) => sharp(img.data, { raw: { width: img.w, height: img.h, channels: img.n } }).resize(size, size, { kernel: 'lanczos3' }).webp({ quality: q, effort: 5, smartSubsample: true, alphaQuality: 90, ...opt }).toBuffer();
 /** The same, at least as small as `most` kB: hair with ten thousand edges and freckled skin need more than others. */
 const within = async (most, img, size, q, opt = {}) => { for (;; q -= 7) { const b = await webp(img, size, q, { ...opt, alphaQuality: q + 4 }); if (b.length <= most * 1024 || q < 50) return b; } };
+/** Skin made from a person's own photo. The picture stays out of git; only the packed head carries it. Alpha: how much it counts over the painted skin. */
+function portrait(p, id) {
+  const file = path.join(ROOT, 'work/portraits', id + '.tga');
+  if (!fs.existsSync(file)) return;
+  const q = picture(file);
+  if (q.w !== p.w || q.h !== p.h) throw new Error(`${file}: ${q.w}x${q.h}, not ${p.w}x${p.h}`);
+  for (let i = 0; i < p.w * p.h; i++) for (let k = 0; k < 3; k++) p.data[i * p.n + k] += (q.data[i * 4 + k] - p.data[i * p.n + k]) * q.data[i * 4 + 3] / 255;
+}
 const lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
 function closeHead(rest, count) {
   const first = finer(rest, count);
@@ -40,7 +48,9 @@ async function make(id, name) {
     if (!p) return null;
     if (k === 'head_color' && S.beard) graft(p, tga(k, S.beard[0]), S.beard[1]);
     const own = { body_color: S.paint, head_color: S.skinPaint }[k];
-    return own ? own(p) : p;
+    const q = own ? own(p) : p;
+    if (k === 'head_color') portrait(q, id);
+    return q;
   }
   const slot = k => S.slots.indexOf(k), V = S.P.length / 3, tri = i => ({ v: [S.loop[i * 3], S.loop[i * 3 + 1], S.loop[i * 3 + 2]], uv: [0, 1, 2].map(k => [S.uv[(i * 3 + k) * 2], S.uv[(i * 3 + k) * 2 + 1]]) }), of = m => [...S.mat.keys()].filter(i => S.mat[i] === m).map(tri);
   const headAll = of(slot('head')), byV = new Map(headAll.map(t => [t.v.join(), t])), P0 = pieces(headAll.map(t => t.v), V).map(L => L.map(v => byV.get(v.join()))), eyeB = ['LEye', 'REye'].map(k => { const b = S.bones.find(b => b.name.endsWith(' ' + k)); return [-b.m[3], b.m[11], b.m[7]]; }), isEye = L => L.length < 300 && L.every(t => t.uv.every(u => u[0] > .19 && u[0] < .37 && u[1] < .17)), balls = P0.filter(isEye), rest = P0.filter(L => !isEye(L)).flat(), eyes = balls.map(L => ball([...new Set(L.flatMap(t => t.v))].map(v => [S.P[v * 3], S.P[v * 3 + 1], S.P[v * 3 + 2]]))).sort((a, b) => a.c[0] - b.c[0]);
@@ -78,6 +88,6 @@ async function make(id, name) {
     if (rider && ['color', 'relief', 'mask', 'hair'].includes(k)) fs.writeFileSync(path.join(OUT, `${id}-${k}.webp`), b);
     else lists['pic_' + k] = new Uint8Array(b);
   }
-  const landmarks = { nose: bone('MNose'), lipUp: bone('MUpperLip'), lipLow: bone('MBottomLip'), brow: bone('LInnerEyebrow') }, chin = Math.min(...skinT.flat().filter(v => Math.abs(P[v * 3]) < .012 && P[v * 3 + 2] < mid[2] - .005 && P[v * 3 + 1] > mid[1] - .145).map(v => P[v * 3 + 2] < landmarks.lipLow[2] + .02 ? P[v * 3 + 1] : 9)), file = pack({ id, from: 'Microsoft Rocketbox ' + name + ', MIT' + (rider ? '; fitted to Google GNM Body 4.0, Apache-2.0' : ''), step: STEP, counts: { n, far: nFar, skin: nSkin, move: nMove, hair: nHair }, moves: names, starts: from, mid: mid.map(x => +x.toFixed(5)), eyes: eyes.map((e, i) => ({ c: sub(e.c, mid).map(x => +x.toFixed(6)), r: +e.r.toFixed(6), lids: { up: lid[i].up, low: lid[i].low } })), landmarks: { ...landmarks, chin }, bones, iris, tone: cheek.map(Math.round), strand: M.shade, swapped: !!S.bodyDir }, lists); fs.writeFileSync(path.join(OUT, id + '.bin'), file);
+  const landmarks = { nose: bone('MNose'), lipUp: bone('MUpperLip'), lipLow: bone('MBottomLip'), brow: bone('LInnerEyebrow') }, chin = Math.min(...skinT.flat().filter(v => Math.abs(P[v * 3]) < .012 && P[v * 3 + 2] < mid[2] - .005 && P[v * 3 + 1] > mid[1] - .145).map(v => P[v * 3 + 2] < landmarks.lipLow[2] + .02 ? P[v * 3 + 1] : 9)), file = pack({ id, from: 'Microsoft Rocketbox ' + name + ', MIT' + (rider || S.fitted ? '; fitted to Google GNM Body 4.0, Apache-2.0' : ''), step: STEP, counts: { n, far: nFar, skin: nSkin, move: nMove, hair: nHair }, moves: names, starts: from, mid: mid.map(x => +x.toFixed(5)), eyes: eyes.map((e, i) => ({ c: sub(e.c, mid).map(x => +x.toFixed(6)), r: +e.r.toFixed(6), lids: { up: lid[i].up, low: lid[i].low } })), landmarks: { ...landmarks, chin }, bones, iris, tone: cheek.map(Math.round), strand: M.shade, swapped: !!S.bodyDir }, lists); fs.writeFileSync(path.join(OUT, id + '.bin'), file);
   console.log(id, name, Math.round(file.length / 1024), 'kB;', 'triangles: skin', I.near.length / 3, 'far', I.far.length / 3, 'mouth', I.mouth.length / 3, 'hair', I.hair.length / 3, 'body', I.body.length / 3, '; points', n, nMove, '; eyes', JSON.stringify(eyes.map(e => [e.c.map(x => +x.toFixed(4)), +e.r.toFixed(4)])), 'lids wide', lid.map(l => (l.wide * 1000).toFixed(1)).join(), 'iris', iris.join(' | '), 'tone', cheek.map(Math.round).join(), 'chin', chin.toFixed(3), Object.entries(pics).map(([k, b]) => k + ' ' + (b ? b.length >> 10 : 0)).join()); }
 for (const a of process.argv.slice(2)) { const [id, name] = a.split('='); try { await make(id, name || LOOKS[id]?.from || id); } catch (e) { console.log(id, 'FAILED', e.stack.split('\n').slice(0, 3).join(' ')); process.exitCode = 1; } }

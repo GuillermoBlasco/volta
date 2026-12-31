@@ -19,23 +19,21 @@
  },
  "people": {
   "a": {
-   "name": "Ivet Torrebruna",
-   "title": "Decides who does what",
+   "person": "eze",
+   "name": "Eze",
+   "title": "CEO",
    "voice": {
-    "gender": "f",
-    "age": 35,
-    "accent": "Sants",
-    "mood": "calm, dry, counts on her fingers"
+    "gender": "m",
+    "mood": "calm, dry, to the point"
    }
   },
   "b": {
-   "name": "Blai Montcortès",
-   "title": "Reads what the agents wrote at night",
+   "person": "taras",
+   "name": "Taras Yarema",
+   "title": "CTO",
    "voice": {
     "gender": "m",
-    "age": 29,
-    "accent": "Lleida",
-    "mood": "sleepy, warm, notices everything"
+    "mood": "friendly, brief, wide awake"
    }
   }
  },
@@ -59,12 +57,12 @@
   {
    "id": "h_send",
    "where": "poster",
-   "text": "\"Ask before you send.\" Below it, in Ivet's handwriting: \"Reading: go on. Writing a draft: go on. Sending it to four hundred people: come and find me.\""
+   "text": "\"Ask before you send.\" Below it, by hand: \"Reading: go on. Writing a draft: go on. Sending it to four hundred people: a person says yes first.\""
   },
   {
    "id": "h_twice",
    "where": "demo",
-   "text": "Two lines on the screen, one below the other. \"09:02, worker 3: I will order the brake pads.\" \"09:02, worker 5: I will order the brake pads.\" Blai has drawn a heart between them, and a question mark."
+   "text": "Two lines on the screen, one below the other. \"09:02, worker 3: I will order the brake pads.\" \"09:02, worker 5: I will order the brake pads.\" Somebody has drawn a heart between them, and a question mark."
   },
   {
    "id": "h_note",
@@ -76,7 +74,7 @@
   "nodes": {
    "q": {
     "who": "b",
-    "say": "Good morning. I am reading what they did last night. Forty-one jobs done, one refused. It says: \"This is not a job, this is a wish.\" Sit down. What would you have refused last night?",
+    "say": "Good morning. I am reviewing what the agents did overnight. Forty-one jobs done, one refused. It says: \"This is not a job, this is a wish.\" Sit down. What would you have refused last night?",
     "do": "laugh",
     "shot": "two",
     "options": [
@@ -120,7 +118,7 @@
    },
    "helping": {
     "who": "a",
-    "say": "Blai had three. He has been talking about it since eight o'clock.",
+    "say": "I decide who does what here. Nobody had second helpings on the list, so that one was yours alone.",
     "do": "laugh",
     "shot": "close"
    },
@@ -132,7 +130,7 @@
    },
    "sender": {
     "who": "b",
-    "say": "It was me. \"Make everything nicer.\" I was tired. It was right to refuse.",
+    "say": "The agent did. The wish was \"make everything nicer\". It asked: \"Nicer than what?\" The wish has been very quiet since.",
     "do": "laugh",
     "shot": "close"
    },
@@ -203,15 +201,22 @@
    },
    "name": {
     "who": "a",
-    "say": "A name on it. At my mother's it was a magnet on the fridge. Whoever had the magnet bought the milk. We never had two milks.",
+    "say": "A name on it. That is my part here: who does what. One job, one name, one box. Then the workshop has room for bicycles again.",
     "do": "nod",
     "shot": "close"
    },
    "step": {
     "who": "b",
-    "say": "You read my screen! Yes. One wins, the other finds something else to do. The heart is because they were so polite about it.",
+    "say": "y go pls.",
     "do": "nod",
-    "shot": "close"
+    "shot": "close",
+    "then": "pls"
+   },
+   "pls": {
+    "who": "a",
+    "say": "That was a yes. Taras keeps the answer short when the speech is long. One of them wins, the other finds something else to do. The heart may stay. They were so polite about it.",
+    "do": "laugh",
+    "shot": "two"
    },
    "off": {
     "who": "a",
@@ -221,7 +226,7 @@
    },
    "sixth": {
     "who": "b",
-    "say": "We tried that at home, with my aunts. Now there are three boxes, and a report about them.",
+    "say": "Then there are three boxes, and a report about the boxes. And in the morning I review the report.",
     "do": "frown",
     "shot": "close"
    }
@@ -231,7 +236,7 @@
   "nodes": {
    "q": {
     "who": "b",
-    "say": "In the morning I read what they did, and it is good. Then I think: I used to do that. My father repairs lifts. He asked me: \"And what do you do, when they do it?\" I said I had a meeting. What would you have said?",
+    "say": "In the morning I review what the agents did overnight. Then somebody always asks: \"And what do you do, when they do it?\" You are sitting there now. What do you say?",
     "do": "think",
     "shot": "close",
     "options": [
@@ -245,7 +250,7 @@
       "then": "under"
      },
      {
-      "text": "That there are things they may not do without you. And I would show him the list, so that it is not just a sentence.",
+      "text": "That there are things they may not do without you. And I would show the list, so that it is not just a sentence.",
       "tone": "bold",
       "secret": "h_send",
       "add": {
@@ -265,37 +270,44 @@
       "then": "technology"
      },
      {
-      "text": "Ask him who pushes the button in the lift.",
+      "text": "That I have a meeting. And then I would send an agent to it.",
       "tone": "funny",
       "add": {
        "fit": 7
       },
       "sets": "laughed",
-      "then": "button"
+      "then": "meeting"
      }
     ]
    },
    "under": {
     "who": "b",
-    "say": "He signs, too. On a small card inside every lift, where nobody looks. He would like that answer.",
+    "say": "y go pls.",
     "do": "nod",
-    "shot": "close"
+    "shot": "close",
+    "then": "pls"
+   },
+   "pls": {
+    "who": "a",
+    "say": "Long speech, short answer. It means yes. The name under it stays, the rest of the speech may go home.",
+    "do": "laugh",
+    "shot": "two"
    },
    "list": {
     "who": "a",
-    "say": "He came by and read it. Then he asked why \"delete\" was not on it. It has been on it since that afternoon.",
+    "say": "It hangs on the wall, so that nobody has to believe a sentence. You are the first today who has read it to the end.",
     "do": "nod",
     "shot": "close"
    },
    "technology": {
     "who": "b",
-    "say": "He would have taken the stairs.",
+    "say": "That sentence was in last night's work, too. I sent it back.",
     "do": "coffee",
     "shot": "close"
    },
-   "button": {
+   "meeting": {
     "who": "b",
-    "say": "He would laugh for a week. And then he would explain the button to you. Bring time.",
+    "say": "Then the other side sends one, too. They thank each other until Thursday, and I review the minutes.",
     "do": "laugh",
     "shot": "close"
    }
@@ -305,7 +317,7 @@
   "nodes": {
    "q": {
     "who": "a",
-    "say": "Your turn. Ask what you like. Blai writes it down, then the next one who sits there does not have to begin again.",
+    "say": "Your turn. Ask what you like. It goes into the notes, then the next one who sits there does not have to begin again.",
     "do": "sit",
     "shot": "two",
     "options": [
@@ -348,14 +360,14 @@
       "then": "plant"
      },
      {
-      "text": "The code is open. What was the best thing that a stranger ever sent you?",
-      "tone": "honest",
+      "text": "Does the cap ever come off?",
+      "tone": "funny",
       "add": {
        "fit": 5,
        "craft": 2
       },
       "sets": "asked",
-      "then": "stranger"
+      "then": "cap"
      },
      {
       "text": "No, everything is clear, thank you.",
@@ -370,7 +382,7 @@
    },
    "agree": {
     "who": "b",
-    "say": "Me, at seven in the morning, with coffee. It is not a good answer. It is the reason why there is a second chair at my table.",
+    "say": "I review it in the morning, so it has to be me. One pair of eyes for so many agents is not a good answer. It is the reason why there is a second chair.",
     "do": "nod",
     "shot": "close"
    },
@@ -386,15 +398,15 @@
     "do": "laugh",
     "shot": "close"
    },
-   "stranger": {
-    "who": "b",
-    "say": "One missing comma. With a letter, half a page long, about how sorry he was to bother us. I have kept the letter.",
-    "do": "nod",
+   "cap": {
+    "who": "a",
+    "say": "No. Who does what can change every morning. The cap stays on.",
+    "do": "shake",
     "shot": "close"
    },
    "clear": {
     "who": "a",
-    "say": "Everything? Blai, write that down. That has never happened here.",
+    "say": "Everything? Taras, put that in the notes. That has never happened here.",
     "do": "think",
     "shot": "close"
    }
@@ -407,18 +419,18 @@
   },
   {
    "who": "b",
-   "say": "And I am ticking it off. ... No, wait. First you say yes, then I tick. I have learnt that from the printer."
+   "say": "y go pls. ... No, wait. First you say yes, then I tick it off. We have learnt that from the printer."
   }
  ],
  "failed": {
   "craft": {
    "who": "a",
-   "say": "It is a no. Two boxes arrived, and you looked at the boxes. I would have liked you to look at the minute before. Try it at home with the milk. Then come back.",
+   "say": "It is a no. Two boxes arrived, and you looked at the boxes. I would have liked you to look at the minute before, when the job had no name on it. Come back when you have.",
    "why": "They liked you, but you did not find out why the box came twice."
   },
   "fit": {
    "who": "b",
-   "say": "No, I am sorry. You know a lot about the machines. But there is a man with a bicycle workshop and a father with a lift in this story, and you never asked about either of them.",
+   "say": "No, I am sorry. You know a lot about the machines. But there is somebody with a bicycle workshop in this story, and two boxes to pay for. You never asked about them.",
    "why": "They believe that you can do the work. They missed an eye for the people around it."
   },
   "nerve": {

@@ -3,24 +3,24 @@ export default {
   trade: 'product manager',
   ask: [
     { goal: { text: 'Find out where an idea came from', flag: 'source' }, nodes: {
-      q: { who: 'a', say: 'Everybody here has ideas for {product}. This morning, under the shower, I had four. What do you do with my four?', do: 'laugh', shot: 'over', options: [
+      q: { who: 'a', say: 'Everybody here has ideas for {product}. This morning, under the shower, I had four. What do you do with my four?', plain: 'Everybody here has ideas for {product}. Suppose I come in this morning with four. What do you do with my four?', do: 'laugh', shot: 'over', options: [
         { text: 'Ask what happened before the shower. You saw something, or somebody complained. That is what I write down.', tone: 'honest', add: { craft: 9, fit: 2 }, sets: ['asked', 'source'], then: 'before' },
         { text: 'You may keep one. And you tell me what has to go out so that it can come in.', tone: 'bold', add: { nerve: 7, craft: 3 }, sets: 'stood', then: 'one' },
         { text: 'Put all four on the list.', tone: 'safe', add: { nerve: -4, craft: -3 }, then: 'list' },
         { text: 'Give you a bathtub. In the bath people have fewer.', tone: 'funny', add: { fit: 5, nerve: 1 }, sets: 'laughed', then: 'bath' }] },
-      before: { who: 'a', say: '... I had tried to explain it to my son. He asked "why?" three times, and at the third I had nothing left.', do: 'think', shot: 'close' },
+      before: { who: 'a', say: '... I had tried to explain it to my son. He asked "why?" three times, and at the third I had nothing left.', plain: 'Ask "why?" three times, and at the third most ideas have nothing left.', do: 'think', shot: 'close' },
       one: { who: 'b', say: 'Look at {aHis} face. That is somebody at the animal shelter who may only take one home.', do: 'laugh', shot: 'two' },
       list: { who: 'b', say: 'The list has six hundred and twelve. The oldest idea on it has its birthday this week. We sing.', do: 'coffee', shot: 'close' },
       bath: { who: 'b', say: 'No. The worst one came from the bath. We built it.', do: 'think', shot: 'close' } } },
     { nodes: {
-      q: { who: 'b', say: 'Twenty {customers} asked us for the same thing. We built it. Three months. Two of them use it. Explain that to me, I should like to sleep again.', do: 'lean', shot: 'close', options: [
+      q: { who: 'b', say: 'Twenty {customers} asked us for the same thing. We built it. Three months. Two of them use it. Explain that to me, I should like to sleep again.', plain: 'Twenty {customers} asked us for the same thing. We built it. Three months. Two of them use it. How do you explain that?', do: 'lean', shot: 'close', options: [
         { text: 'I would ring the other eighteen. They gave us a solution, and nobody asked about the problem.', tone: 'honest', add: { craft: 8, fit: 2 }, then: 'ring' },
         { text: 'I would take it out again. Everything that stays has to be fed.', tone: 'bold', add: { nerve: 7, craft: 3 }, then: 'out' },
         { text: 'Perhaps they need better instructions.', tone: 'safe', add: { craft: -5, nerve: -1 }, then: 'film' },
         { text: 'Invite the two to dinner. They are our most expensive guests.', tone: 'funny', add: { fit: 5, craft: 1 }, sets: 'laughed', then: 'dinner' }] },
       ring: { who: 'b', say: 'I did, afterwards. Twelve of them said: "Oh, that was me?" They had only wanted to know whether anybody was listening.', do: 'nod', shot: 'close' },
-      out: { who: 'a', say: 'We did it one night, very quietly. We waited for the outcry. I am still waiting. I had prepared such a good speech.', do: 'laugh', shot: 'close' },
-      film: { who: 'b', say: 'There is a film, nine minutes long. It has been watched twice. One of them was my father.', do: 'coffee', shot: 'close' },
+      out: { who: 'a', say: 'We did it one night, very quietly. We waited for the outcry. I am still waiting. I had prepared such a good speech.', plain: 'We did it one night, very quietly. We waited for the outcry. We are still waiting. There was such a good speech ready.', do: 'laugh', shot: 'close' },
+      film: { who: 'b', say: 'There is a film, nine minutes long. It has been watched twice. One of them was my father.', plain: 'There is a film, nine minutes long. It has been watched twice. Once was to see if it worked.', do: 'coffee', shot: 'close' },
       dinner: { who: 'a', say: 'I have worked it out. For that money they could have had the whole restaurant, and the chef to take home.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'b', say: 'We brought something out a week ago. {A} says it is a success. I say it is too early to tell. Who is right?', do: 'point', shot: 'two', options: [
@@ -29,7 +29,7 @@ export default {
         { text: 'You are both right, in a way.', tone: 'safe', add: { nerve: -8 }, then: 'both' },
         { text: 'The one of you who has to look after it on Sunday.', tone: 'funny', add: { fit: 5, craft: 1 }, sets: 'laughed', then: 'sunday' }] },
       wrote: { who: 'a', say: 'I did write something down. Here: "Big success". There is no number, I admit. But it is underlined.', do: 'write', shot: 'close' },
-      second: { who: 'b', say: 'Like my brother\'s restaurant. On the first night they queued round the corner. In the third week he and I ate the fish.', do: 'nod', shot: 'close' },
+      second: { who: 'b', say: 'Like my brother\'s restaurant. On the first night they queued round the corner. In the third week he and I ate the fish.', plain: 'Like a new restaurant. On the first night they queue round the corner. In the third week the cook eats the fish.', do: 'nod', shot: 'close' },
       both: { who: 'b', say: 'That sentence has already carried us through two years and three strategies.', do: 'coffee', shot: 'close' },
       sunday: { who: 'b', say: 'Then it is a failure. I say that as the person from last Sunday.', do: 'laugh', shot: 'close' } } },
     { nodes: {
@@ -61,7 +61,7 @@ export default {
       no: { who: 'b', say: 'That one can be checked with a watch or a calculator. "Modern and easy" can only be nodded at.', do: 'coffee', shot: 'close' } } },
     { nodes: {
       q: { who: 'a', say: 'Three troubles, and for each one somebody has shouted "more advertising!" It helps with one of them. What belongs where?', do: 'point', shot: 'board', task: { kind: 'match', ask: 'What do we do first?', left: ['Few people come, but those who come stay', 'Many come, and next day they are gone', 'Everybody gets stuck at the same step'], right: ['Ask those who left what they had hoped for', 'Repair that one place', 'Tell more people about it'], pairs: [2, 0, 1], good: { add: { craft: 10 }, then: 'yes' }, ok: { add: { craft: 2 }, then: 'ok' }, bad: { add: { craft: -7 }, then: 'no' } } },
-      yes: { who: 'b', say: 'Exactly. If the bucket has a hole, one does not turn the tap further. I have said that here in four languages.', do: 'nod', shot: 'close' },
+      yes: { who: 'b', say: 'Exactly. If the bucket has a hole, one does not turn the tap further. I have said that here in four languages.', plain: 'Exactly. If the bucket has a hole, one does not turn the tap further.', do: 'nod', shot: 'close' },
       ok: { who: 'b', say: 'One is right. With the others, ask yourself first: are they not coming, or are they not staying?', do: 'think', shot: 'close' },
       no: { who: 'a', say: 'That was my order as well. We filled a bucket with a hole for half a year. The floor was very clean.', do: 'laugh', shot: 'close' } } },
   ],
@@ -72,17 +72,17 @@ export default {
         { text: 'Give me two days to see whether anybody uses it over there. Then you get a yes or a no.', tone: 'honest', add: { craft: 7, nerve: 3 }, then: 'days' },
         { text: 'All right, then everything else moves back.', tone: 'safe', add: { nerve: -8, craft: -1 }, then: 'moves' },
         { text: 'Let them find the mistakes first. We take the second edition.', tone: 'funny', add: { fit: 4, nerve: 4 }, sets: 'laughed', then: 'edition' }] },
-      everybody: { who: 'a', say: 'Somebody on the train. And somebody at the gym. ... Now that I think of it, it may have been the same person.', do: 'think', shot: 'close' },
+      everybody: { who: 'a', say: 'Somebody on the train. And somebody at the gym. ... Now that I think of it, it may have been the same person.', plain: 'Somebody on the train. And somebody in the lift. ... It may have been the same person.', do: 'think', shot: 'close' },
       days: { who: 'b', say: 'On the second day they took it down again, without a word. {A} had already chosen a colour for ours.', do: 'laugh', shot: 'close' },
       moves: { who: 'b', say: '"Everything else" is what we promised last week. I know, because I was the one who had to promise it.', do: 'frown', shot: 'close' },
-      edition: { who: 'a', say: 'I always buy the first edition. At home I have a talking toaster. It has stopped talking to me.', do: 'laugh', shot: 'close' } } },
+      edition: { who: 'a', say: 'I always buy the first edition. At home I have a talking toaster. It has stopped talking to me.', plain: 'First editions talk a great deal. Then they come home with you, and stop talking.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'b', say: 'Our biggest customer wants something that nobody else needs. They pay a fifth of everything you see here. {A} has already nodded. What do you say?', do: 'lean', shot: 'two', seconds: 17, options: [
         { text: 'That a nod is not a contract. I go there and ask what they need it for.', tone: 'bold', add: { nerve: 7, craft: 4 }, sets: 'stood', then: 'go' },
         { text: 'What does it cost us every year afterwards? I put that beside the fifth, and we decide with both numbers.', tone: 'honest', add: { craft: 9, nerve: 1 }, then: 'cost' },
         { text: 'If {a} has nodded, we build it.', tone: 'safe', add: { nerve: -8 }, then: 'nodded' },
         { text: 'Can one take back a nod? Slowly, from left to right?', tone: 'funny', add: { fit: 5, nerve: 2 }, sets: 'laughed', then: 'shake' }] },
-      go: { who: 'a', say: 'I nod when I am thinking. It has cost us a great deal over the years. Go, please. And do not take me with you.', do: 'nod', shot: 'close' },
+      go: { who: 'a', say: 'I nod when I am thinking. It has cost us a great deal over the years. Go, please. And do not take me with you.', plain: 'A nod is not a contract. Go, please. And do not take me with you.', do: 'nod', shot: 'close' },
       cost: { who: 'b', say: 'We have one of those from an earlier time. The customer left long ago. The thing is still here, and on the first of the month it wants something.', do: 'nod', shot: 'close' },
       nodded: { who: 'a', say: 'Oh. I had hoped that you would stop me. I was looking at you quite hard.', do: 'think', shot: 'close' },
       shake: { who: 'b', say: '{AHe} is practising. Look. So far it could also be a stiff neck.', do: 'laugh', shot: 'two' } } },

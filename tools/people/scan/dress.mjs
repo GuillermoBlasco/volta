@@ -1,7 +1,7 @@
 // Other clothes for a person of the library: another person's body under the same head (all men share one skeleton, all women another), and colours woven into the clothes' own picture, so that its folds stay as light and shade.
 import { normals } from './measure.mjs'; import { shape, evenSkin, frayRoots } from './groom.mjs';
-import { albert, fairHands, m06r, rosasTwins, sm4r } from './portraits.mjs';
-import { comb } from './locks.mjs';
+import { albert, eze, fairHands, m06r, rosasTwins, sm4r, taras } from './portraits.mjs';
+import { comb } from './locks.mjs'; import { fitted } from './fit.mjs';
 const soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lum = (r, g, b) => r * .3 + g * .59 + b * .11, hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 /** Paints anew what `mask(r, g, b, u, v)` (0..1) picks; pattern(x, y) gives the colour, x and y in parts of the picture; depth: how strongly the light and shade of the old cloth stay. */
 const repaint = (mask, pattern, depth = 1.25) => p => { const { w, h, n, data } = p, at = (x, y) => { const o = (y * w + x) * n; return mask(data[o], data[o + 1], data[o + 2], x / w, y / h); }; let s = 0, c = 0; for (let i = 0; i < w * h; i += 7) { const o = i * n; if (at(i % w, Math.floor(i / w)) > .9) { s += lum(data[o], data[o + 1], data[o + 2]); c++; } } const mean = s / (c || 1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * n, m = at(x, y); if (!m) continue; const q = pattern(x / w, y / h, x, y), l = (lum(data[o], data[o + 1], data[o + 2]) / mean) ** depth; for (let k = 0; k < 3; k++) data[o + k] = Math.max(0, Math.min(255, data[o + k] * (1 - m) + q[k] * l * m)); } return p; };
@@ -29,7 +29,9 @@ const ROSIE_SKIN = [[1135, 302], [1275, 315], [1295, 380], [1340, 470], [1390, 5
 const plain = colour => repaint(BLUE, () => hex(colour));
 /** Jeans become plain dark sports trousers, whose folds are softer; where: their place in the picture. */
 const trousers = (where, colour) => repaint((r, g, b, u, v) => where(u, v) * soft(24, 44, lum(r, g, b)), () => hex(colour), .45), shirt = (where, colour) => repaint((r, g, b, u, v) => where(u, v) * soft(1.04, 1.16, Math.max(r, g, b) / (Math.min(r, g, b) + 1)) * soft(20, 45, lum(r, g, b)), () => hex(colour));
-const undershirt = repaint((r, g, b, u, v) => v > .89 && Math.abs(u - .5) < .077 && r > 110 ? 1 : 0, () => hex(0x191b1d));
+const under = colour => repaint((r, g, b, u, v) => v > .89 && Math.abs(u - .5) < .077 && r > 110 ? 1 : 0, () => hex(colour)), undershirt = under(0x191b1d);
+/** The brown hooded jumper of Male_Adult_20 in black: all that is brown and darker than his hands. */
+const hoodie = repaint((r, g, b) => soft(1.12, 1.3, r / (b + 1)) * soft(120, 85, r) * soft(8, 16, r), () => hex(0x1d1d1f), .8);
 export const OUTFITS = {
   roger: { body: 'Male_Adult_08', paint: repaint(BLUE, plaid({ ground: 0xb04a2e, dark: 0x2a1815, line: 0xd8b48a })) },
   rosie: { body: 'Female_Adult_04', paint: p => repaint(LEGS, () => hex(0x2c3b58), .9)(repaint(JACKET, () => hex(0xc9820f), .55)(p)), ownEars: true, shape, skin: evenSkin(), cards: frayRoots, bareSkin: ROSIE_SKIN },
@@ -40,6 +42,8 @@ export const OUTFITS = {
   alberto: { body: 'Male_Adult_16', paint: plain(0x171719), ...rosasTwins },
   alejandro: { body: 'Male_Adult_16', paint: plain(0x1b1c21), ...rosasTwins },
   sm4r: { body: 'Male_Adult_16', paint: plain(0x32353c), ...sm4r },
+  taras: { body: 'Male_Adult_08', paint: p => plain(0xcdbdb2)(under(0x9c6a57)(p)) /* an open collar with nothing under it */, ...taras },
+  eze: { body: 'Male_Adult_20', paint: hoodie, ...eze },
   m06r: { body: 'Male_Adult_08', paint: p => plain(0x354e72)(undershirt(fairHands(p))), ...m06r },
   mm2b: { body: 'Male_Adult_16', paint: plain(0x33383c), beard: ['Police_Male_07', 1] }, sm4b: { body: 'Male_Adult_02', beard: ['Police_Male_07', .85] }, m02b: { body: 'Male_Adult_08', paint: plain(0x6f7f8c), beard: ['Police_Male_07', .45] }, m06b: { beard: ['Male_Adult_04', .4] },
   pm6b: { body: 'Male_Adult_08', paint: plain(0xe2e0da), beard: ['Male_Adult_04', .45] }, sm1b: { body: 'Male_Adult_07', beard: ['Police_Male_07', .8] }, bm3b: { body: 'Male_Adult_09', beard: ['Police_Male_07', 1] }, bm4b: { beard: ['Male_Adult_05', .5] }, bm1w: { body: 'Male_Adult_08', paint: plain(0xf0eee8) }, bm5b: { beard: ['Male_Adult_04', .8] },
@@ -77,6 +81,7 @@ const unringed = B => { const top = B.bones.find(b => b.name.endsWith(' Head')).
 /** S: what build.mjs read of a person; read: the same for another one. */
 export function dressed(S, id, read) {
   const o = OUTFITS[id]; if (!o) return S;
+  if (o.fit) S = fitted(S, o.fit);
   if (o.shape) S = { ...S, P: o.shape(S) };
   if (o.locks) S = comb(S, o.locks);
   const more = { paint: o.paint, skinPaint: o.skin, cards: o.cards, bareSkin: o.bareSkin, beard: o.beard && [read(o.beard[0]).dir, o.beard[1]] }; if (!o.body) return { ...S, ...more }; S = longer(S); const B = o.ownEars ? unringed(read(o.body)) : read(o.body), V = S.P.length / 3, b = S.slots.indexOf('body'), bb = B.slots.indexOf('body'), keep = [...S.mat.keys()].filter(i => S.mat[i] !== b), add = [...B.mat.keys()].filter(i => B.mat[i] === bb), same = B.bones.map(q => S.bones.findIndex(x => x.name === q.name)); if (same.includes(-1)) throw new Error('another skeleton: ' + o.body); const far = Math.max(...B.bones.map((q, i) => Math.hypot(...[3, 7, 11].map(k => q.m[k] - S.bones[same[i]].m[k])))); if (far > .004) console.log(id, 'and the body of', o.body, 'differ by', (far * 1000).toFixed(1), 'mm at a joint');

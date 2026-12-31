@@ -22,6 +22,8 @@ The same firm, job, number of tries and memory give the same interview. `progres
 
 Options of a node: 3 to 5. The best ones add 8 to 13 in all, the worst take 5 to 9 away, the average is about +2. Meters: `craft` (can do it), `fit` (good to work with), `nerve` (stands their ground). Safe phrases lose, brave and concrete ones win, the joke wins `fit` and sometimes costs `craft`.
 
+A node of a kit or of the common pieces may have `plain`: what a real person (`person` in the firm's file) says there instead of `say`. Write one wherever `say` tells of the speaker's family, home, past, habits or taste.
+
 ## Words in braces (kits and common only)
 
 `{firm}`, `{role}`, `{trade}` (what somebody of the kit is called), `{product}`, `{customer}` (one, with article), `{customers}` (many), `{mishap}` (a clause: "the invoice went out twice"), `{a}` `{b}` first names, `{aHe}` `{aHis}` `{aHim}` and the same with b. With a capital first letter the word gets one, too: `{Customer}`.
