@@ -1,12 +1,13 @@
 # Tunnels
 
-Five tunnels can be driven through, by the player's car and by the cars and vans of the traffic. All but Plaça d'Espanya have a one-way bore for each direction:
+Six tunnels can be driven through, by the player's car and by the cars and vans of the traffic. All but Plaça d'Espanya have a one-way bore for each direction:
 
 - **Plaça de Lesseps**, between Travessera de Dalt and Ronda del General Mitre.
 - **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó. A slip road leaves the eastbound bore under the ground and comes up beside Carrer de Sardenya.
 - **Plaça d'Espanya**, one bore of three lanes under the square, for Gran Via towards the centre only, like the real one.
 - **Túnel de la Rovira**, about 1.3 km under Turó de la Rovira, between Ronda del Guinardó and el Carmel. Bus V21 goes through it.
 - **Túnel de Mitre**, about 560 m under Ronda del General Mitre, between Plaça de Prat de la Riba and Carrer de les Tres Torres. A slip road leaves the bore towards Lesseps halfway and comes up at Carrer de Can Ràbia.
+- **Avinguda de l'Estatut de Catalunya**, two short underpasses below Ronda de Dalt and Passeig de la Vall d'Hebron.
 
 All other tunnels are still left out (docs/MAP.md).
 
@@ -21,6 +22,8 @@ All other tunnels are still left out (docs/MAP.md).
 ![Túnel de la Rovira: the southern and the northern end, each before and after; the inside, and the southern way in at night](tunnel-rovira-look.webp)
 
 ![Túnel de Mitre: the western and the eastern end, each before and after; the fork, and the ramp to Carrer de Can Ràbia](tunnel-mitre-look.webp)
+
+![Avinguda de l'Estatut de Catalunya: the southern and the northern end, each before and after](tunnel-estatut-look.webp)
 
 | File | What it does |
 | --- | --- |
@@ -54,7 +57,7 @@ A fork in the open, on a ramp, is not possible yet. So the short link that leave
 
 **Under a hill.** Heights in the game count from the land, and over Turó de la Rovira that rises 140 m while the road stays nearly level. So a car's wheels, springs and camera are moved by as much as the land over them changes (`CarBody.carry()`, `Under.land()`), and `Crowd.pose()` in `src/kit.js` leaves out the slope of the land for whatever has `bore`: its `pitch` and `roll` are true ones. A bore longer than 600 m is drawn in parts, and those in the middle only while the player is in it or in a slip road of it; from outside a dark end stands for them.
 
-**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. Its slip road comes up between walls of smooth grey concrete. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. The Túnel de Mitre has bare concrete walls in the west, bricks over pale concrete in the east, and a low wall with a rail between the two directions; its slip road comes up under slats on posts. `LOOKS` and `LINING` in `build.js` say how each is clad.
+**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. Its slip road comes up between walls of smooth grey concrete. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. The Túnel de Mitre has bare concrete walls in the west, bricks over pale concrete in the east, and a low wall with a rail between the two directions; its slip road comes up under slats on posts. At Avinguda de l'Estatut de Catalunya the real street runs between grass banks under a bridge on pillars; in the game the land there is flat, so it goes down between plain walls. `LOOKS` and `LINING` in `build.js` say how each is clad.
 
 **Roadworks** of the register that lie over a ramp are left out (`src/worksites/index.js`).
 
@@ -62,10 +65,10 @@ A fork in the open, on a ramp, is not possible yet. So the short link that leave
 
 **Side by side.** OpenStreetMap draws the two bores of the Túnel de Mitre closer together than they are wide, so in `BORES` each line is moved aside by up to 2 m under the ground. `aside` moves a ramp sideways, away from a street whose cars would otherwise touch its parapet.
 
-**Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramp has 15 %, because the approach streets on the map are short. Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
+**Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramp has 18 %, at Avinguda de l'Estatut de Catalunya, where a junction leaves 22 m for it; the others have 15 % at most. `level` says over how many metres a ramp begins level (4 without it). Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
 
 **Getting out** inside puts driver and car up in the nearest street. **R** puts the car back in the middle of its bore.
 
 **Not there yet:** police, self-drive and route guidance do not use the tunnel. Bicycles are stopped at the ramps, and walkers turn round there.
 
-**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `SPARE` in `src/streets.js` has room for sixteen bores; eleven are taken.
+**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map. `SPARE` in `src/streets.js` has room for sixteen bores; thirteen are taken.
