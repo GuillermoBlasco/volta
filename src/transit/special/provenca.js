@@ -32,6 +32,6 @@ export async function annex(k, S) { const P = S.parts[0], F = S.floors, q = P.st
 /** From the hall of Rosselló, outside the gates, the straight way to Diagonal begins. */
 const HALL = { floor: { kind: 'stone', color: '#393c40', joint: '#26282b', gloss: 1.8, size: [60, 60], gap: .12 }, roof: { kind: 'panel', color: '#303236', joint: '#17181a', gloss: .34, size: [120, 120], gap: .3 }, wall: [{ from: 0, to: 3, kind: 'stone', color: '#6b6d6a', joint: '#54565a', gloss: .75, size: [120, 60], gap: .15 }] };
 export const halls = plan({
-  look: HALL, rooms: { rossello: { hall: true, ends: 'L6', at: [-1051, -699] }, provenca: { hall: true, ends: 'L6', at: [-961, -608] }, enllac: { at: rossello(-161, 4.5), dir: 45, size: [12, 5.5], y: { sea: HIGH.fgc } } },
-  ways: [{ from: 'rossello:right:-9', to: 'enllac:back:2.4', w: 1.5 }, toOther('fgc', 'enllac:far:-2.5')],
+  look: HALL, rooms: { rossello: { hall: true, ends: 'L6', at: [-1051, -699] }, provenca: { hall: true, ends: 'L6', at: [-961, -608] }, enllac: { at: rossello(-161, 6), dir: 45, size: [9, 5.5], y: { sea: HIGH.fgc } } },
+  ways: [{ from: 'rossello:right:-9', to: 'enllac:back:.9', w: 1.5 }, toOther('fgc', 'enllac:far:-4')],
 });

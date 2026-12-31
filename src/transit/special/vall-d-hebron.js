@@ -36,7 +36,7 @@ export const halls = plan({
   rooms: {
     p0: { ...LAND, at: at(-20, 0), y: level(5.2) }, e1: { ...LAND, at: at(-3, 0), y: level(12) }, w2: { ...LAND, at: at(-20, 0), y: level(18.75) }, e3: { ...LAND, at: at(-3, 0), y: ['L3', 0] }, w4: { ...LAND, at: at(-20, 0), y: level(31.5) }, e5: { ...LAND, at: at(-3, 0), y: level(37.4) },
     muntanya: { hall: true, at: at(1.6, 0), dir: DIR, y: level(37.4), port: 1.5 },
-    q0: { at: at(103.4, 5), dir: DIR, size: [18, 4.4], y: level(5.2), high: 3.2 }, m1: { at: at(53.4, 14.4), dir: DIR, size: [9.6, 5], y: ['L3', 0], high: 3 }, mar: { hall: true, at: at(75.4, 17), dir: DIR, y: ['L3', 9], hand: 'right' },
+    q0: { at: at(103.4, 5), dir: DIR, size: [18, 4.4], y: level(5.2), high: 3.2 }, m1: { at: at(53.4, 14.4), dir: DIR, size: [9.6, 5], y: ['L3', 0], high: 3 }, mar: { hall: true, at: at(84.8, 17), dir: DIR, y: { sea: 160.07 }, hand: 'right' } /* level with the pavement under the ring road */,
   },
   ways: [
     { from: { part: 'L5', at: O, end: true }, to: 'p0:far:2.7', w: 1.9, esc: true, lead: .4, via: [[...at(-10.4, .4), 5.2], [...at(-14.5, 2.7), 5.2]] },
