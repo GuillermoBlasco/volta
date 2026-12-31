@@ -1,5 +1,5 @@
 // Plaça de Sants: twins in two colours. L1 of 1926 under a black vault with thin arches, a red stripe over the stone ledge and white piers that lean out; L5 a low black tunnel of its own on either side, a blue stripe between piers of red-brown marble. Between them the longest walk of the quarter.
-import { clone } from './clones/platform.js'; import { dressing, DIM } from './clones/halls.js'; import { plan } from './clones/x.js';
+import { clone } from './clones/platform.js'; import { DIM } from './clones/halls.js'; import { foyer } from './clones/foyer.js'; import { plan } from './clones/x.js';
 const TILE = (color, joint) => ({ kind: 'tile', color, joint, gloss: .72, size: [10, 25], gap: .25 }), CREAM = TILE('#d6d0c0', '#aaa391'), RED = TILE('#c1261c', '#8f1912'), BLUE = TILE('#2468a8', '#1a4d80'), LEDGE = { kind: 'stone', color: '#d3c4ae', joint: '#9c8e79', gloss: .7, size: [120, 60], gap: .2 }, SOOT = { kind: 'soot', color: '#1b1b1c', gloss: .3, size: [260, 0] }, MARBLE = { kind: 'marble', color: '#4a2a1b', joint: '#20110a', gloss: .8, size: [56, 120], gap: .3 }, WHITE = { kind: 'paint', color: '#dedad0', gloss: .45 };
 
 async function l1(b) {
@@ -26,9 +26,12 @@ async function l5(b) {
 export const platform = clone((b, part) => (part.line === 'L1' ? l1 : l5)(b));
 
 const BROWN = { kind: 'tile', color: '#6b5644', joint: '#3b2f25', gloss: .6, size: [10, 20], gap: .5 }, PALE = { kind: 'terrazzo', color: '#b9b2a4', joint: '#8d8779', gloss: .9, size: [60, 60], gap: .15 }, NIGHT = { kind: 'paint', color: '#141416', gloss: .3 }, AMBER = { kind: 'tile', color: '#6f451a', joint: '#33200c', gloss: .92, size: [15, 15], gap: .35 }, SAND = { kind: 'tile', color: '#b79a66', joint: '#54452c', gloss: .8, size: [20, 10], gap: .7 }, SNOW = { kind: 'mosaic', color: '#cfccc6', joint: '#8b8882', gloss: .8, size: [5, 5], gap: .4 }, BOARD = { kind: 'panel', color: '#c9c2b2', joint: '#2b2926', gloss: .45, size: [42, 400], gap: .7 }, PLASTER = { from: 0, to: 3, kind: 'panel', color: '#d8d5cc', joint: '#8f8b81', gloss: .45, size: [120, 280] };
-export function facts(f) { const [a, b] = f.parts; a.high = 4.65; b.high = 3.7; for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: NIGHT, floor: h.id === 'riego' ? PALE : BROWN, wall: [PLASTER] }); }
-export const dress = dressing({ '*': { beams: { f: NIGHT, every: 1.4, h: .12, w: .14 } } });
-
+/** Three halls, three looks, and turnstiles in all of them (2020): dark green terrazzo between sand-coloured panels towards the square, pale terrazzo by Alcolea and Olzinelles, orange walls over small brown tiles by Riego and Cros. */
+export function facts(f) { const [a, b] = f.parts; a.high = 4.65; b.high = 3.7; for (const h of f.halls) Object.assign(h, { light: DIM, ceiling: NIGHT }, {
+  l5: { old: 'bars', gates: 4, wide: 11, gateAt: .35, floor: { kind: 'terrazzo', color: '#2d3a32', joint: '#2d3a32', gloss: 1.35, size: [300, 300], chip: 2.2 }, wall: SANDY, ceiling: { kind: 'slats', color: '#9b9b97', gloss: .45, size: [12, 6] } },
+  alcolea: { old: 'bars', gates: 3, wide: 9.5, gateAt: .3, floor: { ...PALE, color: '#bfb39b', joint: '#968a72' }, wall: SANDY }, riego: { old: 'curls', gates: 4, gateAt: .75, floor: { kind: 'tile', color: '#6a6257', joint: '#3d372f', gloss: .7, size: [10, 10], gap: .5 }, wall: [{ from: 0, to: 3, kind: 'panel', color: '#bf5d17', joint: '#6a3009', gloss: .55, size: [120, 280], gap: .3 }] } }[h.id]); }
+const SANDY = [{ from: 0, to: 3, kind: 'panel', color: '#b3a184', joint: '#5e5240', gloss: .4, size: [90, 280], gap: .4 }];
+export const dress = foyer({ '*': { beams: { f: NIGHT, every: 1.4, h: .12, w: .14 } }, l5: { beams: null, more: (k, d, fin) => { const f = fin({ kind: 'terrazzo', color: '#c4b598', joint: '#c4b598', gloss: 1.2, size: [300, 300] }); k.floor(d.x0 + .2, d.gz - 1.3, d.x1 - .2, d.gz - .9, d.y + .002, f).floor(d.x1 - 2.6, d.gz - .9, d.x1 - .2, -.4, d.y + .002, f); } } });
 /** The passage: orange squares strewn over some of its upright boards, and a floor of two browns that change sides every few steps. */
 const strewn = (k, c) => {
   const orange = c.fin({ kind: 'paint', color: '#d2591f', gloss: .5 }), pale = c.fin({ kind: 'paint', color: '#cfc8b8', gloss: .5 }), dark = c.fin({ kind: 'tile', color: '#5d5143', joint: '#3f372e', gloss: .6, size: [10, 10], gap: .4 }), black = c.fin(NIGHT);
