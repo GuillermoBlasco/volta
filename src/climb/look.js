@@ -21,9 +21,9 @@ export class Look {
       const hard = c.traffic || HARD.test(c.what), shape = hard ? c.s : shapeOf(solid, c.f, c.s); if (!shape) continue;
       const tall = tallOf(c.q); L.push({ q: c.q, id: c.what, shape, hard, x: c.q.x, z: c.q.z, y: c.y, k: c.k, tall, c: Math.cos(c.q.yaw), s: Math.sin(c.q.yaw), top: c.y + shape.y1 * tall });
     }
-    const own = (px, pz, m) => L.find(t => !t.hard && this.within(t, px, pz, m)); this.walls = []; this.posts = []; this.boxes = [];
-    for (const i of S.solid.near(x, z, r)) { const w = S.side(i), t = own((w[0] + w[2]) / 2, (w[1] + w[3]) / 2, .35); if (!t || !this.within(t, w[0], w[1], .35) || !this.within(t, w[2], w[3], .35)) this.walls.push(w); }
-    for (const q of S.posts.near(x, z, r)) if (!own(q[0], q[1], .25)) this.posts.push(q);
+    const own = (m, ...at) => L.some(t => !t.hard && t.top - t.y > .4 && at.every(q => this.within(t, q[0], q[1], m))); this.walls = []; this.posts = []; this.boxes = [];
+    for (const i of S.solid.near(x, z, r)) { const w = S.side(i); if (!own(.35, [w[0], w[1]], [w[2], w[3]])) this.walls.push(w); }
+    for (const q of S.posts.near(x, z, r)) if (!own(.25, q)) this.posts.push(q);
     this.folk = G.traffic.people.p.filter(q => !q.gone && Math.hypot(q.x - x, q.z - z) < r);
     for (const q of S.parking?.boxes.near(x, z, r) || []) if (!L.some(t => CAR.test(t.id) && Math.hypot(t.x - q[0], t.z - q[1]) < .6 || /moto/.test(t.id) && Math.hypot(t.x - q[0], t.z - q[1]) < q[4] + .6)) this.boxes.push(q);
   }

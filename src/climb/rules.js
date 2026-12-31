@@ -5,7 +5,7 @@ export const CLIMB = {
   reach: 1, ahead: .08,
   vault: 1.15, thick: .9,
   fast: .45, slow: .9,
-  off: .34, drop: 1.3,
+  off: .34, near: .25, drop: 1.3,
 };
 const FALL = 16;
 export const ease = (t, a, b) => { const k = clamp((t - a) / (b - a || 1e-6), 0, 1); return k * k * (3 - 2 * k); };
@@ -29,7 +29,7 @@ function plan(w, feet, dx, dz, speed, f) {
     if (h[i] > CLIMB.max) break;
   }
   const at = (s, y) => ({ x: hx + dx * s, y, z: hz + dz * s });
-  const start = at(-Math.min(f.d * facing, CLIMB.off), feet.y);
+  const start = at(-clamp(f.d * facing, CLIMB.near, CLIMB.off), feet.y);
   const free = (y, s) => w.clear({ ...start, y: feet.y + .35 }, { ...start, y }) && w.clear({ ...start, y }, at(s, y));
   const made = (kind, height, to) => ({ kind, from: { ...feet }, start, to, lip: at(0, feet.y + height), dx, dz, height, time: 0, k1: 0, k2: 1, near: 0, lag: 1, speed: 0 });
 
