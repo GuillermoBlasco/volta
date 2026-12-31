@@ -1,11 +1,11 @@
 // Gorg: L10 lies on top, white and mirroring, an island 11 m wide between two walls of glass doors; two wells with glass rails open in its middle, and each leads straight down to one platform of the L2, dark above and cream mosaic below.
-import { clone } from './clones/platform.js'; import { dressing } from './clones/halls.js'; import { plan, across } from './clones/x.js'; import { screen } from '../kit/screen.js';
+import { clone } from './clones/platform.js'; import { DIM } from './clones/halls.js'; import { foyer } from './clones/foyer.js'; import { plan, across } from './clones/x.js'; import { screen } from '../kit/screen.js';
 
 const WHITE = { kind: 'granite', color: '#d9d8d1', joint: '#b4b3ac', gloss: 1.7, size: [90, 60], gap: .14 }, METAL = { kind: 'panel', color: '#9fa3a3', joint: '#6b6f6f', gloss: .55, size: [90, 300], gap: .35 }, PALE = { kind: 'panel', color: '#aeb1b0', joint: '#5f6262', gloss: .45, size: [240, 120], gap: .35 }, NIGHT = { kind: 'concrete', color: '#1f1e1d', size: [0, 0] };
 const MOSAIC = { kind: 'mosaic', color: '#d2bc8f', joint: '#a8946a', gloss: .5, size: [5, 5], gap: .5 }, SLAB = { kind: 'stone', color: '#d8cba6', joint: '#d8cba6', gloss: .5, size: [400, 400] }, BROWN = { kind: 'stone', color: '#8f887c', joint: '#6d675d', gloss: 1.35, size: [60, 40], gap: .18 }, EDGE = { kind: 'stone', color: '#cbc2ae', joint: '#8f8775', gloss: .7, size: [60, 80], gap: .2 };
 export function facts(f) {
   const [ten, two] = f.parts; Object.assign(ten, { shape: 'box', high: 3.6 }); Object.assign(two, { shape: 'box', high: 4.8 }); const [l10, l2] = f.halls;
-  Object.assign(l10, { wall: [{ from: 0, to: 3.6, ...METAL }], floor: WHITE, ceiling: PALE }); Object.assign(l2, { wide: 13, wall: [{ from: 0, to: 3, ...MOSAIC }], floor: BROWN, ceiling: { kind: 'paint', color: '#4a4946', gloss: .2 } });
+  Object.assign(l10, { gates: 6, light: DIM, lamps: false, wall: [{ from: 0, to: 3.6, ...METAL, color: '#8b8a85' }], floor: { ...WHITE, color: '#a8a498', joint: '#8d897d' }, ceiling: { ...PALE, color: '#7a7770', gloss: .6 } }); Object.assign(l2, { wide: 13, light: DIM, wall: [{ from: 0, to: 3, ...MOSAIC }], floor: { ...BROWN, color: '#74757a', joint: '#5a5b5f' }, ceiling: { kind: 'paint', color: '#4a4946', gloss: .2 } });
 }
 
 async function ten(b) {
@@ -33,7 +33,9 @@ async function two(b) {
   await b.lamps([...S.map(q => [b.at(q, { r: .8 }), 2.9, .1]), ...S.map(q => [b.at(q, { w: .5 }), 2.86, .07])], { tray: 'zinc', posts: 4 }); await b.pipes(S.flatMap(q => [[b.at(q, { r: 2.2 }), 4.1, .24, 'dull', 5], [b.at(q, { r: 3 }), 3.7, .05, 'iron']])); await b.wire({ y: 3.95, arm: .6, r: .05 }); await b.ends({ f: MOSAIC, top: 4.9, mouth: 3.8, over: NIGHT }); await b.signs({ y: 2.55 });
 }
 export const platform = clone((b, part) => ({ L10N: ten, L2: two })[part.line](b));
-export const dress = dressing({ l10: { spots: 5 } });
+/** Bars of white stone lie scattered in the grey floor over the L2, as steps of somebody who crosses the hall (November 2020). */
+const steps = (k, d, fin) => { const w = fin({ kind: 'stone', color: '#d3d0c6', joint: '#d3d0c6', gloss: 1.2, size: [400, 400] }); for (let i = 0; i < 9; i++) for (const [a, b] of [[.12, 1.05], [.52, 1.45]]) { const x = d.x0 + (d.x1 - d.x0) * a + i * .62, z = -i * b - .5; if (x + .8 < d.x1 && z > -d.Lh + .5) k.floor(x, z - .16, x + .78, z + .16, d.y + .003, w); } };
+export const dress = foyer({ l10: { downs: [5, 5] }, l2: { more: steps } });
 
 /** Metres along the island of L10 from its middle, away from its hall, and across it, away from L2; metres along L2 towards the island from the middle of its platforms, and to the right. */
 const upper = (a, r) => [5331.9 - a * .788 + r * .616, -5937.7 - a * .616 - r * .788], lower = (a, r) => [5285.3 + a * .652 + r * .758, -5883.7 - a * .758 + r * .652];

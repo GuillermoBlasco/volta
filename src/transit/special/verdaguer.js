@@ -1,7 +1,17 @@
 // Verdaguer, brown and gold as the seventies left it: four single tubes, a sooty wall between the tracks of both lines. L4: fluted clay in cream, orange and brown over fields of cream and terracotta. L5: golden upright tiles between piers of travertine, a floor like polished ivory with a red-brown hem.
-import { usual, close, LETTERS } from './clones/usual.js'; import { tidy } from './clones/hall.js'; import { toLine } from './clones/corridor.js'; import { plan } from './clones/x.js';
+import { usual, close, LETTERS } from './clones/usual.js'; import { DIM } from './clones/halls.js'; import { foyer } from './clones/foyer.js'; import { toLine } from './clones/corridor.js'; import { plan } from './clones/x.js';
 
-export function facts(f) { tidy(f, { ceiling: { kind: 'panel', color: '#a3977c', joint: '#3f3829', size: [500, 9], gloss: .4 }, floor: { kind: 'terrazzo', color: '#3f5148', size: [60, 60], joint: '#28352f', gloss: .8 } }); for (const h of f.halls) h.note = h.line; }
+/** All three halls have their turnstiles still (2020). Cream and dark green terrazzo is laid in fields: a broad green one before the gates of Bailèn, green bands that cross on the cream floor of Girona and Diagonal; brown borders round the small hall under Passeig de Sant Joan. */
+export function facts(f) { for (const h of f.halls) Object.assign(h, { note: h.line, light: DIM, old: 'bars', gates: 3, floor: CREAM }, {
+  'sant-joan': { old: 'curls', gateAt: .3, wall: [{ from: 0, to: 3, kind: 'tile', color: '#8f7d5d', joint: '#54462f', gloss: .75, size: [10, 20], gap: .4 }], ceiling: { kind: 'paint', color: '#221f1b', gloss: .2 } },
+  bailen: { wide: 10.5, gateAt: .6, lamps: false, wall: [{ from: 0, to: 3, kind: 'panel', color: '#c2b396', joint: '#6f6249', gloss: .4, size: [120, 280], gap: .3 }], ceiling: { ...SLATS, color: '#b8ab8e' } },
+  'girona-diagonal': { wide: 11, gateAt: .55, wall: [{ from: 0, to: 3, ...BROWN, color: '#5a3d22' }], ceiling: { kind: 'paint', color: '#25231f', gloss: .2 } } }[h.id]); }
+const CREAM = { kind: 'terrazzo', color: '#b9a784', joint: '#a08e6b', size: [40, 40], gap: .15, gloss: 1.1, chip: 1.5 }, bands = L => (k, d, fin) => { for (const [color, u0, u1, v0, v1] of L(d)) k.floor(u0, v0, u1, v1, d.y + .002, fin({ kind: 'terrazzo', color, joint: color, gloss: 1.2, size: [300, 300], chip: 1.8 })); }, DEEP = '#2b3a32';
+export const dress = foyer({
+  'sant-joan': { more: bands(d => [['#54301f', d.x0, d.x0 + .9, -d.Lh, 0], ['#54301f', d.x1 - .9, d.x1, -d.Lh, 0], ['#54301f', d.x0 + .9, d.x1 - .9, -d.Lh, .9 - d.Lh]]) },
+  bailen: { panels: { size: [.12, 1.15], every: [2.2, 2.4], glow: 6 }, more: bands(d => [[DEEP, d.x0, d.x1, -d.Lh, d.gz - 2.6]]) },
+  'girona-diagonal': { beams: { f: { kind: 'paint', color: '#1b1a18', gloss: .3 }, every: 1.7, h: .22, w: .2 }, more: bands(d => [[DEEP, d.x0, d.x1, d.gz - 3.1, d.gz - 2.4], [DEEP, d.x0 + (d.x1 - d.x0) * .62, d.x0 + (d.x1 - d.x0) * .62 + .7, -d.Lh, d.gz - 3.1], [DEEP, d.x0 + (d.x1 - d.x0) * .62, d.x0 + (d.x1 - d.x0) * .62 + .7, d.gz - 2.4, 0]]) },
+});
 
 const SLATS = { kind: 'panel', color: '#a3977c', joint: '#3f3829', size: [500, 9], gloss: .4 }, BROWN = { kind: 'tile', color: '#6b4a25', joint: '#3f2714', size: [22, 7], gap: .3, gloss: .85, bond: true }, TRAVERTINE = { kind: 'marble', color: '#8f7443', joint: '#5d4420', size: [90, 115], gloss: .55 }, GREEN = { kind: 'terrazzo', color: '#3f5148', joint: '#28352f', size: [60, 60], gloss: 1.1 }, SAND = { kind: 'stone', color: '#a08a6c', joint: '#6f5d45', size: [40, 40], gap: .25, gloss: .8 }, RUSSET = { kind: 'stone', color: '#5d4334', joint: '#4d3226', size: [40, 40], gap: .2, gloss: .9 };
 const FIVE = { wall: [{ from: 0, to: 3, ...BROWN }], floor: GREEN, roof: SLATS, step: '#3f3b36' }, STEPS = { wall: [{ from: 0, to: 3, ...BROWN, color: '#3d2a1b' }], floor: RUSSET, roof: SLATS, step: '#8b7a5e' };

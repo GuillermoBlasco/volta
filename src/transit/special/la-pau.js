@@ -32,7 +32,7 @@ export const platform = clone((b, part) => (part.line === 'L2' ? l2 : l4)(b));
 
 const WALL = [{ from: 0, to: 3.4, ...SALMON }], GRID = { kind: 'panel', color: '#2a211a', joint: '#0b0806', gloss: .2, size: [15, 15], gap: 3 };
 /** The far track of L4 is no longer in the timetable: trains turn on this one. */
-export function facts(f) { const [a, b] = f.parts; a.high = 10.4; Object.assign(b, { high: 5.2, twin: -3.5, platform: [3.4, 3.4] }); for (const h of f.halls) Object.assign(h, { light: { ...DIM, amb: [.06, .058, .054] }, ceiling: GRID, floor: HONEY, wall: WALL, wide: 11, gateAt: .5 }); }
+export function facts(f) { const [a, b] = f.parts; a.high = 10.4; Object.assign(b, { high: 5.2, twin: -3.5, platform: [3.4, 3.4] }); for (const h of f.halls) Object.assign(h, { light: { ...DIM, amb: [.06, .058, .054] }, ceiling: GRID, floor: HONEY, wall: WALL, wide: 12, gates: 7, gateAt: .35 }); }
 /** Square lamps set in the brown grid. */
 const squares = (k, d, fin) => { const g = fin({ kind: 'glow', color: '#fff8ec', glow: 4.5 }); for (let x = d.x0 + 1.6; x < d.x1 - 1; x += 3.4) for (let z = -1.4; z > 1 - d.Lh; z -= 2.8) k.ceil(x, z - .6, x + .6, z, d.y + d.hh - .01, g); };
 export const dress = dressing({ '*': { more: squares } });
