@@ -4,7 +4,7 @@
 //   below    only this world is drawn
 import { MetroPlan } from './map.js';
 import * as THREE from 'three'; import { U, clamp, lerp } from '../data.js'; import { L } from '../light/chunks.js'; import { LOOK } from '../light/finish.js'; import { H } from '../land.js'; import { sunMap } from '../lean.js';
-import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath, hurry } from './kit/breath.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js';
+import { emit } from '../play/bus.js'; import { COMMON } from './kit/surface.js'; import { Mirror } from './kit/mirror.js'; import { breath, hurry } from './kit/breath.js'; import { Entrances, seen } from './entrance.js'; import { Above } from './above.js'; import { WELL } from './kit/halls.js'; import { beyond } from './gate.js';
 
 /** How a picture is developed under the ground. */
 export const EXPOSURE = 1.3, INSIDE = { con: 1.5, sat: .98, cool: .3, warm: .1, bloom: .05, key: .43, open: 1 };
@@ -21,6 +21,8 @@ function platformLevels(floors) {
   return levels;
 }
 
+/** Moves the near plane of a projection out to this distance, never closer: through a door on the level nothing shows that stands on this side of it, such as the back of its own small house. */
+function nearer(P, d) { const e = P.elements, n = e[14] / (e[10] - 1), f = e[14] / (e[10] + 1); if (!(d > n) || !(f > n)) return; e[10] = -(f + d) / (f - d); e[14] = -2 * f * d / (f - d); }
 export class Below {
   /** G: window.LDN, everything the game is made of. */
   constructor(G) {
@@ -113,8 +115,8 @@ export class Below {
     if (this.shops?.on) return this.shops.render(finish, camera, dt);
     if (this.bank?.on) return this.bank.render(finish, camera, dt);
     const F = this.foot, eye = camera.position.y + (F.deep ? F.lift : H(camera.position.x, camera.position.z)), near = this.near = this.mouth(camera), deep = F.deep, on = deep && near && F.floor === near.S.floors && near.S.floors.now === near.zone; let mode = 'street';
-    if (deep) mode = on ? eye > near.top + .16 ? 'street' : seen(near, camera, eye) ? 'mouth' : 'below' : F.car?.outside || F.floor?.outside ? 'street' : 'below';
-    if (mode !== 'mouth') this.third = 0; this.mode = mode; const top = near ? near.top : H(camera.position.x, camera.position.z); this.depth = mode === 'street' ? 0 : on ? soft(top - eye, 0, 3.2) : 1; this.rooms(mode); const home = mode === 'street' ? this.street : this.scene; if (this.hero.parent !== home) home.add(this.hero); if (camera.parent && camera.parent !== home) home.add(camera);
+    if (deep) mode = on ? (near.tall ? beyond(near, camera.position.x, camera.position.z) < 0 : eye > near.top + .16) ? 'street' : seen(near, camera, eye) ? 'mouth' : 'below' : F.car?.outside || F.floor?.outside ? 'street' : 'below';
+    if (mode !== 'mouth') this.third = 0; this.mode = mode; const top = near ? near.top : H(camera.position.x, camera.position.z); this.depth = mode === 'street' ? 0 : on ? near.tall ? soft(beyond(near, camera.position.x, camera.position.z), 0, 4) : soft(top - eye, 0, 3.2) : 1; this.rooms(mode); const home = mode === 'street' ? this.street : this.scene; if (this.hero.parent !== home) home.add(this.hero); if (camera.parent && camera.parent !== home) home.add(camera);
     for (const p of this.parts) p.frame?.(dt, camera); this.tubes(); COMMON.uTime.value = U.uTime.value; COMMON.uSky.value.copy(L.lSky.value).multiplyScalar(.75).addScaledVector(L.lSunC.value, .035); this.blobs(); if (this.quick) this.quick(mode);
     if (mode === 'street') { this.open(F.on ? near : null); finish.render(scene, camera, ex); for (const p of this.parts) p.after?.(dt, camera); return; } this.open(null); if (mode === 'below') this.above.tick();
     const p = F.pos; this.sun.target.position.set(p.x, F.y, p.z); this.sun.position.set(p.x + 1.2, F.y + 9, p.z + .8); this.sun.shadow.autoUpdate = true;
@@ -124,11 +126,11 @@ export class Below {
   }
   /** The street as it shows through one opening: only that part of the picture is drawn, and only what lies in it. */
   through(m, c, eye) {
-    const { renderer: r, finish, sky } = this.G, rt = finish.rt, B = [1, 1, -1, -1], q = this.corner ||= new THREE.Vector4(), sh = sky.sun.shadow, auto = sh.autoUpdate; let all = false;
-    for (const u of [-1, 1]) for (const v of [-1, 1]) { const w = (m.half || WELL.half) + .15, l = (m.open || WELL.open) / 2 + .3; q.set(m.x + Math.cos(m.yaw) * u * w + Math.sin(m.yaw) * v * l, c.position.y + m.top - eye, m.z + Math.sin(m.yaw) * u * w - Math.cos(m.yaw) * v * l, 1).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); if (q.w < .15) { all = true; break; } const x = q.x / q.w, y = q.y / q.w; B[0] = Math.min(B[0], x); B[1] = Math.min(B[1], y); B[2] = Math.max(B[2], x); B[3] = Math.max(B[3], y); }
+    const { renderer: r, finish, sky } = this.G, rt = finish.rt, B = [1, 1, -1, -1], q = this.corner ||= new THREE.Vector4(), sh = sky.sun.shadow, auto = sh.autoUpdate; let all = false, near = 1e9;
+    for (const u of [-1, 1]) for (const v of [-1, 1]) { const w = (m.half || WELL.half) + .15, l = m.tall ? 0 : (m.open || WELL.open) / 2 + .3; q.set(m.x + Math.cos(m.yaw) * u * w + Math.sin(m.yaw) * v * l, c.position.y + m.top - eye + (m.tall ? v > 0 ? m.tall + .1 : -.7 : 0), m.z + Math.sin(m.yaw) * u * w - Math.cos(m.yaw) * v * l, 1).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); if (q.w < .15) { all = true; break; } near = Math.min(near, q.w); const x = q.x / q.w, y = q.y / q.w; B[0] = Math.min(B[0], x); B[1] = Math.min(B[1], y); B[2] = Math.max(B[2], x); B[3] = Math.max(B[3], y); }
     /* its shadows change little: every third picture is enough, and they are drawn for the whole city round her */ this.third = (this.third || 0) + 1; sh.autoUpdate = false; if (this.third % 3 === 1) sh.needsUpdate = true;
     try { if (all) { r.render(this.street, c); return; } const W = rt.width, H = rt.height, x0 = Math.max(0, Math.floor((B[0] + 1) / 2 * W)), x1 = Math.min(W, Math.ceil((B[2] + 1) / 2 * W)), y0 = Math.max(0, Math.floor((B[1] + 1) / 2 * H)), y1 = Math.min(H, Math.ceil((B[3] + 1) / 2 * H)); if (x1 - x0 < 2 || y1 - y0 < 2) return;
-      const P = (this.whole ||= new THREE.Matrix4()).copy(c.projectionMatrix), I = (this.wholeI ||= new THREE.Matrix4()).copy(c.projectionMatrixInverse), sx = W / (x1 - x0), sy = H / (y1 - y0), ox = sx - 2 * x0 / (x1 - x0) - 1, oy = sy - 2 * y0 / (y1 - y0) - 1, cut = (this.cut ||= new THREE.Matrix4()).set(sx, 0, 0, ox, 0, sy, 0, oy, 0, 0, 1, 0, 0, 0, 0, 1); c.projectionMatrix.premultiply(cut); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); rt.viewport.set(x0, y0, x1 - x0, y1 - y0); r.setRenderTarget(rt);
+      const P = (this.whole ||= new THREE.Matrix4()).copy(c.projectionMatrix), I = (this.wholeI ||= new THREE.Matrix4()).copy(c.projectionMatrixInverse), sx = W / (x1 - x0), sy = H / (y1 - y0), ox = sx - 2 * x0 / (x1 - x0) - 1, oy = sy - 2 * y0 / (y1 - y0) - 1, cut = (this.cut ||= new THREE.Matrix4()).set(sx, 0, 0, ox, 0, sy, 0, oy, 0, 0, 1, 0, 0, 0, 0, 1); if (m.tall) nearer(c.projectionMatrix, near - .3); c.projectionMatrix.premultiply(cut); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); rt.viewport.set(x0, y0, x1 - x0, y1 - y0); r.setRenderTarget(rt);
       try { r.render(this.street, c); } finally { c.projectionMatrix.copy(P); c.projectionMatrixInverse.copy(I); rt.viewport.set(0, 0, W, H); r.setRenderTarget(rt); } } finally { sh.autoUpdate = auto; }
   }
   /** The mirror in the floor she walks on; none on stairs and in trains. */

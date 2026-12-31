@@ -1,6 +1,6 @@
 // Every way down from the street, from one small file (tools/transit/doors.mjs): the pavement shows them long before any station is built.
 const list = fetch('./data/transit/doors.json').then(r => r.ok ? r.json() : []).catch(() => []); let L = [];
-/** { station, x, z, yaw, kind, id, street }: the middle of the stairwell; yaw: the way its steps go down; kind 0 stairs, 1 escalator, 2 lift. */
+/** { station, x, z, yaw, kind, id, street }: the middle of the stairwell; yaw: the way its steps go down; kind 0 stairs, 1 escalator, 2 lift, 3 and 4 a door on the level (gate.js): x, z the middle of its opening, yaw the way one goes in. */
 export const doorsReady = list.then(q => L = q.map(([station, x, z, yaw, kind, id, street]) => ({ station, x, z, yaw: yaw * Math.PI / 180, kind, id, street })));
 export const doors = () => L;
 /** Entrances whose parapet is built as it really stands (special/urquinaona/street.js), so the general model stays away: half width, half length of the opening. */

@@ -1,10 +1,11 @@
 // Halls whose plan is known: rooms with corners where they really are, rows of gates, ticket machines, and the ways up to the doors of the city. Everything in the frame of the station (x, z in metres, y above the first platform).
+import { GATE, level } from '../../gate.js';
 import { H } from '../../../land.js'; import { breath, Way } from '../../kit/shape.js'; import { hang, signs, SANS } from '../../kit/signs.js'; import { passage, flights, backing, WELL } from '../../kit/halls.js'; import { doorsOf } from '../../doors.js'; import { LETTERS, finish } from './stage.js';
 
 /** The doors of a station in its own frame: lx, lz, a (the way its steps go down), top (the pavement). */
 export function doors(S) { const fr = S.frame, c = Math.cos(fr.yaw), s = Math.sin(fr.yaw); return Object.fromEntries(doorsOf(S.id).map(d => [d.id, { ...d, w: d, lx: (d.x - fr.x) * c + (d.z - fr.z) * s, lz: (d.z - fr.z) * c - (d.x - fr.x) * s, a: d.yaw - fr.yaw, top: H(d.x - Math.sin(d.yaw) * .74, d.z + Math.cos(d.yaw) * .74) + .12 - fr.y }])); }
 /** Where the open steps of a door begin, and the point r metres down along them. */
-export const head = d => [d.lx - Math.sin(d.a) * WELL.open / 2, d.lz + Math.cos(d.a) * WELL.open / 2], ahead = (p, a, r) => [p[0] + Math.sin(a) * r, p[1] - Math.cos(a) * r], long = segs => segs.reduce((n, q) => n + q[0], 0);
+export const head = d => level(d) ? [d.lx, d.lz] : [d.lx - Math.sin(d.a) * WELL.open / 2, d.lz + Math.cos(d.a) * WELL.open / 2], ahead = (p, a, r) => [p[0] + Math.sin(a) * r, p[1] - Math.cos(a) * r], long = segs => segs.reduce((n, q) => n + q[0], 0);
 
 export class Hall {
   /** o: way (it lies along a platform, x and z as there), zone, y, h, rects [[x0, z0, x1, z1], ...] (floors), ring [[x, z], ...] (its corners, the room on the right hand), gaps [{ x, z, w (half), h }], wall [[from, to, finish], ...], floor, roof (finishes), tubes [[x, y, z, x, y, z, power, warm], ...] above its floor. */
@@ -49,7 +50,7 @@ export class Hall {
 }
 
 /** One way from a door of the city down to a hall. P: corners from the head of the steps to the wall of the hall; segs [[length, rise], ...] from the pavement; look { wall, floor, roof, step, h }. Tells the street that the door is there. */
-export function way(S, d, P, segs, zone, look, { r = 1.6, w = 1.3 } = {}) { const path = P instanceof Way ? P : P.length > 2 ? Way.round(P, r) : new Way(P), lift = d.kind === 2, p = passage(S, path, { h: 2.55, ...look, y: lift ? look.y : d.top, segs, w, zone, ...(!lift && { open: d.top }) }); if (lift) S.lifts.push({ d, y0: look.y, y1: d.top, zone, way: path, light: p.light }); else S.mouths.push({ id: d.id, station: S.id, door: d.w, x: d.x, z: d.z, yaw: d.yaw, top: d.top + S.frame.y, zone, S, light: p.light }); return p; }
+export function way(S, d, P, segs, zone, look, { r = 1.6, w = 1.3 } = {}) { const path = P instanceof Way ? P : P.length > 2 ? Way.round(P, r) : new Way(P), door = level(d), lift = d.kind === 2, p = passage(S, path, { h: 2.55, ...look, y: lift ? look.y : d.top, segs, w, zone, ...(door ? { door } : !lift && { open: d.top }) }); if (lift) S.lifts.push({ d, y0: look.y, y1: d.top, zone, way: path, light: p.light }); else S.mouths.push({ id: d.id, station: S.id, door: d.w, x: d.x, z: d.z, yaw: d.yaw, top: d.top + S.frame.y, zone, S, light: p.light, ...(door && { tall: GATE.tall, half: w }) }); return p; }
 /** The same way for people: from a platform (points in the frame) through the hall and up to the pavement. */
 export function route(S, d, zones, part, side, before, path) { const pts = []; for (let q = path.s1; q >= 0; q -= 1.5) { const o = path.at(q); pts.push([o.x, o.z]); } const A = path.P[0]; S.routes.push({ door: d.id, zones, part, side, pts: [...before, ...pts, [A[0] - Math.sin(d.a) * 2, A[1] + Math.cos(d.a) * 2]].map(([x, z]) => S.world(x, 0, z)) }); }
 /** Open stairs along a platform's way from [z0, y0] up to [z1, y1] (z1 below z0), between x0 and x1, rails on both sides. */
