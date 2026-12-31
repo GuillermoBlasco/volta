@@ -1,0 +1,8 @@
+{
+  "styles": [
+    "Tied back", "Side part", "Crop", "Bald", "Receding", "Buzz cut", "Crew fade",
+    "Gel spikes", "Quiff", "Curtains", "Wavy shag", "Long waves", "Samurai knot"
+  ],
+  "roots": [0, 1, 2, 9, 10, 11, 12],
+  "beards": ["Original", "Clean shave", "Stubble", "Chevron", "Goatee", "Van Dyke", "Short box", "Full beard"]
+}

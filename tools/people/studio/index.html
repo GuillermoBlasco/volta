@@ -71,9 +71,17 @@
           <h2 id="hair-title">Hair</h2>
           <button id="rain" class="switch" role="switch" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M9 15H7a5 5 0 0 1-.2-10A6.2 6.2 0 0 1 18 7a4 4 0 1 1 0 8h-1M7 18l-1 2m7-6-2 5m6-1-1 2"/></svg>Rain<i></i></button>
         </header>
-        <div id="hair" role="group" aria-labelledby="hair-title"></div>
+        <div class="gallery" id="cuts">
+          <div class="gallery-title"><span id="cut-title">Haircut</span><button aria-controls="hair" aria-expanded="false"></button></div>
+          <div id="hair" class="strip" role="group" aria-labelledby="cut-title"></div>
+        </div>
+        <div class="gallery" id="whiskers">
+          <div class="gallery-title"><span id="beard-title">Facial hair</span><button aria-controls="beards" aria-expanded="false"></button></div>
+          <div id="beards" class="strip" role="group" aria-labelledby="beard-title"></div>
+        </div>
         <div class="color-label"><span id="color-title">Hair color</span><span id="color-name"></span></div>
-        <div id="colors" role="group" aria-labelledby="color-title"></div>
+        <div id="colors" role="group" aria-labelledby="color-title" aria-describedby="color-help"></div>
+        <p id="color-help">Applies to the haircut and new facial hair. Original keeps its natural color.</p>
       </section>
     </aside>
   </main>

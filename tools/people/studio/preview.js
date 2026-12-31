@@ -94,21 +94,24 @@ function face(data, meta, iris, details) {
     features.follow(position.array);
     geometry.computeVertexNormals();
   }
-  return { mesh, uniforms, deform, rest: layers[0], lidArcs: layers.slice(-2) };
+  return { mesh, uniforms, deform, anchors, position, rest: layers[0], lidArcs: layers.slice(-2) };
 }
 
 /** Reapply the six-point brow, lash and beard curves to their moving face vertices, behind the fringe. */
-function facialHair(data, anchors) {
+function facialHair(data, anchors, dyed = false) {
   const records = new Int16Array(data);
-  const count = records.length / 5;
+  const count = records.length / 7;
   const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', positions);
   const indices = [], colors = [], bindings = [];
   for (let i = 0; i < count; i++) {
     if (i % 6) indices.push(i - 1, i);
-    bindings.push(3 * anchors[records[5 * i + 3]]);
-    colors.push(.008, .004, .003, Math.min(.24, records[5 * i + 4] * .007));
+    const start = 7 * i;
+    bindings.push(3 * anchors[records[start + 3] + 256 * records[start + 4]]);
+    const radius = records[start + 5], tone = records[start + 6] / 1024;
+    if (dyed) colors.push(tone, tone, tone, Math.min(.46, radius * .0068));
+    else colors.push(.008, .004, .003, Math.min(.24, radius * .007));
   }
   geometry.setIndex(indices);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
@@ -117,7 +120,7 @@ function facialHair(data, anchors) {
   lines.frustumCulled = false;
   function follow(face) {
     for (let i = 0; i < count; i++) {
-      for (let k = 0; k < 3; k++) positions.array[3 * i + k] = face[bindings[i] + k] + records[5 * i + k] * .00001;
+      for (let k = 0; k < 3; k++) positions.array[3 * i + k] = face[bindings[i] + k] + records[7 * i + k] * .00001;
     }
     positions.needsUpdate = true;
   }
@@ -125,7 +128,7 @@ function facialHair(data, anchors) {
 }
 
 /** Each instance draws one tapered ribbon. Its two sides use the same wet-adjusted center and tangent. */
-function groom(data, order) {
+function groom(data, order, smooth = false) {
   const samples = new Int16Array(data);
   const width = 2048, height = Math.ceil(samples.length / (4 * width));
   const pixels = new Int16Array(width * height * 4);
@@ -136,9 +139,11 @@ function groom(data, order) {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.instanceCount = samples.length / (8 * 14);
   const triangles = [];
-  for (let i = 0; i < 26; i += 2) triangles.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+  const segments = smooth ? 26 : 13;
+  for (let i = 0; i < 2 * segments; i += 2) triangles.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
   geometry.setIndex(triangles);
   const material = new THREE.ShaderMaterial({
+    defines: { SMOOTH_LOCKS: smooth ? 1 : 0 },
     uniforms: { strands: { value: map }, rain: { value: 0 }, pigment: { value: new THREE.Color() }, size: { value: previewSize } },
     side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
     vertexShader: `
@@ -154,11 +159,24 @@ function groom(data, order) {
         return recordAt(index).xyz + rain * recordAt(index + 1).xyz;
       }
       void main() {
-        int knot = gl_VertexID / 2;
+        int stepIndex = gl_VertexID / 2;
+        int knot = stepIndex / (1 + SMOOTH_LOCKS);
         int index = gl_InstanceID * 28 + knot * 2;
         vec4 dry = recordAt(index), wet = recordAt(index + 1);
-        vec3 point = (dry.xyz + rain * wet.xyz) * .00001;
-        vec3 segment = center(index + (knot < 13 ? 2 : 0)) - center(index - (knot > 0 ? 2 : 0));
+        vec3 point = dry.xyz + rain * wet.xyz;
+        vec3 before = center(index - (knot > 0 ? 2 : 0));
+        vec3 after = center(index + (knot < 13 ? 2 : 0));
+        vec3 segment = after - before;
+        #if SMOOTH_LOCKS
+          if (stepIndex % 2 == 1) {
+            vec3 next = center(index + (knot < 12 ? 4 : 2));
+            segment = 11. * (after - point) - (next - before);
+            point = (9. * (point + after) - before - next) / 16.;
+            wet.w = .5 * (wet.w + recordAt(index + 3).w);
+            dry.w = .5 * (dry.w + recordAt(index + 2).w);
+          }
+        #endif
+        point *= .00001;
         vec3 tangent = normalize(normalMatrix * segment + vec3(1e-6));
         vec3 view = (modelViewMatrix * vec4(point, 1.)).xyz;
         gl_Position = projectionMatrix * vec4(view, 1.);
@@ -167,6 +185,9 @@ function groom(data, order) {
         float radius = wet.w * .000001 * projectionMatrix[1][1] * size * .5 / gl_Position.w;
         float temple = smoothstep(.058, .085, abs(dot(point.xy, vec2(.989, .148))));
         radius *= mix(1.55, 1.35, rain) + .64 * temple;
+        #if SMOOTH_LOCKS
+          radius *= mix(1.22, 1.4, rain);
+        #endif
         float side = (gl_VertexID % 2 == 0) ? -1. : 1.;
         edge = vec2(side * (radius + .5), radius);
         gl_Position.xy += across * edge.x * (2. / size) * gl_Position.w;
@@ -201,7 +222,8 @@ function groom(data, order) {
 }
 
 /** Use one camera and one deformation for both views. The mannequin stays live when Cycles replaces the portrait. */
-export async function preview(canvas, clayCanvas, version, pigments, initial, redraw) {
+export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
+  const { version, pigments, styles, beards, roots: rooted } = catalog;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const url = name => `${name}?v=${version}`;
   const loader = new THREE.TextureLoader();
@@ -213,26 +235,42 @@ export async function preview(canvas, clayCanvas, version, pigments, initial, re
   }
   const scene = new THREE.Scene();
   const head = new THREE.Group();
-  const cuts = new Map();
+  const layers = new Map();
   const loading = new Set();
-  async function load(style) {
-    loading.add(style);
+  const cutFile = style => styles[style] === 'Bald' ? null : `hair${style}.bin`;
+  const beardFile = beard => beards[beard] === 'Clean shave' ? null : `beard${beard}.bin`;
+  const haircut = style => data => groom(data, 2, rooted.includes(style));
+  async function load(name, make) {
+    if (!name || loading.has(name) || layers.has(name)) return;
+    loading.add(name);
     try {
-      const cut = groom(await binary(`hair${style}.bin`), 2);
-      cut.visible = false;
-      head.add(cut);
-      cuts.set(style, cut);
+      const layer = make(await binary(name));
+      layer.visible = false;
+      head.add(layer);
+      layers.set(name, layer);
     } finally {
-      loading.delete(style);
+      loading.delete(name);
     }
   }
   const [meta, vertices, iris, details, roots, weather] = await Promise.all([
     fetch(url('mesh.json')).then(r => r.json()), binary('face.bin'), texture('eyes.png'), binary('features.bin'),
     binary('hairRoots.bin').then(data => groom(data, 1)),
     Promise.all([0, 1].map(i => Promise.all([texture(`skin${i}.jpg`), texture(`lids${i}.png`)]))),
-    load(initial),
+    load(cutFile(initial.style), haircut(initial.style)),
   ]);
   const model = face(vertices, meta, iris, details);
+  const whiskers = beard => data => {
+    const { lines, follow } = facialHair(data, model.anchors, beard !== 0);
+    lines.userData.follow = follow;
+    return lines;
+  };
+  await load(beardFile(initial.beard), whiskers(initial.beard));
+  let shaved;
+  function want(name, make) {
+    if (!name || layers.has(name)) return true;
+    if (!loading.has(name)) load(name, make).then(redraw).catch(error => console.warn('Using Cycles for this look.', error));
+    return false;
+  }
   const drawClay = mannequin(clayCanvas, model.mesh.geometry, model.rest, model.lidArcs);
   head.add(model.mesh, roots);
   head.position.fromArray(meta.pivot);
@@ -243,23 +281,48 @@ export async function preview(canvas, clayCanvas, version, pigments, initial, re
   camera.projectionMatrix.elements[9] = 2 * meta.shift[1];
   renderer.setSize(previewSize, previewSize, false);
   let previous;
-  return ({ style, wet, color, yaw, pitch, points }, weights, showPortrait) => {
+  return ({ style, beard, wet, color, yaw, pitch, points }, weights, showPortrait) => {
     const changed = weights.some((weight, i) => weight !== previous?.[i]);
     if (changed) model.deform(weights);
     previous = weights;
     head.rotation.set(pitch * Math.PI / 180, 0, yaw * Math.PI / 180, 'ZYX');
     const peak = drawClay(head, camera, points, changed);
-    if (!cuts.has(style)) {
-      if (!loading.has(style)) load(style).then(redraw).catch(error => console.warn('Using Cycles for this cut.', error));
-      return { peak, ready: false };
+    const hair = cutFile(style), faceHair = beardFile(beard);
+    const cutReady = want(hair, haircut(style));
+    const beardReady = want(faceHair, whiskers(beard));
+    if (beard && !shaved) {
+      shaved = [];
+      Promise.all([texture('skin2.jpg'), texture('skin3.jpg')]).then(images => {
+        shaved = images;
+        redraw();
+      }).catch(error => {
+        shaved = undefined;
+        console.warn('Using Cycles for shaved skin.', error);
+      });
     }
-    if (!showPortrait) return { peak, ready: false };
-    cuts.forEach((layer, i) => layer.visible = i === style);
-    for (const layer of [roots, cuts.get(style)]) {
+    for (const [name, layer] of layers) {
+      layer.visible = name === hair || name === faceHair;
+      if (layer.visible || layers.size <= 5) continue;
+      head.remove(layer);
+      layer.material.uniforms?.strands.value.dispose();
+      layer.material.dispose();
+      layer.geometry.dispose();
+      layers.delete(name);
+    }
+    if (!showPortrait || !cutReady || !beardReady || (beard && !shaved[wet])) return { peak, ready: false };
+    roots.visible = rooted.includes(style);
+    const facial = layers.get(faceHair);
+    if (facial) {
+      facial.userData.follow(model.position.array);
+      if (beard) facial.material.color.set(pigments[color].color).multiplyScalar(wet ? .75 : 1);
+    }
+    for (const layer of [roots, layers.get(hair)]) {
+      if (!layer) continue;
       layer.material.uniforms.rain.value = wet;
       layer.material.uniforms.pigment.value.set(pigments[color].color);
     }
-    [model.uniforms.skin.value, model.uniforms.lid.value] = weather[wet];
+    model.uniforms.skin.value = beard ? shaved[wet] : weather[wet][0];
+    model.uniforms.lid.value = weather[wet][1];
     renderer.render(scene, camera);
     return { peak, ready: true };
   };
