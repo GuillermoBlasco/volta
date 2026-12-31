@@ -1,8 +1,10 @@
 // Artigues | Sant Adrià, L2 (1985, renewed in 2012): white ribs bend from the wall over each platform like those of a boat turned upside down, a white bench runs the whole length below smooth pale panels, and black ducts as thick as a man hang over the tracks. The only hall, at the end towards Verneda, looks down on the rails through a window with violet frames.
-import { usual, close, LETTERS, beyond, lookout } from './clones/l2.js'; import { tidy } from './clones/hall.js';
+import { usual, close, LETTERS, beyond, lookout } from './clones/l2.js'; import { tidy } from './clones/hall.js'; import { dressing } from './clones/halls.js';
 const PALE = { kind: 'granite', color: '#a9aaa4', joint: '#6f706b', size: [80, 40], gap: .25, gloss: .62 }, WALL = { kind: 'panel', color: '#a3a199', joint: '#74726a', size: [240, 58], gap: .4, gloss: .55 };
 
-export function facts(f) { for (const h of f.halls) { h.wall = [{ from: 0, to: 3, ...WALL }]; h.floor = { kind: 'terrazzo', color: '#b1b0a7', size: [80, 40], joint: '#7d7c74', gloss: 1.1 }; h.light = { amb: [.11, .11, .105] }; } tidy(f, { ceiling: { kind: 'panel', color: '#bfc0bc', joint: '#6f706c', size: [120, 30], gloss: .4 } }); }
+export function facts(f) { for (const h of f.halls) { h.wall = [{ from: 0, to: 3, ...WALL }]; h.floor = { kind: 'terrazzo', color: '#b1b0a7', size: [80, 40], joint: '#7d7c74', gloss: 1.1 }; h.light = { amb: [.11, .11, .105] }; } tidy(f, { ceiling: { kind: 'paint', color: '#121213', gloss: .25 } }); }
+/** Under a black ceiling hangs an open grid of flat bars, laid slantwise. */
+export const dress = dressing({ '*': { more(k, { x0, x1, y, hh, Lh }, fin) { const bar = fin({ kind: 'paint', color: '#8d8b84', gloss: .4 }), Y = y + hh - .3, W = x1 - x0; for (const d of [-1, 1]) for (let c = -Lh - W; c < W; c += 1.25) { const P = []; for (const x of [x0, x1]) { const z = c + d * (x - (d > 0 ? x0 : x1)); if (z <= 0 && z >= -Lh) P.push([x, z]); } for (const z of [0, -Lh]) { const x = (z - c) / d + (d > 0 ? x0 : x1); if (x > x0 && x < x1) P.push([x, z]); } if (P.length > 1) k.rod([P[0][0], Y, P[0][1]], [P[1][0], Y, P[1][1]], .013, bar, 4); } } } });
 export const halls = (K, S, below) => beyond(K, S, below, [{ id: 'joan-xxiii', end: 1, rise: 4.6, outs: [{ wall: 'left', at: -8.4, name: 'Ctra. Santa Coloma' }, { wall: 'right', at: -8.4, name: 'Av. Joan XXIII' }] }]);
 
 export async function stage(K, S, P, cut) {
