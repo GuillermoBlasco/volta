@@ -51,7 +51,7 @@ function camera() {
     };
     return {
       feet: feet.map(b => [...sole(b, -.111), ...sole(b, .069)]),
-      held: F.feet && ['L', 'R'].map(s => F.feet.f[s].held && !F.feet.f[s].step),
+      held: F.feet.now && ['L', 'R'].map(s => F.feet.now[s].ground),
       car: !!F.car, y: F.y - (F.lift || 0), x: F.pos.x, z: F.pos.z, air: F.air, v: F.v, yaw: F.yaw,
       act: F.act?.name || '', g: F.ground(), drop: B.drop, hip: B.p[0].toArray(), eye: L.camera.position.toArray(),
       pts: ['handL', 'handR', 'head', 'shinL', 'shinR', 'footL', 'footR', 'bag'].map(n => B.P(n).toArray()),
@@ -134,11 +134,14 @@ try {
   await p.addInitScript(clock);
   await p.goto(`http://127.0.0.1:${server.port}/?as=${process.env.WHO || 'rosie'}`);
   await p.waitForFunction(() => window.LDN);
-  await p.waitForTimeout(5000); await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+  await p.locator('.start:enabled').click(); await p.waitForTimeout(1000);
   await p.evaluate(() => { LDN.ride(); LDN.fly = null; LDN.A.when('noon'); LDN.go(41.3901, 2.18172, 139.7); });
   await p.waitForTimeout(5000); await p.keyboard.press('z'); await p.waitForTimeout(3000); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   await p.evaluate(camera);
-  for (const spec of wanted) await take(spec);
+  for (const spec of wanted) {
+    if (errors.length) throw Error(`The game stopped before ${spec}: ${errors[0]}`);
+    await take(spec);
+  }
   console.log('errors', [...new Set(errors)].slice(0, 4));
 } catch (e) { console.error(e); process.exitCode = 1; }
 finally { await Promise.race([g.close(), new Promise(r => setTimeout(r, 3000))]); server.close(); }
