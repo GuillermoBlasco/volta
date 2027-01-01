@@ -60,8 +60,8 @@ export class Tunnels {
   }
   /** Puts a vehicle of the traffic on the road of its bore, if its street leads into one. half: metres from its middle to an axle. */
   sink(v, half) {
-    const b = this.s.bores.get(v.e); if (!b) { if (v.bore) { this.#mark(v, null); v.y = v.pitch = 0; } return; }
-    const f = b.find(v.x, v.z, b.half + 3), fx = Math.sin(v.yaw) * half, fz = -Math.cos(v.yaw) * half, at = (x, z) => this.depth(b, x, z) + H(x, z), y0 = at(v.x - fx, v.z - fz), y1 = at(v.x + fx, v.z + fz); this.#mark(v, b, f?.s ?? -1); v.y = (y0 + y1) / 2 - H(v.x, v.z); v.pitch = (y1 - y0) / (2 * half); v.steep = f ? b.slope(f.s) * Math.cos(v.yaw - b.yaw(f.s)) : 0;
+    let b = this.s.bores.get(v.e); if (!b) { if (v.bore) { this.#mark(v, null); v.y = v.pitch = 0; } return; }
+    let f; if (this.s.links.some(l => l.edge === v.e)) { /* from one slip road into the next */ ({ b, f } = this.#where(v.bore?.net === b.net ? v.bore : b, v.x, v.z)); } else f = b.find(v.x, v.z, b.half + 3); const fx = Math.sin(v.yaw) * half, fz = -Math.cos(v.yaw) * half, at = (x, z) => this.depth(b, x, z) + H(x, z), y0 = at(v.x - fx, v.z - fz), y1 = at(v.x + fx, v.z + fz); this.#mark(v, b, f?.s ?? -1); v.y = (y0 + y1) / 2 - H(v.x, v.z); v.pitch = (y1 - y0) / (2 * half); v.steep = f ? b.slope(f.s) * Math.cos(v.yaw - b.yaw(f.s)) : 0;
   }
   /** The car goes somewhere else, or she gets out of it. */
   forget(view) { this.on = this.last = null; this.#mark(this.car, null); if (view) view.den = null; }
@@ -81,7 +81,7 @@ export class Tunnels {
   }
   /** Once a frame: which bores are drawn, how their lamps look to the eye of the hour, and where no rain falls. */
   draw(camera, sky, exposure, lamp) {
-    if (!this.bores.length) return; this.#shine(lamp); const { x, z } = camera.position; for (const b of this.bores) { const [x0, z0, x1, z1] = b.box; b.group.visible = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < SEEN; const all = this.last?.net === b.net || this.guest?.net === b.net; for (const m of b.group.userData.hidden) m.visible = all; for (const m of b.group.userData.ends) m.visible = !all; }
+    if (!this.bores.length) return; this.#shine(lamp); const { x, z } = camera.position; for (const b of this.bores) { const [x0, z0, x1, z1] = b.own, all = this.last?.net === b.net || this.guest?.net === b.net; b.group.visible = all || Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < SEEN; for (const m of b.group.userData.hidden) m.visible = all; for (const m of b.group.userData.ends) m.visible = !all; }
     const { uLamp, uSky } = this.M.light, g = .42 / exposure; for (const [u, c] of [[uLamp, LAMP], [this.M.amberLight, AMBER]]) u.value.setRGB(c[0] * g, c[1] * g, c[2] * g); uSky.value.copy(sky.hemi.color).multiplyScalar(sky.scene.environmentIntensity);
     const b = this.guest || this.on, s = this.guest ? b.find(x, z, b.half + 3)?.s ?? -1 : this.at, roof = b && b.roofed(s); if (roof) { const m = Math.min(40, s - b.a + 4, b.b - s + 4), [mx, mz] = b.at(s), [dx, dz] = [Math.sin(b.yaw(s)), -Math.cos(b.yaw(s))]; sky.rain.shelter([mx, mz], [mx + dx * m, mz + dz * m], [mx - dz * 6, mz + dx * 6]); } else if (this.dry) sky.rain.shelter(); this.dry = roof;
   }

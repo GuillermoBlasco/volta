@@ -31,7 +31,8 @@ export class Bore {
     if (o.aside) { const P = this.p.map((q, i) => { const s = i * this.step, k = o.aside[0] * soft(s / SWAY) * soft((this.a + FADE - s) / FADE) + o.aside[1] * soft((this.long - s) / SWAY) * soft((s - this.b + FADE) / FADE), a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); this.p = P; }
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     if (main) this.#fork(); this.road = this.#lay(o);
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
+    const box = P => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0 - 6, z0 - 6, x1 + 6, z1 + 6]; };
+    this.box = box(this.p); this.own = main ? box(this.p.filter((_, i) => this.leaves ? i * this.step > this.rim - this.step : i * this.step < this.rim + this.step)) : this.box; /* own: round what is built of it */
   }
   /** The line of a slip road where it shares the main bore. */
   #beside(way) {
@@ -42,7 +43,7 @@ export class Bore {
   /** Finds where its outer and its inner wall part from the main bore (rim, nose), and opens the wall of that one between them. */
   #fork() {
     const M = this.main, dir = this.leaves ? 1 : -1, end = this.leaves ? this.long : 0, past = (s, k) => { const f = M.find(...this.at(s, k * this.half), 60); return !f || f.off * this.side > M.half; };
-    const leave = k => { let s = this.leaves ? 0 : this.long; while (!past(s, k) && (end - s) * dir > 0) s += dir; let a = s - dir, b = s; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (past(m, k)) b = m; else a = m; } return b; };
+    const leave = k => { let s = this.leaves ? 0 : this.long; while (!(past(s, k) && past(s + 10 * dir, k)) && (end - s) * dir > 0) s += dir; /* for good, and not only in a bend */ let a = s - dir, b = s; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (past(m, k)) b = m; else a = m; } return b; };
     this.rim = leave(this.side); this.nose = leave(-this.side); const on = (s, k) => M.find(...this.at(s, k * this.half), 60).s, [a, b] = [on(this.rim, this.side), on(this.nose, -this.side)].sort((p, q) => p - q);
     M.gaps.push({ k: this.side, a, b }); for (const [k, s] of [[this.side, this.rim], [-this.side, this.nose]]) this.gaps.push(this.leaves ? { k, a: -Infinity, b: s } : { k, a: s, b: Infinity }); M.kin.push(this); this.kin = M.kin;
   }

@@ -1,8 +1,8 @@
 // The way of one bus line through our streets, unpacked from public/data/transit/ways.json (tools/ways.py says how it is packed). No three.js here.
-const RANKS = 8, LEAD = 300;
+const RANKS = 8, LEAD = 300, MOUTH = 15;
 export class Way {
   /** o: one entry of ways.json, S: the street graph */
-  constructor(o, S) { this.o = o; this.line = o.l; this.op = o.op; this.dir = o.d; this.S = S; let m = 0; this.stops = o.s.map(d => (m += d) / 10); if (S.bores) for (const b of new Set(S.bores.values())) if (b.buses.includes(this.line)) this.under(b); }
+  constructor(o, S) { this.o = o; this.line = o.l; this.op = o.op; this.dir = o.d; this.S = S; let m = 0; this.stops = o.s.map(d => (m += d) / 10); if (S.bores) for (const b of [...new Set(S.bores.values()), ...S.links]) if (b.buses.includes(this.line)) this.under(b); }
   /** The pieces in driving order: { n: street * 2 + direction, m: metres where it begins, L } or, where we have no street, { P: [x, z, ...], C: metres at each point, m, L }. */
   get seq() {
     if (this.list) return this.list; const S = this.S, out = this.list = []; let m = 0; const Q = {}, end = (n, last) => { const e = n >> 1, d = n & 1; S.at(e, !!d === last ? S.len[e] : 0, Q); return [Q.x, Q.z]; };
@@ -16,6 +16,7 @@ export class Way {
   under(b) {
     const S = this.S, q = this.seq, on = b.up * 2 + 1, starts = r => r.n & 1 ? S.a[r.n >> 1] : S.b[r.n >> 1], near = q.findIndex((r, i) => r.n >> 1 === b.down && q[i + 1]?.P); let tail = [], end = q.findIndex((r, i) => i && q[i - 1].P && r.n >> 1 === b.up);
     if (end < 0 && near >= 0) { end = q.findIndex((r, i) => i > near && i < near + 6 && r.n !== undefined && starts(r) === S.b[b.up]); tail = [on]; }
+    if (b.link) { /* its stop stands at the mouth: the bus halts before the ramp */ const r = q[near]; if (r) this.stops = this.stops.map(s => s > r.m && s < r.m + r.L + MOUTH ? r.m : s); if (end < 0) { end = q.findIndex(r => r.n !== undefined && starts(r) === S.b[b.up]); tail = [on]; } }
     const lead = new Map([[S.a[b.down], [b.down * 2 + 1]]]), queue = [[S.a[b.down], 0]]; if (end < 0) return;
     for (const [node, far] of queue) for (const e of S.adj[node]) for (const d of [1, 0]) { const from = d ? S.a[e] : S.b[e]; if ((d ? S.b[e] : S.a[e]) !== node || !d && S.one[e] || S.rank[e] > RANKS || lead.has(from) || far + S.len[e] > LEAD) continue; lead.set(from, [e * 2 + d, ...lead.get(node)]); queue.push([from, far + S.len[e]]); }
     let i = -1, to, best = Infinity; const was = q[end].m;
