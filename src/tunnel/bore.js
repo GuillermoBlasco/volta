@@ -16,6 +16,9 @@ function even(line, step) {
   const long = far.at(-1), n = Math.round(long / step), out = []; for (let i = 0, k = 0; i <= n; i++) { const s = long * i / n; while (k < p.length - 2 && far[k + 1] < s) k++; const t = (s - far[k]) / (far[k + 1] - far[k] || 1); out.push([p[k][0] + (p[k + 1][0] - p[k][0]) * t, p[k][1] + (p[k + 1][1] - p[k][1]) * t]); }
   return { p: out, step: long / n, long };
 }
+const box = P => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0 - 6, z0 - 6, x1 + 6, z1 + 6]; };
+/** So many points of the line lie in one of a bore's `boxes`. */
+const PIECE = 12;
 const lengthOf = l => l.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - l[i][0], q[1] - l[i][1]), 0);
 /** The line without its first a and last b metres. */
 function trim(line, a, b) {
@@ -33,9 +36,9 @@ export class Bore {
     this.a = from ? from.a : lengthOf(down) - start + o.early; this.b = into ? this.long - into.long + into.b : this.long - (lengthOf(up) - stop) - o.late;
     if (o.aside) { const P = this.p.map((q, i) => { const s = i * this.step, k = o.aside[0] * soft(s / SWAY) * soft((this.a + FADE - s) / FADE) + o.aside[1] * soft((this.long - s) / SWAY) * soft((s - this.b + FADE) / FADE), a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); this.p = P; }
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
-    for (const f of this.forks) this.#fork(f); this.road = this.#lay(o);
-    const box = P => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0 - 6, z0 - 6, x1 + 6, z1 + 6]; };
-    this.box = box(this.p); this.own = box(this.p.filter((_, i) => this.forks.every(f => f.leaves ? i * this.step > f.rim - this.step : i * this.step < f.rim + this.step))); /* own: round what is built of it */
+    for (const f of this.forks) this.#fork(f);
+    this.box = box(this.p); /* where it has no roof, from south to north on its way: a and b as for the bore itself */ this.sky = (o.sky || []).map(g => ({ ...g, a: this.find(...g.from, 40).s, b: this.find(...g.to, 40).s })); this.road = this.#lay(o);
+    this.own = box(this.p.filter((_, i) => this.forks.every(f => f.leaves ? i * this.step > f.rim - this.step : i * this.step < f.rim + this.step))); /* own: round what is built of it */
   }
   /** The line of a slip road where it shares the main bore. */
   #beside(way, f) {
@@ -70,7 +73,7 @@ export class Bore {
     for (const g of cuts) { if (open) put(g.a, g.b); else put(at, g.a); at = g.b; } if (!open) put(at, Infinity); return out;
   }
   #lay(o) {
-    const from = this.forks.find(f => f.leaves), into = this.forks.find(f => !f.leaves), n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = from ? out + Math.ceil(from.nose / this.step) : out + Math.round(this.level[0] / this.step), last = into ? out + Math.floor(into.nose / this.step) : n - 1 + out - Math.round((this.level[1] ?? SIZE.level) / this.step), shared = h => { for (const { M, leaves } of this.forks) for (let i = leaves ? 0 : last; i <= (leaves ? first : h.length - 1); i++) h[i] = M.floor(clamp(M.find(...this.along((i - out) * this.step), 60)?.s ?? (leaves ? 0 : M.long), 0, M.long)); return h; }, top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step) return Infinity; const [x, z] = this.along(s), deep = Math.min(Infinity, ...(o.under || []).map(u => Math.hypot(x - u.x, z - u.z) < u.wide ? u.low : Infinity)); return Math.min(deep, ...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
+    const from = this.forks.find(f => f.leaves), into = this.forks.find(f => !f.leaves), n = this.p.length, out = 8, land = Array.from({ length: n + 2 * out }, (_, i) => this.ground(...this.along((i - out) * this.step))), first = from ? out + Math.ceil(from.nose / this.step) : out + Math.round(this.level[0] / this.step), last = into ? out + Math.floor(into.nose / this.step) : n - 1 + out - Math.round((this.level[1] ?? SIZE.level) / this.step), shared = h => { for (const { M, leaves } of this.forks) for (let i = leaves ? 0 : last; i <= (leaves ? first : h.length - 1); i++) h[i] = M.floor(clamp(M.find(...this.along((i - out) * this.step), 60)?.s ?? (leaves ? 0 : M.long), 0, M.long)); return h; }, top = land.map((_, i) => { const s = (i - out) * this.step; if (s < this.a - this.step || s > this.b + this.step || this.sky.some(g => s > g.a + this.step && s < g.b - this.step)) return Infinity; const [x, z] = this.along(s), deep = Math.min(Infinity, ...(o.under || []).map(u => Math.hypot(x - u.x, z - u.z) < u.wide ? u.low : Infinity)); return Math.min(deep, ...[-1, -.5, 0, .5, 1].map(k => this.ground(...this.at(s, k * (this.half + SIZE.wall))))) - SIZE.clear - SIZE.lid - SIZE.spare; });
     let h = shared(land.slice());
     const supports = [first];
     for (let i = first + 1; i <= last; i++) {
@@ -110,13 +113,30 @@ export class Bore {
   slope(s, r = 1.4) { return (this.floor(s + r) - this.floor(s - r)) / (2 * r); }
   /** From the road to the top of the slab over it. */
   get headroom() { return SIZE.clear + SIZE.lid; }
-  roofed(s) { return s > this.a && s < this.b; }
+  #covers; #boxes;
+  /** Boxes round short pieces of it, half its width to each side: a long one that runs aslant has half the town in its `box`. */
+  get boxes() { return this.#boxes ||= Array.from({ length: Math.ceil((this.p.length - 1) / PIECE) }, (_, i) => { const [x0, z0, x1, z1] = box(this.p.slice(i * PIECE, (i + 1) * PIECE + 1)), r = this.half + .1; return [x0 - r, z0 - r, x1 + r, z1 + r]; }); }
+  roofed(s) { return s > this.a && s < this.b && !this.sky.some(g => s >= g.a && s <= g.b); }
+  /** Its roofs as [from, to], with what belongs to another bore at a fork. */
+  get covers() { if (this.#covers) return this.#covers; const L = [this.a, ...this.sky.flatMap(g => [g.a, g.b]), this.b]; return this.#covers = L.flatMap((s, i) => i % 2 ? [] : [[s, L[i + 1]]]); }
+  /** The same, its own part only. */
+  get roofs() { const [p, q] = this.built; return this.covers.map(([a, b]) => [Math.max(a, p), Math.min(b, q)]).filter(([a, b]) => b > a); }
+  /** The roof over s, or the nearest one. */
+  cover(s) { const L = this.covers, far = ([a, b]) => Math.max(a - s, s - b, 0); return L.reduce((m, c) => far(c) < far(m) ? c : m); }
+  /** All that is open to the sky: its ramps, and where it has no roof (sky). */
+  get cuts() { return [...this.ends.map(([a, b]) => ({ a, b, look: this.looks[a ? 1 : 0] })), ...this.sky.map(g => ({ a: g.a, b: g.b, look: g.look, sky: g }))]; }
+  /** How far beside its line a cutting reaches on side k: to the outside of the wall, or up the steps of a bank (sky.bank metres wide, over ease metres at either end). */
+  bank(s, k) { const g = k > 0 && this.sky.find(g => g.bank && s > g.a && s < g.b); return g ? g.bank * soft((s - g.a - g.ease[0]) / 20) * soft((g.b - g.ease[1] - s) / 20) : 0; }
+  reach(s, k) { return k * (this.half + SIZE.wall + this.bank(s, k)); }
   /** All s where something is built: the steps of the line from a to b, with a and b themselves. */
   steps(a, b) { const L = [a]; for (let i = Math.ceil(a / this.step + .01); i * this.step < b - .01; i++) L.push(i * this.step); L.push(b); return L; }
   /** The open cuttings as four-cornered pieces of the map, edge to edge: [[x, z] x 4]. */
-  holes(off = this.half + SIZE.wall) { return this.ends.flatMap(([a, b]) => { const L = this.steps(a, b); return L.slice(1).map((s, i) => [this.at(L[i], -off), this.at(L[i], off), this.at(s, off), this.at(s, -off)]); }); }
+  holes() { return this.cuts.flatMap(({ a, b }) => this.#strips(this.steps(a, b))); }
+  /** The same for all of it that lies lower than y. */
+  below(y) { return this.#strips(this.steps(0, this.long)).filter((_, i) => this.floor((i + .5) * this.step) < y); }
+  #strips(L) { const P = (s, k) => this.at(s, this.reach(s, k)); return L.slice(1).map((s, i) => [P(L[i], -1), P(L[i], 1), P(s, 1), P(s, -1)]); }
   /** Its side walls for whatever drives in it, as [x, z, x, z]. */
   walls(off) { return [-1, 1].flatMap(k => this.runs(k, this.steps(0, this.long)).flatMap(L => L.slice(1).map((s, i) => [...this.at(L[i], k * off), ...this.at(s, k * off)]))); }
-  /** Both side walls as [x, z, x, z], from a to b, off metres from the middle. */
-  sides(off, a = 0, b = this.long) { const L = this.steps(a, b); return [-off, off].flatMap(k => L.slice(1).map((s, i) => [...this.at(L[i], k), ...this.at(s, k)])); }
+  /** Both edges of a cutting as [x, z, x, z], from a to b. */
+  sides(a, b) { const L = this.steps(a, b); return [-1, 1].flatMap(k => L.slice(1).map((s, i) => [...this.at(L[i], this.reach(L[i], k)), ...this.at(s, this.reach(s, k))])); }
 }

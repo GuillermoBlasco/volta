@@ -1,6 +1,6 @@
 // Barcelona beyond the cells that stand round the rider: the hills and the land to 60 km, the sea with its ships, 130 000 roofs, trees, lamps and headlights. Laid out by horizon-worker.js from the files of tools/horizon.py.
 // On the street the hills, what stands on them, the sea and the tallest towers are drawn. Everything else appears when the camera leaves the ground. See docs/HORIZON.md
-import { RAMPS } from './tunnel/cut.js';
+import { RAMPS, drain } from './tunnel/cut.js';
 import * as THREE from 'three';
 import { plainColour } from './lean.js';
 import { U, clamp, lerp } from './data.js';
@@ -199,7 +199,7 @@ export class Horizon {
   place(q) {
     if (q.kind === 'slope') { const t = new THREE.DataTexture(q.data, q.w, q.h, THREE.RGFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; this.r?.initTexture(t); this.u[q.level ? 'tSlopeB' : 'tSlope'].value = t; this.u.uStep.value.setComponent(q.level, q.step); }
     else if (q.kind === 'hills') { this.hills = new Hills(q.tiles, this.mGround, this.group, this.r); this.low = 'new'; }
-    else if (q.kind === 'sea') for (const [m, y, order, to] of this.sheets) { const g = new THREE.BufferGeometry(); const p = new Float32Array(q.p.length / 2 * 3); for (let i = 0, j = 0; i < q.p.length; i += 2, j += 3) { p[j] = q.p[i]; p[j + 1] = y; p[j + 2] = q.p[i + 1]; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const o = this.add(g, m, 0, 0, to); o.renderOrder = order; o.receiveShadow = false; if (m === this.mRiver) this.streaks = o; }
+    else if (q.kind === 'sea') for (const [m, y, order, to] of this.sheets) { const g = new THREE.BufferGeometry(); const p = new Float32Array(q.p.length / 2 * 3); for (let i = 0, j = 0; i < q.p.length; i += 2, j += 3) { p[j] = q.p[i]; p[j + 1] = y; p[j + 2] = q.p[i + 1]; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); /* its coarse edge runs under the quays, where the Ronda Litoral lies below the sea */ const o = this.add(drain(g), m, 0, 0, to); o.renderOrder = order; o.receiveShadow = false; if (m === this.mRiver) this.streaks = o; }
     else if (q.kind === 'tall') { const g = this.geo(this.box, { iA: q.a, iB: q.b }, 1e6); this.tall = this.add(g, this.mRoof, 0, 0, this.group); this.tall.frustumCulled = false; this.tall.receiveShadow = true; this.tall.userData = { all: q.a.length / 4, high: q.high }; }
     else if (q.kind === 'roofs') this.tile(this.add(this.geo(this.box, { iA: q.a, iB: q.b }, q.size * .75 + 60), this.mRoof, q.x, q.z), q, q.a.length / 4, 'roof');
     else if (q.kind === 'bits') this.tile(this.add(this.geo(this.box, { iA: q.a, iB: q.b }, q.size * .75 + 60), this.mRoof, q.x, q.z), q, q.a.length / 4, 'bits');
