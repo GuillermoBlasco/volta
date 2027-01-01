@@ -9,7 +9,7 @@ function join(S, b, down, up, e) {
   const from = S.b[down], to = S.a[up], s0 = b.find(S.nodes[from * 2], S.nodes[from * 2 + 1]).s, s1 = b.find(S.nodes[to * 2], S.nodes[to * 2 + 1]).s, flat = (a, c) => b.steps(a, c).flatMap(s => b.at(s, b.lead(s))), P = S.pts, of = P.of.bind(P), own = S.lines ??= new Map(), first = b.before.flat(), last = b.after.flat();
   if (!S.bores) { S.bores = new Map(); S.through = new Map(); P.of = i => own.get(i) || of(i); }
   own.set(e, flat(s0, s1)); /* the street that a slip road shares with the main bore is that one's */ if (!main || !leaves) own.set(down, [...first.slice(0, -2), ...flat(0, s0)]); if (!main || leaves) own.set(up, [...flat(s1, b.long), ...last.slice(2)]);
-  S.a[e] = from; S.b[e] = to; S.one[e] = 1; S.w[e] = 2 * b.drive; for (const k of ['name', 'rank', 'speed']) S[k][e] = S[k][down];
+  S.a[e] = from; S.b[e] = to; S.one[e] = b.both ? 0 : 1; S.w[e] = 2 * b.drive; for (const k of ['name', 'rank', 'speed']) S[k][e] = S[k][down];
   for (const i of [down, e, up]) { const p = own.get(i); let m = 0; for (let k = 2; k < p.length; k += 2) m += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]); S.len[i] = m; if (!S.bores.has(i)) S.bores.set(i, b); }
   for (const v of [from, to]) S.through.set(v, [...S.through.get(v) || [], e]);
 }
@@ -21,7 +21,7 @@ function beside(S, b, e) { for (let s = 0; s < S.len[e]; s += 2) { const q = S.a
 export function findBores(S, ground) {
   const bores = [], shut = new Set(), node = v => [S.nodes[v * 2], S.nodes[v * 2 + 1]], line = e => { const p = S.pts.of(e), L = []; for (let k = 0; k < p.length; k += 2) L.push([p[k], p[k + 1]]); return L; };
   for (const o of BORES) {
-    const way = o.way.map(([lon, lat]) => project(lat, lon)), by = (ends, [x, z]) => { let best = -1, bd = NEAR; for (let e = 0; e < S.n; e++) { if (!S.one[e]) continue; const [u, w] = node(ends[e]), d = Math.hypot(u - x, w - z); if (d < bd) { bd = d; best = e; } } return best; }, main = bores.find(b => b.id === (o.from || o.into)) || null; if ((o.from || o.into) && !main) continue; const down = o.from ? main.down : by(S.b, way[0]), up = o.into ? main.up : by(S.a, way.at(-1));
+    const way = o.way.map(([lon, lat]) => project(lat, lon)), by = (ends, [x, z]) => { let best = -1, bd = NEAR; for (let e = 0; e < S.n; e++) { if (!S.one[e] !== !!o.both) continue; const [u, w] = node(ends[e]), d = Math.hypot(u - x, w - z); if (d < bd) { bd = d; best = e; } } return best; }, main = bores.find(b => b.id === (o.from || o.into)) || null; if ((o.from || o.into) && !main) continue; const down = o.from ? main.down : by(S.b, way[0]), up = o.into ? main.up : by(S.a, way.at(-1));
     if (down < 0 || up < 0) { console.warn('tunnel: no street leads to ' + o.id); continue; }
     shut.add(down); shut.add(up); const b = new Bore(o, line(down), way, line(up), ground, main); bores.push(b); join(S, b, down, up, S.n + bores.length - 1);
   }

@@ -38,7 +38,7 @@ What `streets.json` has beyond the numbers the game always read, one entry for e
 
 - Edges of rank 6 are living streets. Only `surface=asphalt` gives them a carriageway, kerbs and asphalt instead of the district's road material. The kerbs are an estimate: the surface tag does not say whether the street is level. Other living streets and pedestrian streets keep wall-to-wall paving. The game does not add random rows of parked cars on living streets.
 - Edges of rank 11 are tracks and paths: `flush` is 1, the surface is gravel, 1 to 5 m wide. No cars, lamps, signals or stop lines.
-- Tunnels are left out, so a ring road ends where its tunnel or cover begins and starts again behind it. The exceptions are the tunnels under Plaça de Lesseps, Travessera de Dalt and Plaça d'Espanya, the Túnel de la Rovira, the Túnel de Mitre, the underpasses of Avinguda de l'Estatut de Catalunya and the Túnel de Glòries, which have their own data and code: [TUNNELS.md](TUNNELS.md).
+- Tunnels are left out, so a ring road ends where its tunnel or cover begins and starts again behind it. The exceptions are the tunnels under Plaça de Lesseps, Travessera de Dalt and Plaça d'Espanya, the Túnel de la Rovira, the Túnel de Mitre, the underpasses of Avinguda de l'Estatut de Catalunya, the Túnel de Glòries and the tunnel of Carretera de Miramar, which have their own data and code: [TUNNELS.md](TUNNELS.md).
 - Trees in the woods, on the scrub and in private gardens are placed by rule (steady for each place); all others come from the city's inventory.
 - Gardens: ground round houses that stand apart, up to the pavement. In Sarrià-Sant Gervasi and Pedralbes all ground between such houses that the map says nothing about.
 
