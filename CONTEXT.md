@@ -71,6 +71,12 @@ _Avoid_: pursuit
 
 **Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.
 
+**Fitted portrait**: A head matched to reference images, whose variations change the shape, skin, brows and eyes while keeping the fitted expression rig.
+
+**Game actor**: A character made from the shared MakeHuman mesh that can be exported for use in the game.
+
+**Character recipe**: The base and edited appearance of a fitted portrait or game actor, including the game actor’s seed but not clothes, pose or expression.
+
 **Worksite**: The street scene for one active municipal project, with a sign, equipment where space permits, and a daytime crew.
 
 **Stop mark**: The board beside the track where the front of a metro or FGC train has to stand at a platform.

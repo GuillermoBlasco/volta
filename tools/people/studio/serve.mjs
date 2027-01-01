@@ -1,142 +1,59 @@
-import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
+import { homedir } from 'node:os';
+import { basename, extname, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { expressions } from '../../../src/people/head/expressions.js';
-import { SHAPES } from '../../../src/people/head/shapes.js';
+import { renderAsset, serveModel } from './create/assets.mjs';
+import { serveRender } from './create/render.mjs';
+import { expressions } from './create/rig.mjs';
+import { library } from './library.mjs';
+import { packedHead } from './packed.mjs';
 
 const here = import.meta.dirname;
 const root = resolve(here, '../../..');
-const profile = process.argv[4] && resolve(process.argv[4]);
-const directory = profile || resolve(root, 'work/characters');
-const scene = resolve(directory, 'Studio.blend');
-const script = resolve(root, 'tools/blender/studio.py');
-const workerScript = profile ? resolve(profile, 'worker.py') : script;
-const { presets: profilePresets = {}, ...looks } = JSON.parse(readFileSync(resolve(profile || here, 'looks.json'), 'utf8'));
-const { styles, beards, initialStyle = 1, turnLimit = 40 } = looks;
-const pigments = JSON.parse(readFileSync(resolve(here, 'pigments.json'), 'utf8'));
-if (looks.pigment) pigments[0] = looks.pigment;
-const presets = {
-  Neutral: {},
-  Smile: { mood: [[0, 'smile', .9]] },
-  Skeptical: { mood: [[0, 'oneBrow']], shapes: [[0, { eyeLookOut_L: .65, eyeLookIn_R: .65 }]] },
-  Surprise: { mood: [[0, 'surprise']], shapes: [[0, { jawOpen: .34 }]] },
-  Frown: { mood: [[0, 'annoyed']], shapes: [[0, { mouthFrown: .42 }]] },
-  Pout: { mood: [[0, 'thinking']], shapes: [[0, { mouthPucker: 1, mouthPress: 0, mouthFrown: .42, jawOpen: .035 }]] },
-  Wink: { mood: [[0, 'politeSmile']], shapes: [[0, { eyeBlink_L: 1, eyeSquint: [0, .1], mouthSmile: [.86, .35] }]] },
-  'Eyes shut': { shapes: [[0, { eyeBlink: 1 }]] },
-};
-const poses = Object.keys(presets);
-const samples = poses.map(name => expressions(profilePresets[name] ?? presets[name]).at(.5));
-const channels = Object.fromEntries(SHAPES.map(key => [key, samples.map(face => face[key])]));
-const version = createHash('sha256').update(JSON.stringify([statSync(scene).mtimeMs, channels, pigments, looks]))
-  .update(profile ? readFileSync(workerScript) : '').update(readFileSync(script))
-  .update(readFileSync(resolve(root, 'tools/blender/expressions.py'))).digest('hex').slice(0, 12);
-const out = resolve(directory, 'studio', version);
-mkdirSync(out, { recursive: true });
-
-const host = process.argv[2] || '127.0.0.1';
-const port = Number(process.argv[3] || 4782);
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json',
+const args = process.argv.slice(2);
+const previewOnly = args[0] === '--create';
+if (previewOnly) args.shift();
+const host = args[0] || '127.0.0.1';
+const port = Number(args[1] || (previewOnly ? 4784 : 4782));
+const home = process.env.VOLTA_STUDIO || resolve(homedir(), 'Library/Application Support/Volta');
+const local = resolve(root, 'work/characters');
+const directory = args[2] ? resolve(args[2]) : existsSync(resolve(local, 'Studio.blend')) ? local : resolve(home, 'Heads');
+const cycles = process.env.CREATOR_CYCLES === '1';
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.bin': 'application/octet-stream' };
-const files = new Map();
-for (const name of ['studio.js', 'preview.js', 'mannequin.js', 'studio.css']) files.set('/' + name, resolve(here, name));
-files.set('/', resolve(here, 'index.html'));
+const files = new Map([['/', resolve(here, 'index.html')]]);
+for (const name of ['studio.js', 'preview.js', 'studio.css', 'mannequin.js', 'recipe.mjs', 'characters.js', 'pigments.json', 'create/editor.js',
+  'create/character.mjs', 'create/identity.mjs', 'create/complexion.js', 'create/iris.js', 'create/rig.mjs', 'create/portrait.js']) files.set('/' + name, resolve(here, name));
 for (const name of ['three.module.js', 'three.core.js']) files.set('/' + name, resolve(root, 'node_modules/three/build', name));
-for (const asset of ['mesh.json', 'face.bin', 'features.bin', 'eyes.png', 'hairRoots.bin',
-  ...styles.map((_, i) => `hair${i}.bin`), ...beards.map((_, i) => `beard${i}.bin`),
-  'skin0.jpg', 'skin1.jpg', 'skin2.jpg', 'skin3.jpg', 'lids0.png', 'lids1.png']) files.set('/' + asset, resolve(out, asset));
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit());
 
-const worker = spawn(process.env.BLENDER || 'blender', ['-b', '--disable-autoexec', scene, '--python-exit-code', '1', '-P', workerScript, '--', out],
-  { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
-worker.stdin.write(JSON.stringify(channels) + '\n');
-const cache = new Map();
-const waiting = new Map();
-const thumbnails = new Set();
-const featured = [...new Set([initialStyle, 0, 1, 2])].filter(i => styles[i] && styles[i] !== 'Bald');
-for (const pose of poses.keys()) {
-  for (const wet of [0, 1]) {
-    for (const style of featured) thumbnails.add([style, wet, pose, 100, 0, 0, 0, 0, 0].join('_'));
+const heads = new Map();
+if (!previewOnly) {
+  const reference = resolve(directory, 'Second-match');
+  const portrait = existsSync(resolve(reference, 'Studio.blend')) ? reference : resolve(directory, 'Second');
+  const folders = existsSync(resolve(directory, 'worker.py'))
+    ? [[basename(directory) === 'Second-match' ? 'reference' : 'second', directory]]
+    : [['original', directory], [portrait === reference ? 'reference' : 'second', portrait]];
+  for (const [id, folder] of folders) {
+    if (!existsSync(resolve(folder, 'Studio.blend'))) continue;
+    const prefix = heads.size ? `/${id}/` : '/';
+    heads.set(id, packedHead(folder, prefix, files));
   }
+  if (args[2] && !heads.size) throw new Error('No Studio.blend in the selected profile.');
 }
-for (const beard of beards.keys()) thumbnails.add([initialStyle, 0, 0, 100, 0, 0, 0, 0, beard].join('_'));
-for (const color of pigments.keys()) {
-  for (const wet of [0, 1]) {
-    for (const style of styles.keys()) thumbnails.add([style, wet, 0, 100, 0, 0, 0, color, 0].join('_'));
-  }
+const bases = {};
+const frames = new Map();
+for (const [id, ready] of heads) {
+  const { catalog, frame } = await ready;
+  bases[id] = { title: 'Original', ...catalog };
+  frames.set(catalog.prefix, frame);
 }
-const front = [...thumbnails];
-for (const wet of [0, 1]) for (const style of featured) front.push([style, wet, 0, 100, 0, 0, 1, 0, 0].join('_'));
-for (const key of front) {
-  const path = resolve(out, `${key}.png`);
-  const thumb = resolve(out, `${key}-thumb.png`);
-  if (existsSync(path) && (!thumbnails.has(key) || existsSync(thumb))) {
-    cache.set(key, { full: readFileSync(path), thumb: thumbnails.has(key) && readFileSync(thumb) });
-  }
+if (existsSync(resolve(process.env.MH || 'work/mpfb2/src/mpfb/data', '3dobjs/base.obj'))) {
+  bases.generated = { title: 'Game actor', poses: Object.keys(expressions), turnLimit: 180, cycles };
 }
-let current;
-let ready = false;
-
-function next() {
-  if (!ready || current) return;
-  current = waiting.keys().next().value ?? front.find(key => !cache.has(key));
-  if (current) worker.stdin.write(JSON.stringify(current.split('_').map(Number)) + '\n');
-}
-
-function image(res, data) {
-  res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400', 'Content-Length': data.length });
-  res.end(data);
-}
-
-createInterface({ input: worker.stdout }).on('line', line => {
-  if (line === 'studio:ready') {
-    ready = true;
-    console.log(`Studio ready: http://${host}:${port}/`);
-  } else if (line === 'studio:frame') {
-    const full = readFileSync(resolve(out, 'current.png'));
-    const thumb = thumbnails.has(current) && readFileSync(resolve(out, 'thumb.png'));
-    if (thumb) writeFileSync(resolve(out, `${current}-thumb.png`), thumb);
-    if (front.includes(current)) writeFileSync(resolve(out, `${current}.png`), full);
-    if (cache.size >= front.length + 20) cache.delete([...cache.keys()].find(key => !front.includes(key)));
-    const result = { full, thumb };
-    cache.set(current, result);
-    for (const [res, size] of waiting.get(current) || []) image(res, result[size]);
-    waiting.delete(current);
-    console.log(`Cycles: ${current} (${full.length} bytes)`);
-    current = null;
-  } else {
-    if (!ready || /error|exception/i.test(line)) console.log(line);
-    return;
-  }
-  next();
-});
-
-function frame(res, path, query) {
-  const values = path.split('_').map(Number);
-  const [style, wet, pose, strength, yaw, pitch] = values;
-  const color = query.get('color') ?? '0';
-  const beard = query.get('beard') ?? '0';
-  if (values.length !== 6 || values.join('_') !== path || !values.every(Number.isInteger) || !styles[style] ||
-      !poses[pose] || ![0, 1].includes(wet) || strength < 0 || strength > 100 || Math.abs(yaw) > turnLimit || Math.abs(pitch) > 12 ||
-      !/^\d$/.test(color) || !pigments[color] || !/^\d$/.test(beard) || !beards[beard]) {
-    return res.writeHead(400).end();
-  }
-  const key = `${path}_${query.get('detail') === '1' ? 1 : 0}_${color}_${beard}`;
-  const size = query.get('thumb') === '1' && thumbnails.has(key) ? 'thumb' : 'full';
-  if (cache.has(key)) return image(res, cache.get(key)[size]);
-  if (!waiting.has(key) && waiting.size >= 12) return res.writeHead(503).end();
-  if (!waiting.has(key)) waiting.set(key, new Map());
-  const clients = waiting.get(key);
-  clients.set(res, size);
-  res.on('close', () => {
-    clients.delete(res);
-    if (!clients.size) waiting.delete(key);
-  });
-  next();
-}
+if (!Object.keys(bases).length) throw new Error('Install a packed portrait or the MakeHuman data. See docs/FACES.md.');
+const characters = library(resolve(home, 'Characters'), bases);
 
 const server = createServer((req, res) => {
   const [path, query] = req.url.split('?');
@@ -144,24 +61,29 @@ const server = createServer((req, res) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   if (req.headers['sec-fetch-site'] === 'cross-site' && req.headers['sec-fetch-mode'] !== 'navigate') return res.writeHead(403).end();
-  if (path === '/studio.json') return res.writeHead(200, { 'Content-Type': types['.json'] }).end(JSON.stringify({ version, ...looks, poses, pigments }));
-  if (path.startsWith('/frame/')) return frame(res, path.slice(7), new URLSearchParams(query));
+  if (path === '/library') return characters(req, res);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
+  const json = data => res.writeHead(200, { 'Content-Type': types['.json'] }).end(JSON.stringify(data));
+  if (path === '/catalog.json') return json(bases);
+  if (path === '/second/' || (path === '/' && bases.reference && query === 'base=second')) {
+    return res.writeHead(302, { Location: bases.reference ? '/?base=reference' : '/?base=second' }).end();
+  }
+  if (path === '/create' || path === '/create/') return res.writeHead(302, { Location: new URLSearchParams(query).has('edit') ? '/?base=generated' : '/' }).end();
+  if (bases.generated && cycles && path === '/create/render' && req.method === 'GET') return serveRender(res, new URLSearchParams(query), renderAsset);
+  if (bases.generated && path.startsWith('/create/model/')) return serveModel(req, res, path.slice('/create/model/'.length));
+  for (const [prefix, frame] of frames) {
+    if (path === prefix + 'studio.json') return json(Object.values(bases).find(base => base.prefix === prefix));
+    if (path.startsWith(prefix + 'frame/')) return frame(res, path.slice(prefix.length + 6), new URLSearchParams(query));
+  }
   const file = files.get(path);
   if (!file || !existsSync(file)) return res.writeHead(404).end();
   const ext = extname(file);
   const data = readFileSync(file);
-  const gzip = /gzip/.test(req.headers['accept-encoding']) && ['.html', '.js', '.bin', '.css'].includes(ext);
+  const gzip = /gzip/.test(req.headers['accept-encoding']) && ['.mjs', '.js', '.bin', '.css'].includes(ext);
   if (gzip) res.setHeader('Content-Encoding', 'gzip');
-  if (file.startsWith(out + '/')) res.setHeader('Cache-Control', 'private, max-age=86400');
+  if (['.bin', '.png', '.jpg'].includes(ext)) res.setHeader('Cache-Control', 'private, max-age=86400');
   res.setHeader('Content-Type', types[ext]);
   res.end(gzip ? gzipSync(data, { level: 2 }) : data);
 });
-worker.on('exit', code => {
-  console.error(`Blender stopped (${code}). Restart the studio.`);
-  process.exit(code || 1);
-});
-process.on('exit', () => worker.kill());
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit());
-server.listen(port, host);
+server.listen(port, host, () => console.log(`Portrait studio: http://${host}:${port}/ · ${Object.keys(bases).join(', ')}`));

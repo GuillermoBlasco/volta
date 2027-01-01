@@ -3,31 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#20252d">
-  <title>Expression studio · Portrait and mannequin</title>
+  <meta name="theme-color" content="#232325">
+  <title>Portrait Studio</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="studio.css">
 </head>
-<body>
+<body data-mode="create">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="gem" viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M4 28c0-11 24-11 24 0Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  </svg>
+  <header class="masthead">
+    <nav class="roster" aria-label="Characters">
+      <button id="back" aria-label="Back" title="Previous character or view" disabled><svg><use href="#arrow"/></svg><span>Back</span></button>
+      <div id="character" role="group" aria-label="Switch character"></div>
+    </nav>
+    <nav id="modes" aria-label="Workspace">
+      <button id="create" aria-pressed="true">Create</button>
+      <button id="inspect" aria-pressed="false">Inspect</button>
+    </nav>
+    <div class="files">
+      <button id="library" title="Open library">Library</button>
+      <button id="new" aria-label="New character" title="New character"><svg><use href="#plus"/></svg>New</button>
+      <button class="primary" id="save-as">Save as…</button>
+      <button class="primary" id="save-changes" hidden>Save</button>
+    </div>
+  </header>
   <main>
-    <section class="stage" aria-label="Linked views">
+    <section class="stage" aria-label="Character preview">
       <div class="views">
-        <section class="view" aria-labelledby="model-title">
+        <section class="view model" aria-labelledby="model-title">
           <header>
             <h2 id="model-title">Mannequin</h2>
-            <button id="points" class="switch" role="switch" aria-checked="true" aria-label="Motion points" aria-describedby="point-help"><span>Motion </span>points<i></i></button>
+            <button id="points" class="switch" role="switch" aria-checked="true" aria-label="Motion points" aria-describedby="point-help"><span>Motion</span> points<i></i></button>
           </header>
           <div class="viewport" id="model-view" tabindex="0">
-            <div class="picture"><canvas id="mannequin" aria-label="Untextured Blender head"></canvas></div>
-            <span id="loading" role="status">Loading mesh…</span>
+            <div class="picture"><canvas id="mannequin" aria-label="Untextured head"></canvas></div>
           </div>
         </section>
-        <section class="view" aria-labelledby="portrait-title">
+        <section class="view portrait" aria-labelledby="portrait-title">
           <header>
             <h2 id="portrait-title">Portrait</h2>
             <span id="status" role="status">Loading…</span>
             <button id="retry" hidden>Try again</button>
-            <a id="save" hidden aria-label="Save transparent portrait PNG" title="Save transparent portrait PNG" download="Portrait.png"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Save PNG</span></a>
+            <a id="save" hidden aria-label="Save transparent portrait PNG" title="Save transparent portrait PNG" download="Portrait.png"><svg><use href="#download-icon"/></svg><span>Save PNG</span></a>
           </header>
           <div class="viewport" id="viewport" tabindex="0">
             <div class="picture" id="picture">
@@ -35,56 +58,115 @@
               <img id="render" alt="" draggable="false" hidden>
             </div>
           </div>
+          <button class="turn" id="left" aria-label="Turn left" title="Turn left"><svg><use href="#arrow"/></svg></button>
+          <button class="turn" id="right" aria-label="Turn right" title="Turn right"><svg><use href="#arrow"/></svg></button>
         </section>
       </div>
+      <span id="loading" role="status">Preparing portrait…</span>
       <div class="view-controls">
         <div id="meter" title="Distance from neutral, in millimetres. Turning the head does not count.">
           <span id="point-help">Points show surface movement from neutral, starting at 0.1 mm. Red marks 5 mm or more. Turns do not count.</span>
           <span class="scale" aria-hidden="true">0.1<i></i>5+ mm</span>
           <span id="peak">Peak 0.0 mm</span>
         </div>
-        <div class="toolbar" role="group" aria-label="Zoom and center both heads">
+        <span id="angles">Drag to turn</span>
+        <div class="toolbar" role="group" aria-label="Camera controls">
           <button id="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <button id="zoom" title="Reset zoom">1×</button>
-          <button id="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button id="in" aria-label="Zoom in" title="Zoom in"><svg><use href="#plus"/></svg></button>
           <button id="center" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
-        <span id="angles"><svg viewBox="0 0 24 24"><path d="M7 6 3 10l4 4M3 10h13m1 0 4 4-4 4M21 14H8"/></svg>Drag either head to turn</span>
       </div>
     </section>
-    <aside>
-      <section>
-        <header>
-          <h1 id="expression-title">Expression</h1>
-          <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>Reset all</button>
-        </header>
-        <div id="expressions" role="group" aria-labelledby="expression-title"></div>
-        <div class="intensity">
-          <label for="strength">Intensity</label>
-          <input type="range" min="0" max="100" value="100" id="strength" disabled>
-          <output for="strength">100%</output>
-          <button id="compare" aria-label="Hold to see neutral expression" disabled><svg viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M3 12h18M10 6h4v12h-4z"/></svg>Hold for neutral</button>
+    <aside aria-label="Character controls">
+      <header class="identity">
+        <div><h1 id="title">Character</h1><span id="record" role="status"></span></div>
+        <div class="history">
+          <button id="undo" disabled aria-label="Undo" title="Undo"><svg><use href="#undo-icon"/></svg></button>
+          <button id="redo" disabled aria-label="Redo" title="Redo"><svg><use href="#undo-icon"/></svg></button>
+          <button id="reset" aria-label="Reset all" title="Reset all">Reset</button>
         </div>
-      </section>
-      <section>
-        <header>
-          <h2 id="hair-title">Hair</h2>
-          <button id="rain" class="switch" role="switch" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M9 15H7a5 5 0 0 1-.2-10A6.2 6.2 0 0 1 18 7a4 4 0 1 1 0 8h-1M7 18l-1 2m7-6-2 5m6-1-1 2"/></svg><span>Rain</span><i></i></button>
-        </header>
-        <div class="gallery" id="cuts">
-          <div class="gallery-title"><span id="cut-title">Haircut</span><button aria-controls="hair" aria-expanded="false"></button></div>
-          <div id="hair" class="strip" role="group" aria-labelledby="cut-title"></div>
-        </div>
-        <div class="gallery" id="whiskers">
-          <div class="gallery-title"><span id="beard-title">Facial hair</span><button aria-controls="beards" aria-expanded="false"></button></div>
-          <div id="beards" class="strip" role="group" aria-labelledby="beard-title"></div>
-        </div>
-        <div class="color-label"><span id="color-title">Hair color</span><span id="color-name"></span></div>
-        <div id="colors" role="group" aria-labelledby="color-title" aria-describedby="color-help"></div>
-        <p id="color-help">Applies to the haircut and new facial hair. Original keeps its natural color.</p>
-      </section>
+      </header>
+      <nav id="categories" aria-label="Customize">
+        <button data-panel="identity-controls" aria-controls="identity-controls">Identity</button>
+        <button data-panel="face-controls" aria-controls="face-controls">Face</button>
+        <button data-panel="hair-controls" aria-controls="hair-controls">Hair</button>
+        <button data-panel="pose-controls" aria-controls="pose-controls" id="expression-title">Expression</button>
+      </nav>
+      <div class="panels">
+        <section id="identity-controls" hidden></section>
+        <section id="face-controls" hidden><div id="face"></div></section>
+        <section id="pose-controls" hidden>
+          <span id="pose-name" class="visually-hidden"></span>
+          <div id="expressions" role="group" aria-labelledby="expression-title"></div>
+          <div class="intensity">
+            <label for="strength">Intensity</label>
+            <input type="range" min="0" max="100" value="100" id="strength" disabled>
+            <output for="strength">100%</output>
+            <button id="compare" aria-label="Hold to see neutral expression" disabled>Hold for neutral</button>
+          </div>
+        </section>
+        <section id="hair-controls" hidden>
+          <div id="groom"></div>
+          <div id="packed-hair">
+            <div class="gallery" id="cuts">
+              <div class="gallery-title">
+                <span id="cut-title">Haircut</span>
+                <button aria-controls="hair" aria-expanded="false"></button>
+                <button id="rain" class="switch" role="switch" aria-checked="false"><span>Rain</span><i></i></button>
+              </div>
+              <div id="hair" class="strip" role="group" aria-labelledby="cut-title"></div>
+            </div>
+            <div class="gallery" id="whiskers">
+              <div class="gallery-title"><span id="beard-title">Facial hair</span><button aria-controls="beards" aria-expanded="false"></button></div>
+              <div id="beards" class="strip" role="group" aria-labelledby="beard-title"></div>
+            </div>
+            <div class="color-label"><span id="color-title">Hair color</span><span id="color-name"></span></div>
+            <div id="colors" role="group" aria-labelledby="color-title" aria-describedby="color-help"></div>
+            <p id="color-help">Applies to the haircut and new facial hair. Original keeps its natural color.</p>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <button id="recipe">Download recipe</button>
+        <button id="export" hidden>Export to Volta</button>
+        <button id="copy" hidden>Save as…</button>
+      </footer>
     </aside>
   </main>
+  <dialog id="browser" aria-labelledby="library-title">
+    <header><h2 id="library-title">Character library</h2><button aria-label="Close" data-close><svg><use href="#close"/></svg></button></header>
+    <div id="entries"></div>
+    <p id="empty">Save a character to keep it on this Mac and open it on another device.</p>
+    <div class="actions"><button id="import">Open recipe…</button><button id="add" class="primary">New character</button></div>
+  </dialog>
+  <dialog id="new-character" aria-labelledby="new-title">
+    <header><h2 id="new-title">New character</h2><button aria-label="Close" data-close><svg><use href="#close"/></svg></button></header>
+    <p>Start from a portrait or generate a new face. Your current edits stay in this tab.</p>
+    <div id="templates"></div>
+    <input id="file-input" type="file" accept=".json,application/json" hidden>
+    <div class="actions"><button id="open">Open recipe…</button><button data-close>Cancel</button></div>
+  </dialog>
+  <dialog id="naming" aria-labelledby="save-title">
+    <form id="name-form">
+      <h2 id="save-title">Save as a new character</h2>
+      <p>Save the face and hair in the private Mac library. Expressions and camera settings stay in the studio.</p>
+      <label for="name">Character name</label>
+      <input id="name" type="text" autocomplete="off" required maxlength="64">
+      <p id="problem" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save character</button></div>
+    </form>
+  </dialog>
+  <dialog id="download">
+    <form method="dialog">
+      <h2>Export to Volta</h2>
+      <p>Save the cast file in <code>tools/people/cast/</code>. Run this command from the project root to build the dressed character and its facial movements.</p>
+      <code id="command"></code>
+      <p>Keep a recipe to edit this face again. The preview angle and expression are not part of the cast.</p>
+      <div class="actions"><button value="cancel">Cancel</button><button class="primary" value="cast">Download cast file</button></div>
+    </form>
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
   <script type="module" src="studio.js"></script>
 </body>
 </html>

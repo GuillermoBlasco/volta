@@ -1,17 +1,22 @@
 import * as THREE from './three.module.js';
 import { mannequin } from './mannequin.js';
+import { irisShader } from './create/iris.js';
+import { complexion, skinShader } from './create/complexion.js';
 
 const previewSize = 960;
 
 const vertexShader = `
   attribute vec2 lids;
+  attribute vec3 skinCoord;
   attribute float slot, shadow;
+  varying vec3 patchCoord;
   varying vec2 tex, fold;
   varying float material, side, shade;
   varying vec3 n;
   void main() {
     tex = uv;
     fold = lids;
+    patchCoord = skinCoord;
     material = slot;
     shade = shadow;
     side = smoothstep(-.004, .004, position.x - .008);
@@ -23,6 +28,8 @@ const vertexShader = `
 const fragmentShader = `
   uniform sampler2D skin, lid, iris;
   uniform vec2 blink;
+  ${irisShader}
+  ${skinShader}
   varying vec2 tex, fold;
   varying float material, side, shade;
   varying vec3 n;
@@ -38,8 +45,9 @@ const fragmentShader = `
       #else
         base *= vec3(.83,.78,.77) + vec3(.40,.41,.42) * wrap;
       #endif
+      base = skinColor(base);
     } else if (material < 1.5) {
-      base = texture2D(iris, tex).rgb * (.66 + .43 * wrap);
+      base = eyeColor(tex, normal, wrap);
     } else if (material < 2.5) {
       base = vec3(.13,.045,.045) * (.6 + .4 * wrap);
     } else {
@@ -49,18 +57,20 @@ const fragmentShader = `
   }
 `;
 
-function face(data, meta, iris, details) {
+function face(data, meta, iris, details, optics, maps) {
   const { corners, vertices, points, blinks } = meta;
   const index = new Uint32Array(data, 0, corners);
   const attributes = new Int32Array(data, corners * 4, vertices * 6);
-  const xyz = new Int16Array(data, (corners + vertices * 6) * 4);
+  const start = (corners + vertices * 6) * 4;
+  const basis = meta.deltaScale ? new Float32Array(data, start, points * 3) : null;
+  const xyz = new Int16Array(data, start + (basis?.byteLength ?? 0));
   const geometry = new THREE.BufferGeometry();
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
   const position = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3);
   position.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('position', position);
   geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(vertices * 3), 3));
-  const layers = Array.from({ length: blinks.length + 3 }, () => new Float32Array(vertices * 3));
+  const layers = Array.from({ length: blinks.length + 3 + meta.sculpts.length }, () => new Float32Array(vertices * 3));
   const uv = [], lids = [], slot = [], shadow = [];
   const tones = meta.shadows ? new Uint8Array(data, data.byteLength - points) : null;
   const anchors = new Uint32Array(points);
@@ -71,15 +81,22 @@ function face(data, meta, iris, details) {
     if (tones) shadow.push(tones[attributes[offset]] / 255);
     uv.push(attributes[offset + 2] / 8192, attributes[offset + 3] / 8192);
     lids.push(attributes[offset + 4] / 8192, attributes[offset + 5] / 8192);
-    for (let k = 0; k < layers.length; k++) {
-      const p = 3 * (k * points + attributes[offset]);
-      for (let j = 0; j < 3; j++) layers[k][3 * i + j] = xyz[p + j] / 100000;
+    const p = 3 * attributes[offset];
+    if (basis) layers[0].set(basis.subarray(p, p + 3), 3 * i);
+    const first = basis ? 1 : 0;
+    for (let k = first; k < layers.length; k++) {
+      const index = p + 3 * (k - first) * points;
+      for (let j = 0; j < 3; j++) layers[k][3 * i + j] = xyz[index + j] / (meta.deltaScale ?? 100000);
     }
   }
   for (const [name, values, n] of [['slot', slot, 1], ['uv', uv, 2], ['lids', lids, 2]]) {
     geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, n));
   }
-  const uniforms = { iris: { value: iris }, skin: { value: null }, lid: { value: null }, blink: { value: new THREE.Vector2() } };
+  const uniforms = {
+    iris: { value: iris }, optics: { value: optics }, eyeLook: { value: new THREE.Vector3() },
+    skin: { value: null }, lid: { value: null }, blink: { value: new THREE.Vector2() },
+  };
+  const skin = complexion(geometry, layers[0], meta, maps, uniforms);
   if (tones) geometry.setAttribute('shadow', new THREE.Float32BufferAttribute(shadow, 1));
   const defines = tones ? { PORTRAIT_SHADOW: 1 } : {};
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines, side: THREE.DoubleSide }));
@@ -87,6 +104,18 @@ function face(data, meta, iris, details) {
   const [offset, gain] = meta.lidResponse ?? [0, 1];
   const lidWeight = blink => THREE.MathUtils.clamp((blink - offset) * gain, 0, 1);
   mesh.add(features.lines);
+  const rest = layers[0].slice();
+  function sculpt(look) {
+    skin.apply(look);
+    features.density((look['Brow density'] ?? 0) / 100);
+    rest.set(layers[0]);
+    meta.sculpts.forEach((key, i) => {
+      if (!look[key]) return;
+      const delta = layers[blinks.length + 3 + i];
+      const amount = look[key] / 100;
+      for (let j = 0; j < delta.length; j++) rest[j] += amount * delta[j];
+    });
+  }
   function deform(weights) {
     let left = 0, right = 0;
     for (let i = 0; i < weights.length; i++) {
@@ -94,8 +123,9 @@ function face(data, meta, iris, details) {
       right += weights[i] * blinks[i][1];
     }
     uniforms.blink.value.set(lidWeight(left), lidWeight(right));
+    skin.pose(weights);
     const mix = [...weights, 4 * left * (1 - left), 4 * right * (1 - right)];
-    position.array.set(layers[0]);
+    position.array.set(rest);
     mix.forEach((value, i) => {
       if (!value) return;
       const delta = layers[i + 1];
@@ -105,11 +135,11 @@ function face(data, meta, iris, details) {
     features.follow(position.array, left, right);
     geometry.computeVertexNormals();
   }
-  return { mesh, uniforms, deform, anchors, position, rest: layers[0], lidArcs: layers.slice(-2) };
+  return { mesh, uniforms, sculpt, deform, anchors, position, rest, lidArcs: layers.slice(blinks.length + 1, blinks.length + 3) };
 }
 
 /** Follow a face vertex or a weighted point inside a skin triangle. Blink angles rotate six-point lashes about their roots. */
-function facialHair(data, anchors, dyed = false, { featureRoots, lashTurns = [] } = {}) {
+function facialHair(data, anchors, dyed = false, { featureRoots, lashTurns = [], brows = [] } = {}) {
   const records = new Int16Array(data);
   const count = records.length / 7;
   const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -158,7 +188,14 @@ function facialHair(data, anchors, dyed = false, { featureRoots, lashTurns = [] 
     }
     positions.needsUpdate = true;
   }
-  return { lines, follow };
+  function density(value) {
+    const color = geometry.getAttribute('color');
+    for (const [start, end] of brows) {
+      for (let i = start; i < end; i++) color.setW(i, colors[i * 4 + 3] * (1 + value * .84));
+    }
+    color.needsUpdate = true;
+  }
+  return { lines, follow, density };
 }
 
 /** Each instance draws one tapered ribbon. Its two sides use the same wet-adjusted center and tangent. */
@@ -259,7 +296,7 @@ function groom(data, order, smooth = false) {
 export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
   const { version, pigments, styles, beards, roots: rooted } = catalog;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const url = name => `${name}?v=${version}`;
+  const url = name => `${catalog.prefix}${name}?v=${version}`;
   const loader = new THREE.TextureLoader();
   const texture = name => loader.loadAsync(url(name));
   async function binary(name) {
@@ -286,13 +323,13 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
       loading.delete(name);
     }
   }
-  const [meta, vertices, iris, details, roots, weather] = await Promise.all([
+  const [meta, vertices, iris, details, roots, weather, optics, maps] = await Promise.all([
     fetch(url('mesh.json')).then(r => r.json()), binary('face.bin'), texture('eyes.png'), binary('features.bin'),
     rooted.length ? binary('hairRoots.bin').then(data => groom(data, 1)) : null,
     Promise.all((catalog.singleSkin ? [0] : [0, 1]).map(i => Promise.all([texture(`skin${i}.jpg`), texture(`lids${i}.png`)]))),
-    load(cutFile(initial.style), haircut(initial.style)),
+    texture('optics.png'), binary('complexion.bin'), load(cutFile(initial.style), haircut(initial.style)),
   ]);
-  const model = face(vertices, meta, iris, details);
+  const model = face(vertices, meta, iris, details, optics, maps);
   const whiskers = beard => data => {
     const { lines, follow } = facialHair(data, model.anchors, beard !== 0);
     lines.userData.follow = follow;
@@ -315,10 +352,30 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
   camera.projectionMatrix.elements[8] = 2 * meta.shift[0];
   camera.projectionMatrix.elements[9] = 2 * meta.shift[1];
   renderer.setSize(previewSize, previewSize, false);
-  let previous;
-  return ({ style, beard, wet, color, yaw, pitch, points }, weights, showPortrait) => {
-    const changed = weights.some((weight, i) => weight !== previous?.[i]);
+  const thumbnails = new Map();
+  function thumbnail(name, shape) {
+    if (!thumbnails.has(name)) {
+      model.sculpt(shape);
+      model.deform(meta.blinks.map(() => 0));
+      head.rotation.set(0, 0, 0);
+      drawClay(head, camera, false, true);
+      const tile = document.createElement('canvas');
+      tile.width = 136;
+      tile.height = 172;
+      const size = clayCanvas.width;
+      tile.getContext('2d').drawImage(clayCanvas, .2 * size, .13 * size, .6 * size, .76 * size, 0, 0, 136, 172);
+      thumbnails.set(name, tile);
+      identity = null;
+    }
+    return thumbnails.get(name);
+  }
+  let previous, identity;
+  function view(look, { yaw, pitch, points }, weights, showPortrait) {
+    const { style, beard, wet, color } = look;
+    const changed = look !== identity || weights.some((weight, i) => weight !== previous?.[i]);
+    if (look !== identity) model.sculpt(look);
     if (changed) model.deform(weights);
+    identity = look;
     previous = weights;
     head.rotation.set(pitch * Math.PI / 180, 0, yaw * Math.PI / 180, 'ZYX');
     const peak = drawClay(head, camera, points, changed);
@@ -361,5 +418,6 @@ export async function preview(canvas, clayCanvas, catalog, initial, redraw) {
     model.uniforms.lid.value = lid;
     renderer.render(scene, camera);
     return { peak, ready: true };
-  };
+  }
+  return { view, thumbnail };
 }
