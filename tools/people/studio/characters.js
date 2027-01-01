@@ -1,6 +1,6 @@
 import { castFile, generate, readCharacter } from './create/character.mjs';
 import { freshSeed, portraitLook } from './create/identity.mjs';
-import { originalLook, readRecipe } from './recipe.mjs';
+import { originalLook, portraitFrame, readRecipe } from './recipe.mjs';
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'volta.character.v1';
@@ -37,13 +37,6 @@ function lastGenerated() {
     if (last) return readCharacter(last);
   } catch { notice('Could not restore the last face. Open a saved recipe to recover it.'); }
   return generate(92011);
-}
-
-export function portraitFrame(base, look = {}, pose = 0, strength = 100, yaw = 0, pitch = 0) {
-  const { style = base.initialStyle, wet = 0, color = 0, beard = 0 } = look;
-  const shape = [...base.sculpts, ...base.details].map(key => look[key] ?? 0);
-  const frame = `${base.prefix}frame/${style}_${wet}_${pose}_${strength}_${yaw}_${pitch}?v=${base.version}&color=${color}&beard=${beard}`;
-  return shape.some(Boolean) ? frame + '&shape=' + shape.join(',') : frame;
 }
 
 function likeness(base, entry) {

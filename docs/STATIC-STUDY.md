@@ -28,6 +28,14 @@ prediction/v4_0/landmarks/head/vit_large/{model.tflite,metadata.json}
 prediction/v4_0/gmr/head/vit_large/{model.tflite,metadata.json}
 ```
 
+To measure the hair outline, also install Google's [selfie multiclass model](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf) (Apache 2.0, 16 MB). Without it, the importer skips that measurement.
+
+```sh
+mkdir -p ~/.cache/gnm/segment
+curl -fL https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite \
+  -o ~/.cache/gnm/segment/selfie_multiclass_256x256.tflite
+```
+
 Do not substitute a different head topology. The eye margins, skin UVs and vertex groups depend on this version. Install [GNM Body](PEOPLE.md#gnm-source) at `work/gnm/gnm_body.npz` or set `GNM_BODY` to the file path. Both dresses require it for the continuous neck, shoulders, arms and hands. The suit can use it for an exposed hand. Without it, the suit has both hands in pockets. Use `--blender /path/to/blender` if the executable is not on `PATH`.
 
 ## Run
@@ -99,7 +107,7 @@ These masks apply to skin color and relief, not the landmark solve. They fade at
 
 For example, set `"style": {"hair":"ponytail", "outfit":"evening", "drops":true, "lighting":"stage", "makeup":0.8, "teeth":0.6}` in the recipe.
 
-- `hair` selects swept hair (`true`, the default), bald (`false`), `"ponytail"` or half-up `"waves"`. Scalp controls are `melanin` (0–1), `density` (0–2), `flyaways` (0–4) and an integer `seed` (0–4294967295).
+- `hair` selects swept hair (`true`, the default), bald (`false`), `"ponytail"` or half-up `"waves"`. Scalp controls are `melanin` (0–1), `density` (0–2), `flyaways` (0–4) and an integer `seed` (0–4294967295). For swept hair, `volume` (0.4–1.2, default 1) scales its height above the skull. It keeps the front of the hairline and the hair below the ears. Set it from the crown and side values of a [tuning run](#tune-against-the-fitting-photos).
 - `beard` selects no strands (`false`, the default), a full beard (`true`) or a shorter beard with a softer cheek edge (`"trimmed"`). `grey` sets the grey fraction. A photographed beard remains in the skin texture even with strands off.
 - `outfit` selects a jacket over a V-neck (`"suit"`, the default) or a round neck (`"crewneck"`), a one-shoulder dress (`"evening"`) or a square-neck dress (`"crosswaist"`). `width` scales the outfit (0.8–1.2). Set `drops` to `true` for gold earrings or `"crystal"` for long faceted drops.
 - `lighting` selects `"studio"` (default), `"stage"`, `"softbox"` or `"cinema"`. The cinema set uses a warm key, cool fill and blurred background lights. Only this set uses `portrait_yaw` (−35° to 35°, default −18°) to place the portrait camera, orient the lights and set the full-length angle. Positive angles put the camera on the right as seen from the front. The comparison camera is always independent.
@@ -116,6 +124,42 @@ Open `Character.blend` in Blender. It contains the meshes, hair, lighting, camer
 With `check`, compare `Reference.png` (photo crop) and `Comparison.png` (render) in `Side-by-side.png`. In `--portrait-only` mode, the importer keeps the crop and measurements but skips the comparison render and board. Inspect the eyes, nose, jaw, hairline and silhouettes, not just the measurements. The original lighting and expression can differ. The comparison camera can roll the whole scene; it does not pose the body to match the photo.
 
 `measurements.json` reports distances in pixels on a 448 × 448 crop. The fitting errors describe views used to estimate the head. For the check, the importer freezes the face before running the landmark detector on the reserved view. It uses every third eligible landmark index to estimate a camera for each head and scores the remaining points. It reports the median and 90th percentile for the GNM mean head and the fitted head. These are control-mesh projection errors against one detector, not physical measurements, a likeness percentage or a comparison of rendered pixels. The fitted head includes the selected expression and manual corrections. The mean head is neutral.
+
+## Tune against the fitting photos
+
+Use `--tune` while you change a recipe. It skips the stills and renders each fitting photo from its solved camera at 896 pixels. It takes about three minutes for four photos on an M5 Pro.
+
+```sh
+work/study-env/bin/python tools/people/portraits/capture.py \
+  "$study/Photos" "$study/Tune-1" --recipe "$study/views.json" --tune
+```
+
+The reserved photo stays unmeasured in this mode. Keep it that way: a photo that guides the changes cannot also test them. Run without `--tune` once the recipe is ready. That run scores the reserved photo in `Check.png`.
+
+`Tuning.png` shows up to six photos, worst first. `measurements.json` has every photo under `render`. Pixels refer to the 448-pixel crop.
+
+- **Landmarks** compare the detector's points on the photo and on the finished render. `x` is positive to the right of the image and `y` is positive down, from the photo to the render. Points behind hair, a microphone, an occlusion or the far side of the head do not count. The expected offset between the chosen expression and the one in each fitting photo is removed.
+- **shared_moves** finds one 3D move per region that explains all the photos, in millimetres from the photo to the render. `agreement` is the share of the error it explains, from 0 to 1. Only change the shape of a region when the agreement is high. A low value usually means a different expression, light or a detector error.
+- **outline** gives the distance from the photo's outline to the render's, in millimetres. Positive hair stands out too far. Left and right refer to the image. `mask_error_mm` is the error of the photo mask, measured on the render, where Blender supplies the exact mask. Ignore a value that is not clearly larger than its mask error. An edge that runs along the line from the face can read up to 1.5 times too long.
+- **color_difference** compares the skin after removing broad light and exposure. It also rises with misaligned features. Use it to compare runs, not as a skin tone error.
+
+A correction such as `resting_smile` moves the mouth away from the photos on purpose, so its landmarks score worse. In the reserved photo the expression is not removed: raised brows appear as a forehead error. The collar and clothes have no photo measurement because head crops cut them off.
+
+## Compare before and after
+
+Every run except `--portrait-only` saves front, 45°, side and back views in `Views/`, with an exact mask of the skin, hair, clothes and accessories. Compare two runs:
+
+```sh
+work/study-env/bin/python tools/people/portraits/before_after.py "$study/Tune-1" "$study/Tune-2" "$study/Tune-1-2.png"
+```
+
+The board shows the eight most changed views and enlarges the largest change. The JSON file beside it has the changed share of each part and, for scored runs, the change in landmark error. Check that only the intended part changed. Two runs with the same recipe, models and `GNM_BODY` give 0%. A change in an untouched part is real.
+
+For a scene that you edited in Blender or built before these views existed, render the same four angles:
+
+```sh
+blender -b "$study/Still/Character.blend" -P tools/people/portraits/views.py -- "$study/Edited"
+```
 
 ## What still needs an artist
 

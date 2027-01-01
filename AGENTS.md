@@ -18,6 +18,8 @@ To [check the library](docs/FACES.md#private-mac-library), run `CREATOR_CYCLES=1
 
 For a [static study](docs/STATIC-STUDY.md), run `tools/people/portraits/capture.py` from the root with private photos, a ZIP or a short clip and a new output directory. Reserve one view for `check`. Reopen `Character.blend` after the importer removes its temporary textures. Render the portrait and inspect the eyes, neck join, profile, feet and `Side-by-side.png`. With `expression_mix` or `gaze`, compare the pupils, lash roots and lip contact in the portrait and front views. Check the chest below the collar for `crewneck`. For either dress, install GNM Body. Check the shoulder seam and ponytail in profile for `evening`. For `crosswaist`, check the straps under the waves, the hands beside the skirt and both heels. With `occlusions`, check the skin at both temples and cheeks. Keep the originals and output outside Git. No game or studio server is needed.
 
+To [tune a static study](docs/STATIC-STUDY.md#tune-against-the-fitting-photos), use `--tune` and read only `Tuning.png` and `measurements.json`. Never tune against the reserved photo. After each change, run `before_after.py` on the two runs and check that only the intended part changed. Keep `GNM_BODY` the same: two identical runs must show 0%. Stop after five rounds without a clear gain.
+
 For [age changes](docs/STATIC-STUDY.md#make-the-same-person-younger-or-older), use `--source-age 49 --age 29 49 69 --neutral --portrait-only`. Check that the mouth stays at rest and the eyes, nose, lip edges and camera do not move. Rebuild a target from a different age's saved recipe and the original photos. Compare the geometry and packed skin maps with the first build.
 
 ## Before opening a pull request

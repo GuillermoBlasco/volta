@@ -46,8 +46,12 @@ def observations(images, models, detect, indices):
 
 
 def intrinsics(focal):
-    """The focal length is relative to the width of the upright square, not the uncropped sensor."""
-    return np.array([[SIZE * focal, 0, SIZE / 2], [0, SIZE * focal, SIZE / 2], [0, 0, 1.]])
+    """The focal length is relative to the width of the upright square, not the uncropped sensor.
+
+    Landmarks count from the center of the first pixel, so the optical axis is half a pixel short of SIZE / 2.
+    """
+    middle = (SIZE - 1) / 2
+    return np.array([[SIZE * focal, 0, middle], [0, SIZE * focal, middle], [0, 0, 1.]])
 
 
 def camera(points, pixels, visible, focal, pose=None):
@@ -213,16 +217,20 @@ def resting_smile(head, points, amount):
     points[:, 2] += amount * .00053 * close * groups['lower_lip'] * np.exp(-(height / 6) ** 2)
 
 
-def still(head, views, recipe):
-    """Bake one expression from the fitted views of the same identity. A missing mix selects the first view."""
-    style = recipe.get('style', {})
-    points = views[0]
+def expression(views, recipe):
+    """Combine the fitted views of the same identity. A missing mix selects the first view."""
     if 'expression_mix' in recipe:
         weights = recipe['expression_mix']
         if (not isinstance(weights, list) or len(weights) != len(views) or
                 not all(type(w) in (float, int) and 0 <= w <= 1 for w in weights) or abs(sum(weights) - 1) > 1e-6):
             raise ValueError('Use one nonnegative expression weight per fitting view, adding up to one.')
-        points = np.average(views, axis=0, weights=weights)
+        return np.average(views, axis=0, weights=weights)
+    return views[0]
+
+
+def still(head, points, recipe):
+    """Apply the manual corrections to a fitted expression. The input stays unchanged."""
+    style = recipe.get('style', {})
     vertices = finish(head, points, style.get('lid', 0), style.get('teeth', 0),
                       style.get('lower_teeth_mm', 0), style.get('rounding', 0))
     if style.get('resting_smile'):

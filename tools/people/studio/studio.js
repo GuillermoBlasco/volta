@@ -1,5 +1,6 @@
-import { characters, notice, portraitFrame } from './characters.js';
+import { characters, notice } from './characters.js';
 import { editor } from './create/editor.js';
+import { portraitFrame } from './recipe.mjs';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), views = document.querySelectorAll('.viewport');

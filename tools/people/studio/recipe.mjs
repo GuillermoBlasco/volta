@@ -5,6 +5,13 @@ export function originalLook({ initialStyle, sculpts, details }) {
   return { style: initialStyle, beard: 0, color: 0, wet: 0, ...Object.fromEntries([...sculpts, ...details].map(key => [key, 0])) };
 }
 
+export function portraitFrame(base, look = {}, pose = 0, strength = 100, yaw = 0, pitch = 0) {
+  const { style = base.initialStyle, wet = 0, color = 0, beard = 0 } = look;
+  const shape = [...base.sculpts, ...base.details].map(key => look[key] ?? 0);
+  const frame = `${base.prefix}frame/${style}_${wet}_${pose}_${strength}_${yaw}_${pitch}?v=${base.version}&color=${color}&beard=${beard}`;
+  return shape.some(Boolean) ? frame + '&shape=' + shape.join(',') : frame;
+}
+
 /** A version 1 file without a base is a standalone generator recipe. Never accept a file path or Blender code. */
 export function readRecipe(data, bases) {
   if (data?.version !== 1) throw new Error('Choose a character recipe from this studio.');
