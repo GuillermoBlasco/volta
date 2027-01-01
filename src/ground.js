@@ -125,7 +125,7 @@ export function buildGround(head, T, scene) {
   // the water lies on the right of every bank line. A quay is a stone edge one can look over; a beach (bankkind 1) has none
   const E = new Strips(), B = pack.lines('bank'), sandy = pack.get('bankkind'); for (let i = 0; i < B.n; i++) { const l = B.of(i); if (sandy[i]) continue; E.add(l, 0, KERB + .03, 0, WATER - 1); E.add(l, -.5, KERB + .03, 0, KERB + .03); }
   const P = pack.lines('parapet'); for (let i = 0; i < P.n; i++) { const l = P.of(i); if (channel && l[0] > 860 && l[0] < 1040 && l[1] > 2400 && l[1] < 2500) continue; for (const o of [.16, -.16]) E.add(l, o, 1.08, o, -1.5); E.add(l, -.22, 1.08, .22, 1.08); E.add(l, .22, 1.08, .22, .96); E.add(l, -.22, 1.08, -.22, .96); }
-  const PE = pack.lines('pondedge'); for (const l of [...Array.from({ length: PE.n }, (_, i) => PE.of(i)), ...bare(pack.get('pond.v'), pack.get('pond.i'), PE)]) E.add(l, 0, KERB, 0, hollow(l, Infinity, H, 3) ? -.47 : -3); /* over a tunnel the bank ends just under the water */
+  const PE = pack.lines('pondedge'); for (const l of [...Array.from({ length: PE.n }, (_, i) => PE.of(i)), ...bare(pack)]) E.add(l, 0, KERB, 0, hollow(l, Infinity, H, 3) ? -.47 : -3); /* over a tunnel the bank ends just under the water */
   yield; const casts = m => { if (m) { m.castShadow = true; m.customDepthMaterial = lyingDepth(); } };
   casts(put(E, wall, 0)); yield; raw('bridge', -1.5, under); yield;
   // railway viaducts
@@ -141,12 +141,21 @@ export function buildGround(head, T, scene) {
 const trianglesOf = (index, v) => Float32Array.from({ length: index.length * 2 }, (_, i) => v[index[i >> 1] * 2 + (i & 1)]);
 /** Is v the edge of a cell? */
 const rim = v => Math.abs(v / CELL - Math.round(v / CELL)) < 1e-4;
-/** The edges of a cell's ponds that the map has no bank for: it has none outside the municipality. Without one the sky shows between land and water. Edges on the rim of the cell are left out, the water goes on there. */
-function bare(v, I, lines) {
-  const key = (x, z) => Math.round(x * 20) + ',' + Math.round(z * 20), of = i => key(v[i * 2], v[i * 2 + 1]), known = new Set(), edges = new Map();
-  for (let i = 0; i < lines.n; i++) { const l = lines.of(i); for (let k = 0; k < l.length; k += 2) known.add(key(l[k], l[k + 1])); }
-  for (let i = 0; i < I.length; i++) { const a = I[i], b = I[i % 3 === 2 ? i - 2 : i + 1], k = [of(a), of(b)].sort().join(' '); edges.set(k, edges.has(k) ? null : [a, b]); }
-  return [...edges.values()].filter(e => e && !e.some(i => known.has(of(i)))).map(([a, b]) => [v[a * 2], v[a * 2 + 1], v[b * 2], v[b * 2 + 1]]).filter(([x, z, u, w]) => !(Math.abs(x - u) < .01 && rim(x)) && !(Math.abs(z - w) < .01 && rim(z)));
+/** The stretches of a cell's pond edges that the map has no bank for: it has none outside the municipality. Without one the sky shows between land and water. None on the rim of the cell, where the water goes on, and none under a bridge, where its stone would lie across the road. */
+function bare(pack) {
+  const v = pack.get('pond.v'), I = pack.get('pond.i'), B = pack.get('bridge.v'), J = pack.get('bridge.i'), L = pack.lines('pondedge'), STEP = .25, key = i => Math.round(v[i * 2] * 50) + ',' + Math.round(v[i * 2 + 1] * 50), edges = new Map(), banks = [], decks = [], out = [];
+  for (let i = 0; i < L.n; i++) { const l = L.of(i); for (let k = 2; k < l.length; k += 2) banks.push([l[k - 2], l[k - 1], l[k], l[k + 1]]); }
+  for (let i = 0; i < J.length; i += 3) decks.push([0, 1, 2].flatMap(k => [B[J[i + k] * 2], B[J[i + k] * 2 + 1]]));
+  for (let i = 0; i < I.length; i++) { const a = I[i], b = I[i % 3 === 2 ? i - 2 : i + 1], k = [key(a), key(b)].sort().join(' '); edges.set(k, edges.has(k) ? null : [a, b]); }
+  const banked = ([a, b, c, d], x, z) => { const u = c - a, w = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * w) / (u * u + w * w || 1))); return Math.hypot(a + u * t - x, b + w * t - z) < .25; }; // the map's banks are up to .2 m straighter than its water
+  const bridged = (t, x, z) => { let left = 0, right = 0; for (let k = 0; k < 6; k += 2) { const m = (k + 2) % 6, d = (t[m] - t[k]) * (z - t[k + 1]) - (t[m + 1] - t[k + 1]) * (x - t[k]); if (d > 0) left++; if (d < 0) right++; } return !left || !right; };
+  for (const e of edges.values()) {
+    if (!e) continue; const x = v[e[0] * 2], z = v[e[0] * 2 + 1], dx = v[e[1] * 2] - x, dz = v[e[1] * 2 + 1] - z; if (Math.abs(dx) < .01 && rim(x) || Math.abs(dz) < .01 && rim(z)) continue;
+    const beside = q => { let a = 0, b = 0, c = 0, d = 0; for (let k = 0; k < q.length; k += 2) { a += q[k] < Math.min(x, x + dx) - .25; b += q[k] > Math.max(x, x + dx) + .25; c += q[k + 1] < Math.min(z, z + dz) - .25; d += q[k + 1] > Math.max(z, z + dz) + .25; } return Math.max(a, b, c, d) * 2 < q.length; }, near = banks.filter(beside), over = decks.filter(beside);
+    const n = Math.ceil(Math.hypot(dx, dz) / STEP); let from = -1;
+    for (let k = 0; k <= n; k++) { const t = (k + .5) / n, X = x + dx * t, Z = z + dz * t, free = k < n && !near.some(q => banked(q, X, Z)) && !over.some(q => bridged(q, X, Z)); if (free && from < 0) from = k; else if (!free && from >= 0) { out.push([x + dx * from / n, z + dz * from / n, x + dx * k / n, z + dz * k / n]); from = -1; } }
+  }
+  return out;
 }
 /** Metres between the lowest and the highest bank from which water slopes with its banks instead of lying level: FALL for water that ends in its cell (its banks reach 3 m down), SEAM for water that goes on in the next one, where both must come to the same height. SAG: metres by which an edge of sloping water may leave the ground between its corners; the surface lies .57 m below the bank, so it stays under it. */
 const FALL = 2, SEAM = .05, SAG = .3;
