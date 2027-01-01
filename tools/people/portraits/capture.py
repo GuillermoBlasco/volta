@@ -112,7 +112,7 @@ def style_options(style):
               'flyaways': (0, 4), 'density': (0, 2), 'seed': (0, 2**32 - 1), 'makeup': (0, 1), 'teeth': (0, 1),
               'lipstick': (0, 1), 'lower_teeth_mm': (-4, 2), 'oral_shadow': (0, 1),
               'rounding': (0, 1), 'pupil': (.4, .72), 'gaze': (-25, 25), 'retouch': (0, 1),
-              'resting_smile': (0, 1), 'portrait_yaw': (-35, 35)}
+              'resting_smile': (0, 1), 'portrait_yaw': (-35, 35), 'volume': (.4, 1.2)}
     colours = {'skin': (1, 255), 'iris': (0, 4), 'fibre': (0, 1)}
     for key, value in style.items():
         if key in ('hair', 'beard', 'drops') and isinstance(value, bool):
@@ -136,6 +136,8 @@ def style_options(style):
             if all(type(channel) in (float, int) and low <= channel <= high for channel in value):
                 continue
         raise ValueError(f'Invalid style setting: {key} = {value}.')
+    if 'volume' in style and style.get('hair', True) is not True:
+        raise ValueError('Only swept hair has a volume setting. Remove volume or set hair to true.')
     return style
 
 

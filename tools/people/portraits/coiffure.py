@@ -1,6 +1,9 @@
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import numpy as np
+
+from fibres import smooth
 
 
 def _layers():
@@ -167,6 +170,29 @@ def _weave(skin, rng, count, spread, guides, density, flyaways):
     return strands.astype('f'), radii.astype('f')
 
 
+def _settle(skin, strands, volume):
+    """Scale the height of the hair above the skull. Keep the roots, the front of the hairline and the hair below the ears."""
+    center = np.array([0, 305, 12.])
+    elevation, azimuth = np.meshgrid(np.radians(np.linspace(-90, 90, 91)), np.radians(np.linspace(-180, 180, 181)), indexing='ij')
+    rays = np.stack((np.cos(elevation) * np.sin(azimuth), np.sin(elevation), np.cos(elevation) * np.cos(azimuth)), axis=-1)
+    skull = np.full(elevation.shape, 1000.)
+    for index in np.ndindex(skull.shape):
+        ray = Vector(rays[index])
+        hit = skin.ray_cast(Vector(center) + 400 * ray, -ray)[0]
+        if hit:
+            skull[index] = (hit - Vector(center)).length
+    offset = strands - center
+    height = np.linalg.norm(offset, axis=-1)
+    row = (np.degrees(np.arcsin(offset[..., 1] / height)) + 90) / 2
+    column = (np.degrees(np.arctan2(offset[..., 0], offset[..., 2])) + 180) / 2
+    i, j = np.minimum(row.astype(int), 89), np.minimum(column.astype(int), 179)
+    u, v = row - i, column - j
+    scalp = (1 - u) * ((1 - v) * skull[i, j] + v * skull[i, j + 1]) + u * ((1 - v) * skull[i + 1, j] + v * skull[i + 1, j + 1])
+    change = (1 - volume) * smooth(116, 64, strands[..., 2]) * smooth(221, 294, strands[..., 1])
+    lowered = height - change * np.maximum(0, height - scalp)
+    return (center + offset * (lowered / height)[..., None]).astype('f')
+
+
 def _chestnut(melanin):
     material = bpy.data.materials.new('Dark chestnut')
     material.use_nodes = True
@@ -188,7 +214,8 @@ def scalp(vertices, triangles, options):
     """Add swept-back Cycles hair to the active collection from GNM v4 head vertices in metres.
 
     Options: seed (2013), density (1.0, strand count multiplier), flyaways (1.0,
-    stray hair frequency multiplier) and melanin (.88, 0 for pale to 1 for black).
+    stray hair frequency multiplier), melanin (.88, 0 for pale to 1 for black) and
+    volume (1.0, height above the skull behind the hairline).
     """
     density = options.get('density', 1.)
     if density <= 0:
@@ -198,6 +225,8 @@ def scalp(vertices, triangles, options):
     flyaways = options.get('flyaways', 1.)
     parts = [_weave(skin, rng, *patch, density, flyaways) for patch in _layers()]
     xyz, radii = (np.concatenate(group) for group in zip(*parts))
+    if options.get('volume', 1) != 1:
+        xyz = _settle(skin, xyz, options['volume'])
     xyz = xyz[..., [0, 2, 1]] * np.array([.000955, -.000955, .000955], dtype='f')
     xyz += [0, .955 * .012, 1.43]
     curves = bpy.data.hair_curves.new('Swept layers')
