@@ -19,11 +19,18 @@ export const sunk = (x, z) => { for (const { median, ground } of strips) { const
 /** Bores that houses may stand on. */
 const roofs = [];
 export const roof = bore => roofs.push(bore);
-/** Would the walls of a house reach down into a bore? P: its outline as x, z, x, z ..., base: the height it stands on. They go a metre below the lower of that and the ground. */
-export function hollow(P, base, ground) {
+/** Would the walls of a house reach down into a bore? P: its outline as x, z, x, z ..., base: the height it stands on. They go a metre (deep) below the lower of that and the ground. */
+export function hollow(P, base, ground, deep = 1) {
   for (const b of roofs) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } const [u0, w0, u1, w1] = b.box; if (x1 < u0 || x0 > u1 || z1 < w0 || z0 > w1) continue;
-    for (let i = 0; i < P.length; i += 2) { const k = (i + 2) % P.length, dx = P[k] - P[i], dz = P[k + 1] - P[i + 1], n = Math.ceil(Math.hypot(dx, dz)); for (let j = 0; j < n; j++) { const x = P[i] + dx * j / n, z = P[i + 1] + dz * j / n, f = b.find(x, z, b.half); if (f && b.roofed(f.s) && Math.min(ground(x, z), base) - 1 < b.floor(f.s) + b.headroom) return true; } } }
+    for (let i = 0; i < P.length; i += 2) { const k = (i + 2) % P.length, dx = P[k] - P[i], dz = P[k + 1] - P[i + 1], n = Math.ceil(Math.hypot(dx, dz)); for (let j = 0; j < n; j++) { const x = P[i] + dx * j / n, z = P[i + 1] + dz * j / n, f = b.find(x, z, b.half); if (f && b.roofed(f.s) && Math.min(ground(x, z), base) - deep < b.floor(f.s) + b.headroom) return true; } } }
   return false;
+}
+
+/** Would water at the height y over the triangles T (x, z, x, z ...) hang through the roof of a bore? */
+export function pierced(T, y) {
+  const inside = (x, z) => { for (let i = 0; i < T.length; i += 6) { const d = [0, 2, 4].map(k => { const a = i + k, b = i + (k + 2) % 6; return (T[b] - T[a]) * (z - T[a + 1]) - (T[b + 1] - T[a + 1]) * (x - T[a]); }); if (d.every(v => v >= 0) || d.every(v => v <= 0)) return true; } return false; };
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < T.length; i += 2) { x0 = Math.min(x0, T[i]); x1 = Math.max(x1, T[i]); z0 = Math.min(z0, T[i + 1]); z1 = Math.max(z1, T[i + 1]); }
+  return roofs.some(b => { const [u0, w0, u1, w1] = b.box; return x1 > u0 && x0 < u1 && z1 > w0 && z0 < w1 && b.steps(...b.built).some(s => b.floor(s) + b.headroom > y && [-b.half, 0, b.half].some(o => inside(...b.at(s, o)))); });
 }
 
 /** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. */

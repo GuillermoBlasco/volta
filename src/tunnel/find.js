@@ -1,5 +1,5 @@
 import { project } from '../city.js';
-import { BORES } from './bores.js';
+import { BORES, LINKS } from './bores.js';
 import { Bore } from './bore.js';
 
 const NEAR = 3;
@@ -14,6 +14,13 @@ function join(S, b, down, up, e) {
   for (const v of [from, to]) S.through.set(v, [...S.through.get(v) || [], e]);
 }
 
+/** The way of a bus from slip road A, which runs into a main bore, to slip road B, which leaves the same one: a street e of its own, from before the one to behind the other. Nothing is built for it. */
+function link(S, A, B, buses, e) {
+  const M = A.main, place = (b, v) => b.find(S.nodes[v * 2], S.nodes[v * 2 + 1]).s, from = S.a[A.edge], to = S.b[B.edge], mid = M.at((M.find(...A.at(A.nose), 60).s + M.find(...B.at(B.nose), 60).s) / 2), line = (b, p, q) => b.steps(p, q).flatMap(s => b.at(s, b.lead(s)));
+  const p = [...line(A, place(A, from), A.find(...mid, 60).s), ...line(B, B.find(...mid, 60).s + 2, place(B, to))]; let m = 0; for (let k = 2; k < p.length; k += 2) m += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
+  S.lines.set(e, p); S.len[e] = m; S.a[e] = from; S.b[e] = to; for (const k of ['one', 'w', 'name', 'rank', 'speed']) S[k][e] = S[k][A.edge]; S.bores.set(e, A); S.links.push({ down: A.down, up: B.up, edge: e, buses, link: true });
+}
+
 /** Does street e, which begins on the ramp up of b beside the main one, stay on its road until the ramp has ended? Then both share the ramp. */
 function beside(S, b, e) { for (let s = 0; s < S.len[e]; s += 2) { const q = S.at(e, s, {}), f = b.find(q.x, q.z, 30); if (!f || f.s > b.long) return true; if (Math.abs(f.off) > b.drive - 1.1) return false; } return false; }
 
@@ -25,6 +32,7 @@ export function findBores(S, ground) {
     if (down < 0 || up < 0) { console.warn('tunnel: no street leads to ' + o.id); continue; }
     shut.add(down); shut.add(up); const b = new Bore(o, line(down), way, line(up), ground, main); bores.push(b); join(S, b, down, up, S.n + bores.length - 1);
   }
+  S.links = []; for (const o of LINKS) { const [A, B] = [o.into, o.from].map(id => bores.find(b => b.id === id)); if (A && B) link(S, A, B, o.buses, S.n + bores.length + S.links.length); }
   for (const b of bores) for (const e of S.adj[S.a[b.up]]) if (!S.bores.has(e) && S.a[e] === S.a[b.up] && beside(S, b, e)) { S.bores.set(e, b); shut.add(e); }
   /* a stub of a street that hung only on a mouth goes nowhere now, and nobody turns into it from the ramp */ for (const v of S.through?.keys() ?? []) S.adj[v] = S.adj[v].filter(e => S.bores.has(e) || !shut.add(e));
   return { bores, shut };
