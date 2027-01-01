@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { U, hash, clamp } from './data.js';
 import { wallMat, wallDepth, settle } from './facade/shader.js';
 import { H as groundAt, follow } from './land.js';
+import { hollow } from './tunnel/cut.js';
 import { Survey } from './facade/survey.js';
 import { district, material, age, era, grand, trades, plotWidth, MATS, loadFronts, frontsReady, readFront, styleOf, lastStyle } from './facade/place.js';
 import { startNames, followNames, paintNames, useNames, forgetNames, hasBusiness, shopName } from './facade/names.js';
@@ -19,6 +20,7 @@ import { STYLES } from './facade/index.js';
 import { PLAIN } from './facade/plain.js';
 
 const TILE = 256;
+let LIFT = 0; // 100 for a house over a tunnel: its walls then end just below the ground (DOWN in facade/shader.js)
 let BASE = 0; // the height the house now being built stands on: that of the street at its front door
 class Buf { // working lists for the walls of one tile; they are used again for the next cell
   static free = [];
@@ -28,7 +30,7 @@ class Buf { // working lists for the walls of one tile; they are used again for 
   v(x, y, z, nx, ny, nz, u, v, B) {
     if (this.n === this.cap) { this.cap *= 2; this.alloc(); } const i = this.n++, a = i * 3, b = i * 4, d = i * 2;
     this.p[a] = x; this.p[a + 1] = y; this.p[a + 2] = z; this.nr[b] = nx * 127; this.nr[b + 1] = ny * 127; this.nr[b + 2] = nz * 127; this.uv[d] = u; this.uv[d + 1] = v; this.w[a] = B.W; this.w[a + 1] = B.H; this.w[a + 2] = B.y0;
-    this.s[b] = B.mat; this.s[b + 1] = B.use; this.s[b + 2] = B.lm; this.s[b + 3] = B.gf; this.id[d] = B.sign; this.id[d + 1] = B.seed; this.c[b] = B.r; this.c[b + 1] = B.g; this.c[b + 2] = B.b; this.c[b + 3] = B.tint; this.l[d] = BASE; this.l[d + 1] = groundAt(x, z) - BASE; return i;
+    this.s[b] = B.mat; this.s[b + 1] = B.use; this.s[b + 2] = B.lm; this.s[b + 3] = B.gf; this.id[d] = B.sign; this.id[d + 1] = B.seed; this.c[b] = B.r; this.c[b + 1] = B.g; this.c[b + 2] = B.b; this.c[b + 3] = B.tint; this.l[d] = BASE; this.l[d + 1] = groundAt(x, z) - BASE + LIFT; return i;
   }
 }
 const PAL = { // base colours, sRGB
@@ -201,7 +203,7 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
   let last = null;
   const one = i => {
     if (twice.has(i)) { undo = null; return; } const r0 = rings[i], r1 = rings[i + 1], P = ring.of(r0), n = P.length / 2; let cx = 0, cz = 0; for (let j = 0; j < n; j++) { cx += P[j * 2]; cz += P[j * 2 + 1]; } cx /= n; cz /= n;
-    const key = clamp(Math.floor(cx / TILE), cell.cx * 2, cell.cx * 2 + 1) + ',' + clamp(Math.floor(cz / TILE), cell.cz * 2, cell.cz * 2 + 1); if (!tiles.has(key)) tiles.set(key, { o: Buf.take(), raisedFloors: [] }); const { o } = last = tiles.get(key); undo = skip?.has(i) ? [o, o.n, o.ix.length] : null; BASE = groundAt(cx, cz); // stood in for by a model: keep its walls, not its looks
+    const key = clamp(Math.floor(cx / TILE), cell.cx * 2, cell.cx * 2 + 1) + ',' + clamp(Math.floor(cz / TILE), cell.cz * 2, cell.cz * 2 + 1); if (!tiles.has(key)) tiles.set(key, { o: Buf.take(), raisedFloors: [] }); const { o } = last = tiles.get(key); undo = skip?.has(i) ? [o, o.n, o.ix.length] : null; BASE = groundAt(cx, cz); LIFT = hollow(P, BASE, groundAt) ? 100 : 0; // stood in for by a model: keep its walls, not its looks
     let A = 0; for (let j = 0; j < n; j++) { const q = (j + 1) % n; A += P[j * 2] * P[q * 2 + 1] - P[q * 2] * P[j * 2 + 1]; } A = Math.abs(A) / 2;
     if (!skip?.has(i) && G.mat[i] < 6 && (G.mh[i] < 1 || !G.lm[i] && G.h[i] - G.mh[i] > 5) && G.h[i] > 3 && !(G.lm[i] && [[10.6, 26.6], [2908, -233]].some(q => Math.hypot(q[0] - cx, q[1] - cz) < 22)) && ![3, 4, 8].includes(G.roof[i]) && A > 12) return fresh(i, o, P, n, cx, cz, A, r0, r1);
     const h = G.h[i], mh = G.mh[i], m = G.mat[i], seed = G.seed[i], shape = G.roof[i], lm = G.lm[i], holes = []; let rh = Math.min(G.rh[i], h - mh); for (let j = r0 + 1; j < r1; j++) holes.push(ring.of(j));

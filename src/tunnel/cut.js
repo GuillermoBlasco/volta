@@ -16,6 +16,16 @@ export const sink = (median, ground) => { open(median.holes()); strips.push({ me
 /** How much lower than in the street a thing at x, z stands because it is on such a strip; null if it is not. */
 export const sunk = (x, z) => { for (const { median, ground } of strips) { const y = median.drop(x, z, ground); if (y !== null) return y; } return null; };
 
+/** Bores that houses may stand on. */
+const roofs = [];
+export const roof = bore => roofs.push(bore);
+/** Would the walls of a house reach down into a bore? P: its outline as x, z, x, z ..., base: the height it stands on. They go a metre below the lower of that and the ground. */
+export function hollow(P, base, ground) {
+  for (const b of roofs) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } const [u0, w0, u1, w1] = b.box; if (x1 < u0 || x0 > u1 || z1 < w0 || z0 > w1) continue;
+    for (let i = 0; i < P.length; i += 2) { const k = (i + 2) % P.length, dx = P[k] - P[i], dz = P[k + 1] - P[i + 1], n = Math.ceil(Math.hypot(dx, dz)); for (let j = 0; j < n; j++) { const x = P[i] + dx * j / n, z = P[i + 1] + dz * j / n, f = b.find(x, z, b.half); if (f && b.roofed(f.s) && Math.min(ground(x, z), base) - 1 < b.floor(f.s) + b.headroom) return true; } } }
+  return false;
+}
+
 /** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. */
 export function carve(g, ox = 0, oz = 0) {
   const P = g.attributes.position; if (!P || !sites.length) return g; const n = P.count, I = g.index?.array, count = I ? I.length : n, A = Object.entries(g.attributes); if (A.some(([, a]) => a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute)) return g;

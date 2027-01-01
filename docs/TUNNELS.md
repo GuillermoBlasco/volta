@@ -1,6 +1,6 @@
 # Tunnels
 
-Eight tunnels can be driven through, by the player's car and by the cars and vans of the traffic. Most have a one-way bore for each direction:
+Nine tunnels can be driven through, by the player's car and by the cars and vans of the traffic. Most have a one-way bore for each direction:
 
 - **Plaça de Lesseps**, between Travessera de Dalt and Ronda del General Mitre.
 - **Travessera de Dalt**, about 390 m under the rise, with its eastern mouths on Ronda del Guinardó. A slip road leaves the eastbound bore under the ground and comes up beside Carrer de Sardenya.
@@ -10,6 +10,7 @@ Eight tunnels can be driven through, by the player's car and by the cars and van
 - **Avinguda de l'Estatut de Catalunya**, two short underpasses below Ronda de Dalt and Passeig de la Vall d'Hebron.
 - **Túnel de Glòries**, both directions with three lanes each, 960 m below Plaça de les Glòries. It passes under metro line L1.
 - **Carretera de Miramar**, about 100 m under the gardens of Miramar on Montjuïc, one bore for both directions.
+- **Túnel de Dante**, about 200 m between Plaça de la Clota and Rambla del Carmel. One lane leaves the southbound bore for Carrer de Beatriu, and one from Carrer de les Lletres joins the northbound one. Buses 102, V21, V23 and N4 go through it.
 
 All other tunnels are still left out (docs/MAP.md).
 
@@ -31,6 +32,8 @@ All other tunnels are still left out (docs/MAP.md).
 
 ![Carretera de Miramar: the southern and the northern end, each before and after](tunnel-miramar-look.webp)
 
+![Túnel de Dante: the northern and the southern end, the way in from Carrer de les Lletres and the lane to Carrer de Beatriu, each before and after](tunnel-dante-look.webp)
+
 | File | What it does |
 | --- | --- |
 | `src/tunnel/bores.js` | The lines of the bores, from OpenStreetMap, and how long the approaches stay level |
@@ -50,24 +53,26 @@ All other tunnels are still left out (docs/MAP.md).
 
 **Both ways.** An entry with `both` is one bore for the two directions. It hangs between two-way streets, and its `way` has to run the way both of them are drawn on the map. Its extra street is two-way too, so the traffic turns in from either end and keeps to the right of the painted band (`BAND` in `bore.js`).
 
-**Buses** stay in the street, except the lines in `buses` of an entry in `BORES`. The timetable gives such a line no street under the hill, so `Way.under()` in `src/transit/bus/way.js` leads it through the bore. The stops behind it come nearer by as much as the way gets shorter. She can ride along: her eye then goes by the land over the bus (`car.land`).
+**Buses** stay in the street, except the lines in `buses` of an entry in `BORES`. The timetable gives such a line no street under the hill, so `Way.under()` in `src/transit/bus/way.js` leads it through the bore. The stops behind it come nearer by as much as the way gets shorter. A line that takes another street right behind the tunnel than the one the bore ends in is led on to that one. She can ride along: her eye then goes by the land over the bus (`car.land`).
 
 **Slip roads.** An entry in `BORES` with `from: '<id>'` is a road that leaves that bore under its roof, one with `into: '<id>'` a road that joins it. `way` is only its own part, from where OpenStreetMap has it clearly beside the main one. The bore it hangs on has to stand before it in the list.
 
 - Its line runs on through the main bore to that one's mouth. So it is a whole bore for the traffic, with one street from mouth to mouth, and a driver picks it at the mouth: for a way out only from the lane beside it.
-- Over the last 60 m before the fork it moves over, and the road grows a lane there. `rim` is where its outer wall parts from the main bore, `nose` where the inner one does and the two walls meet. Between them the main bore has a gap in its wall (`gaps`, `runs()`), and only what lies outside the main bore is drawn of the slip road (`span()`).
+- Over the last 60 m before the fork (`taper`, if a tunnel is too short for that) it moves over, and the road grows a lane there. `rim` is where its outer wall parts from the main bore, `nose` where the inner one does and the two walls meet. Between them the main bore has a gap in its wall (`gaps`, `runs()`), and only what lies outside the main bore is drawn of the slip road (`span()`).
 - Up to `nose` both roads lie at one height, and 10 m on the slip road has its own (`joined()`).
 - All bores that hang together share their walls (`inside`), so a car can change from one to the other anywhere before the nose (`Tunnels.#where()`).
 
-A fork in the open, on a ramp, is not possible yet. So the short link that leaves the western ramp of the Túnel de Mitre is left out, and the stub of a street that led to it is shut (`find.js`). The entry kind is checked only in numbers, against the exit turned round, because no tunnel here has one yet.
+A fork in the open, on a ramp, is not possible yet. So the short link that leaves the western ramp of the Túnel de Mitre is left out, and the stub of a street that led to it is shut (`find.js`).
 
 **Light.** Lamps and daylight are baked. The player's headlamp is added in the shader (`beam()` in `build.js`) with the sums three.js uses for a SpotLight, so that it goes on through the mouth.
 
 **Straight into a hill.** At Miramar the road hardly goes down: the land rises 11 m over it. So the roof begins only where the hill is high enough, about 20 m further in than in reality at each end. Nothing of the woods grows within 8 m of a cutting, because their undergrowth is drawn from 2.5 m below the ground and would hang through a thin roof.
 
+**Under houses.** The walls of a house go down at least a metre into the ground, and further on a slope. Over a bore that would hang into the road, as at the northern end of the Túnel de Dante, so a house for which `hollow()` in `cut.js` says so ends just below the ground (`LIFT` in `src/buildings.js`).
+
 **Under a hill.** Heights in the game count from the land, and over Turó de la Rovira that rises 140 m while the road stays nearly level. So a car's wheels, springs and camera are moved by as much as the land over them changes (`CarBody.carry()`, `Under.land()`), and `Crowd.pose()` in `src/kit.js` leaves out the slope of the land for whatever has `bore`: its `pitch` and `roll` are true ones. A bore longer than 600 m is drawn in parts, and those in the middle only while the player is in it or in a slip road of it; from outside a dark end stands for them.
 
-**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. Its slip road comes up between walls of smooth grey concrete. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. The Túnel de Mitre has bare concrete walls in the west, bricks over pale concrete in the east, and a low wall with a rail between the two directions; its slip road comes up under slats on posts. At Avinguda de l'Estatut de Catalunya the real street runs between grass banks under a bridge on pillars; in the game the land there is flat, so it goes down between plain walls. At Glòries the walls are concrete with a band of perforated metal sheets, after the western end; the eastern end was behind roadworks in Street View and has the same walls. `under` names what a bore passes below: there its roof stays below the track of L1. A street that begins on a ramp beside the main one, such as the exit lane at the eastern end, shares the ramp. Carretera de Miramar has a low flat arch in concrete (`spring`: how high the arch begins), walls under a creeper, and a hatched band between the directions. `LOOKS` and `LINING` in `build.js` say how each is clad.
+**Look.** Without `looks` a ramp is plain concrete. At Travessera de Dalt it follows the real one: both directions in one cutting with palms on the strip between them, brown panels with a rust-red edge in the west, green panels with a pale parapet in the east, rust-coloured walls inside. At Lesseps a grey steel deck crosses the cutting aslant on a pillar, over nearly black panels that end in steps. Its slip road comes up between walls of smooth grey concrete. At Plaça d'Espanya the walls are padded in black under panes of green glass, with stone blocks beside the openings, kerbs along the road, and pale walls under amber lamps inside. At the southern end of the Túnel de la Rovira there are two round openings with brown rims in a cream wall, with green slats on one side and grass between the ramps; at the northern end two square ones between walls of rough stone. The Túnel de Mitre has bare concrete walls in the west, bricks over pale concrete in the east, and a low wall with a rail between the two directions; its slip road comes up under slats on posts. At Avinguda de l'Estatut de Catalunya the real street runs between grass banks under a bridge on pillars; in the game the land there is flat, so it goes down between plain walls. At Glòries the walls are concrete with a band of perforated metal sheets, after the western end; the eastern end was behind roadworks in Street View and has the same walls. `under` names what a bore passes below: there its roof stays below the track of L1. A street that begins on a ramp beside the main one, such as the exit lane at the eastern end, shares the ramp. Carretera de Miramar has a low flat arch in concrete (`spring`: how high the arch begins), walls under a creeper, and a hatched band between the directions. The Túnel de Dante has bricks beside pale concrete in the north, plain walls with planted ground between the ramps in the south, and rough stone along its two branches. `LOOKS` and `LINING` in `build.js` say how each is clad.
 
 **Roadworks** of the register that lie over a ramp are left out (`src/worksites/index.js`).
 
@@ -75,10 +80,10 @@ A fork in the open, on a ramp, is not possible yet. So the short link that leave
 
 **Side by side.** OpenStreetMap draws the two bores of the Túnel de Mitre closer together than they are wide, so in `BORES` each line is moved aside by up to 2 m under the ground. `aside` moves a ramp sideways, away from a street whose cars would otherwise touch its parapet.
 
-**Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramp has 18 %, at Avinguda de l'Estatut de Catalunya, where a junction leaves 22 m for it; the others have 15 % at most. `level` says over how many metres a ramp begins level (4 without it). Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
+**Shape.** The road is a string pulled tight between both streets and held down wherever a roof must fit. The steepest ramps have 19 %, on the way in from Carrer de les Lletres, and 18 %, at Avinguda de l'Estatut de Catalunya, where a junction leaves 22 m for it; the others at the Túnel de Dante have 17 %, all the rest 15 % at most. `level` says over how many metres a ramp begins level (4 without it), as one number or as one for each end. Clear height is 4.1 m; the earth and slab above are at least .57 m thick. Depth, slope and width are estimates: OpenStreetMap gives only the line, the lanes and the height limit.
 
 **Getting out** inside puts driver and car up in the nearest street. **R** puts the car back in the middle of its bore.
 
 **Not there yet:** police, self-drive and route guidance do not use the tunnel. Bicycles are stopped at the ramps, and walkers turn round there.
 
-**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map, or two-way ones with `both`. `SPARE` in `src/streets.js` has room for 32 bores; sixteen are taken.
+**Another tunnel** needs an entry in `BORES` whose ends meet one-way streets on the map, or two-way ones with `both`. `SPARE` in `src/streets.js` has room for 32 bores; twenty are taken.
