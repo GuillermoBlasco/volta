@@ -36,6 +36,10 @@ A stage of its own (an interview) calls `asleep(true)`: flat ground for everythi
 
 **Stores** (`src/facade/stores.js`) are bent when they are built: the front follows the pavement as the wall beside it does, the floor inside is level.
 
+**Water** (`level()` in `src/ground.js`; the Besòs and the Llobregat are "ponds" to the map, too): a pond is level at its lowest bank. Where the banks differ by more than 2 m, or by more than 5 cm in water that goes on in the next cell, it follows them, .57 m below them, so that a river is one piece from cell to cell. Where the map has no bank for it, outside the municipality, `bare()` adds one.
+
+![The Besòs and the pond at the Design Museum before, on the left, and after](river-look.webp)
+
 **Houses** stand level on the height of the street at the front door. Below 3.4 m their walls and mouldings are drawn out or pressed together so that doors and shops meet the pavement all along (`settle()` in `src/facade/shader.js`), and the wall goes down into the ground on the low side.
 
 **The bike.** `CRUISE`, `SPRINT`, `POWER`, `MOTOR`, `DRAG` in `src/bike.js`: 20 km/h on the flat, 12 up 10 in 100, brakes needed downhill. With Shift the electric motor helps with all it has: 40 km/h on the flat after about ten seconds, 27 up 10 in 100. Gold times in `src/game.js` (`PAR`) go by that speed.
