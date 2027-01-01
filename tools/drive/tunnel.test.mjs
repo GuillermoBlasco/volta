@@ -20,6 +20,8 @@ test('each tunnel connects its two streets, meets the land and leaves room above
   for (const [i, bore] of bores.entries()) {
     const e = streets.n + i;
     for (const node of [streets.a[e], streets.b[e]]) assert.ok(streets.through.get(node).includes(e));
+    assert.equal(!streets.one[e], !!BORES[i].both);
+    for (const street of [bore.down, bore.up]) assert.equal(!streets.one[street], bore.both);
     for (const [start, end] of bore.ends) {
       const s = start === 0 ? start : end;
       assert.equal(bore.height(s, 0), ground(...bore.at(s)));
