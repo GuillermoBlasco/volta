@@ -12,13 +12,16 @@ export class Way {
       const C = [0]; for (let k = 2; k < P.length; k += 2) C.push(C[C.length - 1] + Math.hypot(P[k] - P[k - 2], P[k + 1] - P[k - 1])); const L = C[C.length - 1]; out.push({ P, C, m, L }); m += L;
     }); this.long = m; return out;
   }
-  /** Leads the way through a tunnel instead of over the hill, if it comes out of its far mouth: from the last street before from which the near one can be reached. The stops behind it come nearer by as much as the way gets shorter. */
+  /** Leads the way through a tunnel instead of over the hill, if it comes out of its far mouth, or goes in at the near one and on from the street behind the far one: from the street before from which the near one is reached soonest. The stops behind it come nearer by as much as the way gets shorter. */
   under(b) {
-    const S = this.S, q = this.seq, end = q.findIndex((r, i) => i && q[i - 1].P && r.n >> 1 === b.up), lead = new Map([[S.a[b.down], [b.down * 2 + 1]]]), queue = [[S.a[b.down], 0]]; if (end < 0) return;
+    const S = this.S, q = this.seq, on = b.up * 2 + 1, starts = r => r.n & 1 ? S.a[r.n >> 1] : S.b[r.n >> 1], near = q.findIndex((r, i) => r.n >> 1 === b.down && q[i + 1]?.P); let tail = [], end = q.findIndex((r, i) => i && q[i - 1].P && r.n >> 1 === b.up);
+    if (end < 0 && near >= 0) { end = q.findIndex((r, i) => i > near && i < near + 6 && r.n !== undefined && starts(r) === S.b[b.up]); tail = [on]; }
+    const lead = new Map([[S.a[b.down], [b.down * 2 + 1]]]), queue = [[S.a[b.down], 0]]; if (end < 0) return;
     for (const [node, far] of queue) for (const e of S.adj[node]) for (const d of [1, 0]) { const from = d ? S.a[e] : S.b[e]; if ((d ? S.b[e] : S.a[e]) !== node || !d && S.one[e] || S.rank[e] > RANKS || lead.has(from) || far + S.len[e] > LEAD) continue; lead.set(from, [e * 2 + d, ...lead.get(node)]); queue.push([from, far + S.len[e]]); }
-    let i = end - 1, to; for (; i >= 0; i--) { const n = q[i].n; if (n !== undefined && (to = n >> 1 === b.down ? [] : lead.get(n & 1 ? S.b[n >> 1] : S.a[n >> 1]))) break; }
-    const from = i < 0 ? 0 : q[i].m + q[i].L, was = q[end].m; if (i < 0 || this.stops.some(s => s > from && s < was)) return;
-    let m = 0; this.list = [...q.slice(0, i + 1), ...[...to, b.edge * 2 + 1].map(n => ({ n, L: S.len[n >> 1] })), ...q.slice(end)]; for (const r of this.list) { r.m = m; m += r.L; } this.long = m; this.stops = this.stops.map(s => s < was ? s : s + q[end].m - was);
+    let i = -1, to, best = Infinity; const was = q[end].m;
+    for (let k = end - 1; k >= 0; k--) { const { n, m, L } = q[k], from = m + L; if (this.stops.some(s => s > from && s < was)) break; const way = n === undefined ? null : n >> 1 === b.down ? [] : lead.get(n & 1 ? S.b[n >> 1] : S.a[n >> 1]), all = way && way.reduce((s, n) => s + S.len[n >> 1], from); if (way && all < best) { best = all; i = k; to = way; } }
+    if (i < 0) return;
+    let m = 0; this.list = [...q.slice(0, i + 1), ...[...to, b.edge * 2 + 1, ...tail].map(n => ({ n, L: S.len[n >> 1] })), ...q.slice(end)]; for (const r of this.list) { r.m = m; m += r.L; } this.long = m; this.stops = this.stops.map(s => s < was ? s : s + q[end].m - was);
   }
   /** Same order as in tools/ways.py: the letters of a way count along this list. */
   exits(node) { const S = this.S, L = []; for (const e of S.adj[node]) for (const d of [1, 0]) if ((d ? S.a[e] : S.b[e]) === node && S.rank[e] <= RANKS) L.push(e * 2 + d); return L; }

@@ -7,6 +7,7 @@ import { SIZE } from '../../src/tunnel/bore.js';
 import { findBores } from '../../src/tunnel/find.js';
 import { BORES } from '../../src/tunnel/bores.js';
 import { apart } from '../../src/tunnel/level.js';
+import { Ways } from '../../src/transit/bus/way.js';
 
 globalThis.self ??= globalThis;
 const { Streets } = await import('../../src/streets.js');
@@ -34,6 +35,13 @@ test('each tunnel connects its two streets, meets the land and leaves room above
         assert.ok(bore.find(...point));
       }
     }
+  }
+  // the real bus lines of a tunnel go through it, and none drives over its open ramps
+  const { all } = new Ways(JSON.parse(readFileSync(new URL('../../public/data/transit/ways.json', import.meta.url))), streets);
+  for (const bore of bores) for (const line of bore.buses) {
+    const ways = all.filter(way => way.line === line && way.seq.some(piece => piece.n >> 1 === bore.edge));
+    assert.ok(ways.length, `${line} misses ${bore.id}`);
+    for (const way of ways) assert.ok(way.stops.every((stop, i) => !i || stop > way.stops[i - 1]));
   }
 });
 
