@@ -1,5 +1,5 @@
 import { frayRoots } from './groom.mjs';
-import { strands } from './locks.mjs';
+import { lockSheet, strands } from './locks.mjs';
 
 const soft = (from, to, value) => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
@@ -71,6 +71,13 @@ function rosas(x, y, z, width) {
   const crown = soft(64, 109, y) * soft(139, 34, z), brow = bell(y - 17, 9) * front;
   const bridge = bell(width, 15) * bell(y + 27, 24) * front, cheek = bell(y + 28, 20) * side * front;
   return [x * (-.045 * side - .065 * jaw - .10 * bridge) + 4 * crown, 4 * crown - 4 * jaw + brow, -6 * crown - 2 * brow - 2 * cheek + 2 * bridge - 3 * jaw];
+}
+
+/** The cap of src/people/head/cap.js never comes off, so whatever lies above its band is tucked under it. */
+const crown = { y: 42, z: 82, wide: 83, high: 71, deep: 112 };
+function tucked(x, y, z) {
+  const band = 56 - .36 * (z + 30), out = Math.hypot(x / crown.wide, Math.max(0, y - crown.y) / crown.high, (z - crown.z) / crown.deep), much = soft(-6, 6, y - band) * Math.max(0, 1 - .91 / out);
+  return [-x * much, -Math.max(0, y - crown.y) * much, -(z - crown.z) * much];
 }
 
 const byte = value => Math.max(0, Math.min(255, Math.round(value)));
@@ -158,6 +165,133 @@ function darkSkin(picture) {
   return picture;
 }
 
+/** Paint single hairs into the picture of the skin. place(random) gives [u, v, how far it runs in u and v, colour, how much] or nothing. */
+function hairs(picture, count, place) {
+  const { data, w, h, n } = picture;
+  let seed = 71;
+  const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+  for (let j = 0; j < count; j++) {
+    const hair = place(random);
+    if (!hair) continue;
+    const [u, v, du, dv, colour, much] = hair, steps = Math.ceil(Math.hypot(du * w, dv * h)), bow = (random() - .5) * .3;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps, x = (u + du * t - dv * bow * t * t) * w, y = (v + dv * t + du * bow * t * t) * h;
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const px = Math.floor(x) + a, py = Math.floor(y) + b, i = (py * w + px) * n;
+        const alpha = much * (1 - Math.abs(px - x)) * (1 - Math.abs(py - y)) * Math.min(1, 3.2 * (1 - t));
+        if (alpha > 0) for (let k = 0; k < 3; k++) data[i + k] = byte(data[i + k] + (colour[k] - data[i + k]) * alpha);
+      }
+    }
+  }
+  return picture;
+}
+function mole(picture, u, v, size, colour) {
+  const { data, w, h, n } = picture, r = Math.ceil(size * w * 2);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const i = ((Math.round(v * h) + y) * w + Math.round(u * w) + x) * n, much = .85 * soft(1.25, .6, Math.hypot(x, y * 1.1) / (size * w));
+    for (let k = 0; k < 3; k++) data[i + k] = byte(data[i + k] + (colour[k] - data[i + k]) * much);
+  }
+  return picture;
+}
+
+/** Dark hair turned dark blond; the photographed light and shade stay. */
+function sandy(data, i, amount) {
+  const light = .3 * data[i] + .59 * data[i + 1] + .11 * data[i + 2], gold = 28 + 140 * Math.tanh(light / 96);
+  [gold * 1.02 + 5, gold * .82, gold * .6].forEach((c, k) => { data[i + k] = byte(data[i + k] + (c - data[i + k]) * amount); });
+}
+function sandySkin(picture) {
+  const { data, w, h, n } = picture;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * n, v = y / h, width = Math.abs(x / w - .5);
+    const scalp = Math.max(soft(.2, .15, v), soft(.118, .179, width) * soft(.341, .293, v), soft(.27, .32, width) * soft(.53, .44, v)), brow = soft(.274, .253, v) * soft(.207, .23, v) * soft(.14, .105, width);
+    if (v < .73) sandy(data, i, soft(165, 95, data[i]) * Math.max(scalp, .75 * brow));
+    const light = soft(75, 156, data[i]);
+    const soften = brow * soft(176, 90, data[i]);
+    const flush = bell(width - .09, .05) * bell(v - .345, .035) + bell(width, .03) * bell(v - .35, .02);
+    const stubble = soft(.405, .455, v + width * .18) * soft(.56, .48, v) * soft(.22, .16, width);
+    data[i] = byte(data[i] + 30 * soften + (4 - 9 * stubble) * light);
+    data[i + 1] = byte(data[i + 1] + 27 * soften - (3 + 7 * flush + 5 * stubble) * light);
+    data[i + 2] = byte(data[i + 2] + 30 * soften + (8 - 3 * flush - 4 * stubble) * light);
+  }
+  moustache(picture, true);
+  hairs(picture, 7300, random => {
+    const u = .5 + (random() - .5) * .42, v = .37 + random() * .16, width = Math.abs(u - .5);
+    const much = soft(.21, .15, width) * soft(.409, .455, v + .23 * width) * soft(.532, .49, v);
+    return [u, v, .002 * (random() - .5), .001 + .0025 * random(), [87, 67, 55], .35 * much];
+  });
+  return mole(mole(picture, .6118, .3164, .0023, [112, 68, 46]), .575, .53, .002, [140, 92, 68]);
+}
+// Millimetres from the eyes. Hair to the collar, parted a little left of the middle: every lock runs over the skull from the parting, passes the ear on the outside, and flicks out at its end. t: from the forehead (0) to the nape (1).
+const flowing = reach => {
+  const locks = [], rad = Math.PI / 180;
+  let seed = 9;
+  const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296, jitter = much => (random() + random() - 1) * much;
+  const on = (turn, rise, height) => { const c = Math.cos(rise), d = [Math.sin(turn) * c, Math.sin(rise), -Math.cos(turn) * c], r = reach(d) + height, y = 40 + d[1] * r; return [d[0] * r * (1 - .13 * soft(80, 125, y)), y, 85 + d[2] * r]; };
+  // Beside and behind the head, at least as far out as the skull.
+  const beside = (turn, r, y, lift = 5) => { const flat = Math.hypot(y - 40, r), far = reach([Math.sin(turn) * r / flat, (y - 40) / flat, -Math.cos(turn) * r / flat]) * r / flat; r = y > -80 ? Math.max(r, Math.min(far, 126) + lift) : r; return [Math.sin(turn) * r, y, 85 - Math.cos(turn) * r]; };
+  const put = (side, t, { height, flare, end, flick, width, column, roll = 0 }) => {
+    height = 1.5 + height * (side < 0 ? .6 : .8);
+    const up = (25 + 122 * t + jitter(5)) * rad, part = 1 - soft(.05, .2, t), root = [-5 - 9 * Math.min(1, 2 * t) + side * (1.5 * part - (9 + jitter(9)) * (1 - part)), 0, 0], top = [root[0] / 86, Math.sin(up), -Math.cos(up)], l = Math.hypot(...top), start = top.map(x => x / l);
+    const turn = side * (54 + 120 * t ** .9 + jitter(7)) * rad, low = (-6 + 22 * soft(0, .45, t)) * rad, fall = [Math.sin(turn) * Math.cos(low), Math.sin(low), -Math.cos(turn) * Math.cos(low)];
+    const front = 1 - soft(0, .3, t), lift = .11 * front; // the hair over the forehead bows before it falls
+    const over = (f, h) => { const angle = Math.acos(start[0] * fall[0] + start[1] * fall[1] + start[2] * fall[2]), [a, b] = [Math.sin((1 - f) * angle), Math.sin(f * angle)].map(x => x / Math.sin(angle)), d = start.map((x, k) => x * a + fall[k] * b); d[1] += lift * Math.sin(Math.PI * f); const l = Math.hypot(...d); d.forEach((x, k) => { d[k] = x / l; }); return on(Math.atan2(d[0], -d[2]), Math.asin(d[1]), h); };
+    // In front of the ear a lock turns back, to pass behind it.
+    const back = side * Math.max(Math.abs(turn) / rad + 12, 116 + jitter(16)) * rad, r = 104 + flare + (side > 0 ? 4 : -7), wave = 7 + jitter(10), drift = jitter(.2), sway = jitter(1.5), top3 = 3 * Math.sin(Math.PI * Math.min(1, t * 1.6));
+    // It hangs down, and its last 50 mm turn outwards by `flick` degrees.
+    let out = r, y = -18;
+    const long = (-6 - end) / 10, tail = Array.from({ length: 10 }, (_, i) => { const f = (i + 1) / 10, curl = flick * (1 - .5 * soft(.5, .9, t)) * Math.max(0, 1 - long * (9 - i) / 50) ** 1.6 * rad; out += long * Math.sin(curl); y -= long * Math.cos(curl); return beside(back + side * drift * f, out - 9 * soft(0, .6, f) + wave * Math.sin(6 * f), y, height + 2); });
+    locks.push({ width, column, of: 8, roll, path: [over(0, 1.5 + (height + 2) * (1 - part)), over(.14, height + 3 + 1.5 * top3 * part), over(.38, height + 3 + top3), over(.68, height + 1 + sway), over(1, height + 1 - sway), beside(turn + (back - turn) * (.55 - .25 * front), (side > 0 ? 98 : 90) + flare * .4, 14 + jitter(4), height + 2), beside(back, r, -18, height + 2), ...tail] });
+  };
+  // Dark locks underneath, then two layers that get shorter and lighter, then loose hairs.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 40; i++) { const t = .06 + .94 * i / 39; put(side, t, { height: 2, flare: 5 + jitter(5) - 3 * t, end: -122 + jitter(14), flick: 75 + jitter(40), width: 29, column: 5 + i % 2, roll: jitter(.4) }); }
+    for (let i = 0; i < 60; i++) { const t = .02 + .98 * i / 59; put(side, t, { height: 5 + jitter(2), flare: 17 + jitter(11) - 12 * t, end: -107 + jitter(26), flick: 100 + jitter(40), width: 25, column: i % 3, roll: jitter(.5) }); }
+    for (let i = 0; i < 44; i++) { const t = (i / 43) ** 1.2; put(side, t, { height: 7.5 + jitter(3), flare: 25 + jitter(14) - 17 * t, end: -80 + jitter(40), flick: 112 + jitter(45), width: 24, column: 2 + i % 3, roll: jitter(.6) }); }
+    for (let i = 0; i < 30; i++) { const t = random() ** 1.3; put(side, t, { height: 9.5 + jitter(4), flare: 20 + jitter(12) - 12 * t, end: -98 + jitter(40), flick: 90 + jitter(70), width: 26, column: 7, roll: jitter(1.2) }); }
+  }
+  return locks;
+};
+const sandyCards = () => lockSheet([[98, 67, 41], [108, 74, 46], [126, 92, 62], [156, 119, 82], [138, 103, 70], [70, 46, 27], [88, 60, 36], [140, 106, 74]]);
+
+// Vary both ends of each hair. Leave some skin through the middle and above the lip.
+function moustache(picture, fair) {
+  hairs(picture, fair ? 1440 : 1560, random => {
+    const side = random() * 2 - 1, w = Math.abs(side);
+    const top = .371 + (fair ? .02 : .013) * w ** 2, end = .388 + (fair ? .03 : .024) * w ** 3;
+    const tone = .65 + .85 * random(), v = top + (end - top) * random() - .008 * random();
+    const colour = fair ? [107, 76, 48] : [58, 45, 37];
+    const fade = soft(1, .73, w) * (.54 + .46 * soft(0, .14, w));
+    return [.5 + (fair ? .071 : .07) * side, v, (fair ? .016 : .011) * side + .008 * (random() - .5),
+      .004 + .009 * random(), colour.map(c => c * tone), .46 * fade];
+  });
+}
+
+function bearded(picture) {
+  const { data, w, h, n } = picture;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * n, light = soft(75, 172, data[i]);
+    data[i] = byte(data[i] - 13 * light);
+    data[i + 1] = byte(data[i + 1] + 6 * light);
+    data[i + 2] = byte(data[i + 2] + 15 * light);
+  }
+  hairs(picture, 60000, random => {
+    const side = random() * 2 - 1, width = Math.abs(side) * .215, v = .33 + random() * .23;
+    const top = .406 - .08 * soft(.12, .21, width) + .054 * soft(.094, .048, width) - .036 * bell(width - .073, .021);
+    const end = .545 - .105 * soft(.10, .23, width);
+    const fade = soft(-.016, .023, v - top) * soft(0, .035, end - v);
+    if (!fade) return null;
+    const grey = random() < .19 + .10 * soft(.06, .16, width), tone = .59 + .78 * random();
+    return [.5 + side * .215, v, side * .005 + .005 * (random() - .5), .004 + .006 * random(),
+      grey ? [156 * tone, 143 * tone, 131 * tone] : [51 * tone, 41 * tone, 36 * tone], .71 * fade];
+  });
+  hairs(picture, 260, random => {
+    const side = random() * 2 - 1;
+    return [.5 + .025 * side, .428 + .012 * random(), .006 * side, .003 + .007 * random(), [57, 48, 41], .44 * soft(1, .42, Math.abs(side))];
+  });
+  moustache(picture, false);
+  return mole(picture, .5812, .3217, .0024, [104, 66, 50]);
+}
+
 const curls = [
   [18, [27, 73, -10], [21, 112, -40], [-35, 122, -33], [-41, 79, -19]],
   [24, [11, 77, -20], [6, 116, -33], [-45, 98, -37], [-48, 69, -11]],
@@ -201,3 +335,9 @@ export const rosasTwins = { shape: person => sculpt(person, rosas), cards: darkC
 
 export const m06r = { shape: person => sculpt(person, gosvig), skin: fairSkin, cards: lightCurls, locks: curls, beard: ['Police_Male_07', .24], bareSkin: hairline };
 export const sm4r = { shape: person => sculpt(person, alvarez), skin: darkSkin, cards: pic => strands(pic, [72, 67, 63]), locks: quiff, beard: ['Police_Male_07', .99] };
+/** Forehead, temples and ears: what comes from the photo is lit as skin, hair and all. */
+const half = [[0, 1024], [420, 1000], [425, 880], [410, 680], [450, 632], [625, 632], [672, 600], [690, 400], [760, 350], [830, 322], [900, 300], [985, 255]], temples = [...half, ...half.map(([x, y]) => [2048 - x, y]).reverse(), [2048, 1300], [0, 1300]];
+/** The skull ends a little under the hair, not at its outline. On the person's left the hair lies flatter. */
+const crowned = (x, y) => [(x < 0 ? -.08 : -.05) * x * soft(20, 70, y), -.12 * Math.max(0, y - 58), 0];
+export const taras = { fit: 'taras', shape: person => sculpt(person, crowned), skin: sandySkin, cards: sandyCards, locks: flowing, bareSkin: temples };
+export const eze = { fit: 'eze', shape: person => sculpt(person, tucked), skin: bearded, beard: ['Police_Male_07', .33] };

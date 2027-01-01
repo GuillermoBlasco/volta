@@ -9,7 +9,7 @@ export default {
         { text: 'Nothing comes to mind.', tone: 'bluff', add: { craft: -6, fit: -4 }, then: 'nothing' },
         { text: 'My back. The chairs at my last job.', tone: 'funny', add: { fit: 4, craft: -2 }, sets: 'laughed', then: 'back' }] },
       thu: { who: 'b', say: 'The first minute is the expensive one. After ten minutes everybody has a theory, and nobody has a backup.', do: 'nod', shot: 'close' },
-      flag: { who: 'b', say: 'Off switch first. My grandmother bought her car like that. "Show me the brakes."', do: 'laugh', shot: 'close' },
+      flag: { who: 'b', say: 'Off switch first. My grandmother bought her car like that. "Show me the brakes."', plain: 'Off switch first. That is how one should buy a car, too. "Show me the brakes."', do: 'laugh', shot: 'close' },
       nothing: { who: 'a', say: 'Then either you are very careful, or nobody has told you.', do: 'think', shot: 'close' },
       back: { who: 'b', say: 'We have good chairs. We have a bad database. You will miss your old problem.', do: 'coffee', shot: 'close' } } },
     { nodes: {
@@ -21,17 +21,17 @@ export default {
       one: { who: 'b', say: 'It is a man in Reus who types his surname with a tab at the end. It is always a man in Reus.', do: 'laugh', shot: 'close' },
       back: { who: 'a', say: 'And if it was you who changed it? ... No, do not say anything. I saw the hand move towards the keyboard.', do: 'nod', shot: 'close' },
       tests: { who: 'b', say: 'Then I have more green ones. It is a lovely colour. The customer sees a different one.', do: 'coffee', shot: 'close' },
-      night: { who: 'a', say: 'The one is my mother-in-law. She rings at dinner.', do: 'think', shot: 'close' } } },
+      night: { who: 'a', say: 'The one is my mother-in-law. She rings at dinner.', plain: 'The one is always the customer who rings at dinner.', do: 'think', shot: 'close' } } },
     { nodes: {
       q: { who: 'b', say: 'Half of our code is now written by a machine. It is quick, it is polite, and sometimes it invents a function. What is left for you to do?', do: 'lean', shot: 'over', options: [
         { text: 'The part before: knowing what we want. And the part after: being the one who signs.', tone: 'honest', add: { craft: 7, fit: 3 }, then: 'signs' },
         { text: 'Saying no. A machine has never told anybody that they do not need the feature.', tone: 'bold', add: { nerve: 7, craft: 3 }, then: 'no' },
         { text: 'I do not use it. I write everything by hand.', tone: 'bluff', add: { craft: -2, nerve: 2 }, then: 'hand' },
         { text: 'Thanking it. One day it will remember who was friendly.', tone: 'funny', add: { fit: 6 }, sets: 'laughed', then: 'thanks' }] },
-      signs: { who: 'b', say: 'Last week I signed for eleven hundred lines. I had read them. My eyes felt like the beach in August.', do: 'nod', shot: 'close' },
+      signs: { who: 'b', say: 'Last week I signed for eleven hundred lines. I had read them. My eyes felt like the beach in August.', plain: 'Eleven hundred lines came in last week. Reading them all is the job. Afterwards one\'s eyes feel like the beach in August.', do: 'nod', shot: 'close' },
       no: { who: 'a', say: 'Nor has anybody in this room. I am writing that sentence on the board as soon as {b} lets go of the pen.', do: 'laugh', shot: 'close' },
       hand: { who: 'b', say: 'Like bread. Nice. How many loaves a day?', do: 'coffee', shot: 'close' },
-      thanks: { who: 'b', say: 'I do that, too. Do not tell anybody.', do: 'laugh', shot: 'close' } } },
+      thanks: { who: 'b', say: 'I do that, too. Do not tell anybody.', plain: 'Many people do. Nobody tells anybody.', do: 'laugh', shot: 'close' } } },
     { nodes: {
       q: { who: 'b', say: 'There is one file here that nobody touches. Nobody understands it, and it works. On the first line somebody has written "sorry". What do you do with it?', do: 'point', shot: 'screen', options: [
         { text: 'Leave it, until I have to go in. And then first a test all round it, so that I hear it when it squeaks.', tone: 'honest', add: { craft: 8, fit: 1 }, then: 'round' },
@@ -62,7 +62,7 @@ export default {
     { nodes: {
       q: { who: 'a', say: 'At four o\'clock the new version goes out. Five things are still open, and there is time for two. The other three will have to be a little ashamed. Which two?', do: 'write', shot: 'board', task: { kind: 'pick', ask: 'Which two before four?', items: ['On old phones the button is 3 pixels too low', 'With a changed link one sees other people\'s invoices', 'The new logo is missing on "About us"', 'There is no way back if the update goes wrong', 'A spelling mistake in the settings'], right: [1, 3], count: 2, good: { add: { craft: 9, nerve: 2 }, then: 'yes' }, ok: { add: { craft: 2 }, then: 'half' }, bad: { add: { craft: -7 }, then: 'no' } } },
       yes: { who: 'b', say: 'What belongs to others stays shut, and there is a way back. With those two I can even enjoy the spelling mistake.', do: 'nod', shot: 'close' },
-      half: { who: 'a', say: 'One of the two. With the other one we would have become famous by six, and not in the way that I tell my parents about.', do: 'think', shot: 'close' },
+      half: { who: 'a', say: 'One of the two. With the other one we would have become famous by six, and not in the way that I tell my parents about.', plain: 'One of the two. With the other one we would have become famous by six, and not in the way one likes to be famous.', do: 'think', shot: 'close' },
       no: { who: 'b', say: 'All of that one can see, so all of it hurts. The two that really hurt are the ones nobody has seen yet: the invoices, and the way back.', do: 'coffee', shot: 'close' } } },
   ],
   push: [
@@ -72,8 +72,8 @@ export default {
         { text: 'Three weeks. And next time I would like to be in the room.', tone: 'honest', add: { nerve: 7, fit: 3 }, sets: 'stood', then: 'room' },
         { text: 'I will try. Maybe I can work at the weekend.', tone: 'safe', add: { nerve: -9, fit: -2 }, then: 'weekend' },
         { text: 'Friday is a wonderful day. Which one?', tone: 'funny', add: { nerve: 4, fit: 4 }, sets: 'laughed', then: 'which' }] },
-      piece: { who: 'a', say: 'Which piece? ... No, you are right, I should know that. I shall ring them. I hate ringing them.', do: 'phone', shot: 'close' },
-      room: { who: 'b', say: 'I have been saying that for two years. It sounds better from you.', do: 'nod', shot: 'close' },
+      piece: { who: 'a', say: 'Which piece? ... No, you are right, I should know that. I shall ring them. I hate ringing them.', plain: 'Which piece? ... No, you are right, that is the question. Then somebody has to ring them, and today it is me.', do: 'phone', shot: 'close' },
+      room: { who: 'b', say: 'I have been saying that for two years. It sounds better from you.', plain: 'That has been said in this room before. It sounds better from you.', do: 'nod', shot: 'close' },
       weekend: { who: 'b', say: 'No. That is how {aHe} learns that it works.', do: 'frown', shot: 'close' },
       which: { who: 'a', say: '... Good. The customer did not ask that either. Interesting. I will write "Friday".', do: 'laugh', shot: 'close' } } },
     { nodes: {
@@ -82,7 +82,7 @@ export default {
         { text: 'If you need a minute for it today, somebody needs an hour for it in a year. It goes.', tone: 'bold', add: { craft: 8 }, then: 'year' },
         { text: 'I explain in eleven comments why it is good.', tone: 'safe', add: { fit: -7, nerve: 1 }, then: 'eleven' },
         { text: 'I write below it: "Thank you!"', tone: 'funny', add: { fit: 3, nerve: 4 }, sets: 'laughed', then: 'thanks' }] },
-      aloud: { who: 'b', say: 'I did that once with my own. I stopped in the second line. It was a long evening.', do: 'laugh', shot: 'close' },
+      aloud: { who: 'b', say: 'I did that once with my own. I stopped in the second line. It was a long evening.', plain: 'Do it once with your own. Most people stop in the second line. It is a long evening.', do: 'laugh', shot: 'close' },
       year: { who: 'b', say: 'And the somebody is always oneself. "Who wrote this?", and then you look at the name.', do: 'nod', shot: 'close' },
       eleven: { who: 'a', say: 'We had one like that. The discussion is still open. He is in Lisbon now.', do: 'coffee', shot: 'close' },
       thanks: { who: 'b', say: 'Then I would have to come over. ... Was that the plan?', do: 'laugh', shot: 'close' } } },

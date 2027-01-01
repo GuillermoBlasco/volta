@@ -129,7 +129,7 @@ The game’s own code is [MIT](LICENSE). Data and third-party assets have separa
 | Shops, trees, house numbers, signs, Bicing stations, terraces, bicycle racks and protected buildings | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
 | Metro and buses | Font: TMB, dades actualitzades el 23/11/2026; AMB; FGC, CC BY 4.0 |
 | Third-party 3D models in `public/data/m/` | CC BY 4.0 or CC0. See [src/credits/](src/credits/) |
-| People | Rosie and the street and beach crowds: [Google GNM Body 4.0](https://google.github.io/GNM/), [Apache 2.0](public/gnm-licence.txt). Street and beach meshes: MakeHuman, CC0. Rosie, interviews and Santa’s face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
+| People | Rosie, two interview portraits and the street and beach crowds: [Google GNM Body 4.0](https://google.github.io/GNM/), [Apache 2.0](public/gnm-licence.txt). Street and beach meshes: MakeHuman, CC0. Rosie, interviews and Santa’s face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
 | Motion | [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), The Ohio State University, CC BY 3.0; [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0; [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), made with funding from NSF EIA-0196217, free to use. See [motion credits](docs/MOTION.md) |
 | Skies and surfaces | Poly Haven and ambientCG, CC0 |
 | Fonts | Local Helvetica Neue, Helvetica or Arial. Cabin, Archivo Narrow and Great Vibes: SIL OFL 1.1 |

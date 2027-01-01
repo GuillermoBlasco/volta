@@ -9,7 +9,7 @@ export default {
         { text: 'Nothing. It is good for the mood.', tone: 'safe', add: { craft: -6, nerve: -2 }, then: 'mood' },
         { text: 'I hug first. Arms are free, corrections are not.', tone: 'funny', add: { fit: 6, craft: -1 }, sets: 'laughed', then: 'hug' }] },
       counting: { who: 'b', say: 'We had begun to count our own testers. There are nine of them, and they are very hard-working.', do: 'nod', shot: 'close' },
-      three: { who: 'a', say: 'It was from twelve to sixteen. ... I have already told my father.', do: 'think', shot: 'close' },
+      three: { who: 'a', say: 'It was from twelve to sixteen. ... I have already told my father.', plain: 'It was from twelve to sixteen. ... And the cake has already been ordered.', do: 'think', shot: 'close' },
       mood: { who: 'b', say: 'The mood was excellent. It lasted until somebody ordered a bigger office.', do: 'coffee', shot: 'close' },
       hug: { who: 'b', say: 'The right order. After the correction nobody wanted to any more.', do: 'laugh', shot: 'close' } } },
     { goal: { text: 'Say "I do not know" and be useful', flag: 'unknown' }, nodes: {
@@ -19,7 +19,7 @@ export default {
         { text: 'One million, two hundred and forty-seven thousand, three hundred and six.', tone: 'bluff', add: { craft: -6, nerve: 1 }, then: 'six' },
         { text: 'I write the number very small, and the word "about" very large.', tone: 'funny', add: { fit: 5, craft: 1 }, sets: 'laughed', then: 'about' }] },
       two: { who: 'a', say: 'Two numbers, one field. ... Fine. {B}, give me the ruler, I am making the field bigger.', do: 'laugh', shot: 'two' },
-      empty: { who: 'b', say: 'For two years I have been waiting for somebody to ask what the field is for.', do: 'nod', shot: 'close' },
+      empty: { who: 'b', say: 'For two years I have been waiting for somebody to ask what the field is for.', plain: 'At last somebody asks what the field is for.', do: 'nod', shot: 'close' },
       six: { who: 'b', say: 'I like the six at the end. The six makes it science.', do: 'coffee', shot: 'close' },
       about: { who: 'a', say: 'The lady at the bank has excellent glasses. But I would like to see her face.', do: 'laugh', shot: 'close' } } },
     { nodes: {
@@ -28,7 +28,7 @@ export default {
         { text: 'Show me the ones it got wrong. Not how many. Which ones.', tone: 'bold', add: { craft: 7, nerve: 3 }, then: 'which' },
         { text: 'Ninety-nine per cent is an excellent result.', tone: 'safe', add: { craft: -8 }, then: 'excellent' },
         { text: 'As delighted as a smoke alarm that has never made a sound.', tone: 'funny', add: { fit: 4, craft: 3 }, sets: 'laughed', then: 'alarm' }] },
-      always: { who: 'b', say: 'I have explained that with apples, with marbles and once with a hat. You needed two sentences.', do: 'nod', shot: 'close' },
+      always: { who: 'b', say: 'I have explained that with apples, with marbles and once with a hat. You needed two sentences.', plain: 'People explain that with apples, with marbles and once with a hat. You needed two sentences.', do: 'nod', shot: 'close' },
       which: { who: 'b', say: 'We printed them out and hung them on the wall by the toilets. Everybody has to walk past what we do not understand.', do: 'point', shot: 'close' },
       excellent: { who: 'a', say: 'That is what I said. {B} then went for a walk. Rather a long one.', do: 'think', shot: 'two' },
       alarm: { who: 'b', say: 'Ours had no battery. The comparison is better than you think.', do: 'laugh', shot: 'close' } } },
@@ -38,7 +38,7 @@ export default {
         { text: 'From tomorrow there is one definition, on one page, with one name below it. Mine, if need be.', tone: 'bold', add: { nerve: 8, craft: 2 }, then: 'page' },
         { text: 'I suggest seven hundred. Then everybody has given way a little.', tone: 'safe', add: { craft: -7, fit: 1 }, then: 'seven' },
         { text: 'I give them one pencil, close the door, and come back when there is one number.', tone: 'funny', add: { fit: 4, nerve: 3 }, sets: 'laughed', then: 'pencil' }] },
-      active: { who: 'a', say: 'There was a third one: "was once friendly on the telephone". That was me.', do: 'laugh', shot: 'close' },
+      active: { who: 'a', say: 'There was a third one: "was once friendly on the telephone". That was me.', plain: 'There was a third one: "was once friendly on the telephone". We took it off the list.', do: 'laugh', shot: 'close' },
       page: { who: 'b', say: 'Nobody else will want to sign it. You will be the most quoted person in the house, and you will eat alone for a week.', do: 'nod', shot: 'close' },
       seven: { who: 'b', say: 'Now there are three numbers. And the new one is the only one that is wrong for everybody.', do: 'think', shot: 'close' },
       pencil: { who: 'a', say: 'They would come out with a fourth number, and engaged to be married.', do: 'laugh', shot: 'close' } } },
@@ -62,12 +62,12 @@ export default {
     { nodes: {
       q: { who: 'b', say: 'Three questions from the Monday meeting. {A} wants a pie chart for all three. I have hidden the pie. What do you draw instead?', do: 'point', shot: 'board', task: { kind: 'match', ask: 'Which drawing answers it?', left: ['"Is it getting better or worse?"', '"Which of our six shops sells the most?"', '"Do those who wait longer complain more?"'], right: ['Bars, the longest one on top', 'One line, from January to today', 'A dot for every person', 'A photograph of the team'], pairs: [1, 0, 2], good: { add: { craft: 8, fit: 2 }, then: 'yes' }, ok: { add: { craft: 2 }, then: 'ok' }, bad: { add: { craft: -6 }, then: 'no' } } },
       yes: { who: 'b', say: 'All three, and no pie. {A} will ask again on Monday. Stay strong.', do: 'laugh', shot: 'two' },
-      ok: { who: 'a', say: 'Two of them I understood at once. In front of the third I would nod and look at my telephone.', do: 'coffee', shot: 'close' },
+      ok: { who: 'a', say: 'Two of them I understood at once. In front of the third I would nod and look at my telephone.', plain: 'Two of them explain themselves. With the third, people nod and look at their telephones.', do: 'coffee', shot: 'close' },
       no: { who: 'b', say: 'It can be drawn like that. One can also play the trumpet in a library.', do: 'think', shot: 'close' } } },
   ],
   push: [
     { goal: { text: 'Do not make the bad month disappear', flag: 'month' }, nodes: {
-      q: { who: 'a', say: 'The newspaper wants our curve by tonight. It is lovely, except for April. April was special. Take April out. Nobody will notice.', do: 'stand', shot: 'close', seconds: 14, options: [
+      q: { who: 'a', say: 'The newspaper wants our curve by tonight. It is lovely, except for April. April was special. Take April out. Nobody will notice.', plain: 'Suppose the newspaper wants our curve by tonight. It is lovely, except for April. And I say: April was special, take it out, nobody will notice. What do you say?', do: 'stand', shot: 'close', seconds: 14, options: [
         { text: 'It stays in. I write beside it what was special about April, and everybody can judge for themselves.', tone: 'bold', add: { nerve: 9, craft: 3 }, sets: ['stood', 'month'], then: 'beside' },
         { text: 'If the special bad month goes, then the special good one goes, too. That is October.', tone: 'honest', add: { craft: 7, nerve: 5 }, sets: ['stood', 'month'], then: 'october' },
         { text: 'You are the boss. April is out.', tone: 'safe', add: { nerve: -9, craft: -2 }, then: 'out' },
@@ -83,11 +83,11 @@ export default {
         { text: 'I hope that nobody scrolls down.', tone: 'safe', add: { craft: -5, nerve: -4 }, then: 'scroll' },
         { text: 'I write below it: "Everybody already has one."', tone: 'funny', add: { fit: 6, craft: -3 }, sets: 'laughed', then: 'already' }] },
       ring: { who: 'b', say: 'Thirty-one sold. The screen had simply fallen asleep at midnight. Like the rest of us.', do: 'nod', shot: 'close' },
-      yesterday: { who: 'a', say: 'I have shown "yesterday" to visitors. They believed everything else that I said afterwards.', do: 'nod', shot: 'close' },
-      scroll: { who: 'a', say: 'I always scroll down. It is the one thing that I can do on that screen.', do: 'think', shot: 'close' },
-      already: { who: 'a', say: 'I would have read that out loud, with a straight face. And somebody would have clapped.', do: 'laugh', shot: 'close' } } },
+      yesterday: { who: 'a', say: 'I have shown "yesterday" to visitors. They believed everything else that I said afterwards.', plain: 'Then the visitors read "yesterday", and believe everything else that they are told afterwards.', do: 'nod', shot: 'close' },
+      scroll: { who: 'a', say: 'I always scroll down. It is the one thing that I can do on that screen.', plain: 'Scrolling down always works. The old numbers are patient.', do: 'think', shot: 'close' },
+      already: { who: 'a', say: 'I would have read that out loud, with a straight face. And somebody would have clapped.', plain: 'Somebody would have read that out loud, with a straight face. And somebody would have clapped.', do: 'laugh', shot: 'close' } } },
     { nodes: {
-      q: { who: 'a', say: 'My feeling says: {customers} want it in blue. Your numbers say: not blue. I built this company on feeling, long before you came with your numbers. So?', do: 'lean frown', shot: 'close', seconds: 15, options: [
+      q: { who: 'a', say: 'My feeling says: {customers} want it in blue. Your numbers say: not blue. I built this company on feeling, long before you came with your numbers. So?', plain: 'Suppose my feeling says: {customers} want it in blue. Your numbers say: not blue. A feeling with an office against a number with a footnote. So?', do: 'lean frown', shot: 'close', seconds: 15, options: [
         { text: 'We test the feeling. Two weeks, half of them see blue. If you win, I will frame it.', tone: 'honest', add: { craft: 8, fit: 3 }, then: 'frame' },
         { text: 'Your feeling was right very often. That is a good record. This time it is wrong, and I would tell you.', tone: 'bold', add: { nerve: 8, fit: 2 }, sets: 'stood', then: 'record' },
         { text: 'Feelings are important. We make it blue.', tone: 'safe', add: { nerve: -8 }, then: 'blue' },
