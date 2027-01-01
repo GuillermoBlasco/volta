@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -15,6 +15,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'blender')]
 import cinema
 from fibres import facial_hair, smooth, world
 from portrait_eyes import stroma
+from views import capture, lens, reference_camera, turnaround
 
 
 def material(name, rgb, roughness):
@@ -343,38 +344,6 @@ def settings(scene, samples):
         scene.cycles.device = 'GPU'
 
 
-def lens(scene, name, yaw=0, angle=0, size=.385, center=(0, -.035, 1.69), distance=1.38):
-    data = bpy.data.cameras.new(name)
-    cam = bpy.data.objects.new(name, data)
-    scene.collection.objects.link(cam)
-    theta, phi = radians(yaw), radians(angle)
-    offset = Vector([sin(theta) * cos(phi), -cos(theta) * cos(phi), sin(phi)])
-    cam.location = Vector(center) + distance * offset
-    cam.rotation_euler = offset.to_track_quat('Z', 'Y').to_euler()
-    data.lens = 36 * distance / size
-    data.sensor_fit = 'VERTICAL'
-    data.sensor_height = 36
-    if name in ('Portrait', 'Front'):
-        data.dof.use_dof = True
-        data.dof.aperture_fstop = 8.5 if yaw else 13
-        data.dof.focus_distance = (cam.location - Vector((.024 if yaw > 0 else -.024, -.098, 1.718))).length
-    return cam
-
-
-def reference_camera(scene, calibration, focal):
-    cam = lens(scene, 'Comparison')
-    p = np.array(calibration)
-    rotation = p[:, :3]
-    origin = np.linalg.solve(rotation, -p[:, 3])
-    axes = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
-    orient = axes @ rotation.T @ np.diag([1, -1, -1])
-    cam.location = world(origin)
-    cam.rotation_euler = Matrix(orient.tolist()).to_euler()
-    cam.data.lens = 36 * focal
-    cam.data.clip_start = max(.01, (cam.location - Vector((0, 0, 1.7))).length - .5)
-    return cam
-
-
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('folder', type=Path)
@@ -382,6 +351,7 @@ def main():
     cli.add_argument('--size', type=int, default=1600)
     cli.add_argument('--samples', type=int, default=48)
     cli.add_argument('--views', nargs='*', default=['Portrait', 'Front', 'Profile', 'Full'])
+    cli.add_argument('--fixed', nargs='*', help='Also render the turnaround and these cameras from fit.npz')
     args = cli.parse_args(sys.argv[sys.argv.index('--') + 1:])
     folder = args.folder.resolve()
     data = np.load(folder / 'fit.npz', allow_pickle=False)
@@ -441,7 +411,7 @@ def main():
     cameras['Portrait'].data.dof.aperture_fstop = aperture
     cameras['Portrait'].rotation_euler.rotate_axis('Z', radians(roll))
     if 'validation' in data:
-        cameras['Comparison'] = reference_camera(scene, data['validation'], float(data['focal']))
+        cameras['Comparison'] = reference_camera(scene, 'Comparison', data['validation'], float(data['focal']))
     scene.camera = cameras['Portrait']
     scene.render.resolution_y = args.size
     scene.render.resolution_x = int(.80 * args.size)
@@ -460,6 +430,9 @@ def main():
         scene.render.resolution_x = int(args.size * {'Full': .58, 'Comparison': 1}.get(name, .8))
         scene.render.filepath = str(folder / (name + '.png'))
         bpy.ops.render.render(write_still=True)
+    if args.fixed is not None:
+        matched = {name: reference_camera(scene, name, data[name], float(data['focal'])) for name in args.fixed}
+        capture(scene, folder / 'Views', matched | turnaround(scene), 896, 32)
 
 
 if __name__ == '__main__':

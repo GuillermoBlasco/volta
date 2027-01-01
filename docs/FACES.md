@@ -42,6 +42,18 @@ The default location is `~/Library/Application Support/Volta/`. Set `VOLTA_STUDI
 
 Run one server per library. To share it privately, replace `127.0.0.1` in the command and URL with the Mac’s Tailscale IPv4 address. The library checks both devices with `tailscale whois` and accepts only untagged devices under the same account. Set `TAILSCALE` to the CLI path if needed. Refresh to see changes from another device. A conflicting save requires a new name or a reload. The model assets and render queue have no login. Use a trusted private network, never a public interface.
 
+### Compare two versions of a character
+
+With the studio running, save fixed views of a downloaded recipe or a file from the library. Start the studio with `CREATOR_CYCLES=1` for a **Game actor**. A fitted head stops at its turn limit, so it can have fewer views.
+
+```sh
+node tools/people/studio/turnaround.mjs before.json work/before
+node tools/people/studio/turnaround.mjs after.json work/after
+work/study-env/bin/python tools/people/portraits/before_after.py work/before work/after work/change.png
+```
+
+Pass another studio URL as the third argument of `turnaround.mjs`. See [the static study](STATIC-STUDY.md#compare-before-and-after) for the Python setup and how to read the board.
+
 ### Put an actor in the game
 
 For **Game actor**, **Export to Volta** downloads a build module, not a saved recipe. Fitted Blender heads are not game casts. Put it in `tools/people/cast/`. Use a unique `film-` name so the builder makes one close-up actor. For example, for `film-92011.mjs` run:
