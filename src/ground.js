@@ -8,7 +8,7 @@ import { beach, sandMat } from './road/beach.js';
 import { CELL } from './pack.js';
 import { GROUND, ON_GROUND } from './cells.js';
 import { square } from './far-ground.js';
-import { H, lies, aloof, coarse, tile, untile, cutBeside, cutGeometry, lyingDepth } from './land.js';
+import { H, lies, aloof, coarse, tile, untile, cut, cutBeside, cutGeometry, lyingDepth } from './land.js';
 
 import { openChannel } from './harbour/channel.js';
 import { carve, hollow, pierced } from './tunnel/cut.js';
@@ -125,7 +125,7 @@ export function buildGround(head, T, scene) {
   // the water lies on the right of every bank line. A quay is a stone edge one can look over; a beach (bankkind 1) has none
   const E = new Strips(), B = pack.lines('bank'), sandy = pack.get('bankkind'); for (let i = 0; i < B.n; i++) { const l = B.of(i); if (sandy[i]) continue; E.add(l, 0, KERB + .03, 0, WATER - 1); E.add(l, -.5, KERB + .03, 0, KERB + .03); }
   const P = pack.lines('parapet'); for (let i = 0; i < P.n; i++) { const l = P.of(i); if (channel && l[0] > 860 && l[0] < 1040 && l[1] > 2400 && l[1] < 2500) continue; for (const o of [.16, -.16]) E.add(l, o, 1.08, o, -1.5); E.add(l, -.22, 1.08, .22, 1.08); E.add(l, .22, 1.08, .22, .96); E.add(l, -.22, 1.08, -.22, .96); }
-  const PE = pack.lines('pondedge'); for (let i = 0; i < PE.n; i++) { const l = PE.of(i); E.add(l, 0, KERB, 0, hollow(l, Infinity, H, 3) ? -.47 : -3); } /* over a tunnel the bank ends just under the water */
+  const PE = pack.lines('pondedge'); for (const l of [...Array.from({ length: PE.n }, (_, i) => PE.of(i)), ...bare(pack.get('pond.v'), pack.get('pond.i'), PE)]) E.add(l, 0, KERB, 0, hollow(l, Infinity, H, 3) ? -.47 : -3); /* over a tunnel the bank ends just under the water */
   yield; const casts = m => { if (m) { m.castShadow = true; m.customDepthMaterial = lyingDepth(); } };
   casts(put(E, wall, 0)); yield; raw('bridge', -1.5, under); yield;
   // railway viaducts
@@ -139,12 +139,32 @@ export function buildGround(head, T, scene) {
 
 /** The corners of a shape's triangles on the map, one after the other. */
 const trianglesOf = (index, v) => Float32Array.from({ length: index.length * 2 }, (_, i) => v[index[i >> 1] * 2 + (i & 1)]);
-/** Water is level: each pond lies at the height of its lowest bank. Only where it would hang into a tunnel it follows the ground. Answers with the ponds as sheets of water for the mirror. */
+/** Is v the edge of a cell? */
+const rim = v => Math.abs(v / CELL - Math.round(v / CELL)) < 1e-4;
+/** The edges of a cell's ponds that the map has no bank for: it has none outside the municipality. Without one the sky shows between land and water. Edges on the rim of the cell are left out, the water goes on there. */
+function bare(v, I, lines) {
+  const key = (x, z) => Math.round(x * 20) + ',' + Math.round(z * 20), of = i => key(v[i * 2], v[i * 2 + 1]), known = new Set(), edges = new Map();
+  for (let i = 0; i < lines.n; i++) { const l = lines.of(i); for (let k = 0; k < l.length; k += 2) known.add(key(l[k], l[k + 1])); }
+  for (let i = 0; i < I.length; i++) { const a = I[i], b = I[i % 3 === 2 ? i - 2 : i + 1], k = [of(a), of(b)].sort().join(' '); edges.set(k, edges.has(k) ? null : [a, b]); }
+  return [...edges.values()].filter(e => e && !e.some(i => known.has(of(i)))).map(([a, b]) => [v[a * 2], v[a * 2 + 1], v[b * 2], v[b * 2 + 1]]).filter(([x, z, u, w]) => !(Math.abs(x - u) < .01 && rim(x)) && !(Math.abs(z - w) < .01 && rim(z)));
+}
+/** Metres between the lowest and the highest bank from which water slopes with its banks instead of lying level: FALL for water that ends in its cell (its banks reach 3 m down), SEAM for water that goes on in the next one, where both must come to the same height. SAG: metres by which an edge of sloping water may leave the ground between its corners; the surface lies .57 m below the bank, so it stays under it. */
+const FALL = 2, SEAM = .05, SAG = .3;
+/** A pond is level and lies at the height of its lowest bank. Rivers, and pools on a hillside, would lie in a pit that way: where the banks differ too much, or the water would hang into a tunnel, it follows the ground. Answers with the level ponds as sheets of water for the mirror. */
 function level(g) {
-  const P = g.attributes.position, I = g.index.array, up = Int32Array.from({ length: P.count }, (_, i) => i), at = new Map(), of = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, low = new Map(); for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 50) + ',' + Math.round(P.getZ(i) * 50); if (at.has(k)) up[i] = at.get(k); else at.set(k, i); }
-  for (let i = 0; i < I.length; i += 3) { const a = of(I[i]); up[of(I[i + 1])] = a; up[of(I[i + 2])] = of(a); } for (let i = 0; i < P.count; i++) { const r = of(i); low.set(r, Math.min(low.get(r) ?? 1e9, H(P.getX(i), P.getZ(i)))); }
-  const ponds = new Map(), aslant = new Set(); for (const i of I) { const r = of(i); if (!ponds.has(r)) ponds.set(r, []); ponds.get(r).push(P.getX(i), P.getZ(i)); } for (const [r, tris] of ponds) if (pierced(tris, P.getY(r) + low.get(r))) { aslant.add(r); ponds.delete(r); }
-  for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + (aslant.has(of(i)) ? H(P.getX(i), P.getZ(i)) : low.get(of(i)))); return [...ponds].map(([r, tris]) => sheetOfWater(P.getY(r), Float32Array.from(tris)));
+  const P = g.attributes.position, y = P.getY(0), I = g.index.array, up = Int32Array.from({ length: P.count }, (_, i) => i), at = new Map(), of = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 50) + ',' + Math.round(P.getZ(i) * 50); if (at.has(k)) up[i] = at.get(k); else at.set(k, i); }
+  for (let i = 0; i < I.length; i += 3) { const a = of(I[i]); up[of(I[i + 1])] = a; up[of(I[i + 2])] = of(a); }
+  const ponds = new Map();
+  for (const i of I) { const r = of(i), x = P.getX(i), z = P.getZ(i), h = H(x, z); let p = ponds.get(r); if (!p) ponds.set(r, p = { low: h, high: h, on: false, tris: [] }); p.low = Math.min(p.low, h); p.high = Math.max(p.high, h); p.on ||= rim(x) || rim(z); p.tris.push(x, z); }
+  for (const p of ponds.values()) p.slopes = p.high - p.low > (p.on ? SEAM : FALL) || pierced(p.tris, y + p.low);
+  const still = [], sloping = []; for (let i = 0; i < I.length; i++) (ponds.get(of(I[i])).slopes ? sloping : still).push(I[i]);
+  const sheets = [...ponds.values()].filter(p => !p.slopes).map(p => sheetOfWater(y + p.low, Float32Array.from(p.tris)));
+  for (const i of new Set(still)) P.setY(i, y + ponds.get(of(i)).low);
+  if (!sloping.length) return sheets;
+  const more = Object.fromEntries(Object.entries(g.attributes).filter(([k]) => k !== 'position').map(([k, a]) => [k, [a.array, a.itemSize]])), r = cut(P.array, sloping, more, 0, 0, SAG);
+  for (const i of new Set(r.I)) r.P[i * 3 + 1] = y + H(r.P[i * 3], r.P[i * 3 + 2]);
+  g.setAttribute('position', new THREE.BufferAttribute(r.P, 3)); for (const k in more) g.setAttribute(k, new THREE.BufferAttribute(...r.more[k])); g.setIndex(new THREE.BufferAttribute(Uint32Array.from([...still, ...r.I]), 1)); return sheets;
 }
 /** Plate girders of a railway bridge: stiffeners, flanges and rivets, streaked with rust. uv.x runs along in metres. */
 function girder() {
