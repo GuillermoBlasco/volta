@@ -1,11 +1,11 @@
 import { clamp, damp, lerp, angleTo } from '../data.js'; import { STANCE } from './gait.js';
 const S = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, LR = ['L', 'R'], side = s => s === 'L' ? -1 : 1;
-const FAR = .42, NEAR = .075, TWIST = .36, STILL = .32;
-const blank = () => ({ held: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, down: 0, slope: 0, step: null, at: null });
+const FAR = .42, NEAR = .075, TWIST = .36, STILL = .32, MIDWAY = .15, DROP = 3;
+const blank = () => ({ held: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, down: 0, to: null, from: 0, up: 0, slope: 0, step: null, at: null });
 
 export class Feet {
   constructor() { this.reset(); }
-  reset() { this.f = { L: blank(), R: blank() }; this.body = this.adjust = null; this.rise = 0; this.new = true; }
+  reset() { this.f = { L: blank(), R: blank() }; this.body = this.adjust = this.now = null; this.rise = 0; this.new = true; this.flown = false; }
   /** What she stands on went from (x0, z0) to (x1, z1), turned by `turn` and rose by `up`. */
   ride(x0, z0, x1, z1, turn = 0, up = 0) { if (this.body !== null) this.body += up; const c = Math.cos(turn), s = Math.sin(turn); for (const f of [this.f.L, this.f.R]) for (const p of [f, f.at, f.step]) if (p) { const dx = p.x - x0, dz = p.z - z0; p.x = x1 + dx * c - dz * s; p.z = z1 + dx * s + dz * c; p.yaw += turn; } }
   /** D: from draft(). at: { x, z, yaw, y: true height of her own origin, v, spin: radians a second to the right, ground(x, z): true height of the ground there } */
@@ -27,6 +27,7 @@ export class Feet {
       g.ground = f.held && !f.step; g.out = m * angleTo(yaw, f.pyaw); g.lift = f.lift; g.slope = f.slope;
       if (!stands && !D.air) descent = Math.min(descent, g.ground ? f.y : f.down || 0);
     }
+    this.now = D.feet;
     this.carry(D.air, y, dt);
     if (!D.air) {
       const level = (this.f.L.y + this.f.R.y) / 2;
@@ -37,8 +38,8 @@ export class Feet {
     } else this.adjust = 0;
     return D;
   }
-  /** The height her body has: a step in the ground is softened, a long slope followed without delay. */
-  carry(air, level, dt) { if (this.body === null || air || Math.abs(this.body - level) > .5) { this.body = level; this.rise = 0; return; } if (!dt) return; const k = 1 - Math.exp(-11 * dt), to = this.body + this.rise * dt, d = level - to; this.body = to + k * d; this.rise += k * k / (2 - k) * d / dt; }
+  /** The height her body has: a step in the ground is softened, a long slope followed without delay. A landing is where the flight ended. */
+  carry(air, level, dt) { const flown = this.flown; this.flown = !!air; if (this.body === null || air || flown || Math.abs(this.body - level) > .5) { this.body = level; this.rise = 0; return; } if (!dt) return; const k = 1 - Math.exp(-11 * dt), to = this.body + this.rise * dt, d = level - to; this.body = to + k * d; this.rise += k * k / (2 - k) * d / dt; }
   /** Walking, running, jumping. */
   go(f, g, m, { D, yaw, v, world, under }, dt) {
     const [wx, wz] = world(g.x, g.z), way = yaw + m * g.out;
@@ -47,19 +48,20 @@ export class Feet {
     if (g.ground) {
       if (!f.held) { f.held = true; f.x = wx; f.z = wz; f.yaw = way; }
       f.ox = f.x - wx; f.oz = f.z - wz; f.oy = angleTo(way, f.yaw);
-      f.px = f.x; f.pz = f.z; f.pyaw = f.yaw; f.y = f.h = under(f.x, f.z); f.lift = g.lift;
+      f.px = f.x; f.pz = f.z; f.pyaw = f.yaw; f.y = f.h = under(f.x, f.z); f.to = null; f.lift = g.lift;
       f.slope = this.slope(f.x, f.z, f.yaw, under);
       return;
     } else {
-      const w = v < 0 ? 1 - g.w : g.w, k = D.air ? 1 - S(0, .12, D.air) : 1 - S(0, .8, w);
-      if (f.held && !D.air) { f.ox = f.x - wx; f.oz = f.z - wz; f.oy = angleTo(way, f.yaw); }
+      const w = v < 0 ? 1 - g.w : g.w;
+      if (D.air) f.from = f.up = 0; else if (f.held) { f.ox = f.x - wx; f.oz = f.z - wz; f.oy = angleTo(way, f.yaw); const late = w > MIDWAY; f.from = late ? w : 0; f.up = late ? g.y : 0; }
+      const k = D.air ? 1 - S(0, .12, D.air) : 1 - S(f.from, lerp(.8, 1, f.from), w), high = g.y - f.up * k;
       f.held = false; f.px = wx + f.ox * k; f.pz = wz + f.oz * k; f.pyaw = way + f.oy * k; f.lift = g.lift;
-      if (D.air) { f.y = g.y; f.h = 0; } else {
-        const [tx, tz] = world(g.x, g.next ?? g.z), to = under(tx, tz), from = f.h ?? 0, floor = under(f.px, f.pz);
+      if (D.air) { f.y = g.y; f.h = 0; f.to = null; } else {
+        const [tx, tz] = world(g.x, g.next ?? g.z), there = under(tx, tz), to = f.to = Math.max(there, (f.to ?? there) - DROP * dt), from = f.h ?? 0, floor = under(f.px, f.pz);
         const rise = to > from ? S(0, .5, w) : S(.35, .95, w), base = lerp(from, to, rise);
-        const above = Math.max(.2, g.y);
+        const above = Math.max(.2, high);
         f.down = to * S(.45, .97, w);
-        f.y = clamp(base + g.y, floor + Math.min(g.y, .015), floor + above);
+        f.y = clamp(base + high, floor + Math.min(high, .015), floor + above);
         tilt = w > .7 ? this.slope(tx, tz, yaw, under) : 0;
       }
     }

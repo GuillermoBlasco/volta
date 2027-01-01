@@ -90,7 +90,10 @@ function rolled(s, f, joint) {
   if (far <= LONG) return q;
   if (!f.ground) { q.p.lerp(joint, 1 - LONG / far); return q; }
   const behind = S(-.04, .18, f.z - joint.z);
-  if (!behind || f.lift >= TIPTOE) return q;
+  if (!behind) return q;
+  return leaving(f, f.lift < TIPTOE ? tiptoe(s, f, joint, behind) : q, joint);
+}
+function tiptoe(s, f, joint, behind) {
   let a = Math.max(0, f.lift), b = TIPTOE;
   for (let i = 0; i < 9; i++) {
     const lift = (a + b) / 2;
@@ -98,6 +101,12 @@ function rolled(s, f, joint) {
     else b = lift;
   }
   return plant(s, { ...f, lift: lerp(f.lift, b, behind) });
+}
+/** At the end of its stand a foot the leg cannot reach any more comes off the ground, and f.ground says so. */
+function leaving(f, q, joint) {
+  const over = q.p.distanceTo(joint) - LONG, pull = Math.max(0, over) * S(.75, .95, f.w);
+  if (pull < .002) return q;
+  q.p.lerp(joint, pull / (over + LONG)); f.ground = false; return q;
 }
 /** The pose of a draft. turn -1..1 to the right; puff 0..1 out of breath; push: how fast she gains speed, bend: how fast she turns to the right, both in metres a second each second */
 export function finish(D, { turn = 0, puff = 0, push = 0, bend = 0 } = {}) {

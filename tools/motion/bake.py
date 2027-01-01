@@ -1,4 +1,4 @@
-"""Recorded people -> src/play/recorded.js: walking, jogging, running as one clean loop each, standing, a jump from standing and one out of the run.
+"""Recorded people and made motion -> src/play/recorded.js: walking, jogging, running as one clean loop each, standing, a jump from standing and one out of the run.
 
     uv run --with numpy python tools/motion/bake.py [folder of the recordings]
 
@@ -8,6 +8,7 @@ import base64, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from person import Person, log
+from make_ajian import SEEDS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'work/motion-lab/src')
@@ -89,10 +90,9 @@ def mean_stride(names, **o):
 def blend(parts): t = sum(w for _, w in parts); return sum(x * (w / t) for x, w in parts)
 
 
-def loop(cast, arms=None, width=.045, out=.09, rise=0):
-    """The mean stride of several people, { recordings: weight }, both feet alike. arms: whose arms, if not theirs; width, out: how far the feet stand from the middle and point outwards; rise: metres for the bend of the knee that comes from markers in front of the joint."""
+def loop(cast, width=.045, out=.09, rise=0):
+    """The mean stride of several people, { recordings: weight }, both feet alike. width, out: how far the feet stand from the middle and point outwards; rise: metres for the bend of the knee that comes from markers in front of the joint."""
     P = [(mean_stride(n), w) for n, w in cast.items()]; S, T, duty = [blend([(m[k], w) for m, w in P]) for k in ('S', 'T', 'duty')]; body = blend([(m['body'], w) for m, w in P]); half = body.copy()
-    if arms: body[:, 12:] = blend([(mean_stride(n)['body'][:, 12:], w) for n, w in arms.items()]); half = body.copy()
     body[:, 1] += rise; half[:, 1] += rise; half[:, 12:18], half[:, 18:24] = body[:, 18:24].copy(), body[:, 12:18].copy(); flip = np.tile([-1, 1, 1], 8); flip[3:12] = np.tile([1, -1, -1], 3); body = (body + np.roll(half * flip, BODY // 2, 0)) / 2
     w, u = np.linspace(0, 1, STAND), np.linspace(0, 1, SWING); core = slice(int(STAND * .25), int(STAND * .7)); ease = u * u * (3 - 2 * u); feet = []
     for m, g in P:
@@ -139,17 +139,17 @@ def packed(o):
 
 F, M, N = 'accad/Female1_bvh/Female1_', 'accad/Male1_bvh/Male1_', 'accad/Male2_bvh/Male2_'
 HER_WALK, HIS_WALK, STROLL = (F + 'B03_Walk1.bvh',), (N + 'B3_Walk.bvh',), (M + 'B3_Walk.bvh',)
-JOG, HER_RUN, HIS_RUN = tuple(f'cmu/09_{n:02d}.bvh' for n in range(1, 12)), (F + 'C03_Run.bvh',), (M + 'C03_Run.bvh',)
+JOG, RUN = [tuple(f'ajian/{name}-{seed}.bvh' for seed in SEEDS) for name in ('jog', 'run')]
 CASTS = {
-    'her': {'walk': lambda: loop({HER_WALK: .8, HIS_WALK: .2}, width=.04, out=.08, rise=.008), 'jog': lambda: loop({JOG: 1}, width=.012, out=.04), 'run': lambda: loop({HER_RUN: 1}, {HER_RUN: .3, JOG: .7}, width=.012, out=.03)},
-    'him': {'walk': lambda: loop({HER_WALK: .35, HIS_WALK: .35, STROLL: .3}, width=.058, out=.12, rise=.008), 'jog': lambda: loop({JOG: 1}, width=.025, out=.08), 'run': lambda: loop({HER_RUN: .5, HIS_RUN: .5}, {HIS_RUN: .6, JOG: .4}, width=.022, out=.06)},
+    'her': {'walk': lambda: loop({HER_WALK: .8, HIS_WALK: .2}, width=.04, out=.08, rise=.008), 'jog': lambda: loop({JOG: 1}, width=.012, out=.04), 'run': lambda: loop({RUN: 1}, width=.012, out=.03)},
+    'him': {'walk': lambda: loop({HER_WALK: .35, HIS_WALK: .35, STROLL: .3}, width=.058, out=.12, rise=.008), 'jog': lambda: loop({JOG: 1}, width=.025, out=.08), 'run': lambda: loop({RUN: 1}, width=.022, out=.06)},
 }
 
 if __name__ == '__main__':
     if len(sys.argv) > 1: SRC = sys.argv[1]
     casts = {}
     for who, C in CASTS.items(): print(who); casts[who] = {k: f() for k, f in C.items()}
-    data = {'CASTS': casts, 'QUIET': quiet('style100/Neutral_ID.bvh', 655, 1555, 12), 'JUMP': leap('cmu/13_42.bvh', 1.52, 2.11, .5, .8, keep=True), 'LEAP': leap('cmu/49_05.bvh', .42, .88, .2, .3)}
+    data = {'CASTS': casts, 'QUIET': quiet('style100/Neutral_ID.bvh', 655, 1555, 12), 'JUMP': leap('ajian/spring.bvh', 65 / 60, 97 / 60, .5, .8, keep=True), 'LEAP': leap('ajian/leap.bvh', 98 / 60, 132 / 60, .2, .3)}
     text = '\n'.join(f'export const {k} = {json.dumps(packed(v), separators=(",", ":"), allow_nan=False)};' for k, v in data.items()) + '\n'
     with open(os.path.join(ROOT, 'src/play/recorded.js'), 'w') as dst: dst.write(text)
     print(len(text), 'bytes')

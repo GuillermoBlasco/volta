@@ -3,12 +3,14 @@ import numpy as np
 from bvh import Bvh
 
 SIDES = (('L', 'Left'), ('R', 'Right'))
+AJIAN = {'arm': 'UpperArm', 'fore': 'LowerArm', 'hand': 'Hand', 'thigh': 'UpperLeg', 'shin': 'LowerLeg', 'foot': 'Foot', 'toe': 'Toes'}
 NAMES = {
-    'hips': ['Hips'], 'neck': ['Neck'], 'head': ['Head'], 'chest': ['Spine1', 'Chest4'],
-    **{k + s: [w + n for n in v] for s, w in SIDES for k, v in {'arm': ['Arm', 'Shoulder'], 'fore': ['ForeArm', 'Elbow'], 'hand': ['Hand', 'Wrist'], 'thigh': ['UpLeg', 'Hip'], 'shin': ['Leg', 'Knee'], 'foot': ['Foot', 'Ankle'], 'toe': ['ToeBase', 'Toe']}.items()},
+    'hips': ['Hips', 'hips'], 'neck': ['Neck', 'neck'], 'head': ['Head', 'head'], 'chest': ['Spine1', 'Chest4', 'chest'],
+    **{k + s: [w + n for n in v] + [w.lower() + AJIAN[k]] for s, w in SIDES for k, v in {'arm': ['Arm', 'Shoulder'], 'fore': ['ForeArm', 'Elbow'], 'hand': ['Hand', 'Wrist'], 'thigh': ['UpLeg', 'Hip'], 'shin': ['Leg', 'Knee'], 'foot': ['Foot', 'Ankle'], 'toe': ['ToeBase', 'Toe']}.items()},
 }
 TURNS = ('hips', 'chest', 'head')
 FLIP = np.diag([-1., 1, 1])
+AWAY = np.diag([1., 1, -1])
 
 
 def log(q):
@@ -24,18 +26,21 @@ class Person:
     """P[name]: frames x 3. Q[name]: turns out of standing upright. stand: a recording of the same person standing still, from which upright is taken."""
 
     def __init__(self, path, a=0, b=None, fps=120, stand=None, keep=None):
-        f = Bvh(path); cmu = '/cmu/' in path; unit = .05644 if cmu else .01; s = slice(a + (1 if cmu else 0), b); self.fps = fps
+        f = Bvh(path); ajian = 'leftUpperArm' in f.names; s = slice(a, b); self.fps = fps
         pick = {k: next(n for n in v if n in f.names) for k, v in NAMES.items()}
         for d, w in SIDES:
             if w + 'Shoulder' in f.names and w + 'Arm' in f.names: pick['arm' + d] = w + 'Arm'
-        P = {k: f.at(n)[s] * unit for k, n in pick.items()}; Q = {k: f.turn(pick[k])[s] for k in TURNS}; t = np.arange(len(P['hips'])) * f.dt
+        P = {k: f.at(n)[s] * .01 for k, n in pick.items()}; Q = {k: f.turn(pick[k])[s] for k in TURNS}
+        if ajian: P = {k: p @ AWAY for k, p in P.items()}; Q = {k: AWAY @ q @ AWAY for k, q in Q.items()}
+        t = np.arange(len(P['hips'])) * f.dt
         self.t = np.arange(0, t[-1], 1 / fps)
         P = {k: np.stack([np.interp(self.t, t, p[:, i]) for i in range(3)], 1) for k, p in P.items()}; Q = {k: self._turns(t, q) for k, q in Q.items()}
         way = P['hips'][-1] - P['hips'][0]; far = np.hypot(way[0], way[2]) > .7 and not keep
         ang = np.arctan2(way[0], way[2]) if far else self._faces(P)
         M = about_y(np.pi - ang); o = np.array([P['hips'][0][0], 0, P['hips'][0][2]]); self.P = {k: (p - o) @ M.T for k, p in P.items()}
         if stand: self.up = stand.up
-        elif cmu or 'style100' in path: self.up = {k: np.diag([-1., 1, -1]) for k in TURNS}
+        elif ajian: self.up = {k: np.eye(3) for k in TURNS}
+        elif 'style100' in path: self.up = {k: np.diag([-1., 1, -1]) for k in TURNS}
         else: self.up = {k: self._mean(M @ q).T for k, q in Q.items()}
         self.Q = {k: M @ q @ self.up[k] for k, q in Q.items()}
         low = min(np.percentile(self.P['toe' + d][:, 1], 3) for d in 'LR')
