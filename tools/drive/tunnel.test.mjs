@@ -46,9 +46,9 @@ test('each tunnel connects its two streets, meets the land and leaves room above
 });
 
 test('traffic can meet only on the same level, including at the mouth', () => {
-  const bore = { net: {} }, car = { bore, below: true }, ramp = { bore, below: false };
+  const tunnel = () => { const b = {}; b.roots = [b]; return b; }, bore = tunnel(), car = { bore, below: true }, ramp = { bore, below: false };
   assert.ok(apart(car, {}));
-  assert.ok(apart(car, { bore: { net: {} }, below: true }));
+  assert.ok(apart(car, { bore: tunnel(), below: true }));
   assert.ok(!apart(car, ramp));
   assert.ok(!apart(ramp, {}));
 });
