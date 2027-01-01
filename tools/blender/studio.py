@@ -1,6 +1,7 @@
 """Serve one packed portrait to the private studio. Only the main thread touches Blender."""
 
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -9,6 +10,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from expressions import bind
+from portrait_identity import identity_shapes
+from portrait_skin import FOLDS, prepare_skin
+from portrait_eyes import prepare_eyes
 
 
 SCENE = bpy.context.scene
@@ -17,6 +21,8 @@ TURN = bpy.data.objects['Head   /   manual turn']
 KEYS = FACE.data.shape_keys
 OUT = Path(sys.argv[sys.argv.index('--') + 1])
 LOOKS = json.loads((Path(__file__).resolve().parents[1] / 'people/studio/looks.json').read_text())
+DETAILS = ['Skin tone', 'Warmth', 'Skin texture', 'Freckles', 'Skin pattern', 'Brow density', 'Iris tone', 'Iris size', 'Eye detail']
+BROWS = []
 
 
 def coordinates(data, field='co', size=3):
@@ -27,6 +33,71 @@ def coordinates(data, field='co', size=3):
 
 def evaluated_face():
     return FACE.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+
+
+def sculpt_head():
+    """Build relative keys in the plane of the eyes. Distances are in millimetres, independent of the scan's origin and turn."""
+    basis = coordinates(KEYS.key_blocks[0].data)
+    indices = sorted({i for face in FACE.data.polygons if face.material_index == 1 for i in face.vertices})
+    eyes = basis[indices]
+    origin = eyes.mean(axis=0)
+    right = eyes[:, 0] > origin[0]
+    side = eyes[right].mean(axis=0) - eyes[~right].mean(axis=0)
+    side /= np.linalg.norm(side)
+    back = np.cross([0, 0, 1], side)
+    back /= np.linalg.norm(back)
+    axes = np.array([side, back, np.cross(side, back)], dtype='f')
+    x, y, z = (1000 * (basis - origin) @ axes.T).T
+
+    def ramp(v):
+        t = np.clip(v, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    def band(v, center, inner, outer):
+        return ramp((outer - np.abs(v - center)) / (outer - inner))
+
+    def shape_key(name, delta):
+        shape = FACE.shape_key_add(name=name, from_mix=False)
+        shape.slider_min = -1
+        shape.value = 0
+        shape.data.foreach_set('co', (basis + .001 * delta).astype('f').ravel())
+        return shape.name
+
+    def key(name, axis, distance):
+        return shape_key(name, distance[:, None] * axes[axis])
+
+    eye = band(abs(x), 32, 16, 33) * band(z, 0, 15, 34) * ramp((44 - y) / 23)
+    cheeks = band(abs(x), 48, 5, 28) * band(z, -34, 3, 26) * ramp((28 - y) / 30)
+    nose = band(z, -34, 6, 25) * band(x, 0, 15, 32) * ramp((-y - 6) / 18)
+    jaw = band(z, -77, 9, 45) * band(abs(x), 46, 10, 39) * ramp((77 - y) / 42)
+    chin = ramp((-z - 76) / 24) * band(x, 0, 15, 50) * ramp((25 - y) / 32)
+    lips = band(z, -64, 6, 23) * band(x, 0, 23, 48) * ramp((6 - y) / 20)
+    shapes = [key('Eye spacing', 0, 3.5 * np.sign(x) * eye),
+              key('Cheekbones', 0, 4 * np.sign(x) * cheeks),
+              key('Nose width', 0, .22 * x * nose),
+              key('Nose projection', 1, -4 * nose * band(x, 0, 6, 22)),
+              key('Mouth width', 0, .14 * x * lips),
+              key('Jaw width', 0, .13 * x * jaw),
+              key('Chin length', 2, -6 * chin),
+              key('Chin projection', 1, -5 * chin)]
+    if path := os.environ.get('GNM_HEAD'):
+        for name, delta in identity_shapes(path, np.column_stack((x, y, z))).items():
+            shapes.append(shape_key(name, delta @ axes))
+        front = ramp((34 - y) / 32)
+        lateral = abs(x)
+        brow = band(lateral, 32, 18, 30) * band(z, 17, 4, 13) * front
+        arch = band(lateral, 39, 2, 20) - .48 * band(lateral, 18, 4, 19)
+        shapes.append(key('Brow height', 2, 2.8 * brow))
+        shapes.append(key('Brow arch', 2, 3.4 * arch * brow))
+        cheek = band(lateral, 38, 6, 27) * band(z, -35, 7, 27) * front
+        jowl = band(lateral, 37, 5, 23) * band(z, -78, 4, 31) * front
+        temple = band(lateral, 60, 2, 16) * band(z, 16, 5, 27) * front
+        age = np.column_stack((-.002 * x * jowl - 1.8 * np.sign(x) * temple, 2.3 * cheek - 1.2 * jowl,
+                               -1.65 * cheek - 2.2 * jowl - .9 * brow))
+        shapes.append(shape_key('Age lines', age @ axes))
+    else:
+        DETAILS.append('Age lines')
+    return shapes, origin, axes
 
 
 def preview_mesh(poses):
@@ -48,18 +119,21 @@ def preview_mesh(poses):
     vertices, remap = np.unique(np.rint(attrs).astype('<i4'), axis=0, return_inverse=True)
     drivers = list(KEYS.animation_data.drivers)
     arcs = [{'Lid arc L': 1}, {'Lid arc R': 1}]
+    delta_scale = 2_000_000
     with (OUT / 'face.bin').open('wb') as stream:
         remap.astype('<u4').tofile(stream)
         vertices.tofile(stream)
-        np.rint(basis * 100000).astype('<i2').tofile(stream)
+        basis.astype('<f4').tofile(stream)
         for driver in drivers:
             driver.mute = True
         try:
-            for pose in [*poses, *arcs]:
+            for pose in [*poses, *arcs, *({name: 1} for name in SCULPTS)]:
                 for name, value in pose.items():
                     KEYS.key_blocks[name].value = value
-                delta = coordinates(evaluated_face().vertices) - basis
-                np.rint(delta * 100000).astype('<i2').tofile(stream)
+                delta = np.rint((coordinates(evaluated_face().vertices) - basis) * delta_scale)
+                if np.abs(delta).max() > 32767:
+                    raise ValueError(f'Preview offsets out of range: {pose}')
+                delta.astype('<i2').tofile(stream)
                 for name in pose:
                     KEYS.key_blocks[name].value = 0
         finally:
@@ -69,7 +143,8 @@ def preview_mesh(poses):
     camera = SCENE.camera.data
     return dict(corners=len(corners), vertices=len(vertices), points=len(basis), pivot=list(TURN.matrix_world.translation),
                 focal=camera.lens / camera.sensor_width, shift=[camera.shift_x, camera.shift_y],
-                blinks=[[pose['Blink L'], pose['Blink R']] for pose in poses])
+                deltaScale=delta_scale, sculpts=SCULPTS, details=DETAILS, brows=[span for _, _, span in BROWS],
+                skinFrame=SKIN_FRAME, folds=FOLDS, blinks=[[pose['Blink L'], pose['Blink R']] for pose in poses])
 
 
 def representative_hairs(obj, points):
@@ -151,6 +226,7 @@ def export(poses):
 
 
 def prepare(channels):
+    global SCULPTS, SKIN_FRAME, apply_skin, apply_eyes
     SCENE.frame_set(1)
     KEYS.animation_data.action = None
     TURN.parent.animation_data_clear()
@@ -164,9 +240,22 @@ def prepare(channels):
         if not key.name.startswith('Detail'):
             for pose, value in zip(poses, tracks[path]):
                 pose[key.name] = float(value)
+    SCULPTS, origin, axes = sculpt_head()
+    SKIN_FRAME = [origin.tolist(), *axes.tolist()]
+    offset = 0
+    for obj in bpy.data.collections['03   •   Facial hair'].objects:
+        if 'Cheek down' in obj.name or 'Facial hair' in obj:
+            continue
+        end = offset + len(obj.data.points)
+        if 'brows' in obj.name.lower():
+            radii = obj.data.attributes['radius'].data
+            BROWS.append((obj.data, coordinates(radii, 'value', 1).ravel(), [offset, end]))
+        offset = end
     bpy.context.view_layer.update()
     if not (OUT / 'mesh.json').exists():
         export(poses)
+    apply_skin = prepare_skin(FACE, OUT, origin, axes)
+    apply_eyes = prepare_eyes(FACE, OUT)
     prefs = bpy.context.preferences.addons['cycles'].preferences
     devices = prefs.get_devices_for_type('METAL')
     if any(device.type == 'METAL' for device in devices):
@@ -190,7 +279,7 @@ def prepare(channels):
     return poses
 
 
-def render(poses, style, wet, pose, strength, yaw, pitch, detail, color, beard):
+def render(poses, style, wet, pose, strength, yaw, pitch, detail, color, beard, *sculpts):
     SCENE.render.resolution_x = SCENE.render.resolution_y = 2400 if detail else 1080
     FACE['Hairstyle'] = style
     FACE['Hair color'] = color
@@ -198,6 +287,16 @@ def render(poses, style, wet, pose, strength, yaw, pitch, detail, color, beard):
     FACE['Rain'] = bool(wet)
     FACE.update_tag()
     TURN.rotation_euler = np.radians([pitch, 0, yaw])
+    look = dict.fromkeys(SCULPTS + DETAILS, 0)
+    look.update(zip(look, sculpts))
+    for name in SCULPTS:
+        KEYS.key_blocks[name].value = look[name] / 100
+    for curves, widths, _ in BROWS:
+        density = look['Brow density'] / 100
+        curves.attributes['radius'].data.foreach_set('value', widths * (1 + density * .84))
+        curves.update_tag()
+    apply_skin(look, pose, strength)
+    apply_eyes(look)
     for name, value in poses[pose].items():
         KEYS.key_blocks[name].value = value * strength / 100
     bpy.context.view_layer.update()

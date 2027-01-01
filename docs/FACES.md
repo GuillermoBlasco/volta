@@ -11,6 +11,48 @@ These people play in the launch film (`film-*`). In the interviews of the game e
 | `src/people/face.js` | Loads and draws them |
 | `tools/people/faces.mjs` | Photographs them |
 
+## Character studio
+
+The [portrait studio](HEAD-MOTION.md#portrait-studio) uses one mannequin, portrait and set of controls for all characters. Start it from the repository root with `node tools/people/studio/serve.mjs` and open <http://127.0.0.1:4782/>. It lists the installed bases. To compare the two kinds of head, see [Building believable close-up actors in Blender](CHARACTER-REALISM.md).
+
+The studio opens in **Create**. Select **Reference** to compare the fitted portrait with your character. Use **Back** or the browser’s Back button to return. The studio restores your edits, undo history, open controls and scroll position. **Library** lists saved characters, drafts and edited bases. Save before closing or reloading the tab to keep your work.
+
+1. Select **Generate** for a new portrait based on one of the installed fitted heads. Each click creates a separate draft. To choose the starting head, use **+ New → Original** or **Portrait II · Reference**. For age, ancestry and game export, choose **+ New → Game actor**. This option requires the [MakeHuman data](PEOPLE.md#add-a-person) in `work/mpfb2/src/mpfb/data` or `MH`.
+2. For a fitted portrait, open **Face**. Pick **Tapered**, **Broad**, **Angular**, **Round**, **Long** or **Compact**. Changing shape keeps the complexion, age lines, iris settings and brow density. Use **Skin & lines** for tone, warmth, texture, age lines and freckles. **Skin pattern** shifts the pores and freckles. In **Eyes & brows**, adjust the lids, iris, eye detail and brows. **Vary face** changes the shape and surface together. **Original face** clears both. Neither changes the haircut or beard. See [fitted controls](HEAD-MOTION.md#portrait-studio) for the optional GNM model.
+3. For **Game actor**, open **Identity**. Choose a starting face or enter a seed. The seed also selects the brow hairs, resting eye opening and small differences between cheeks. Use a slider or enter a number and press Enter. **Age** runs from 18 to 90. Set each ancestry influence independently from 0 to 100. Below a total of 100, the average face supplies the difference. Above 100, the mesh uses relative weights. The controls and recipe keep the numbers you entered. Edit skin, eyes, hair and individual features independently. **Relative** keeps the face shape, ancestry blend, skin tone and eye colour, then mixes the features with a new face.
+4. Switch to **Inspect** for the mannequin and portrait side by side. Drag either head or use the arrow keys to turn both. Open **Expression**, choose a pose, set **Intensity** and use **Hold for neutral** to compare. **Peak** reports movement from this character’s neutral face in millimetres. Editing a neutral face must give 0.0 mm. **Save PNG** downloads a transparent portrait.
+5. **Save as…** creates a named character in the Mac library. Reopen it from **Library** or bookmark its URL. **Save** updates an edited character. Use **Save as…** again for a separate variation. **Undo**, **Redo** and **Reset** do not write to the library. Switching characters keeps the current expression and view within the new head’s limits. Reopening a saved URL starts in neutral.
+6. **Download recipe** saves the exact appearance as JSON. Use **+ New → Open recipe…** to load it. A fitted draft link such as `/?base=reference&generate=467` repeats the starting look with the same head and controls installed. Use a recipe or a saved character for later edits or relatives. A recipe does not contain the source head, expression, camera or clothes.
+
+### Blender and the original portraits
+
+Set `CREATOR_CYCLES=1` to render generated actors in Blender 5.3.1 after editing stops. Use `BLENDER` to select the executable. No packed scene is needed. With Cycles enabled, the portrait shows only finished renders. During an edit the last render stays visible, but **Save PNG** waits for the new image. Changing characters or seeds clears the previous portrait. Use **Inspect** for immediate feedback from the mannequin. Game actors render at 1200 px. Without Cycles, the 3D preview is the Game actor’s only output. Blender uses Metal on a supported Mac and otherwise uses the CPU. The server runs one render at a time and keeps the last eight images in memory. The optional [MakeHuman system skins](PEOPLE.md) `young_caucasian_female.png` and `old_caucasian_male.png` in `work/skins/` or `SKINS` supply extra surface contrast, not the actor’s skin tone or shape.
+
+One server starts a Blender worker for each installed packed portrait. For all heads on port 4784:
+
+```sh
+CREATOR_CYCLES=1 node tools/people/studio/serve.mjs 127.0.0.1 4784
+```
+
+Open <http://127.0.0.1:4784/>. Use `node tools/people/studio/serve.mjs --create` to run the same workspace with only **Game actor** and no Blender requirement. The **Game actor** shortcut returns to the last game actor in this tab. The browser remembers the last unnamed game actor on this origin. Open `/?base=generated` for **Identity** or `/?base=reference&mode=inspect` to inspect the fitted reference directly.
+
+### Private Mac library
+
+The default location is `~/Library/Application Support/Volta/`. Set `VOLTA_STUDIO` to use another private folder. `Characters/` contains one JSON file per named character. `Heads/` contains the private packed scenes and profile files, unless `work/characters/Studio.blend` or an explicit profile directory supplies the heads. Keep the same bases installed. Back up the scenes, profile files and recipes together. The library is not a backup of the reference media or source sculpts. Do not put these assets in Git.
+
+Run one server per library. To share it privately, replace `127.0.0.1` in the command and URL with the Mac’s Tailscale IPv4 address. The library checks both devices with `tailscale whois` and accepts only untagged devices under the same account. Set `TAILSCALE` to the CLI path if needed. Refresh to see changes from another device. A conflicting save requires a new name or a reload. The model assets and render queue have no login. Use a trusted private network, never a public interface.
+
+### Put an actor in the game
+
+For **Game actor**, **Export to Volta** downloads a build module, not a saved recipe. Fitted Blender heads are not game casts. Put it in `tools/people/cast/`. Use a unique `film-` name so the builder makes one close-up actor. For example, for `film-92011.mjs` run:
+
+```sh
+node tools/people/build.mjs film-92011
+node tools/people/faces-check.mjs film-92011
+```
+
+This produces `public/data/people/film-92011.json`. Load it with `face('film-92011')` as below. The preview approximates the clothing and lighting. The baker fits the hair to the final head, paints the skin from the seed and builds the full body and facial movements. A preview expression is not part of the actor. To change the outfit, edit `wear` in the exported module. This does not register a [street pedestrian](PEOPLE.md#add-a-person) or replace an [interview head](HEADS.md).
+
 ## Use
 
 ```js

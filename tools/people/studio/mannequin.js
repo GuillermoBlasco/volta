@@ -109,13 +109,16 @@ function motionPoints(surface, rest, lidArcs, depthMap) {
 }
 
 /** The untextured head shares the portrait's posed buffer. Measure displacement before the head turn. */
-export function mannequin(canvas, geometry, rest, lidArcs) {
+export function mannequin(canvas, geometry, rest, lidArcs, features = []) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setSize(size, size, false);
   const depth = new THREE.WebGLRenderTarget(size, size, { depthTexture: new THREE.DepthTexture(size, size) });
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   const uniforms = { depthMap: { value: depth.depthTexture }, inverseProjection: { value: new THREE.Matrix4() } };
   const model = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ ...clay, uniforms }));
+  const attachments = features.map(source => new THREE.Mesh(source.geometry, model.material));
+  model.add(...attachments);
+  model.frustumCulled = false;
   const points = motionPoints(geometry, rest, lidArcs, depth.depthTexture);
   model.add(points);
   const scene = new THREE.Scene();
@@ -125,6 +128,11 @@ export function mannequin(canvas, geometry, rest, lidArcs) {
   let peak = 0;
   return (head, camera, showPoints, changed) => {
     if (changed) {
+      points.geometry.getAttribute('rest').needsUpdate = true;
+      attachments.forEach((mesh, i) => {
+        mesh.position.copy(features[i].position);
+        mesh.scale.copy(features[i].scale);
+      });
       let maxSquared = 0;
       for (let i = 0; i < slots.length; i++) {
         if (slots[i] > 1) continue;
