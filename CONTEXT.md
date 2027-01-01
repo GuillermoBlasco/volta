@@ -73,6 +73,8 @@ _Avoid_: pursuit
 
 **Fitted portrait**: A head matched to reference images, whose variations change the shape, skin, brows and eyes while keeping the fitted expression rig.
 
+**Static study**: A clothed model for still images with a head fitted from photographs or video, an estimated body and no expression rig or game export.
+
 **Game actor**: A character made from the shared MakeHuman mesh that can be exported for use in the game.
 
 **Character recipe**: The base and edited appearance of a fitted portrait or game actor, including the game actor’s seed but not clothes, pose or expression.
