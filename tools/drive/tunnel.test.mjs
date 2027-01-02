@@ -5,9 +5,10 @@ import { pack } from '../pack.mjs';
 import { unpack, heightOf } from '../../src/land-grid.js';
 import { SIZE } from '../../src/tunnel/bore.js';
 import { findBores } from '../../src/tunnel/find.js';
+import { mediansOf } from '../../src/tunnel/median.js';
 import { BORES } from '../../src/tunnel/bores.js';
-import { apart } from '../../src/tunnel/level.js';
 import { Ways } from '../../src/transit/bus/way.js';
+import { apart } from '../../src/tunnel/level.js';
 
 globalThis.self ??= globalThis;
 const { Streets } = await import('../../src/streets.js');
@@ -19,23 +20,22 @@ test('each tunnel connects its two streets, meets the land and leaves room above
   const { bores } = findBores(streets, ground);
   assert.equal(bores.length, BORES.length);
   for (const [i, bore] of bores.entries()) {
-    const e = streets.n + i;
-    for (const node of [streets.a[e], streets.b[e]]) assert.ok(streets.through.get(node).includes(e));
-    assert.equal(!streets.one[e], !!BORES[i].both);
-    for (const street of [bore.down, bore.up]) assert.equal(!streets.one[street], bore.both);
-    for (const [start, end] of bore.ends) {
-      const s = start === 0 ? start : end;
-      assert.equal(bore.height(s, 0), ground(...bore.at(s)));
-    }
+    assert.equal(!streets.one[bore.edge], !!BORES[i].both);
+    if (bore.edge < streets.n) assert.ok(streets.adj[bore.nodes[0][0]].includes(bore.edge));
+    else for (const node of [streets.a[bore.edge], streets.b[bore.edge]]) assert.ok(streets.through.get(node).includes(bore.edge));
+    for (const s of bore.mouths) assert.equal(bore.height(s, 0), ground(...bore.at(s)));
+    const next = bores.find((_, k) => BORES[k].after === bore.id);
+    if (next) assert.ok(Math.hypot(bore.at(bore.long)[0] - next.at(0)[0], bore.at(bore.long)[1] - next.at(0)[1]) < .1 && Math.abs(bore.floor(bore.long) - next.floor(0)) < .01);
     for (const s of bore.steps(...bore.built)) {
       assert.ok(Math.abs(bore.find(...bore.at(s)).s - s) < 1e-6);
       for (const off of [-bore.half, 0, bore.half]) {
         const point = bore.at(s, off);
-        assert.ok(ground(...point) - bore.floor(s) >= SIZE.clear + SIZE.lid);
+        if (bore.cover(s) >= 0) assert.ok(ground(...point) - bore.floor(s) >= SIZE.clear + SIZE.lid);
         assert.ok(bore.find(...point));
       }
     }
   }
+  for (const strip of mediansOf(bores)) for (const { a, c } of strip.rows) assert.ok(Math.hypot(a[0] - c[0], a[1] - c[1]) < 40, `the strip beside ${strip.b.id}`);
   // the real bus lines of a tunnel go through it, and none drives over its open ramps
   const { all } = new Ways(JSON.parse(readFileSync(new URL('../../public/data/transit/ways.json', import.meta.url))), streets);
   for (const bore of [...bores, ...streets.links]) for (const line of bore.buses) {
@@ -51,4 +51,7 @@ test('traffic can meet only on the same level, including at the mouth', () => {
   assert.ok(apart(car, { bore: tunnel(), below: true }));
   assert.ok(!apart(car, ramp));
   assert.ok(!apart(ramp, {}));
+  const loop = { bore: { roots: bore.roots }, below: true, level: 3 };
+  assert.ok(apart({ ...car, level: 9 }, loop));
+  assert.ok(!apart({ ...car, level: 4 }, loop));
 });

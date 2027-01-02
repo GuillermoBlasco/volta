@@ -90,7 +90,7 @@ function piece(p, n, ix, mat, x, z, size, channel) {
 
 /** The ground of the whole city, cell by cell. head: of streets.json. */
 export function buildGround(head, T, scene) {
-  const group = new THREE.Group(); scene.add(group);
+  const group = new THREE.Group(); scene.add(group); const hold = { road: null };
   const mats = [
     roadMat(T), paveMat(T),
     groundMat(T.grass, 2, { noise: T.noise, key: 'grass', rough: 1, puddle: '0.', vary: '.6 + .9 * n1.r' }),
@@ -134,7 +134,7 @@ export function buildGround(head, T, scene) {
   if (c.sand) { beach(c.sand, sand, c.put); c.sand = null; } yield; if (c.surf) { surf(c.surf, breakers, m => { if (m.userData.sheets) { waters.add(m); (c.waters ??= []).push(m); } return c.put(m); }); c.surf = null; } yield; yield* soil(c, earth);
   while (laid.some(q => !q.mesh)) { for (const q of laid) if (q.g && !q.mesh) { q.mesh = c.put(q.make()); into(q.x, q.z, q.mesh); yield; } if (laid.some(q => !q.mesh)) yield 'wait'; } c.laid = laid; c.squares = [...squares.values()];
   }
-  return { group, stones, tiles, mats, waters, flat: [...mats, stones, ballast, earth, seabed], tile: head.tile, bounds: head.bounds, water, sea, pond, level: WATER, keepIn: keeper(head), add, shown(c) { for (const q of c.laid) tile(q.mesh, q.x, q.z, head.tile, q.shape); }, *remove(c) { for (const m of c.waters || []) waters.delete(m); c.waters = null; for (const [tx, tz] of c.pack.head.tiles) tiles.delete(tx + ',' + tz); for (const q of c.laid || []) untile(q.mesh); c.laid = c.squares = c.earth = null; }, update(dt) { this.road?.update(dt); } };
+  return { group, stones, tiles, mats, waters, flat: [...mats, stones, ballast, earth, seabed], tile: head.tile, bounds: head.bounds, water, sea, pond, level: WATER, keepIn: keeper(head, hold), hold, add, shown(c) { for (const q of c.laid) tile(q.mesh, q.x, q.z, head.tile, q.shape); }, *remove(c) { for (const m of c.waters || []) waters.delete(m); c.waters = null; for (const [tx, tz] of c.pack.head.tiles) tiles.delete(tx + ',' + tz); for (const q of c.laid || []) untile(q.mesh); c.laid = c.squares = c.earth = null; }, update(dt) { this.road?.update(dt); } };
 }
 
 /** The corners of a shape's triangles on the map, one after the other. */
@@ -184,11 +184,12 @@ function vault() {
   m.customProgramCacheKey = () => 'vault'; return m;
 }
 /** Holds the rider 6 m inside the outline of the ride area, which need not be a rectangle. */
-function keeper(head) {
+/** Keeps p six metres inside the edge of the city. hold.road(x, z): is that on a street of the map? Some run along the edge or end a few hundred metres beyond it, on the plainer land round the city; whoever is on one may stay. */
+function keeper(head, hold) {
   const A = head.area; if (!A) return () => {}; const n = A.length;
   return p => {
     let c = false, b = 1e9, bx = 0, bz = 0, nx = 0, nz = 0;
     for (let i = 0, j = n - 1; i < n; j = i++) { const [x0, z0] = A[j], [x1, z1] = A[i], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.z - z0) * dz) / L / L)), x = x0 + dx * t, z = z0 + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < b) { b = d; bx = x; bz = z; nx = -dz / L; nz = dx / L; } if (z1 > p.z !== z0 > p.z && p.x < (x0 - x1) * (p.z - z1) / (z0 - z1) + x1) c = !c; }
-    if (c && b >= 6) return; const s = keeper.side ??= Math.sign(A.reduce((q, [x, z], i) => { const [u, w] = A[(i + 1) % n]; return q + x * w - u * z; }, 0)) || 1; p.x = bx + nx * s * 6; p.z = bz + nz * s * 6;
+    if (c && b >= 6 || hold.road?.(p.x, p.z)) return; const s = keeper.side ??= Math.sign(A.reduce((q, [x, z], i) => { const [u, w] = A[(i + 1) % n]; return q + x * w - u * z; }, 0)) || 1; p.x = bx + nx * s * 6; p.z = bz + nz * s * 6;
   };
 }

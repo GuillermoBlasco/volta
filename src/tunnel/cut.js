@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { BORES } from './bores.js';
 
 /** The cuttings, by bore: { x0, x1, z0, z1, holes }. Bores lie far apart, so most of the town is told apart by these few boxes. */
 const sites = [];
 const grow = (o, x, z) => { o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); }, around = o => Object.assign(o, { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity });
-/** Two ramps a bore, from their first to their last point, for shaders. */
-export const RAMPS = { value: BORES.flatMap(() => [0, 1]).map(() => new THREE.Vector4(1e6, 1e6, 1e6, 1e6)) };
-export function open(pieces) { const site = around({ holes: [] }); sites.push(site); for (const q of pieces) { const turn = q.reduce((s, [x, z], i) => { const [u, w] = q[(i + 1) % 4]; return s + x * w - u * z; }, 0), c = turn < 0 ? [...q].reverse() : q, h = around({ c }); for (const [x, z] of c) { grow(h, x, z); grow(site, x, z); } site.holes.push(h); } }
+/** The ramps nearest to the eye, each from its first to its last point, for shaders. */
+export const RAMPS = { value: Array.from({ length: 24 }, () => new THREE.Vector4(1e6, 1e6, 1e6, 1e6)) };
+const siteOf = pieces => { const site = around({ holes: [] }); for (const q of pieces) { const turn = q.reduce((s, [x, z], i) => { const [u, w] = q[(i + 1) % 4]; return s + x * w - u * z; }, 0), c = turn < 0 ? [...q].reverse() : q, h = around({ c }); for (const [x, z] of c) { grow(h, x, z); grow(site, x, z); } site.holes.push(h); } return site; };
+export const open = pieces => { sites.push(siteOf(pieces)); };
 /** Does x, z lie in one of them, or less than `rim` metres beside it? */
 export const isOpen = (x, z, rim = 0) => sites.some(o => x > o.x0 - rim && x < o.x1 + rim && z > o.z0 - rim && z < o.z1 + rim && o.holes.some(h => x > h.x0 - rim && x < h.x1 + rim && z > h.z0 - rim && z < h.z1 + rim && h.c.every(([a, b], i) => { const [u, w] = h.c[(i + 1) % 4], l = Math.hypot(u - a, w - b) || 1; return ((u - a) * (z - b) - (w - b) * (x - a)) / l > -rim; })));
 
@@ -18,7 +18,9 @@ export const sunk = (x, z) => { for (const { median, ground } of strips) { const
 
 /** Bores that houses may stand on. */
 const roofs = [];
-export const roof = bore => roofs.push(bore);
+/** What of them lies lower than the sea. */
+const SEA = -1.6, sunken = [];
+export const roof = bore => { roofs.push(bore); const deep = bore.below(SEA); if (deep.length) sunken.push(siteOf(deep)); };
 /** Would the walls of a house reach down into a bore? P: its outline as x, z, x, z ..., base: the height it stands on. They go a metre (deep) below the lower of that and the ground. */
 export function hollow(P, base, ground, deep = 1) {
   for (const b of roofs) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } const [u0, w0, u1, w1] = b.box; if (x1 < u0 || x0 > u1 || z1 < w0 || z0 > w1) continue;
@@ -33,11 +35,11 @@ export function pierced(T, y) {
   return roofs.some(b => { const [u0, w0, u1, w1] = b.box; return x1 > u0 && x0 < u1 && z1 > w0 && z0 < w1 && b.steps(...b.built).some(s => b.floor(s) + b.headroom > y && [-b.half, 0, b.half].some(o => inside(...b.at(s, o)))); });
 }
 
-/** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. */
-export function carve(g, ox = 0, oz = 0) {
-  const P = g.attributes.position; if (!P || !sites.length) return g; const n = P.count, I = g.index?.array, count = I ? I.length : n, A = Object.entries(g.attributes); if (A.some(([, a]) => a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute)) return g;
+/** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. from: what to take out instead. */
+export function carve(g, ox = 0, oz = 0, from = sites) {
+  const P = g.attributes.position; if (!P || !from.length) return g; const n = P.count, I = g.index?.array, count = I ? I.length : n, A = Object.entries(g.attributes); if (A.some(([, a]) => a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute)) return g;
   if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox;
-  const meets = h => h.x1 > B.min.x + ox && h.x0 < B.max.x + ox && h.z1 > B.min.z + oz && h.z0 < B.max.z + oz, near = sites.filter(meets).flatMap(o => o.holes.filter(meets)); if (!near.length) return g;
+  const meets = h => h.x1 > B.min.x + ox && h.x0 < B.max.x + ox && h.z1 > B.min.z + oz && h.z0 < B.max.z + oz, near = from.filter(meets).flatMap(o => o.holes.filter(meets)); if (!near.length) return g;
   const X = i => P.getX(i) + ox, Z = i => P.getZ(i) + oz, sizes = A.map(([, a]) => a.itemSize), corner = i => { const v = [X(i), Z(i)]; for (const [, a] of A) for (let k = 0; k < a.itemSize; k++) v.push(a.array[i * a.itemSize + k]); return v; }, between = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), keep = [], more = []; let cut = false;
   for (let i = 0; i < count; i += 3) {
     const t = I ? [I[i], I[i + 1], I[i + 2]] : [i, i + 1, i + 2], xs = t.map(X), zs = t.map(Z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), hit = near.filter(h => h.x1 > x0 && h.x0 < x1 && h.z1 > z0 && h.z0 < z1); if (!hit.length) { keep.push(...t); continue; }
@@ -51,6 +53,8 @@ export function carve(g, ox = 0, oz = 0) {
   A.forEach(([k, a], j) => { const T = a.array.constructor, s = sizes[j], v = new T(total * s), whole = T !== Float32Array && T !== Float64Array; v.set(a.array.subarray(0, n * s)); more.forEach((m, i) => { for (let q = 0; q < s; q++) v[(n + i) * s + q] = whole ? Math.round(m[o + q]) : m[o + q]; }); o += s; g.setAttribute(k, new THREE.BufferAttribute(v, s, a.normalized)); });
   const ix = keep; for (let i = 0; i < more.length; i++) ix.push(n + i); g.setIndex(new THREE.BufferAttribute(total > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); return g;
 }
+/** Takes out of a flat shape as high as the sea what would stand as water in a bore, under its roof too. */
+export const drain = g => carve(g, 0, 0, sunken);
 /** Twice the area on the map. */
 const size = p => { let s = 0; for (let i = 0; i < p.length; i++) { const [x, z] = p[i], [u, w] = p[(i + 1) % p.length]; s += x * w - u * z; } return Math.abs(s); };
 /** The upright side of a kerbstone has no area on the map. */

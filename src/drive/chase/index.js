@@ -3,6 +3,7 @@ import { clamp, hash } from '../../data.js';
 import { emit, on } from '../../play/bus.js';
 import { balance } from '../../play/wallet.js';
 import { bird } from '../../pigeon/bird.js';
+import { apart } from '../../tunnel/level.js';
 import { Unit } from './unit.js';
 import { BackupCall } from './backup.js';
 import { Awareness } from './awareness.js';
@@ -94,7 +95,7 @@ export class Chase {
       const S = this.streets, D = this.drive, c = this.target, v = c.speed, G = D.gps(); await G.tiles.ready; if (this.sending !== request) return; const eye = D.on ? { x: c.x, z: c.z, fx: c.fx, fz: c.fz } : { x: c.x, z: c.z, fx: 0, fz: 0 };
       for (let i = 0; i < 26; i++) {
         const front = hash(this.k * 7 + i, 5) < .72 && v > 6, yaw = front ? Math.atan2(c.vx, -c.vz) + (hash(i, this.k) - .5) * 2 : hash(i, this.k + 9) * 6.283, r = 120 + hash(i + 3, this.k) * 130 + (front ? v * 2.5 : 0), q = S.nearest(c.x + Math.sin(yaw) * r, c.z - Math.cos(yaw) * r, 60, 4); if (!q || S.w[q.e] < 5 || Math.hypot(q.x - c.x, q.z - c.z) < 85 || S.clear(eye.x, eye.z, q.x, q.z) && Math.hypot(q.x - c.x, q.z - c.z) < 210) continue;
-        const way = await G.tiles.ask('way', { from: [q.x, q.z], to: [c.x + c.vx * 3, c.z + c.vz * 3], mode: 'siren' }); if (this.sending !== request || this.units.length >= this.level.cars) return; if (!way || way.len < 40 || way.len > 900) continue; const P = way.pts, at = { x: P[0], z: P[1], yaw: Math.atan2(P[4] - P[0], P[1] - P[5]), v: 13 }; if (!D.obstacles.free({ x: at.x, z: at.z, fx: Math.sin(at.yaw), fz: -Math.cos(at.yaw), hl: 2.6, hw: 1.1 })) continue; this.add(at, way); if (--count <= 0 || this.units.length >= this.level.cars) return;
+        const way = await G.tiles.ask('way', { from: [q.x, q.z], to: [c.x + c.vx * 3, c.z + c.vz * 3], mode: 'siren', under: { to: !!c.below } }); if (this.sending !== request || this.units.length >= this.level.cars) return; if (!way || way.len < 40 || way.len > 900) continue; const P = way.pts, at = { x: P[0], z: P[1], yaw: Math.atan2(P[4] - P[0], P[1] - P[5]), v: 13 }; if (!D.obstacles.free({ x: at.x, z: at.z, fx: Math.sin(at.yaw), fz: -Math.cos(at.yaw), hl: 2.6, hw: 1.1 })) continue; this.add(at, way); if (--count <= 0 || this.units.length >= this.level.cars) return;
       }
     } catch (e) { console.warn('no police car can come:', e.message); } finally { if (this.sending === request) this.sending = null; }
   }
@@ -120,7 +121,7 @@ export class Chase {
   look(dt, c) {
     if ((this.peek = (this.peek || 0) - dt) <= 0) {
       this.peek = .18; const L = this.level, D = this.drive; this.strange = !!this.wanted && D.on && D.car !== this.wanted; const range = this.away ? 0 : this.hidden && this.state === 'search' ? HIDDEN : this.strange && this.state === 'search' ? STRANGER : L.sees * (this.state === 'search' ? .8 : 1); let any = this.awareness.seesFromAir;
-      for (const u of this.units) { const d = u.far(c); u.sees = !u.dead && d < range && (d < 9 || this.streets.clear(u.x, u.z, c.x, c.z)); any ||= u.sees; } if (!any && range) for (const b of this.blocks.list) if (b.state === 'up' && Math.hypot(b.x - c.x, b.z - c.z) < 60) any = true; this.seen = any;
+      for (const u of this.units) { const d = u.far(c); u.sees = !u.dead && d < range && !apart(u.body, c) && (d < 9 || c.below || this.streets.clear(u.x, u.z, c.x, c.z)); any ||= u.sees; } if (!any && range) for (const b of this.blocks.list) if (b.state === 'up' && Math.hypot(b.x - c.x, b.z - c.z) < 60) any = true; this.seen = any;
     }
     if (this.seen && !this.met) { this.met = true; this.radio.say('seen', { x: c.x, z: c.z, yaw: this.last.yaw }, { now: true }); } if (!this.met) { this.last.x = c.x; this.last.z = c.z; if (this.t < TOLD) return; this.met = true; }
     if (this.seen) { this.last.x = c.x; this.last.z = c.z; this.last.yaw = c.speed > 2 ? Math.atan2(c.vx, -c.vz) : this.last.yaw; if (this.state === 'search') { this.state = 'hunt'; this.evade = 0; this.wanted = this.drive.car; if (this.drive.on) this.radio.car = this.name; this.radio.say('again', this.last, { now: true }); this.board.flash('Spotted'); } this.evade = Math.max(0, this.evade - dt * 2.2); return; }

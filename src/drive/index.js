@@ -198,7 +198,7 @@ export class Drive {
     if (k === 'view') { this.saved().carView = this.view.next(this.views); this.hud.inside(this.view.inside); this.save(); }
     if (k === 'bell') { this.motor.horn(); this.traffic.people.bell(c.x, c.z); }
     if (k === 'finger') this.flash();
-    if (k === 'recover' && !this.held) { const T = this.streets.tunnels, b = !this.races.on && T.on, g = this.races.on ? this.races.back() : b ? T.back(c) : this.spot(c.x, c.z, c.yaw); if (g) { this.glide(.5); this.stand(g.x, g.z, g.yaw); if (b) { T.on = T.last = b; T.step(this); this.looks.park(c); } } }
+    if (k === 'recover' && !this.held) { const T = this.streets.tunnels, on = !this.races.on && T.on, g = this.races.on ? this.races.back() : on ? T.back(c) : this.spot(c.x, c.z, c.yaw), b = on || this.races.on && g?.bore; if (g) { this.glide(.5); this.stand(g.x, g.z, g.yaw); if (b) { T.on = T.last = b; T.step(this); this.looks.park(c); } } }
     return true;
   }
   flash() { this.lit = .5; emit('flash', { x: this.body.x, z: this.body.z }); }
