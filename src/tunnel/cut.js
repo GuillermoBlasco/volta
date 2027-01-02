@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 
-/** The cuttings, by bore: { x0, x1, z0, z1, holes }. Bores lie far apart, so most of the town is told apart by these few boxes. */
-const sites = [];
+/** The cuttings, by bore: { x0, x1, z0, z1, holes, parts }. parts: the same in pieces of PIECE holes, for a long one that runs aslant has half the town in its box. Bores lie far apart, so most of the town is told apart by these few boxes. */
+const sites = [], PIECE = 12;
 const grow = (o, x, z) => { o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); }, around = o => Object.assign(o, { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity });
 /** The ramps nearest to the eye, each from its first to its last point, for shaders. */
 export const RAMPS = { value: Array.from({ length: 24 }, () => new THREE.Vector4(1e6, 1e6, 1e6, 1e6)) };
 const siteOf = pieces => { const site = around({ holes: [] }); for (const q of pieces) { const turn = q.reduce((s, [x, z], i) => { const [u, w] = q[(i + 1) % 4]; return s + x * w - u * z; }, 0), c = turn < 0 ? [...q].reverse() : q, h = around({ c }); for (const [x, z] of c) { grow(h, x, z); grow(site, x, z); } site.holes.push(h); } return site; };
-export const open = pieces => { sites.push(siteOf(pieces)); };
+export const open = pieces => { const site = siteOf(pieces); site.parts = Array.from({ length: Math.ceil(pieces.length / PIECE) }, (_, i) => siteOf(pieces.slice(i * PIECE, (i + 1) * PIECE))); sites.push(site); };
+const within = (o, x, z, rim) => x > o.x0 - rim && x < o.x1 + rim && z > o.z0 - rim && z < o.z1 + rim;
 /** Does x, z lie in one of them, or less than `rim` metres beside it? */
-export const isOpen = (x, z, rim = 0) => sites.some(o => x > o.x0 - rim && x < o.x1 + rim && z > o.z0 - rim && z < o.z1 + rim && o.holes.some(h => x > h.x0 - rim && x < h.x1 + rim && z > h.z0 - rim && z < h.z1 + rim && h.c.every(([a, b], i) => { const [u, w] = h.c[(i + 1) % 4], l = Math.hypot(u - a, w - b) || 1; return ((u - a) * (z - b) - (w - b) * (x - a)) / l > -rim; })));
+export const isOpen = (x, z, rim = 0) => sites.some(o => within(o, x, z, rim) && o.parts.some(p => within(p, x, z, rim) && p.holes.some(h => within(h, x, z, rim) && h.c.every(([a, b], i) => { const [u, w] = h.c[(i + 1) % 4], l = Math.hypot(u - a, w - b) || 1; return ((u - a) * (z - b) - (w - b) * (x - a)) / l > -rim; }))));
 
 /** The sunken strips between two ramps, and the land over them. */
 const strips = [];
@@ -23,7 +24,7 @@ const SEA = -1.6, sunken = [];
 export const roof = bore => { roofs.push(bore); const deep = bore.below(SEA); if (deep.length) sunken.push(siteOf(deep)); };
 /** Would the walls of a house reach down into a bore? P: its outline as x, z, x, z ..., base: the height it stands on. They go a metre (deep) below the lower of that and the ground. */
 export function hollow(P, base, ground, deep = 1) {
-  for (const b of roofs) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } const [u0, w0, u1, w1] = b.box; if (x1 < u0 || x0 > u1 || z1 < w0 || z0 > w1) continue;
+  for (const b of roofs) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } const [u0, w0, u1, w1] = b.box; if (x1 < u0 || x0 > u1 || z1 < w0 || z0 > w1 || !b.boxes.some(([a, c, d, e]) => x1 > a && x0 < d && z1 > c && z0 < e)) continue;
     for (let i = 0; i < P.length; i += 2) { const k = (i + 2) % P.length, dx = P[k] - P[i], dz = P[k + 1] - P[i + 1], n = Math.ceil(Math.hypot(dx, dz)); for (let j = 0; j < n; j++) { const x = P[i] + dx * j / n, z = P[i + 1] + dz * j / n, f = b.find(x, z, b.half); if (f && b.roofed(f.s) && Math.min(ground(x, z), base) - deep < b.floor(f.s) + b.headroom) return true; } } }
   return false;
 }
@@ -32,7 +33,7 @@ export function hollow(P, base, ground, deep = 1) {
 export function pierced(T, y) {
   const inside = (x, z) => { for (let i = 0; i < T.length; i += 6) { const d = [0, 2, 4].map(k => { const a = i + k, b = i + (k + 2) % 6; return (T[b] - T[a]) * (z - T[a + 1]) - (T[b + 1] - T[a + 1]) * (x - T[a]); }); if (d.every(v => v >= 0) || d.every(v => v <= 0)) return true; } return false; };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < T.length; i += 2) { x0 = Math.min(x0, T[i]); x1 = Math.max(x1, T[i]); z0 = Math.min(z0, T[i + 1]); z1 = Math.max(z1, T[i + 1]); }
-  return roofs.some(b => { const [u0, w0, u1, w1] = b.box; return x1 > u0 && x0 < u1 && z1 > w0 && z0 < w1 && b.steps(...b.built).some(s => b.floor(s) + b.headroom > y && [-b.half, 0, b.half].some(o => inside(...b.at(s, o)))); });
+  return roofs.some(b => { const [u0, w0, u1, w1] = b.box; return x1 > u0 && x0 < u1 && z1 > w0 && z0 < w1 && b.steps(...b.built).some(s => b.roofed(s) && b.floor(s) + b.headroom > y && [-b.half, 0, b.half].some(o => inside(...b.at(s, o)))); });
 }
 
 /** Takes the open cuttings out of a shape that lies on the ground, with everything it knows of its corners. ox, oz: where its own nought lies. Shapes that are nowhere near stay untouched. from: what to take out instead. */

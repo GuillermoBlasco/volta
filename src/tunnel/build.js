@@ -5,10 +5,10 @@ import { SIZE, BAND } from './bore.js';
 import { SLAB } from './overhang.js';
 
 /** What a surface is made of. */
-const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, DARK = 14, GIRDER = 15, UNDER = 16, LANES = 17, QUILT = 18, PALE = 19, BLOCKS = 20, RIM = 21, SLATS = 22, RUBBLE = 23, FORK = 24, SLIP = 25, BRICK = 26, TIMBER = 27, PUNCHED = 28, RIBBED = 29, WHITEWASH = 30, WIDER = 31, CREEPER = 32, BOTH = 33, BOTH_FOUR = 34, BOTH_THREE = 35, PITCH = 8, TUBE = 1.5, HANG = .14, KERB = .14, GLASS = .93, PIER = 2.4, DAY = 9, BOUNCE = .3, SPRING = .9, RING = .6, PART = 150, LONG = 600, LOT = 9000, SPARES = 6;
+const ROAD = 0, WALL = 1, CEILING = 2, LAMP = 3, STONE = 4, BROWN = 5, GREEN = 6, RUST = 7, CREAM = 8, IVY = 9, PAVED = 10, STEEL = 11, RUSTY = 12, WHITE = 13, DARK = 14, GIRDER = 15, UNDER = 16, LANES = 17, QUILT = 18, PALE = 19, BLOCKS = 20, RIM = 21, SLATS = 22, RUBBLE = 23, FORK = 24, SLIP = 25, BRICK = 26, TIMBER = 27, PUNCHED = 28, RIBBED = 29, WHITEWASH = 30, WIDER = 31, CREEPER = 32, BOTH = 33, BOTH_FOUR = 34, BOTH_THREE = 35, ARCADE = 36, TILES = 37, PITCH = 8, TUBE = 1.5, HANG = .14, KERB = .14, GLASS = .93, PIER = 2.4, DAY = 9, BOUNCE = .3, SPRING = .9, RING = .6, PART = 150, LONG = 600, LOT = 9000, SPARES = 6, STEPS = 5;
 const { wall: W, clear: CLEAR, rail: RAIL } = SIZE;
-/** How a ramp is clad (deck: a steel deck crosses it aslant before the roof begins; glass: panes over the parapet instead of a rail; piers: stone blocks beside the opening; band: a pale line along the panels; arch: a round opening in a brown rim; spring: how high a flat arch without a rim begins; bar: a low wall along the strip in the middle, with a rail unless bare; pergola: slats on posts over the first metres of the ramp): panels, the parapet over them, its height, how far it stands out over the panels, the strip in the middle. */
-const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY }, deck: { panel: DARK, edge: GIRDER, high: .6, strip: PAVED, deck: true }, quilt: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true }, band: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true, band: true }, arch: { panel: CREAM, edge: CREAM, high: 1.6, strip: IVY, arch: true }, slats: { panel: SLATS, edge: CREAM, high: 1.6, strip: IVY, arch: true }, rubble: { panel: RUBBLE, edge: STONE, high: .9, strip: IVY }, grey: { panel: STONE, edge: STONE, high: .3 }, plain: { panel: STONE, edge: STONE, high: .3, strip: STONE, bar: true }, brick: { panel: BRICK, edge: STONE, high: .8, strip: STONE, bar: true }, pergola: { panel: RUST, edge: STONE, high: .3, pergola: true }, punched: { panel: PUNCHED, edge: STONE, high: .9, strip: STONE, bar: true, bare: true }, ring: { panel: RIBBED, edge: STONE, high: .5, strip: IVY }, trench: { panel: STONE, edge: STONE, high: .3, strip: IVY }, vault: { panel: CREEPER, edge: STONE, high: .3, spring: 2.7 }, steel: { panel: RUSTY, edge: RUST, high: .35, strip: PAVED }, capped: { panel: STONE, edge: RUST, high: .9 }, beam: { panel: STONE, edge: STONE, high: .9, strip: PAVED }, hedge: { panel: STONE, edge: STONE, high: .9, strip: IVY }, gore: { panel: RIBBED, edge: STONE, high: .5, strip: STONE } }, LINING = { rust: RUSTY, pale: PALE, white: WHITEWASH }, OVER = .07, FIT = 11, SKEW = 6, BAR = .75, SHADE = 26;
+/** How a ramp is clad (deck: a steel deck crosses it aslant before the roof begins; glass: panes over the parapet instead of a rail; piers: stone blocks beside the opening; band: a pale line along the panels; arch: a round opening in a brown rim; spring: how high a flat arch without a rim begins; bar: a low wall along the strip in the middle, with a rail unless bare; pergola: slats on posts over the first metres of the ramp; arches: blind arches in the left wall of a trench, from so many metres behind one roof to so many before the next; guard: a steel barrier along the road): panels, the parapet over them, its height, how far it stands out over the panels, the strip in the middle. */
+const LOOKS = { brown: { panel: BROWN, edge: RUST, high: .35, strip: PAVED }, green: { panel: GREEN, edge: CREAM, high: .8, strip: IVY }, deck: { panel: DARK, edge: GIRDER, high: .6, strip: PAVED, deck: true }, quilt: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true }, band: { panel: QUILT, edge: STONE, high: .2, glass: true, piers: true, band: true }, arch: { panel: CREAM, edge: CREAM, high: 1.6, strip: IVY, arch: true }, slats: { panel: SLATS, edge: CREAM, high: 1.6, strip: IVY, arch: true }, rubble: { panel: RUBBLE, edge: STONE, high: .9, strip: IVY }, grey: { panel: STONE, edge: STONE, high: .3 }, plain: { panel: STONE, edge: STONE, high: .3, strip: STONE, bar: true }, brick: { panel: BRICK, edge: STONE, high: .8, strip: STONE, bar: true }, pergola: { panel: RUST, edge: STONE, high: .3, pergola: true }, punched: { panel: PUNCHED, edge: STONE, high: .9, strip: STONE, bar: true, bare: true }, ring: { panel: RIBBED, edge: STONE, high: .5, strip: IVY }, trench: { panel: STONE, edge: STONE, high: .3, strip: IVY }, vault: { panel: CREEPER, edge: STONE, high: .3, spring: 2.7 }, steel: { panel: RUSTY, edge: RUST, high: .35, strip: PAVED }, capped: { panel: STONE, edge: RUST, high: .9 }, beam: { panel: STONE, edge: STONE, high: .9, strip: PAVED }, hedge: { panel: STONE, edge: STONE, high: .9, strip: IVY }, gore: { panel: RIBBED, edge: STONE, high: .5, strip: STONE }, tiles: { panel: TILES, edge: TILES, high: .9 }, arcade: { panel: RUBBLE, edge: RUST, high: .9, arches: [70, 80], guard: true } }, LINING = { rust: RUSTY, pale: PALE, white: WHITEWASH }, OVER = .07, FIT = 11, SKEW = 6, BAR = .75, SHADE = 26;
 
 /** The unbroken runs of L whose members pass a test, those of a single one left out. */
 const runsOf = (L, test) => { const out = [[]]; for (const q of L) test(q) ? out.at(-1).push(q) : out.push([]); return out.filter(R => R.length > 1); };
@@ -78,11 +78,13 @@ vec3 made() {
   if (k == 21.) return vec3(.17, .115, .085) * (.8 + .4 * n2.r);
   if (k == 22.) { /* green slats, aslant in pale ones */
     float slat = line(mod(vT.y, .3), .035), aslant = smoothstep(.46, .5, abs(fract(vT.x / 5. + vT.y / 4.) - .5) * 2.); vec3 c = mix(vec3(.3, .29, .19), vec3(.075, .125, .035), aslant); return c * (.75 + .5 * n2.g) * (1. - .6 * slat); }
-  if (k == 23.) { /* rough stones, no two alike */
-    float row = floor(vT.y / .38), at = vT.x / .62 + fract(sin(row * 12.9898) * 43758.5453) + .35 * n2.r; vec2 f = abs(fract(vec2(at, vT.y / .38)) - .5) * 2.; float own = fract(sin(floor(at) * 78.233 + row * 37.719) * 43758.5453); return mix(vec3(.3, .25, .185), vec3(.42, .37, .29), own) * (.6 + .8 * n1.r) * (.75 + .5 * n2.g) * (1. - .6 * smoothstep(.84, .97, max(f.x, f.y))); }
-  if (k == 26.) { /* bricks over pale concrete */
+  if (k == 23. || k == ${ARCADE}.) { /* rough stones, no two alike; with an arcade */
+    float row = floor(vT.y / .38), at = vT.x / .62 + fract(sin(row * 12.9898) * 43758.5453) + .35 * n2.r; vec2 f = abs(fract(vec2(at, vT.y / .38)) - .5) * 2.; float own = fract(sin(floor(at) * 78.233 + row * 37.719) * 43758.5453); vec3 c = mix(vec3(.3, .25, .185), vec3(.42, .37, .29), own) * (.6 + .8 * n1.r) * (.75 + .5 * n2.g) * (1. - .6 * smoothstep(.84, .97, max(f.x, f.y))); if (k == 23.) return c;
+    vec2 p = vec2(mod(vT.x, 9.5) - 4.75, max(vT.y - .8, 0.)); float d = length(p) - 3.1, a = fwidth(d) + 1e-4; c = mix(vec3(.3, .225, .2) * (.8 + .4 * n2.r) * (1. - .3 * line(mod(atan(p.y, p.x) * 3.1, .7) - .35, .012)), c, smoothstep(.34 - a, .34 + a, d));
+    return mix(vec3(.011, .0105, .01) * (1. + 1.6 * smoothstep(1.2, 0., vT.y)) * (.7 + .6 * n2.g), c, smoothstep(-a, a, d)); }
+  if (k == 26. || k == ${TILES}.) { /* bricks, over pale concrete or all the way */
     float up = vT.y; vec2 q = vec2(vT.x / .5 + .5 * mod(floor(up / .17), 2.), up / .17), f = abs(fract(q) - .5) * 2.; float own = fract(sin(floor(q.x) * 78.233 + floor(q.y) * 37.719) * 43758.5453), near = 1. - smoothstep(.1, .5, fwidth(q.y)); vec3 c = vec3(.31, .125, .07) * (.8 + .35 * own * near) * (.75 + .5 * n2.g) * (1. - .6 * near * max(smoothstep(.8, .92, f.y), smoothstep(.93, .97, f.x))) * (1. - .2 * (1. - near));
-    return mix(vec3(.46, .43, .38) * (.7 + .6 * n2.r) * (1. - .3 * smoothstep(.4, .75, n1.r)) * (1. - .4 * line(mod(vT.x, 4.) - 2., .012)), c, smoothstep(1.49, 1.51, up)); }
+    return mix(vec3(.46, .43, .38) * (.7 + .6 * n2.r) * (1. - .3 * smoothstep(.4, .75, n1.r)) * (1. - .4 * line(mod(vT.x, 4.) - 2., .012)), c, k == 26. ? smoothstep(1.49, 1.51, up) : 1.); }
   if (k == 27.) return vec3(.075, .06, .05) * (.75 + .5 * n2.r);
   if (k == 28.) { /* a band of metal sheets full of holes between concrete */
     float up = vT.y; vec3 c = vec3(.47, .45, .41) * (.7 + .6 * n2.r) * (1. - .35 * smoothstep(.4, .75, n1.r)) * (1. - .4 * line(mod(vT.x, 4.) - 2., .012)); if (up < 1.05 || up > 2.85) return c;
@@ -129,19 +131,31 @@ export function* buildBore(b, M, ground, medians = [], shared = []) {
     open.skin(edge.map((_, i) => [[...at(i, y0(i), .06), far(i), 0], [...at(i, y1(i), .06), far(i), 1]]), GIRDER, () => out); open.skin(edge.map((_, i) => [[...at(i, y0(i), .06), far(i), 0], [...at(i, y0(i), -.3), far(i), 1]]), GIRDER, () => [0, -1, 0]); open.skin(edge.map((_, i) => [[...at(i, y1(i), .06), far(i), 0], [...at(i, y1(i), -.3), far(i), 1]]), GIRDER, () => up); open.skin(edge.map((_, i) => [[...at(i, lie(...edge[i]) - .1, -.3), far(i), 0], [...at(i, y1(i), -.3), far(i), 1]]), GIRDER, () => times(out, -1)); open.skin(edge.map((_, i) => [[...at(i, y0(i), -.3), far(i), 0], [...at(i, low[i], -.3), far(i), 1]]), GIRDER, () => times(out, -1));
     rail(edge.map((_, i) => at(i, y1(i), -.12)), () => out);
   };
-  /** The outer sides of a ramp with panels, and the kerb of the strip instead of the inner one. */
-  function clad(a, e, all, look, strip, shade) {
+  /** Steps of stone from the road up to the street on side k, along the places Q. low, foot: the heights between which they rise; light(s, t): how bright it is there t of the way up. */
+  function stairs(k, Q, low, foot, light) {
+    const rise = s => (foot(s) - low(s)) / STEPS, out = (s, j) => k * (HALF + b.bank(s) * j / (STEPS - 1));
+    for (let j = 0; j < STEPS; j++) {
+      open.skin(Q.map(s => [j, j + 1].map(y => [...point(s, out(s, j), low(s) + rise(s) * y), s, rise(s) * y, 0, light(s, y / STEPS)])), RUBBLE, i => times(side(Q[i]), -k));
+      if (j < STEPS - 1) open.skin(Q.map(s => [j, j + 1].map(w => [...point(s, out(s, w), low(s) + rise(s) * (j + 1)), s, out(s, w), 0, light(s, (j + 1) / STEPS)])), PAVED, () => up);
+    }
+  }
+  /** The outer sides of a ramp with panels, and the kerb of the strip instead of the inner one. ramp: false for an open stretch between two roofs, whose right side may lean back in steps (b.trench). */
+  function* clad(a, e, all, look, strip, shade, ramp) {
     for (const k of strip ? [1] : [-1, 1]) for (const S of b.runs(k, all)) {
-      const top = s => Math.max(land(s, k * HALF), land(s, k * FULL)) + look.high, low = s => b.height(s, k * HALF), foot = s => Math.max(low(s), land(s, k * HALF) - .25), IN = HALF - OVER, inn = i => times(side(S[i]), -k);
-      open.skin(S.map(s => { const h = foot(s) - low(s); return [0, .25, .5, 1].map(t => [...point(s, k * HALF, low(s) + h * t), s, h * t, 0, shade(s) + (1 - shade(s)) * t]); }), look.panel, inn);
-      open.skin(S.map(s => [[...point(s, k * IN, foot(s)), s, 0], [...point(s, k * IN, top(s)), s, 1]]), look.edge, inn); open.skin(S.map(s => [IN, FULL].map(o => [...point(s, k * o, top(s)), s, o])), look.edge, () => up);
-      open.skin(S.map(s => [IN, HALF].map(o => [...point(s, k * o, foot(s)), s, o, 0, .5])), look.edge, () => [0, -1, 0]);
-      open.skin(S.map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(s)), s, 1]]), look.edge, i => times(side(S[i]), k));
-      const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([IN, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, 1]]), look.edge, () => times(dir, a ? 1 : -1));
-      rail(S.map(s => point(s, k * (HALF + FULL) / 2, top(s))), i => side(S[i]), look.glass);
+      const bank = k > 0 && !ramp && b.trench.bank, edge = bank ? STONE : look.edge, off = (s, o) => k * (o + (bank ? b.bank(s) : 0)), top = s => Math.max(land(s, off(s, HALF)), land(s, off(s, FULL))) + look.high, low = s => b.height(s, k * HALF), foot = s => Math.max(low(s), land(s, off(s, HALF)) - .25), IN = HALF - OVER, inn = i => times(side(S[i]), -k), light = (s, t) => shade(s) + (1 - shade(s)) * t;
+      const panel = (kind, p = a, q = e) => { const Q = p === a && q === e ? S : b.steps(p, q); open.skin(Q.map(s => { const h = foot(s) - low(s); return [0, .25, .5, 1].map(t => [...point(s, k * HALF, low(s) + h * t), s, h * t, 0, light(s, t)]); }), kind, i => times(side(Q[i]), -k)); };
+      if (bank) { const p = a + b.trench.ease[0], q = e - b.trench.ease[1]; panel(STONE, a, p); stairs(k, b.steps(p, q), low, foot, light); panel(STONE, q, e); }
+      else if (!ramp && look.arches) { const p = a + look.arches[0], q = e - look.arches[1]; panel(look.panel, a, p); panel(ARCADE, p, q); panel(look.panel, q, e); } else panel(look.panel);
+      if (look.guard) { const Q = b.steps(a + 1, e - 1); rail(Q.map(s => point(s, k * (b.drive + .25), b.height(s, k * b.drive) + KERB)), i => side(Q[i])); }
+      open.skin(S.map(s => [[...point(s, off(s, IN), foot(s)), s, 0], [...point(s, off(s, IN), top(s)), s, 1]]), edge, inn); open.skin(S.map(s => [IN, FULL].map(o => [...point(s, off(s, o), top(s)), s, o])), edge, () => up);
+      open.skin(S.map(s => [IN, HALF].map(o => [...point(s, off(s, o), foot(s)), s, o, 0, .5])), edge, () => [0, -1, 0]);
+      open.skin(S.map(s => [[...point(s, off(s, FULL), land(s, off(s, FULL)) - .4), s, 0], [...point(s, off(s, FULL), top(s)), s, 1]]), edge, i => times(side(S[i]), k));
+      if (ramp) { const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([IN, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, 1]]), edge, () => times(dir, a ? 1 : -1)); }
+      rail(S.map(s => point(s, off(s, (HALF + FULL) / 2), top(s))), i => side(S[i]), look.glass);
       if (look.band) { const Q = S.filter(s => foot(s) - low(s) > 1.9); if (Q.length > 1) open.skin(Q.map(s => [1.25, .8].map(d => [...point(s, k * (HALF - .03), foot(s) - d), s, d])), CREAM, i => times(side(Q[i]), -k)); }
       if (look.piers) { const m = a ? a : e, Q = a ? [m, m + PIER] : [m - PIER, m], IN = HALF - .12; open.skin(Q.map(s => [[...point(s, k * IN, low(s)), s, 0], [...point(s, k * IN, foot(s)), s, foot(s) - low(s)]]), BLOCKS, () => times(side(m), -k)); const f = a ? Q[1] : Q[0], y = b.yaw(f); open.skin([IN, HALF].map(o => [[...point(f, k * o, low(f)), o, 0], [...point(f, k * o, foot(f)), o, foot(f) - low(f)]]), BLOCKS, () => times([Math.sin(y), 0, -Math.cos(y)], a ? 1 : -1)); }
       for (let s = a + FIT / 2; s < e; s += FIT) if (foot(s) - low(s) > 2 && s > S[0] && s < S.at(-1)) open.skin([-.13, .13].map(t => [-.13, .13].map(h => [...point(s + t, k * (HALF - .06), foot(s) - .75 + h), t, h])), WHITE, () => times(side(s), -k));
+      step(); yield;
     }
   }
   /** Pieces of S with what is painted on the road there: beside a fork a broken line on that side. */
@@ -198,20 +212,12 @@ export function* buildBore(b, M, ground, medians = [], shared = []) {
     } }
     step(); yield;
   }
-  if (!b.looks.length) for (const c of b.cuts) { trench(c); step(); yield; } else for (const [a, e] of b.ends) {
-    const S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5);
-    bed(S, shade);
-    const look = LOOKS[b.looks[a ? 1 : 0]], strip = shared.length > 0; if (look) clad(a, e, S, look, strip, shade); else for (const k of [-1, 1]) {
-      const top = s => Math.max(land(s, k * HALF), land(s, k * FULL)) + RAIL, low = s => b.height(s, k * HALF);
-      open.skin(S.map(s => { const h = top(s) - low(s); return [0, .5, 1].map(t => [...point(s, k * HALF, low(s) + h * t), s, h * t, 0, shade(s) + (1 - shade(s)) * t]); }), WALL, i => times(side(S[i]), -k));
-      open.skin(S.map(s => [HALF, FULL].map(o => [...point(s, k * o, top(s)), s, o])), STONE, () => up);
-      open.skin(S.map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(s)), s, RAIL + .4]]), STONE, i => times(side(S[i]), k));
-      const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([HALF, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, RAIL + .4]]), STONE, () => times(dir, a ? 1 : -1));
-    }
-    const m = a ? b.b : b.a, back = m + (a ? -W : W), out = [Math.sin(b.yaw(m)), 0, -Math.cos(b.yaw(m))], cols = [-1, -.5, 0, .5, 1].map(k => k * FULL), sign = a ? 1 : -1, reach = o => m + sign * SKEW * (a ? o + HALF : HALF - o) / (2 * HALF), high = look?.high ?? RAIL, FACE = look?.edge ?? STONE, top = o => land(m, o) + high;
-    open.skin(cols.map(o => { const y0 = b.floor(m) + CLEAR; return [[...point(m, o, y0), o, 0], [...point(m, o, top(o)), o, top(o) - y0]]; }), FACE, () => times(out, a ? 1 : -1));
+  /** The wall over the opening where a roof begins, m metres along. sign: 1 if one comes out from under it there, -1 if one goes in. */
+  function lintel(m, sign, look) {
+    const back = m - sign * W, out = [Math.sin(b.yaw(m)), 0, -Math.cos(b.yaw(m))], cols = [-1, -.5, 0, .5, 1].map(k => k * FULL), reach = o => m + sign * SKEW * (HALF + sign * o) / (2 * HALF), high = look?.high ?? RAIL, FACE = look?.edge ?? STONE, top = o => land(m, o) + high;
+    open.skin(cols.map(o => { const y0 = b.floor(m) + CLEAR; return [[...point(m, o, y0), o, 0], [...point(m, o, top(o)), o, top(o) - y0]]; }), FACE, () => times(out, sign));
     open.skin(cols.map(o => [[...point(m, o, top(o)), o, 0], [...point(back, o, top(o)), o, W]]), FACE, () => up);
-    open.skin(cols.map(o => [[...point(back, o, land(back, o) - .4), o, 0], [...point(back, o, top(o)), o, RAIL + .4]]), FACE, () => times(out, a ? -1 : 1));
+    open.skin(cols.map(o => [[...point(back, o, land(back, o) - .4), o, 0], [...point(back, o, top(o)), o, RAIL + .4]]), FACE, () => times(out, -sign));
     if (look?.arch || look?.spring) { /* the round opening: what is left of the wall over it, its rim and its underside */
       const y0 = b.floor(m), C = Array.from({ length: 25 }, (_, i) => -HALF * Math.cos(Math.PI * i / 24)), from = look.spring ?? SPRING, arc = (o, g = 0) => from + (CLEAR - from + g) * Math.sqrt(Math.max(0, 1 - (o / (HALF + g)) ** 2)), front = m + sign * .06;
       for (const [s, d] of [[m, sign], [back, -sign]]) open.skin(C.map(o => [[...point(s, o, y0 + arc(o)), o, arc(o)], [...point(s, o, y0 + CLEAR), o, CLEAR]]), FACE, () => times(out, d));
@@ -222,6 +228,18 @@ export function* buildBore(b, M, ground, medians = [], shared = []) {
       for (const s of L) { const [x, z] = b.at(s); box(x, z, y, y + .16, .07, wide + .3, dir(s), TIMBER); } for (let i = 4; i < L.length; i += 8) for (const k of [-1, 1]) { const s = L[i], [x, z] = b.at(s, k * wide); box(x, z, y - .3, y, 2.6, .1, dir(s), TIMBER); box(x, z, ground(x, z) - .2, y - .3, .12, .12, dir(s), TIMBER); } }
     if (look) rail(cols.map(o => point((m + back) / 2, o, top(o))), () => out, look.glass);
     for (const k of [-1, 1]) open.skin([m, back].map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(k * FULL)), s, high + .4]]), FACE, () => times(side(m), k));
+  }
+  if (!b.looks.length) for (const c of b.cuts) { trench(c); step(); yield; } else for (const [i, { from: a, to: e }] of b.cuts.entries()) {
+    const ramp = i < b.ends.length, S = b.steps(a, e), shade = s => 1 - .35 * Math.min(1, (land(s, 0) - b.floor(s)) / 4.5);
+    bed(S, shade);
+    const look = LOOKS[ramp ? b.looks[a ? 1 : 0] : b.trench?.look], strip = ramp && shared.length > 0; if (look) yield* clad(a, e, S, look, strip, shade, ramp); else for (const k of [-1, 1]) {
+      const top = s => Math.max(land(s, k * HALF), land(s, k * FULL)) + RAIL, low = s => b.height(s, k * HALF);
+      open.skin(S.map(s => { const h = top(s) - low(s); return [0, .5, 1].map(t => [...point(s, k * HALF, low(s) + h * t), s, h * t, 0, shade(s) + (1 - shade(s)) * t]); }), WALL, i => times(side(S[i]), -k));
+      open.skin(S.map(s => [HALF, FULL].map(o => [...point(s, k * o, top(s)), s, o])), STONE, () => up);
+      open.skin(S.map(s => [[...point(s, k * FULL, land(s, k * FULL) - .4), s, 0], [...point(s, k * FULL, top(s)), s, RAIL + .4]]), STONE, i => times(side(S[i]), k));
+      if (!ramp) continue; const end = a ? b.long : 0, dir = [Math.sin(b.yaw(end)), 0, -Math.cos(b.yaw(end))]; open.skin([HALF, FULL].map(o => [[...point(end, k * o, land(end, k * o) - .4), o, 0], [...point(end, k * o, top(end)), o, RAIL + .4]]), STONE, () => times(dir, a ? 1 : -1));
+    }
+    for (const [m, sign] of ramp ? [a ? [a, 1] : [e, -1]] : [[a, 1], [e, -1]]) lintel(m, sign, look); step(); yield;
   }
   const put = (s, off, y, n, u, v) => [...point(s, off, (b.main ? b.height(s, off) : b.floor(s)) + y), u, v, lit(s, off, y, n), day(s) * (n[2] < 0 ? .35 : .8)], lid = new Sheet();
   /** What of bore o is built under its roofs, and in how many parts each of them is drawn. */
