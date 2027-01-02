@@ -1,10 +1,11 @@
 import { Color } from 'three';
 import { U } from '../data.js';
 import { L } from '../light/chunks.js';
+import { roof } from '../light/rain.js';
 import { H } from '../land.js';
 import { Stage } from '../inside/stage.js';
 import { atGarage, cafeDoors, directory, doors, entrances, garage, mansion, pavement } from './doors.js';
-import { cafe, flex, inGarage } from './plan.js';
+import { cafe, flex, inGarage, toWorld } from './plan.js';
 import { Kit, dispose } from './kit.js';
 import { audience, streetAudience } from './audience.js';
 import { mark } from './studio.js';
@@ -182,6 +183,7 @@ export class Poblenou {
   }
 
   unload() {
+    if (this.cover) this.G.sky.rain.cover(this.cover, false);
     this.coffee?.dispose();
     this.coffee = null;
     this.service?.dispose();
@@ -232,6 +234,12 @@ export class Poblenou {
     if (room.id===bar.id) this.service = new this.lounge.CocktailBar(this);
     if (room.plan.shell) this.customers = audience(this);
     if (hall) {
+      const [width,depth] = cafe.outline[2];
+      this.cover ??= [
+        roof((x,z)=>toWorld(flex,x,z),[0,flex.outline[1][0],0,flex.outline.at(-1)[1]]),
+        roof((x,z)=>toWorld(cafe,x,z),[0,width,0,depth]),
+      ];
+      this.G.sky.rain.cover(this.cover, true);
       this.coffee = new this.builder.CoffeeBar(this);
       this.live = new this.builder.LivePitch(this);
       if (id==='flex') this.G.ui.toast('Itnig Podcast',checkIn?'You’re at the mic. Press E to pitch your startup.':'Sit in an audience chair to hear Bernat and Jordi on La Tertulia.',checkIn?'Return at the sign beside the shutter.':'Follow the aisle to the mic to pitch your startup.',3500);

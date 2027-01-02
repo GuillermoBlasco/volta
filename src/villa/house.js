@@ -1,6 +1,7 @@
 // A house one can walk into without a cut: Vil·la Lorda (index.js here) and Casa dels Tarongers (src/tarongers). The outside is an ordinary landmark; this part grows its trees, brings the rooms when somebody is near, and lets her in while the city goes on round her.
 import { shedAll } from '../lean.js';
 import { H } from '../land.js';
+import { roof } from '../light/rain.js';
 import { hash } from '../data.js';
 import { YOURS, homeOf, owns, sleep, visited } from '../agency/homes.js';
 
@@ -9,7 +10,7 @@ const breath = () => new Promise(requestAnimationFrame);
 const CHORDS = [[57, 64, 69, 72, 76], [53, 60, 65, 69, 72], [48, 55, 64, 67, 72], [55, 62, 67, 71, 74]];
 
 export class OpenHouse {
-  /** plan: { id (in src/agency/homes.js, if it is for sale), name, line, text, TURN, toWorld, toHouse, mid: [u, w], corner: [u, w], rise, gate(u, w), away(u, w), trees(add), seats, piano, ground, upper, roof: [u0, u1, w0, w1]?, floors(y)?, load(), bring?, drop? }. load resolves to { furnish(rest), floors(y)? }. */
+  /** plan: { id (in src/agency/homes.js, if it is for sale), name, line, text, TURN, toWorld, toHouse, mid: [u, w], corner: [u, w], rise, gate(u, w), away(u, w), trees(add), seats, piano, ground, upper, roof: [u0, u1, w0, w1, height above base?]?, floors(y)?, load(), bring?, drop? }. load resolves to { furnish(rest), floors(y)? }. */
   constructor(below, plan) { this.b = below; this.G = below.G; this.foot = below.foot; this.plan = plan; [this.x, this.z] = plan.toWorld(...plan.mid); this.foot.more.push(this); }
   get on() { return !!this.floors && this.foot.floor === this.floors; }
   /** How high u = w = 0 of the plan lies above the sea. */
@@ -18,9 +19,12 @@ export class OpenHouse {
   /** Every picture, whoever looks: the rider, the bird, the free camera. */
   frame(dt, camera) {
     const { foot, plan } = this, d = Math.hypot(camera.position.x - this.x, camera.position.z - this.z);
+    const near = d < (plan.bring ?? BRING);
+    if (near && plan.roof) this.cover ??= [roof(plan.toWorld, plan.roof, plan.roof[4] === undefined ? undefined : this.base + plan.roof[4])];
+    if (this.cover) this.G.sky.rain.cover(this.cover, near);
     if (d < GREEN && !this.trees) this.trees = this.plant();
-    if (d < (plan.bring ?? BRING)) { if (plan.floors) this.floors ??= plan.floors(this.base); if (!this.rooms && !this.busy && !this.failed) this.bring(); }
-    else if (d > (plan.drop ?? DROP) && this.rooms && !this.on) { this.rooms.dispose(); this.rooms = null; this.welcomed = false; this.shelter(false); }
+    if (near) { if (plan.floors) this.floors ??= plan.floors(this.base); if (!this.rooms && !this.busy && !this.failed) this.bring(); }
+    else if (d > (plan.drop ?? DROP) && this.rooms && !this.on) { this.rooms.dispose(); this.rooms = null; this.welcomed = false; }
     this.rooms?.update(dt, camera, this);
     if (!this.floors || !foot.on) return;
     const [u, w] = plan.toHouse(foot.pos.x, foot.pos.z);
@@ -33,11 +37,9 @@ export class OpenHouse {
   }
   async bring() {
     this.busy = true;
-    try { const part = await this.plan.load(), rooms = await part.furnish(breath); if (part.floors) this.floors ??= part.floors(this.base); if (this.G.world.lean) shedAll(rooms.root); await this.b.above.ready(this.b.street, rooms.root, breath); this.b.street.add(rooms.root); this.rooms = rooms; this.shelter(true); }
+    try { const part = await this.plan.load(), rooms = await part.furnish(breath); if (part.floors) this.floors ??= part.floors(this.base); if (this.G.world.lean) shedAll(rooms.root); await this.b.above.ready(this.b.street, rooms.root, breath); this.b.street.add(rooms.root); this.rooms = rooms; }
     catch (e) { this.failed = true; console.error(this.plan.name, e); } finally { this.busy = false; }
   }
-  /** The rain stays outside. */
-  shelter(on) { const { roof, toWorld } = this.plan; if (!roof) return; const [u0, u1, w0, w1] = roof, u = (u0 + u1) / 2, w = (w0 + w1) / 2; this.G.sky.rain.shelter(...on ? [toWorld(u, w), toWorld(u1, w), toWorld(u, w1)] : []); }
   /** Trees of the kinds the town has already. */
   plant() {
     const forest = this.G.props.green?.forest; if (!forest) return null; const L = [], base = this.base;

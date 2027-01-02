@@ -2,13 +2,14 @@ import { Vector3, Matrix4, Frustum } from 'three';
 import { H } from '../land.js';
 import { U } from '../data.js';
 import { LOOK } from '../light/finish.js';
+import { roof } from '../light/rain.js';
 import { Stage } from '../inside/stage.js';
 import { breath } from '../transit/kit/breath.js';
 import { atEntrance, FRAME, revolve, terrace, toOwn, toWorld, turned } from './entrance.js';
 import { movingDoors } from './doors.js';
 import { houseFront } from './front.js';
 import { HouseFloors } from './walk.js';
-import { level } from './plan.js';
+import { DEEP, HEAD, SETBACK, endAt, level } from './plan.js';
 import { mood } from './mood.js';
 import { visit } from './visit.js';
 import { membersOf } from './members.js';
@@ -104,6 +105,20 @@ export class Norrsken {
     const stage = new Stage(this.b),
       scene = stage.scene;
     this.y = H(...entrance) + this.G.streets.height(...entrance);
+    const terrace = this.y + level(5).y, top = terrace + level(5).high;
+    const head = [
+      roof(toWorld, [HEAD.x0, HEAD.x1, HEAD.z0, HEAD.z1], top),
+      roof(toWorld, [HEAD.x0, HEAD.east, HEAD.z1, HEAD.south], top),
+    ];
+    const floor = front => [roof(toWorld, [0, endAt(front), front, DEEP], terrace, endAt(DEEP)), ...head];
+    this.roofs = {
+      offices: floor(0), club: floor(SETBACK),
+      terrace: [...head,
+        roof(toWorld, [6.4, 27, 3.5, 8.2], terrace + 2.99),
+        roof(toWorld, [37.2, 42, 3.6, 15.2], terrace + 3.1),
+        roof(toWorld, [42.8, 47.6, 5.2, 21.2], terrace + 3.1),
+      ],
+    };
     const floors = new HouseFloors(house.head.levels, this.y);
     const daylight = new Daylight(house);
     const doors = movingDoors(house, floors);
@@ -209,7 +224,7 @@ export class Norrsken {
   end() {
     this.inside = false;
     this.foot.view = this.outsideView;
-    this.rain(false);
+    this.rain();
     if (this.G.gps) this.G.gps.norrsken = null;
     this.reflection.rest();
     this.members?.leave();
@@ -240,11 +255,17 @@ export class Norrsken {
   update(dt) {
     if (this.on) this.visit.update(dt);
   }
-  /** The rain of the street falls here while she is on the roof. */
-  rain(on) {
-    const { rain } = this.G.sky,
-      home = on ? this.scene : this.b.street;
+  /** The city draws rain beyond the windows. The terrace draws its own rain in front of the furniture. No floor returns it to the street. */
+  rain(id) {
+    const { rain } = this.G.sky, outside = id === 5;
+    const home = outside ? this.scene : this.b.street;
     if (rain.parent !== home) home.add(rain);
+    if (id === undefined) {
+      if (this.cover) rain.cover(this.cover, false);
+      return;
+    }
+    this.cover = outside ? this.roofs.terrace : id === 4 ? this.roofs.club : this.roofs.offices;
+    rain.cover(this.cover, true, outside ? 2 : this.cover.length);
   }
 
   /** Draws the living city, boats and all, behind the windows and the roof. Both stand in the same metres, so the depth of one hides the other; the painted sky and shore of the house make way. */
@@ -281,7 +302,7 @@ export class Norrsken {
     const night = U.uNight.value,
       wet = U.uWet.value;
     this.daylight.turn(this.G.renderer, eye, this.hour, wet, dt);
-    this.rain(id === 5 && wet > 0.1);
+    this.rain(id);
     this.lights.uTime.value += dt;
     this.lights.uBody.value[0].set(x, F.y - this.y, z, 1);
     this.doors.rotor.rotation.y += dt * (this.busy ? 1.8 : 0.45);

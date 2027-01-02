@@ -36,11 +36,15 @@ export class Ears {
   once(name, x, z, o = {}) { const q = this.hear(x, z, o.ref || 3, o.far || 60), open = o.see === false || this.w.streets?.clear?.(this.x, this.z, x, z) !== false; this.m.shot(name, { gain: (o.gain || .3) * q.gain * (open ? 1 : .4), rate: o.rate || 1, low: q.low * (open ? 1 : .35), pan: q.pan, send: (o.send ?? .25) + (open ? 0 : .3), at: o.at || 0 }); }
 
   update(dt, B, on, mode = 'ride') {
-    const m = this.m, w = this.w, n = this.now, cam = w.camera; this.t += dt; const wet = U.uWet.value, night = U.uNight.value, clock = U.uTime.value, up = mode === 'aloft' ? 1 : 0, still = mode === 'photo'; m.to(m.town.gain, on ? 1 : up ? .55 : still ? .7 : 0, on ? .15 : .1); // the camera stops the town but not its noise
+    const m = this.m, w = this.w, cam = w.camera, wet = U.uWet.value, night = U.uNight.value, clock = U.uTime.value;
+    const up = mode === 'aloft' ? 1 : 0, still = mode === 'photo';
+    const falling = up || (cam && w.sky?.rain?.indoors(cam)) ? 0 : wet;
+    if (w.below?.on) return this.rain(w.below.overlook ? falling : 0);
+    this.t += dt; m.to(m.town.gain, on ? 1 : up ? .55 : still ? .7 : 0, on ? .15 : .1); // the camera stops the town but not its noise
     if (cam) { const q = cam.quaternion, p = cam.position; this.x = p.x; this.z = p.z; const fx = -2 * (q.x * q.z + q.w * q.y), fz = -(1 - 2 * (q.x * q.x + q.y * q.y)), l = Math.hypot(fx, fz) || 1; this.fx = fx / l; this.fz = fz / l; } else { this.x = B.pos.x; this.z = B.pos.z; this.fx = Math.sin(B.yaw); this.fz = -Math.cos(B.yaw); } this.rx = -this.fz; this.rz = this.fx;
     this.ride(dt, on ? B : null, wet, on); if (!on && !up && !still) return;
     this.scan -= dt; if (this.scan <= 0) { this.scan = .2; this.look(clock, wet, night, up); }
-    this.weather(dt, wet, night, up, B); this.voices(dt, B, up); if (!up) this.events(dt, B, clock, wet, night); this.bells(clock);
+    this.rain(falling); this.weather(wet, night, up); this.voices(dt, B, up); if (!up) this.events(dt, B, clock, wet, night, falling); this.bells(clock);
   }
   /** Tyres, hub, chain, motor, brakes, rack and wind. */
   ride(dt, B, wet, on) {
@@ -74,9 +78,19 @@ export class Ears {
     // the dozen loudest things get a voice each; the rest are part of the hum
     I.sort((a, b) => b.s - a.s); const keep = new Map(I.slice(0, m.voices.length - 1).filter(i => i.s > .004).map(i => [i.k, i])); for (const v of m.voices) if (v.item) { const i = keep.get(v.item.k); if (i) { v.item = i; keep.delete(i.k); } else v.drop(); } for (const i of keep.values()) { const v = m.voices.find(v => !v.item && v.free <= m.now); if (v) { v.take(i); v.occ = null; v.rev = 1; v.pd = null; } }
   }
-  /** Rain, leaves, harbour, surf, the crowd and the hum that is always there. */
-  weather(dt, wet, night, up, B) {
-    const m = this.m, n = this.now, e = this.env, tr = clamp(n.trees / 5, 0, 1), rv = clamp(1 - n.river / 75, 0, 1) ** 1.6 * (1 - clamp(1 - n.sea / 200, 0, 1) * .8), sea = clamp(1 - n.sea / 260, 0, 1) ** 1.7, calm = night ? .72 : 1; m.set('hum', up ? .5 : (.105 + .05 * (1 - e.street) + rv * .02) * calm * (1 + .12 * Math.sin(this.t * .13)), 1, up ? 900 : 1500 - 500 * n.under, m.town, 0, .5); const squall = 1 + .2 * Math.sin(this.t * .19) * Math.sin(this.t * .083 + 1) + .09 * Math.sin(this.t * .47 + 2), open = 1 - n.under; m.set('rain', up ? 0 : wet * .18 * squall * (1 - n.under * .6) * (1 - tr * .3), 1, n.under ? 2200 : 11000, m.town, 0, .3); m.set('patter', up ? 0 : wet * .24 * squall ** 1.6 * open * (1 - tr * .2), 1, 12000, m.town, 0, .3); m.set('leafrain', up ? 0 : wet * tr * .2 * squall * open, 1, 8000, m.town, n.treeP || 0, .3); const um = wet > .25 && n.brolly < 6 && !up ? clamp(1 - n.brolly / 6, 0, 1) : 0; m.set('brolly', um * .18, 1, 7000, m.town, n.crowdP, .2);
+  /** Keep these loops current even while the rest of the street mix is paused indoors. */
+  rain(falling) {
+    const m = this.m, n = this.now, tr = clamp(n.trees / 5, 0, 1), open = 1 - n.under;
+    const squall = 1 + .2 * Math.sin(this.t * .19) * Math.sin(this.t * .083 + 1) + .09 * Math.sin(this.t * .47 + 2);
+    m.set('rain', falling * .18 * squall * (1 - n.under * .6) * (1 - tr * .3), 1, n.under ? 2200 : 11000, m.town, 0, .3);
+    m.set('patter', falling * .24 * squall ** 1.6 * open * (1 - tr * .2), 1, 12000, m.town, 0, .3);
+    m.set('leafrain', falling * tr * .2 * squall * open, 1, 8000, m.town, n.treeP || 0, .3);
+    const um = falling > .25 && n.brolly < 6 ? clamp(1 - n.brolly / 6, 0, 1) : 0;
+    m.set('brolly', um * .18, 1, 7000, m.town, n.crowdP, .2);
+  }
+  /** Leaves, harbour, surf, the crowd and the hum that is always there. */
+  weather(wet, night, up) {
+    const m = this.m, n = this.now, e = this.env, tr = clamp(n.trees / 5, 0, 1), rv = clamp(1 - n.river / 75, 0, 1) ** 1.6 * (1 - clamp(1 - n.sea / 200, 0, 1) * .8), sea = clamp(1 - n.sea / 260, 0, 1) ** 1.7, calm = night ? .72 : 1; m.set('hum', up ? .5 : (.105 + .05 * (1 - e.street) + rv * .02) * calm * (1 + .12 * Math.sin(this.t * .13)), 1, up ? 900 : 1500 - 500 * n.under, m.town, 0, .5);
     const gust = .6 + .4 * Math.sin(this.t * .23) * Math.sin(this.t * .11 + 2); m.set('leaves', up ? 0 : tr * .15 * gust * (1 - wet * .4), 1, 5500, m.town, n.treeP || 0, .5); let rp = 0; if (n.riverO) rp = this.hear(n.riverO.x, n.riverO.z).pan * .6; m.set('river', up ? 0 : rv * .16, 1, 5000, m.town, rp, .5); m.set('waves', up ? 0 : sea * .42, 1, 1100 + 7000 * sea, m.town, n.seaO ? this.hear(n.seaO.x, n.seaO.z).pan * .7 : 0, .4); m.set('crowd', up ? 0 : clamp((n.crowd - .8) / 9, 0, 1.25) ** 1.1 * .13 * (wet > .5 ? .6 : 1), 1, 1700 + n.crowd * 260, m.dry, n.crowdP, .4);
   }
   /** Every frame, for whatever holds a voice: engine speed, doppler, and walls in the way. */
@@ -95,7 +109,7 @@ export class Ears {
   }
   due(name, lo, hi) { const N = this.next; if (N[name] === undefined) { N[name] = this.t + lo * .3 + this.dice() * (hi - lo) * .6; return false; } if (this.t < N[name]) return false; N[name] = this.t + lo + this.dice() * (hi - lo); return true; }
   /** The single sounds: footsteps, birds, glasses, horns. */
-  events(dt, B, clock, wet, night) {
+  events(dt, B, clock, wet, night, falling) {
     const { traffic: T, life: L } = this.w, n = this.now, v = Math.abs(B.v), x = this.x, z = this.z; let c = 0;
     for (const p of T?.p || []) { const dx = p.x - x, dz = p.z - z; if (dx * dx + dz * dz > 90) continue; const s = (p.ph || 0) % 1 < .5 ? 0 : 1, id = p.n ?? 0; /* ph counts whole strides, two footfalls each */ if (p.tread !== s) { const first = p.tread === undefined; p.tread = s; if (first || (p.go ?? 1) < .4 || c > 2) continue; c++; this.once('step' + Math.floor(hash(id, 5) * 6), p.x, p.z, { gain: .34, ref: 2, far: 12, rate: .88 + hash(id, s & 1) * .24, send: .3, see: false }); } }
     if (n.bar && n.barD < 24) { const o = n.bar, key = this.w.sky?.key; if (this.due('cutlery', .7, 2.6)) this.once('cutlery' + Math.floor(this.dice() * 4), o.x + (this.dice() - .5) * 4, o.z + (this.dice() - .5) * 4, { gain: .13, ref: 4, far: 30, rate: .9 + this.dice() * .22 }); if (key !== 'morning' && this.due('clink', 3, 9)) this.once('clink' + (this.k % 3), o.x, o.z, { gain: .11, ref: 5, far: 30 }); if (key !== 'morning' && this.due('laugh', 11, 30)) this.once('laugh', o.x, o.z, { gain: .16, ref: 5, far: 34, rate: .82 + this.dice() * .5 }); }
@@ -106,7 +120,7 @@ export class Ears {
     if (L?.gulls && Math.min(n.river, n.sea) < 120 && !night && this.due('gull', 5, 15)) { let g = null, gd = 190; for (const b of L.gulls) { const d = Math.hypot(b.x - x, b.z - z); if (d < gd) { gd = d; g = b; } } if (g) this.once('gull' + (this.k % 3), g.x, g.z, { gain: .24, ref: 22, far: 210, rate: .92 + this.dice() * .16, send: .35, see: false }); }
     if (T?.v && this.due('horn', 38, 110)) { let g = null, gd = 80; for (const o of T.v) { const d = Math.hypot(o.x - x, o.z - z); if (o.wait > 1.2 && d > 10 && d < gd) { gd = d; g = o; } } if (g) for (const a of this.dice() < .4 ? [0, .5] : [0]) this.once('horn', g.x, g.z, { gain: .26, ref: 7, far: 110, rate: .9 + hash(this.k, 8) * .25, at: a, send: .5 }); }
     if (this.due('far', 80, 190)) { this.far = { t: 0, a: this.dice() * 6.28, w: this.dice() < .5 ? .05 : -.05 }; } if (this.far) { const f = this.far; f.t += dt; const u = f.t / 26, a = f.a + f.w * f.t; this.m.set('siren', u < 1 ? Math.sin(Math.PI * u) ** 2 * .06 * (.6 + .4 * Math.sin(f.t * 1.3)) : 0, .97 - u * .05, 1000 - 250 * Math.cos(u * 6.28), this.m.verb, 0, .4); if (u >= 1) this.far = null; }
-    if (wet > .3 && !n.under && this.env.street > .15 && this.due('drip', .12, .8)) { const s = this.dice() < .5 ? -1 : 1, d = Math.max(1.5, (s > 0 ? this.env.dr : this.env.dl) - .4 - this.dice() * 1.2), a = (this.dice() - .4) * 14; if (d < 14) this.once('drip' + Math.floor(this.dice() * 4), x + this.rx * d * s + this.fx * a, z + this.rz * d * s + this.fz * a, { gain: (.1 + this.dice() * .16) * wet, ref: 3, far: 22, rate: .8 + this.dice() * .45, send: .35, see: false }); }
+    if (falling > .3 && !n.under && this.env.street > .15 && this.due('drip', .12, .8)) { const s = this.dice() < .5 ? -1 : 1, d = Math.max(1.5, (s > 0 ? this.env.dr : this.env.dl) - .4 - this.dice() * 1.2), a = (this.dice() - .4) * 14; if (d < 14) this.once('drip' + Math.floor(this.dice() * 4), x + this.rx * d * s + this.fx * a, z + this.rz * d * s + this.fz * a, { gain: (.1 + this.dice() * .16) * falling, ref: 3, far: 22, rate: .8 + this.dice() * .45, send: .35, see: false }); }
     if (B.splash && wet > .5) { B.splash = 0; this.m.shot('splash', { gain: .22, rate: .9 + this.dice() * .3, bus: this.m.bike, send: .1 }); }
   }
   /** The bells keep one clock, where an hour passes every 15 minutes of riding: one to four small strokes for the quarters, then the hour on the great bell. Now and then a peal: bells that swing, each in its own time. */

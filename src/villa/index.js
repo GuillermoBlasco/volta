@@ -1,12 +1,13 @@
 // Vil·la Lorda: an invented house on an empty plot above Pedralbes, open to anybody who walks up its steps. docs/VILLA.md
 // The outside is an ordinary landmark (src/models/vila_lorda.js); how one gets in is the same as in any open house: house.js.
 import { hash } from '../data.js';
-import { CORNER, LEVEL, PIANO, RISE, SEATS, STEPS, TURN, floorsOf, plotLeft, plotRight, toHouse, toWorld } from './plan.js';
+import { CORNER, LEVEL, PIANO, RISE, SEATS, STEPS, TURN, WING, floorsOf, plotLeft, plotRight, toHouse, toWorld } from './plan.js';
 import { OpenHouse } from './house.js';
 
 const PLAN = {
   id: 'villa-lorda', name: 'Vil·la Lorda', line: 'An invented house on a real, empty plot.', text: 'Nobody is at home and the doors are open. The steps lead up to the pool.',
   TURN, toWorld, toHouse, mid: [24, 25], corner: CORNER, rise: RISE, seats: SEATS, piano: PIANO, ground: LEVEL.main, upper: LEVEL.beds, floors: floorsOf, load: () => import('./rooms.js'),
+  roof: [WING.u0, WING.u1, WING.w0, WING.w1, LEVEL.roof],
   gate: (u, w) => u > STEPS.u0 && u < STEPS.u1 && w > 0.1 && w < 1.2, away: (u, w) => w < -0.15,
   /** Cypresses along the walls, palms at the corners, olives in pots. */
   trees(add) {
