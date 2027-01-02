@@ -53,8 +53,8 @@ export class CarView {
     if (!still) { const [place, nod] = kind.felt; cam.position.add(P.set(shook.x * place, shook.y * place, shook.z * place).applyQuaternion(cam.quaternion)); cam.quaternion.multiply(Q.setFromEuler(E.set(shook.nod * nod, 0, shook.tilt * nod))); cam.rotation.setFromQuaternion(cam.quaternion, 'YXZ'); }
     this.fresh = false; cam.updateProjectionMatrix();
   }
-  /** The eye is drawn back and opens while the boost burns, and trembles with it. */
-  rush(cam, { on, kick }) { if (this.still) return; this.wide = damp(this.wide || 0, on ? 1 : 0, 5, 1 / 60); cam.fov = Math.min(100, cam.fov + 11 * this.wide + 5 * kick); if (this.wide > .05) { const k = .0022 * this.wide; cam.rotation.x += (Math.random() - .5) * k; cam.rotation.z += (Math.random() - .5) * k; } cam.updateProjectionMatrix(); }
+  /** The eye is drawn back and opens while the boost burns, and trembles with it. In slow motion it looks closer. */
+  rush(cam, { on, kick, slow }) { if (this.still) return; this.wide = damp(this.wide || 0, on ? 1 : 0, 5, 1 / 60); this.keen = damp(this.keen || 0, slow ? 1 : 0, 6, 1 / 60); cam.fov = Math.min(100, cam.fov + 11 * this.wide + 5 * kick - 7 * this.keen); if (this.wide > .05) { const k = .0022 * this.wide; cam.rotation.x += (Math.random() - .5) * k; cam.rotation.z += (Math.random() - .5) * k; } cam.updateProjectionMatrix(); }
   lens(cam, to, dt) { const want = tall(to, cam.aspect); cam.fov = this.fov = this.fresh || this.still || !(dt > 0) ? want : damp(this.fov, want, 5, dt); }
 
   chase(cam, dt, car, root, drag, behind, fast, back) {

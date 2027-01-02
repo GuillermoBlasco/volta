@@ -8,8 +8,10 @@ import { apart } from '../../tunnel/level.js';
 import { Pilot } from '../race/pilot.js';
 import { deep } from '../race/rival.js';
 import { racingLine } from '../race/route.js';
+import { upside } from '../body.js';
+import { fly, toss } from '../tumble.js';
 
-const CLOSE = 62, SLOWLY = 8, LOOKS = [0, .22, -.22, .5, -.5, .95, -.95, 1.5, -1.5], SWAY = .7, WAIT = 2.2, HOPELESS = 4, GONE = 330, BEHIND = 185, HEAVY = 2700;
+const CLOSE = 62, SLOWLY = 8, LOOKS = [0, .22, -.22, .5, -.5, .95, -.95, 1.5, -1.5], SWAY = .7, WAIT = 2.2, HOPELESS = 4, GONE = 330, BEHIND = 115, HEAVY = 2700, /** How fast it drives while it only looks round, beside what it could. */ CALM = .5, /** What it can do more when it falls behind: [metres behind from which it does, metres at which it does all of it], and by how much push, power and top speed grow then. */ HASTE = [26, 95], MORE = [.55, .8, .2];
 /** How strong a police car is beside the one it hunts. */
 const FASTER = heat => .78 + heat * .12;
 /** Where the cars of a box stand round a car that hardly moves: metres ahead and to the right of it. */
@@ -38,12 +40,12 @@ export class Unit {
 
   /** target: { x, z, vx, vz, fx, fz, speed, hl, hw, afoot }, or where it was last seen; known: is it in somebody's view? slot: its place in the box. */
   step(dt, target, others, known, slot) {
-    this.age += dt; const c = this.body; if (this.dead) return this.wreck(dt);
+    this.age += dt; const c = this.body; if (this.dead) return this.wreck(dt); if (this.doom) return this.fate(dt);
     const cutoff = this.order?.cutoff, goal = cutoff || target, d = this.far(goal), direct = known && !apart(c, goal) && d < CLOSE && (c.below || d < 16 || this.streets.clear(c.x, c.z, goal.x, goal.z)); let h;
     if (direct) h = this.hunt(dt, target, d, slot); else { this.attackSide = null; this.route(goal.x + (goal.vx || 0) * 2.2, goal.z + (goal.vz || 0) * 2.2, cutoff, goal.below); h = this.pilot ? this.road(dt, others, d) : { go: 0, brake: .3, steer: 0, hold: false, stick: true }; }
-    this.drive(dt, h); if (c.speed < 1 && h.go && !(direct && d < 9)) this.jam = (this.jam || 0) + dt; else this.jam = Math.max(0, (this.jam || 0) - dt * 2); this.lost = Math.max(this.pilot && !direct ? this.pilot.lost : 0, this.jam);
+    this.haste = known || this.pilot && !this.calm ? clamp((this.far(target) - HASTE[0]) / (HASTE[1] - HASTE[0]), 0, 1) * clamp(.3 + this.heat * .2, 0, 1) : 0; this.drive(dt, h); if (c.speed < 1 && h.go && !(direct && d < 9)) this.jam = (this.jam || 0) + dt; else this.jam = Math.max(0, (this.jam || 0) - dt * 2); this.lost = Math.max(this.pilot && !direct ? this.pilot.lost : 0, this.jam);
   }
-  road(dt, others, d) { this.pilot.pace = clamp(.96 + d / 620, 1, 1.24); if (this.pilot.i >= this.line.length - 4) return { go: 0, brake: .6, steer: 0, hold: false, stick: true }; return this.pilot.hands(dt, this.body, others, this.streets); }
+  road(dt, others, d) { this.pilot.pace = this.calm ? CALM : clamp(.96 + d / 620, 1, 1.24); if (this.pilot.i >= this.line.length - 4) return { go: 0, brake: .6, steer: 0, hold: false, stick: true }; return this.pilot.hands(dt, this.body, others, this.streets); }
 
   /** Straight at the target, round whatever is between. */
   hunt(dt, t, d, slot) {
@@ -72,11 +74,20 @@ export class Unit {
 
   drive(dt, h) {
     const c = this.body, T = this.streets.tunnels; T.ride(c); const near = isReady(c.x, c.z), kind = near ? this.under.kind(c.x, c.z) : 0, world = { kind, under: near ? this.under.look(c.x, c.z) : null, ground: GROUND[kind] || GROUND[0], wet: c.below ? 0 : U.uWet.value, climb: c.bore ? T.rise(c) : rise(c.x, c.z, c.fx, c.fz, 1.4), limit: c.top }, n = Math.max(1, Math.ceil(c.speed * dt / .4));
-    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); if (near) this.obstacles.settle(c, () => {}); } this.brake = h.brake > .3 || h.hold; this.tell();
+    const { push, power, top } = c, k = this.haste || 0; if (k) { c.push *= 1 + MORE[0] * k; c.power *= 1 + MORE[1] * k; c.top *= 1 + MORE[2] * k; world.limit = c.top; }
+    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); if (near) this.obstacles.settle(c, () => {}); } if (k) { c.push = c.damage ? Math.min(push, c.push) : push; c.power = c.damage ? Math.min(power, c.power) : power; c.top = c.damage ? Math.min(top, c.top) : top; } this.brake = h.brake > .3 || h.hold; this.tell();
   }
+  /** Too close behind a trap to stop: on to where something will come down on it, in `doom.left` seconds. */
+  fate(dt) {
+    const c = this.body, d = this.doom, x = d.at[0] - c.x, z = d.at[1] - c.z; this.order = this.attackSide = null; d.left -= dt; if (d.left < -1) { this.doom = null; return; }
+    const ahead = x * c.fx + z * c.fz, want = clamp(ahead / Math.max(.1, d.left), 0, 62), turn = ahead > 3 ? angleTo(c.yaw, Math.atan2(x, -z)) : 0;
+    this.drive(dt, { go: c.v < want ? 1 : 0, brake: c.v > want + .5 ? 1 : 0, steer: clamp(Math.atan2(2 * c.length * Math.sin(turn), Math.max(6, ahead)) / c.lockAt(Math.max(0, c.v)), -1, 1), stick: true, hold: false });
+  }
+  /** Thrown into the air by what fell on it. up: metres a second; side: 1 or -1, the side to which it rolls over. */
+  toss(up, side) { toss(this.item, up, side); }
   /** Out of the chase: it rolls to a stop, and its lamps go dark. */
-  wreck(dt) { this.order = this.attackSide = null; this.item.state.siren = 0; this.item.chasing = false; this.drive(dt, { go: 0, brake: .5, steer: this.turn > 0 ? .3 : -.3, stick: true, hold: true }); }
-  tell() { const c = this.body, v = this.item, o = this.outline; if (c.fresh) c.rest(isReady(c.x, c.z) ? this.under : null); const R = c.ride; v.x = c.x; v.z = c.z; v.yaw = c.yaw; v.v = c.v; v.brake = this.order?.flash ?? (this.brake ? 1 : 0); v.y = R.y; v.pitch = R.pitch + c.pitch * SWAY; v.roll = -R.lean - c.lean * SWAY; deep(v, c); o.bore = c.bore; o.below = c.below; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; }
+  wreck(dt) { fly(this.item, dt); this.order = this.attackSide = null; this.item.state.siren = 0; this.item.chasing = false; this.drive(dt, { go: 0, brake: .5, steer: this.turn > 0 ? .3 : -.3, stick: true, hold: true }); }
+  tell() { const c = this.body, v = this.item, o = this.outline; if (c.fresh) c.rest(isReady(c.x, c.z) ? this.under : null); const R = c.ride; v.x = c.x; v.z = c.z; v.yaw = c.yaw; v.v = c.v; v.brake = this.order?.flash ?? (this.brake ? 1 : 0); v.y = R.y; v.pitch = R.pitch + c.pitch * SWAY; v.roll = -R.lean - c.lean * SWAY; deep(v, c); if (v.air) { v.y += v.air.y + upside(v.air.a, c.hw); v.roll += v.air.a; } o.bore = c.bore; o.below = c.below; o.x = c.x; o.z = c.z; o.fx = c.fx; o.fz = c.fz; o.v = c.v; }
   /** No use any more: too far behind, or stuck. */
-  hopeless(d) { return d > GONE || d > BEHIND && !this.sees && this.age > 9 || this.lost > HOPELESS && d > 40; }
+  hopeless(d) { return d > GONE || d > BEHIND && !this.sees && this.age > 9 && this.body.speed < 22 || this.lost > HOPELESS && d > 40; }
 }

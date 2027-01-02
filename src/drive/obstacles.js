@@ -1,11 +1,15 @@
 import { H } from '../land.js';
 import { apart } from '../tunnel/level.js';
-import { LooseBody } from './body.js';
+import { related } from '../tunnel/bore.js';
+import { LooseBody, upside } from './body.js';
 import { wallTouch, postTouch, carTouch } from './touch.js';
 import { hurt } from './damage.js';
+import { aloft, fly, lands } from './tumble.js';
 
 const AROUND = 2.7, SHOVED = 1.6, BUDGED = .9, MOST = 14, CORNER = .45, POLE = .55, SLIP = .13, ASIDE = 1.1, DEEP = .05, PATIENCE = 4;
 const BREAK_LOSS = .04;
+/** How much of their grip tyres have in the air. */
+const SLIPS = .05;
 const massOf = T => T.L > 7 ? 1e7 : T.L > 5.2 ? 2600 : T.L > 4.6 ? 1650 : 1350;
 
 /** The player's car can break street furniture. Hard hits can knock vehicles loose. Riders on two wheels move aside. */
@@ -18,10 +22,10 @@ export class Obstacles {
   *still(o) {
     const S = this.streets, reach = Math.max(AROUND, o.hl + .3), M = o.bore?.inside;
     if (M) for (const i of M.near(o.x, o.z, reach)) { const t = wallTouch(o, ...M.side(i)); if (t) yield t; }
+    for (const q of this.heap) { if (q.bore ? !related(q.bore, o.bore) : o.below) continue; const t = carTouch(o, q); if (t) yield t; }
     if (o.below) return;
     for (const [bx, bz, dx, dz, hl, hw, , car] of S.parking?.boxes.near(o.x, o.z, reach) || []) { if (car) continue; const t = carTouch(o, { x: bx, z: bz, fx: dx, fz: dz, hl, hw }); if (t) yield t; }
     for (const q of S.parking?.stood?.near(o.x, o.z, reach) || []) { const t = carTouch(o, q); if (t) { t.parked = q; yield t; } }
-    for (const q of this.heap) { const t = carTouch(o, q); if (t) yield t; }
     if (this.mine && this.mine !== o) { const t = carTouch(o, this.mine); if (t) yield t; }
     for (const q of S.posts.near(o.x, o.z, reach)) { const t = postTouch(o, ...q); if (t) { t.prop = q.prop; yield t; } }
     for (const i of S.solid.near(o.x, o.z, reach)) { if ((o.player || o.bore || o.driven) && S.mouths?.has(i)) continue; const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) { t.prop = S.wallProps?.get(i); yield t; } }
@@ -87,7 +91,7 @@ export class Obstacles {
       if (v.gone || apart(body, v) || v === T.aboard || T.types[v.t].slow || Math.abs(v.x - body.x) > 14 || Math.abs(v.z - body.z) > 14) continue;
       const t = carTouch(body, this.outline(v)); if (t) yield [t, v];
     }
-    for (const L of [T.loose, T.racers, T.police || []]) for (const v of L) { if (v.loose === body || apart(body, v.loose)) continue; const t = carTouch(body, v.loose); if (t) yield [t, v]; }
+    for (const L of [T.loose, T.racers, T.police || []]) for (const v of L) { if (v.loose === body || apart(body, v.loose) || aloft(v)) continue; const t = carTouch(body, v.loose); if (t) yield [t, v]; }
     for (const t of this.still(body)) {
       if (body.player && t.prop && !body.light) breakables?.push(t);
       else yield [t, null];
@@ -119,7 +123,7 @@ export class Obstacles {
     for (const [t, v0] of met) {
       const g = this.glance(body, t); let v = v0; if (t.parked && !t.parked.gone && T.loose.length < MOST && this.approach(body, g, { yaw: 0, v: 0 }) > BUDGED) v = this.unpark(t.parked);
       const hard = v && !v.loose && this.approach(body, g, v) > SHOVED && T.types[v.t].L < 7 && T.loose.length < MOST;
-      const other = v && (v.loose || (hard ? this.loosen(v) : this.asFixed(v))), blow = body.hit(g, other); hurt(body, blow, t.x, t.z, other); if (other) hurt(other, blow * body.mass / other.mass, t.x, t.z, body); tell(blow, t, v || 'wall'); if (g !== t) slid.push(g); else if (!v) this.round(body, t);
+      const other = v && (v.loose || (hard ? this.loosen(v) : this.asFixed(v))), blow = body.hit(g, other); hurt(body, blow, t.x, t.z, other); if (other) hurt(other, blow * body.weight(other) / other.mass, t.x, t.z, body); tell(blow, t, v || 'wall'); if (g !== t) slid.push(g); else if (!v) this.round(body, t);
     }
     if (slid.length && [...this.touches(body)].some(([q]) => slid.some(g => q.nx * g.nx + q.nz * g.nz < -.4))) this.wedged(body);
     if ([...this.touches(body)].every(([t]) => Math.min(t.depth, Math.abs(t.side) || 9) < DEEP)) this.stood(body); else if (++body.stuckFor > PATIENCE && body.clear) this.restore(body);
@@ -138,8 +142,8 @@ export class Obstacles {
     const T = this.traffic;
     for (let i = T.loose.length - 1; i >= 0; i--) {
       const v = T.loose[i], b = v.loose, moving = b.speed > .05 || Math.abs(b.spin) > .02;
-      if (moving) { const n = Math.max(1, Math.ceil(b.speed * dt / .4)); for (let k = 0; k < n; k++) { b.coast(dt / n); this.settle(b, () => {}); } this.streets.tunnels?.follow(b); v.bore = b.bore; v.below = b.below; }
-      v.rest = moving ? 0 : v.rest + dt; v.x = b.x; v.z = b.z; v.yaw = b.yaw; v.v = b.v; v.brake = v.state.empty ? 0 : 1; if (moving || v.rest < 1) this.ground(v, b, dt);
+      if (moving) { const n = Math.max(1, Math.ceil(b.speed * dt / .4)); for (let k = 0; k < n; k++) { b.coast(dt / n, lands(v) ? 1 : SLIPS); this.settle(b, () => {}); } this.streets.tunnels?.follow(b); v.bore = b.bore; v.below = b.below; }
+      v.rest = moving ? 0 : v.rest + dt; v.x = b.x; v.z = b.z; v.yaw = b.yaw; v.v = b.v; v.brake = v.state.empty ? 0 : 1; const flies = v.air && !v.air.done; if (flies) fly(v, dt); if (moving || flies || v.rest < 1) this.ground(v, b, dt);
       const far = Math.hypot(v.x - eye.x, v.z - eye.z);
       if (far > 290 || !v.keep && v.rest > 4 && T.unseen(v, eye)) { T.types[v.t].n--; T.loose.splice(i, 1); v.loose = null; v.gone = 1; }
     }
@@ -148,6 +152,7 @@ export class Obstacles {
   ground(v, b, dt) {
     const S = this.streets, a = b.hl * .6, w = b.hw * .85, at = (x, z) => b.bore ? S.tunnels.depth(b.bore, x, z) + H(x, z) - H(b.x, b.z) /* the traffic leaves out the hill */ : S.height(x, z), h = (i, j) => at(b.x + b.fx * a * i - b.fz * w * j, b.z + b.fz * a * i + b.fx * w * j), [p, q, r, s] = [h(1, -1), h(1, 1), h(-1, -1), h(-1, 1)], k = b.bore ? 1 : 1 - Math.exp(-dt * 14);
     v.y = (v.y || 0) + ((p + q + r + s) / 4 - (v.y || 0)) * k; v.pitch = (v.pitch || 0) + ((p + q - r - s) / 4 / a - (v.pitch || 0)) * k; v.roll = (v.roll || 0) + ((q + s - p - r) / 4 / w - (v.roll || 0)) * k;
+    if (v.over || v.air && !v.air.done) { v.y = (p + q + r + s) / 4 + (v.air?.y || 0) + upside(v.over || 0, b.hw); v.roll = v.over || 0; v.pitch = 0; }
   }
   clear() { for (const v of this.traffic.loose) this.traffic.types[v.t].n--; this.traffic.loose.length = 0; }
 }

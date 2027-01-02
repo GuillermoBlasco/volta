@@ -1,19 +1,26 @@
 import * as THREE from 'three';
-import { hash } from '../../data.js';
+import { hash, lerp } from '../../data.js';
 import { LooseBody } from '../body.js';
 import { CARS } from '../steal.js';
 import { carTouch } from '../touch.js';
 import { spikeSign } from './spike-sign.js';
 
 const NEAREST = 190, FARTHEST = 340, PATROL_RANGE = 275, CORNER = 13, LANE = 1.4, BEFORE = 9, STRIP = .34, PASSED = 26, BLOCKS = 4;
+/** AWAY: metres at most from the middle of a wide road to the gap; THROUGH: metres behind the police cars at which one is past them; NOTICED: metres before them from which one comes to them; BOOT: metres from the rear of a police car to the middle of its light end, LIGHT: how long that end is; FRONT: metres before the middle of the police cars at which one meets them. */
+const AWAY = 3.5, THROUGH = 6, NOTICED = 130, BOOT = .75, LIGHT = 1.5, FRONT = 1.2;
 const offset = (q, along, right) => ({ x: q.x + q.dx * along - q.dz * right, z: q.z + q.dz * along + q.dx * right });
 
-/** Follows the streets straight on from where a driver is, and gives the places between `from` and `to` metres ahead: { e, s, dir, x, z, dx, dz, w, m }. */
-export function ahead(streets, x, z, yaw, from = NEAREST, to = FARTHEST, step = 12) {
+/** Metres along the road and to the right of its middle at which x, z lies, seen from roadblock b. */
+const within = (b, x, z) => [(x - b.x) * b.dx + (z - b.z) * b.dz, (z - b.z) * b.dx - (x - b.x) * b.dz];
+/** Half the width of the gap between the police cars, metres. */
+export const GAP = LANE;
+
+/** Follows the streets straight on from where a driver is, and gives the places between `from` and `to` metres ahead: { e, s, dir, x, z, dx, dz, w, m }. corner: metres round a crossing in which there is none; least: the cosine of the sharpest turn into the next street; open(e): can street e be the next one? */
+export function ahead(streets, x, z, yaw, from = NEAREST, to = FARTHEST, step = 12, { corner = CORNER, least = .35, open = () => true } = {}) {
   const S = streets, q = S.nearest(x, z, 26, 5); if (!q) return []; let e = q.e, dir = Math.sin(yaw) * q.dx - Math.cos(yaw) * q.dz < 0 ? -1 : 1, s = q.s, m = 0; const L = [], o = {};
   for (let i = 0; i < 40 && m < to; i++) {
-    const left = dir > 0 ? S.len[e] - s : s; for (let k = Math.max(0, Math.ceil((from - m) / step) * step); k < left && m + k < to; k += step) { const p = s + dir * k; if (p < CORNER || p > S.len[e] - CORNER) continue; S.at(e, p, o); L.push({ e, s: p, dir, x: o.x, z: o.z, dx: o.dx * dir, dz: o.dz * dir, w: S.w[e], m: m + k }); }
-    m += left; const node = dir > 0 ? S.b[e] : S.a[e], h = S.at(e, dir > 0 ? S.len[e] - .5 : .5, {}); let best = -1, bs = .35, bd = 1; for (const f of S.adj[node]) { if (f === e || S.rank[f] > 5) continue; const g = S.a[f] === node ? 1 : -1, u = S.at(f, g > 0 ? .5 : S.len[f] - .5, {}), c = (u.dx * h.dx + u.dz * h.dz) * g * dir - (S.one[f] && g < 0 ? .25 : 0) - S.rank[f] * .02; if (c > bs) { bs = c; best = f; bd = g; } } if (best < 0) break; e = best; dir = bd; s = dir > 0 ? 0 : S.len[e];
+    const left = dir > 0 ? S.len[e] - s : s; for (let k = Math.max(0, Math.ceil((from - m) / step) * step); k < left && m + k < to; k += step) { const p = s + dir * k; if (p < corner || p > S.len[e] - corner) continue; S.at(e, p, o); L.push({ e, s: p, dir, x: o.x, z: o.z, dx: o.dx * dir, dz: o.dz * dir, w: S.w[e], m: m + k }); }
+    m += left; const node = dir > 0 ? S.b[e] : S.a[e], h = S.at(e, dir > 0 ? S.len[e] - .5 : .5, {}); let best = -1, bs = least, bd = 1; for (const f of S.adj[node]) { if (f === e || S.rank[f] > 5 || !open(f)) continue; const g = S.a[f] === node ? 1 : -1, u = S.at(f, g > 0 ? .5 : S.len[f] - .5, {}), c = (u.dx * h.dx + u.dz * h.dz) * g * dir - (S.one[f] && g < 0 ? .25 : 0) - S.rank[f] * .02; if (c > bs) { bs = c; best = f; bd = g; } } if (best < 0) break; e = best; dir = bd; s = dir > 0 ? 0 : S.len[e];
   } return L;
 }
 
@@ -65,15 +72,15 @@ export class Blocks {
     const [left, right] = this.streets.parking?.room(q.e, q.s) || [q.w / 2, q.w / 2];
     const lo = q.dir > 0 ? -left : -right, hi = q.dir > 0 ? right : left, need = LANE + car.w * 2 + .04;
     if (hi - lo < 2 * need) return null;
-    const lane = Math.max(lo + need, Math.min(hi - need, -side * Math.min(1, (hi - lo - 2 * need) / 4)));
+    const spare = hi - lo - 2 * need, aside = lerp(Math.min(1, spare / 4), Math.min(AWAY, spare / 2), hash(this.k, 23)), lane = Math.max(lo + need, Math.min(hi - need, -side * aside));
     if (!this.obstacles.free({ ...offset(q, -3, lane), fx: q.dx, fz: q.dz, hl: BEFORE + 2, hw: LANE })) return null;
     const yaw = Math.atan2(q.dx, -q.dz), patrols = [];
     for (const sign of [-1, 1]) {
       const width = (sign < 0 ? lane - lo : hi - lane) - LANE, count = Math.ceil(width / (car.L + 1)), space = width / count;
       const angle = space >= car.L + .04 ? Math.PI / 2 : Math.asin((space - .04) / Math.hypot(car.L, 2 * car.w)) - Math.atan2(2 * car.w, car.L);
-      for (let i = 0; i < count; i++) patrols.push({ ...offset(q, i % 2, lane + sign * (LANE + space * (i + .5))), yaw: yaw - sign * angle });
+      for (let i = 0; i < count; i++) patrols.push({ ...offset(q, i % 2, lane + sign * (LANE + space * (i + .5))), yaw: yaw - sign * angle + (hash(this.k * 5 + i, 31 + sign) < .5 ? Math.PI : 0) });
     }
-    return { ...q, lane, yaw, patrols, edge: side < 0 ? -lo : hi, cars: [], fences: [], nail: null, officers: [], t: 0, state: 'up', half: q.w / 2 };
+    return { ...q, lane, yaw, patrols, edge: side < 0 ? -lo : hi, cars: [], fences: [], nail: null, officers: [], /** Its police cars that the hunted car has struck, and how many of them it has thrown aside. */ touched: new Set(), rammed: 0, t: 0, state: 'up', half: q.w / 2 };
   }
   /** target: the hunted car, or null. tell(what, block): 'burst', 'through' or 'past'. */
   step(dt, target, tell) {
@@ -84,7 +91,7 @@ export class Blocks {
         if (!f.fly && target && !target.afoot && target.speed > .2) {
           const touch = carTouch(target, f);
           if (touch) {
-            target.hit(touch, f);
+            const { x, z } = target; target.hit(touch, f); target.x = x; target.z = z;
             const aside = f.side * Math.min(8, target.speed * .35);
             f.vx -= b.dz * aside; f.vz += b.dx * aside; f.spin = f.side * 6;
             f.vy = 1 + Math.min(4, target.speed * .14); f.fly = true; f.tip = 0;
@@ -96,9 +103,30 @@ export class Blocks {
           if (f.y === 0) { f.vy = f.vy < -2 ? -f.vy * .3 : 0; f.vx *= .5; f.vz *= .5; f.spin *= .5; }
         }
       }
-      if (b.state === 'up' && target && Math.abs(c) < b.half + 5 && was < 2 && a >= 2 && Math.abs(a - was) < 12) { b.state = 'past'; tell('through', b); } if (b.state === 'up' && (b.t > 70 || target && Math.hypot(x, z) > FARTHEST + 90)) { b.state = 'past'; tell('missed', b); }
+      if (b.state === 'up' && target && Math.abs(c) < b.half + 5 && was < THROUGH && a >= THROUGH && Math.abs(a - was) < 12) { b.state = 'past'; tell('through', b); } if (b.state === 'up' && (b.t > 70 || target && Math.hypot(x, z) > FARTHEST + 90)) { b.state = 'past'; tell('missed', b); }
     }
     for (let i = this.list.length - 1; i >= 0; i--) { const b = this.list[i]; if (b.state !== 'up' && (!target || Math.hypot(target.x - b.x, target.z - b.z) > PASSED)) { this.open(b); this.list.splice(i, 1); } } this.draw();
+  }
+  /** The roadblock of which v is a police car, or undefined. */
+  of(v) { return this.list.find(b => b.cars.includes(v)); }
+  /** The roadblock that car c comes to next: { b, left: metres to its police cars, eta: seconds }, or null. */
+  next(c) {
+    let best = null; for (const b of this.list) {
+      if (b.state !== 'up') continue; const [a, s] = within(b, c.x, c.z), v = c.vx * b.dx + c.vz * b.dz, left = Math.max(0, -a);
+      if (a < THROUGH && left < NOTICED && v > 5 && Math.abs(s) < b.half + 6 && !(left >= best?.left)) best = { b, left, eta: left / v };
+    } return best;
+  }
+  /** Metres by which car c is to the right of the middle of the gap of roadblock b. */
+  beside(b, c) { return within(b, c.x, c.z)[1] - b.lane; }
+  /** The light ends of its police cars that still stand: { x, z, s: metres to the right of the middle of the road }. */
+  boots(b) {
+    return b.cars.filter(v => v.loose && !v.air).map(({ loose: c }) => { const x = c.x - c.fx * (c.hl - BOOT), z = c.z - c.fz * (c.hl - BOOT); return { x, z, s: within(b, x, z)[1] }; });
+  }
+  /** Where a way through roadblock b ends: 'clear' in the gap, 'ram' at a light end, 'crash' at the rest of a police car or on the spikes; null if it does not get there. way: places [x, z] that follow each other; hw: half the width of the car. */
+  verdict(b, way, hw) {
+    const L = way.map(([x, z]) => within(b, x, z)), at = a => { const i = L.findIndex((q, i) => i && L[i - 1][0] < a && q[0] >= a); return i < 0 ? null : lerp(L[i - 1][1], L[i][1], (a - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); }, s = at(-FRONT), n = b.nail, spiked = n && at(-BEFORE);
+    if (s === null) return null; if (spiked != null && Math.abs(spiked - within(b, n.x, n.z)[1]) < n.half + hw) return 'crash'; if (Math.abs(s - b.lane) + hw < LANE) return 'clear';
+    return this.boots(b).some(q => Math.abs(q.s - s) < LIGHT / 2 + hw) ? 'ram' : 'crash';
   }
   /** The road is free again: its cars are towed as soon as nobody looks. */
   open(b) { for (const v of b.cars) v.keep = 0; for (const p of b.officers) { p.mode = 'walk'; p.until = 0; p.lead = { gone: 1 }; } }

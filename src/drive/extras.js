@@ -36,9 +36,9 @@ class Behind {
   follow(body, dt, eye, scraping) {
     let t = this.trails.get(body); if (!t) this.trails.set(body, t = new Trail(this.air, .55)); t.seen = AIR.uNow.value; if (Math.hypot(body.x - eye.x, body.z - eye.z) > (this.air.low ? 55 : SEEN)) return t.lift(); t.step(dt, body, scraping);
   }
-  /** Steam turns to smoke and sparks. A wreck burns for a while, then smoulders. */
+  /** Steam turns to smoke and sparks. A wreck burns for a while, then smoulders. There is none of it in a tunnel: it would lie on the street above. */
   fume(body, dt, eye) {
-    const d = body.damage; if (!d || d.wear < SMOKES || Math.hypot(body.x - eye.x, body.z - eye.z) > SEEN * 1.6) return; const { smoke, bits } = this, k = (d.wear - SMOKES) / (1 - SMOKES), hot = d.wear > SPARKS, dark = Math.max(.05, .8 - k * .85); d.age = d.dead ? (d.age || 0) + dt : 0;
+    const d = body.damage; if (!d || d.wear < SMOKES || body.bore || Math.hypot(body.x - eye.x, body.z - eye.z) > SEEN * 1.6) return; const { smoke, bits } = this, k = (d.wear - SMOKES) / (1 - SMOKES), hot = d.wear > SPARKS, dark = Math.max(.05, .8 - k * .85); d.age = d.dead ? (d.age || 0) + dt : 0;
     d.puff = Math.min(4, (d.puff || 0) + dt * (this.air.low ? .5 : 1) * (7 + 26 * k) * (d.age > 25 ? .3 : 1));
     for (; d.puff > 1; d.puff--) { const a = body.hl * (.55 + Math.random() * .3), b = spread(body.hw), x = body.x + body.fx * a - body.fz * b, z = body.z + body.fz * a + body.fx * b;
       if (d.dead && d.age < 25) {

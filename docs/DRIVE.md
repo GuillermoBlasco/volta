@@ -13,7 +13,7 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | `under.js`, `rough.js` | Height and surface under each wheel, including kerbs, dropped kerbs and setts |
 | `touch.js` | Where the outline of a car touches a wall, a post, another vehicle. No three.js |
 | `obstacles.js` | The player's car breaks lamps, bollards, parked bikes and other light street furniture. Each impact costs 4% of speed, with no dents or wear. Trees and buildings stay solid. A vehicle hit at more than 6 km/h, or a parked one at more than 3 km/h, leaves its place and slides (`traffic.loose`) until it stands; it is towed away when nobody looks. Riders on scooters and cargo bikes move aside |
-| `damage.js`, `dents.js`, `steal.js`, `boost.js`, `chase/` | See [CHASE](CHASE.md) |
+| `damage.js`, `dents.js`, `steal.js`, `boost.js`, `tumble.js`, `chase/` | See [CHASE](CHASE.md) |
 | `gearbox.js`, `engine.js`, `dash.js`, `exhaust.js` | Automatic gear selection and clutch, engine speed, instruments and petrol engine sound. They use the same gear, shift time and RPM for the player's car and for borrowed cars. |
 | `leap.js` | Nobody is run over: walkers in the way leap aside in time. If a wall stops them the car brakes |
 | `look.js` | The drawn car: kerbs, slopes, body roll, wheels, headlamps |
