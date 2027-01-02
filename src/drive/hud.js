@@ -51,7 +51,7 @@ export class DriveHud {
   show(on) { this.root.classList.toggle('driving', on); if (on) this.root.classList.remove('strolling'); else this.sign.classList.remove('on'); }
   inside(on) { this.root.classList.toggle('cabin', on && Object.hasOwn(TESLAS, this.drive.looks.id)); }
   update(dt, d) {
-    if ((this.t += dt) < .25) return; this.t = 0; const S = d.streets, c = d.body, q = S.nearest(c.x, c.z, 16, 7), limit = q && q.d < S.w[q.e] / 2 + 2 ? S.speed[q.e] : 0;
+    if ((this.t += dt) < .25) return; this.t = 0; const S = d.streets, c = d.body, q = S.nearest(c.x, c.z, 16, 7), T = S.tunnels, limit = T?.below ? S.speed[T.on.edge] : q && q.d < S.w[q.e] / 2 + 2 ? S.speed[q.e] : 0;
     this.sign.classList.toggle('on', limit > 0); if (limit && limit !== this.limit) this.sign.textContent = limit; this.limit = limit; this.sign.classList.toggle('over', limit > 0 && c.speed * 3.6 > limit + 9);
   }
 }

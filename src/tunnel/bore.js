@@ -7,6 +7,8 @@ const SWAY = 20, FADE = 50, SWEEP = 48;
 export const BAND = .5;
 /** Where one bore goes on into the next: steps over which its height comes to the one agreed on, metres that it still knows of the other one, metres over which it becomes as narrow as that. */
 const EASE = 12, OVER = 10, SLIM = 60;
+/** SLOPE: metres over which the steps beside a trench begin and end; PIECE: points of the line in one of a bore's `boxes`. */
+const SLOPE = 20, PIECE = 12;
 export const SIZE = { half: 3.3, wall: .3, clear: 4.1, lid: .45, spare: .2, level: 4, round: 6, rail: .95, step: 2 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -30,6 +32,8 @@ function stretch(h, low, high, first, last) {
     for (let i = a + 1; i <= next; i++) h[i] = h[a] + (y - h[a]) * (i - a) / (next - a); a = next;
   }
 }
+/** The box round some points, m metres wider on every side: [x0, z0, x1, z1]. */
+const boxOf = (P, m) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0 - m, z0 - m, x1 + m, z1 + m]; };
 const lengthOf = l => l.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - l[i][0], q[1] - l[i][1]), 0);
 /** The line without its first a and last b metres. */
 function trim(line, a, b) {
@@ -48,9 +52,9 @@ export class Bore {
     if (o.aside) { const sway = this.round > SIZE.round ? SWEEP : SWAY, P = this.p.map((q, i) => { const s = i * this.step, k = o.aside[0] * soft(s / sway) * soft((this.a + FADE - s) / FADE) + o.aside[1] * soft((this.long - s) / sway) * soft((s - this.b + FADE) / FADE), a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); this.p = P; }
     if (o.shift) { const by = s => { const L = o.shift, k = L.findIndex(q => q[0] > s); if (k < 1) return (k ? L.at(-1) : L[0])[1]; const [a, v] = L[k - 1], [b, w] = L[k]; return v + (w - v) * soft((s - a) / (b - a)); }; this.p = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = by(i * this.step); return [q[0] - (b[1] - a[1]) / l * k, q[1] + (b[0] - a[0]) / l * k]; }); }
     this.d = this.p.map((q, i) => { const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of this.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } this.box = [x0 - 6, z0 - 6, x1 + 6, z1 + 6];
+    this.box = boxOf(this.p, 6);
     for (const f of this.forks) { this.#fork(f); f.shared = this.#above(f); for (const [p, q] of f.shared) if (f.leaves && p < this.b && q > this.b) this.b = p; else if (!f.leaves && p < this.a && q > this.a) this.a = q; } this.shared = this.forks.flatMap(f => f.shared);
-    this.deep = o.deep ?? this.main?.deep ?? Infinity; this.road = this.#lay(o); this.open = o.open || []; const wide = this.forks.flatMap(f => f.shared.map(([p, q]) => f.leaves ? [Math.max(p, f.rim), Math.min(q, this.b)] : [Math.max(p, this.a), Math.min(q, f.rim)])).filter(([p, q]) => q - p > .5); this.cuts = [...this.ends, ...[...this.open, ...wide].sort((p, q) => p[0] - q[0]).reduce((L, [p, q]) => { if (L.length && p < L.at(-1)[1] + .5) L.at(-1)[1] = Math.max(L.at(-1)[1], q); else L.push([p, q]); return L; }, [])].map(([from, to]) => ({ from, to, rows: this.steps(from, to).concat(this.forks.map(f => f.nose).filter(s => s > from && s < to)).sort((p, q) => p - q).map(s => ({ s, l: -this.half - SIZE.wall, r: this.half + SIZE.wall })) }));
+    this.deep = o.deep ?? this.main?.deep ?? Infinity; this.road = this.#lay(o); this.open = o.open || []; this.trench = o.trench; const wide = this.forks.flatMap(f => f.shared.map(([p, q]) => f.leaves ? [Math.max(p, f.rim), Math.min(q, this.b)] : [Math.max(p, this.a), Math.min(q, f.rim)])).filter(([p, q]) => q - p > .5); this.cuts = [...this.ends, ...[...this.open, ...wide].sort((p, q) => p[0] - q[0]).reduce((L, [p, q]) => { if (L.length && p < L.at(-1)[1] + .5) L.at(-1)[1] = Math.max(L.at(-1)[1], q); else L.push([p, q]); return L; }, [])].map(([from, to]) => ({ from, to, rows: this.steps(from, to).concat(this.forks.map(f => f.nose).filter(s => s > from && s < to)).sort((p, q) => p - q).map(s => ({ s, l: -this.half - SIZE.wall, r: this.half + SIZE.wall + this.bank(s) })) }));
   }
   /** The bores through which its line runs on to its beginning (leaves) or its end, with those that went on into it. */
   #course(leaves) { return [this, ...this.earlier, ...this.forks.find(f => f.leaves === leaves)?.M.#course(leaves) ?? []]; }
@@ -111,6 +115,9 @@ export class Bore {
   at(s, off = 0) { if (off) off *= this.squeeze(s); const u = clamp(s / this.step, 0, this.p.length - 1), i = Math.min(this.p.length - 2, Math.floor(u)), t = u - i, m = k => this.p[i][k] + (this.p[i + 1][k] - this.p[i][k]) * t, dx = this.d[i][0] + (this.d[i + 1][0] - this.d[i][0]) * t, dz = this.d[i][1] + (this.d[i + 1][1] - this.d[i][1]) * t; return [m(0) - dz * off, m(1) + dx * off]; }
   /** Its bearing there, as a yaw. */
   yaw(s) { const [dx, dz] = this.d[clamp(Math.round(s / this.step), 0, this.d.length - 1)]; return Math.atan2(dx, -dz); }
+  #boxes;
+  /** Boxes round short pieces of it, walls included: a long one that runs aslant has half the town in its `box`. */
+  get boxes() { return this.#boxes ??= Array.from({ length: Math.ceil((this.p.length - 1) / PIECE) }, (_, i) => boxOf(this.p.slice(i * PIECE, (i + 1) * PIECE + 1), this.half + SIZE.wall)); }
   /** Where x, z lies: { s, off }, or null if that is not on or near the line. s runs on before 0 and past the end. */
   find(x, z, reach = this.half + 2) {
     const [x0, z0, x1, z1] = this.box; if (x < x0 - 12 || z < z0 - 12 || x > x1 + 12 || z > z1 + 12) return null; let s = 0, cross = 0, len2 = 1, bd = Infinity; const P = this.p, n = P.length;
@@ -142,12 +149,14 @@ export class Bore {
   roof(s) { let at = s, far = Infinity; for (const [p, q] of this.roofs) { const t = clamp(s, p, q), d = Math.abs(t - s); if (d < far) { far = d; at = t; } } return at; }
   /** Where the sky shows s metres along: [from, to] in metres to the right of its line, parapets included; null under a roof. */
   sky(s) { const c = this.cuts.find(c => s >= c.from && s <= c.to); if (!c) return null; const i = Math.max(1, c.rows.findIndex(q => q.s >= s)), p = c.rows[i - 1], q = c.rows[i], t = clamp((s - p.s) / (q.s - p.s || 1), 0, 1); return [p.l + (q.l - p.l) * t, p.r + (q.r - p.r) * t]; }
+  /** How many metres the right side of a trench leans back at s, in steps of stone: trench.bank, and less over the last SLOPE of them towards the places trench.ease metres from either roof. */
+  bank(s) { const { bank = 0, ease } = this.trench ?? {}, g = bank ? this.open.find(([p, q]) => s > p && s < q) : null; return g ? bank * soft((s - g[0] - ease[0]) / SLOPE) * soft((g[1] - ease[1] - s) / SLOPE) : 0; }
   /** All s where something is built: the steps of the line from a to b, with a and b themselves. */
   steps(a, b) { const L = [a]; for (let i = Math.ceil(a / this.step + .01); i * this.step < b - .01; i++) L.push(i * this.step); L.push(b); return L; }
   /** The open cuttings as four-cornered pieces of the map, edge to edge: [[x, z] x 4]. */
   holes() { return this.cuts.flatMap(({ rows }) => rows.slice(1).map((q, i) => { const p = rows[i]; return [this.at(p.s, p.l), this.at(p.s, p.r), this.at(q.s, q.r), this.at(q.s, q.l)]; })); }
   /** All of it whose road lies lower than y, in such pieces. */
-  below(y) { const L = this.steps(0, this.long), w = this.half + SIZE.wall; return L.slice(1).flatMap((s, i) => this.floor((L[i] + s) / 2) < y ? [[this.at(L[i], -w), this.at(L[i], w), this.at(s, w), this.at(s, -w)]] : []); }
+  below(y) { const L = this.steps(0, this.long), w = this.half + SIZE.wall, far = s => this.at(s, w + this.bank(s)); return L.slice(1).flatMap((s, i) => this.floor((L[i] + s) / 2) < y ? [[this.at(L[i], -w), far(L[i]), far(s), this.at(s, -w)]] : []); }
   /** Its side walls for whatever drives in it, as [x, z, x, z, height of the road there]. */
   walls(off) { return [-1, 1].flatMap(k => this.runs(k, this.steps(0, this.long)).flatMap(L => L.slice(1).map((s, i) => [...this.at(L[i], k * off), ...this.at(s, k * off), this.floor(s)]))); }
   /** Both side walls as [x, z, x, z], from a to b, off metres from the middle. */
