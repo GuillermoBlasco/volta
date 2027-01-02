@@ -3,6 +3,7 @@ import { Vector4 } from 'three';
 import { U, clamp } from '../data.js';
 import { H } from '../land.js';
 import { L } from '../light/chunks.js';
+import { roof } from '../light/rain.js';
 import { YOURS, homeOf, owns, sleep, visited } from '../agency/homes.js';
 import { FLAT, FRAME, LIFT, DOOR, ROOF, inward, level, step, toOwn, toWorld } from './place.js';
 
@@ -117,6 +118,10 @@ export class Penthouse {
     await G.firsts.ready(root, this.stage.scene);
     this.stage.scene.add(root);
     const walk = floors(y);
+    this.cover = [
+      roof(toWorld, [-FLAT.x, FLAT.x, -FLAT.z, FLAT.z], y + FLAT.roof),
+      roof(toWorld, [LIFT.x0, LIFT.x1, LIFT.z - LIFT.half, LIFT.z + LIFT.half], y + LIFT.high),
+    ];
     this.seats = b.seats.map(s => {
       const [x, z] = walk.out(s.x, s.z);
       return { ...s, x, z, y: y + s.y, face: s.face + FRAME.yaw };
@@ -298,6 +303,7 @@ export class Penthouse {
   rain(out) {
     const { rain } = this.G.sky,
       home = out ? this.stage.scene : this.b.street;
+    rain.cover(this.cover, this.inside);
     if (rain.parent !== home) home.add(rain);
   }
   /** Sun, sky and air are those of the street at this moment; lamps come on with the dusk. */
