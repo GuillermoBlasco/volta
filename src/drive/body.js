@@ -17,6 +17,8 @@ const TYRE = { along: .1, across: [.13, .112], lag: .3, heavy: .1, round: 1.5 };
 const steering = k => ({ out: [5 * k, 3 * k], home: [9 * k, 7.5 * k], stick: 20 * k, rate: 3 * k });
 const HAND = steering(1), QUICK = steering(1.65), BEND = 1.2;
 const SPIN_UP = [.9, 1.15], SKID = 1.05, HOLD = 3600, SLOW = 3;
+/** LIGHT_TAIL: how much more easily a police car gives way at its boot; ASTERN: where that begins, in halves of its length behind its middle. */
+const LIGHT_TAIL = 1.8, ASTERN = .4;
 const DEFAULTS = { radius: RADIUS, wheelInertia: TYRE.round, rearShare: .62, regen: 1.2, regenPower: Infinity, rearSteer: 0, powerFade: 0, sideRatio: 1 };
 /** What is left of the grip when a tyre slips so many times as far as where it holds most. */
 const tyre = slip => Math.sin(1.45 * Math.atan(1.89 * slip));
@@ -30,7 +32,7 @@ export class CarBody {
     this.highGear = false;
     this.suspension = spec.suspension ? { ...RIDE, ...spec.suspension } : RIDE;
     this.spec = spec; this.length = this.front + this.back; this.inertia = this.mass * (this.hl * this.hl + this.hw * this.hw) / 3 * .88;
-    this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.pull = 0; this.damage = null; this.turn();
+    this.x = this.z = this.yaw = this.vx = this.vz = this.spin = this.steer = this.hand = this.gas = this.pedal = this.held = this.push2 = this.side2 = 0; this.pull = 0; this.damage = null; /** How many times as heavy it is when it strikes a police car. */ this.heft = 1; this.turn();
     this.pitch = this.lean = this.heave = this.slip = this.scrub = 0; this.ride = { y: 0, pitch: 0, lean: 0 }; this.y = this.vy = this.nose = this.vnose = this.tip = this.vtip = 0;
     const balance = spec.frontLoad ?? this.back / this.length;
     this.wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => ({
@@ -176,17 +178,24 @@ export class CarBody {
   at(x, z) { const rx = x - this.x, rz = z - this.z; return [this.vx - this.spin * rz, this.vz + this.spin * rx]; }
   kick(jx, jz, x, z) { this.vx += jx / this.mass; this.vz += jz / this.mass; this.spin += ((x - this.x) * jz - (z - this.z) * jx) / this.inertia; this.vnose = clamp(this.vnose + (jx * this.fx + jz * this.fz) * .1 / this.mass, -.7, .7); this.vtip = clamp(this.vtip - (jz * this.fx - jx * this.fz) * .2 / this.mass, -.9, .9); }
   give(nx, nz, x, z) { const r = (x - this.x) * nz - (z - this.z) * nx; return 1 / this.mass + r * r / this.inertia; }
+  /** Kilograms with which it strikes other. */
+  weight(other) { return this.mass * (other?.police ? this.heft : 1); }
+  /** Is touch t at its boot? The motor is in front, so it turns away most easily there. */
+  astern(t) { return (t.x - this.x) * this.fx + (t.z - this.z) * this.fz < -ASTERN * this.hl; }
   /** What it takes in a touch t of touch.js, with something fixed or with another CarBody. Gives how hard the blow was, in metres a second. */
   hit(t, other = null, bounce = .14, rub = .28) {
-    const share = other ? other.mass / (this.mass + other.mass) : 1; this.x += t.nx * t.depth * share; this.z += t.nz * t.depth * share;
+    const own = this.weight(other), heavy = own / this.mass, soft = other?.police && other.astern(t) ? LIGHT_TAIL : 1, share = other ? other.mass / (own + other.mass) : 1; this.x += t.nx * t.depth * share; this.z += t.nz * t.depth * share;
     if (other) { other.x -= t.nx * t.depth * (1 - share); other.z -= t.nz * t.depth * (1 - share); }
     const [ax, az] = this.at(t.x, t.z), [bx, bz] = other ? other.at(t.x, t.z) : [0, 0], vx = ax - bx, vz = az - bz, into = vx * t.nx + vz * t.nz;
     if (into >= 0) return 0;
-    const j = -(1 + bounce) * into / (this.give(t.nx, t.nz, t.x, t.z) + (other ? other.give(t.nx, t.nz, t.x, t.z) : 0)), tx = -t.nz, tz = t.nx, along = vx * tx + vz * tz;
-    const g = clamp(-along / (this.give(tx, tz, t.x, t.z) + (other ? other.give(tx, tz, t.x, t.z) : 0)), -rub * j, rub * j), jx = t.nx * j + tx * g, jz = t.nz * j + tz * g;
-    this.kick(jx, jz, t.x, t.z); other?.kick(-jx, -jz, t.x, t.z); return j / this.mass;
+    const give = (nx, nz) => this.give(nx, nz, t.x, t.z) / heavy + (other ? other.give(nx, nz, t.x, t.z) * soft : 0), j = -(1 + bounce) * into / give(t.nx, t.nz), tx = -t.nz, tz = t.nx, along = vx * tx + vz * tz;
+    const g = clamp(-along / give(tx, tz), -rub * j, rub * j), jx = t.nx * j + tx * g, jz = t.nz * j + tz * g;
+    this.kick(jx / heavy, jz / heavy, t.x, t.z); other?.kick(-jx * soft, -jz * soft, t.x, t.z); return j / own;
   }
 }
+
+/** How many metres a car half as wide as `hw` has to be lifted so that it lies on the road when it is turned by `a` round its length. */
+export const upside = (a, hw, high = 1.42) => { const s = Math.sin(a), c = Math.cos(a); return Math.max(0, hw * s, -hw * s, hw * s - high * c, -hw * s - high * c); };
 
 /** A vehicle knocked out of its lane: nobody steers it, its tyres scrape until it stands. */
 export class LooseBody extends CarBody {

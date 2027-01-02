@@ -212,8 +212,9 @@ export class Drive {
   }
   update(dt, I) {
     if (!(dt > 0)) return this.tell();
+    const hide = this.chase.refuge; if (hide.on) { const h = this.hands(I); this.boost.step(dt / this.boost.pace, { ...h, go: 0, boost: false }); hide.stay(dt, h); this.brake = this.throttle = 0; this.tell(); return this.hud.update(dt, this); }
     const c = this.body, P = this.bike.pos, tunnels = this.streets.tunnels; tunnels.step(this); const climb = tunnels.on ? tunnels.climb(c) : rise(c.x, c.z, c.fx, c.fz, 1.4);
-    const h = this.shots.hands(dt, this.selfDrive.hands(dt, this.hands(I), climb));
+    const h = this.boost.aim(this.chase.scene.hands(dt, this.shots.hands(dt, this.selfDrive.hands(dt, this.hands(I), climb))));
     if (h.slow && !this.slowed) this.boost.toggle(); this.slowed = h.slow; this.boost.step(dt / this.boost.pace, h);
     if (Math.hypot(P.x - c.x, P.z - c.z) > .002) { c.x = P.x; c.z = P.z; c.vx *= .4; c.vz *= .4; }
     if ((this.scan = (this.scan || 0) - dt) < 0) { this.scan = .1; this.limit = clamp((this.road() - 60) / 2.4, 8, c.top * 1.25); }
@@ -230,7 +231,7 @@ export class Drive {
       h.go = h.steer = 0; h.brake = c.v > .5 ? 1 : 0; h.hold = true;
     }
     if (this.leaving) { if (c.speed < .6) { this.leaving = false; this.leave(); return; } if (h.go) this.leaving = false; else { h.brake = c.v > 0 ? 1 : 0; h.hold = true; } }
-    this.boost.lend(c); if (!this.races.on) c.frail = this.chase.on ? .7 : 1; const kind = this.under.kind(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: tunnels.dark ? 0 : U.uWet.value, climb, limit: Math.min(this.limit, c.top) }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
+    this.boost.lend(c); if (!this.races.on) c.frail = this.chase.on ? .4 : 1; const { scene } = this.chase; if (scene.on || scene.ghost) c.frail = 0; const kind = this.under.kind(c.x, c.z), world = { kind, under: this.under.look(c.x, c.z), ground: GROUND[kind] || GROUND[0], wet: tunnels.dark ? 0 : U.uWet.value, climb, limit: Math.min(this.limit, c.top) }, n = Math.max(1, Math.ceil(c.speed * dt / .35)); let worst = 0;
     const contact = (blow, t, what) => {
       if (what === 'prop') {
         this.motor.smash(blow);
@@ -241,7 +242,7 @@ export class Drive {
       for (const q of this.extras) q.touch?.(blow, t, what);
       if (blow > .4) this.struck(blow, t, what);
     };
-    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); this.obstacles.settle(c, contact); } this.boost.undo(c); if (this.fell) { const blow = this.fell; this.fell = 0; if (this.theft.motos.thrown(blow)) return; }
+    for (let i = 0; i < n; i++) { c.drive(dt / n, h, world); if (!scene.ghost) this.obstacles.settle(c, contact); } scene.rail(c, dt); this.boost.undo(c); if (this.fell) { const blow = this.fell; this.fell = 0; if (this.theft.motos.thrown(blow)) return; }
     if (worst > .8) this.view.shake(worst); this.obstacles.dodge(c, dt); this.kind = kind; this.brake = h.brake && c.v > -.2 || h.hold ? 1 : 0; this.throttle = h.go; this.tell(); this.sink(); this.lit = Math.max(0, (this.lit || 0) - dt); this.leap.saved && this.hooted(); this.hud.update(dt, this); this.map(dt);
   }
   /** The live picture on the screen of the car, twelve times a second for the driver and now and then for whoever looks in from behind. */
@@ -294,7 +295,7 @@ export class Drive {
   watch(cam, dt, I) {
     const B = this.bike; if (!I.looking) { const k = Math.exp(-dt * 3.2); B.look *= k; B.camPitch *= k; } this.looks.seat(this.view.inside); this.looks.pose(dt, this.body, { brake: this.brake, night: Math.max(U.uNight.value, this.lit > 0 ? 1.4 : 0, this.streets.tunnels.dark) });
     const real = dt / this.boost.pace; this.back = Math.max(0, this.back - real); this.view.put(cam, this.boost.pace < 1 ? real : dt, this.body, this.looks.root, { look: B.look, tip: B.camPitch, held: I.looking }, I.back || this.back > 0); if (this.boost.look > .01 || this.boost.on) this.view.rush(cam, this.boost);
-    this.shots.film(cam, dt);
+    this.shots.film(cam, dt); this.chase.scene.film(cam, real); this.chase.refuge.film(cam, real);
     stepCabin(this, dt); this.boost.grade(real); const c = this.body, d = c.damage, E = this.motor.engine; this.hud.dash.draw(real, { spec: c.spec, kmh: Math.round(Math.abs(c.v) * 3.6), rev: E.share || 0, gear: E.name || 'P', boost: this.boost.gas, boosting: this.boost.on, focus: this.boost.focus, focused: this.boost.slow, wear: d?.wear || 0, flat: !!d?.flat });
   }
 }

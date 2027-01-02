@@ -33,7 +33,7 @@ export class Awareness {
     }
     const p = this.place;
     if (!this.count || traps.live.get(p)?.sprung !== 0) return board.trap(0);
-    const v = this.project(p.x + p.nx * 1.1, 5.85, p.z + p.nz * 1.1);
+    const v = this.project(p.x + p.nx * 1.1, 5.85 + (p.y ?? 0), p.z + p.nz * 1.1);
     if (v.z > 1) return board.trap(0);
     board.trap(this.count, 50 + v.x * 50, 50 - v.y * 50);
   }

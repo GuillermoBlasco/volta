@@ -52,7 +52,13 @@ _Avoid_: pursuit
 
 **Trap**: Something beside the road that the player brings down on the police.
 
-**Hideout**: A side street where the police stop looking sooner and the car is mended.
+**Roadblock**: Police cars across the road with one gap between them. A strip of spikes can lie on one side.
+
+**Clean pass**: Through the gap of a roadblock without touching a police car.
+
+**Ram**: To strike a police car with the boost on, so that it flies out of the way.
+
+**Hideout**: A place where the police give up sooner: a car park, workshop or car wash that the player drives into, or a side street to stand in.
 
 **Mission**: A goal for one mode of travel with no time limit and a check mark that stays between visits.
 

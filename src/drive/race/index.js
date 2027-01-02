@@ -233,7 +233,7 @@ export class Races {
   }
   giveUp() { if (!this.on) return; const race = this.race; this.stop(); this.drive.ui.toast(prizesOf(race).length ? 'Race given up' : 'Lap given up', race.name, '', 1800); emit('race', { id: race.id, state: 'off' }); }
   /** The light, the sound and the bodywork of a race: a scrape does not end it. */
-  fast(on) { const D = this.drive; this.fastened = on; D.boost.light(D.chase.on ? 'chase' : on ? 'race' : null); D.motor.choose(on || D.chase.on ? 'race' : 'sport'); D.body.frail = on ? .15 : D.chase.on ? .7 : 1; if (on) { D.boost.gas = D.boost.focus = 1; for (const r of this.rivals) r.body.frail = .1; } }
+  fast(on) { const D = this.drive; this.fastened = on; D.boost.light(D.chase.on ? 'chase' : on ? 'race' : null); D.motor.choose(on || D.chase.on ? 'race' : 'sport'); D.body.frail = on ? .15 : D.chase.on ? .4 : 1; if (on) { D.boost.gas = D.boost.focus = 1; for (const r of this.rivals) r.body.frail = .1; } }
   /** The street belongs to everybody again. */
   after() {
     const D = this.drive;
