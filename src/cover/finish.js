@@ -101,6 +101,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** The pigments are mixed for the sun in the street; the lamps of the studio are weaker. */
+const STUDIO = 1.35;
+
 function plate() {
   const canvas = document.createElement('canvas');
   canvas.width = 520;
@@ -149,7 +152,7 @@ export function finishes() {
   return {
     materials,
     inside(on) { cabin.value = +on; },
-    paint(i) { const c = COLOURS[i]; paint.value.set(...c.base, c.metal); flop.value = c.flop; },
+    paint(i) { const c = COLOURS[i]; paint.value.set(...c.base.map(v => v * STUDIO), c.metal); flop.value = c.flop; },
     dispose() { samples.dispose(); materials.plate.map.dispose(); for (const m of Object.values(materials)) m.dispose(); },
   };
 }

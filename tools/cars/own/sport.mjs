@@ -8,6 +8,7 @@ import { pack } from './pack.mjs';
 
 const CARS = ['ferrari_f40', 'lamborghini_aventador', 'hispano_suiza_carmen', 'nissan_skyline_r34', 'bmw_m3_gtr', 'toyota_supra', 'porsche_taycan', 'ford_mustang', 'audi_tt_rs', 'toyota_gr_yaris'];
 const SOURCE = 'https://raw.githubusercontent.com/NicoRuedaA/open-city/3e0fd90aedc0e51634fac0debcb42d4fcadb03a6/coches/listos';
+const CREASE = Math.cos(40 * Math.PI / 180);
 const io = new NodeIO();
 
 /** OPEN_CITY_CARS may point at an offline copy of coches/listos from the pinned revision. */
@@ -41,7 +42,7 @@ function palette(atlas) {
 }
 
 function wheelFinish(colour) {
-  if (['323232', '202122', '232425'].includes(colour)) return 'tyre';
+  if (['323232', '202122', '232425'].includes(colour)) return 'tyre_plain';
   if (['7e7e80', '303130'].includes(colour)) return 'disc';
   if (['a7acb3', 'a5a5a1', 'c8cbcc', 'b8b9b7'].includes(colour)) return 'alloy';
   return 'alloy_dark';
@@ -57,14 +58,14 @@ const TRIM = {
   carpet: ['262728', '2b2a2b'], dash_soft: ['26292d'], dash_hard: ['252627', '303130'],
   wood: ['af5637', '533025', '693e32', 'b99360', '553127'], reflector: ['e8f0f7', 'e9ddc1', 'f3e8cc', '698394'],
   caliper_red: ['83120b', '8a1118', 'c63335', 'b81f30', 'd42e32', '8d121a', 'b72621'],
-  amber: ['ed5329', 'f8941d'], light_head: ['d6dbe0'], light_day: ['e3eaf1', 'ececef'],
-  light_tail: ['700712', '5a0710'], light_brake: ['a20f15'], light_reverse: ['dad8cf'],
+  amber: ['ed5329', 'f8941d'], light_head: ['d6dbe0'], optic_day: ['e3eaf1', 'ececef'],
+  optic_tail: ['700712', '5a0710'], optic_brake: ['a20f15'], optic_reverse: ['dad8cf'],
 };
 const trim = new Map(Object.entries(TRIM).flatMap(([finish, values]) => values.map(value => [value, finish])));
 
 function finish(colour, paint, x) {
   if (colour === paint) return 'paint';
-  if (colour === 'dcdbd0' || colour === 'e4710a') return x < 0 ? 'light_turn_l' : 'light_turn_r';
+  if (colour === 'dcdbd0' || colour === 'e4710a') return x < 0 ? 'optic_turn_l' : 'optic_turn_r';
   return trim.get(colour) ?? 'plastic_smooth';
 }
 
@@ -94,10 +95,60 @@ function cockpit(P, I, local, radius) {
   return i => part.get(root(i)) ?? 'helm';
 }
 
+function arrays(primitive) {
+  const read = name => primitive.getAttribute(name).getArray();
+  return { P: read('POSITION'), N: read('NORMAL'), U: read('TEXCOORD_0'), I: primitive.getIndices().getArray() };
+}
+
+/**
+ * Gives every corner the mean normal of the faces that meet there, weighted by area, and leaves out faces across a crease.
+ * The source bends the normals of whole panels into their shut lines: reflections then ripple, and the baked daylight smears out of the gap.
+ */
+function panels({ P, N, U, I }) {
+  const group = MeshoptSimplifier.generatePositionRemap(P, 3), around = new Map(), faces = [];
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), own = new Vector3();
+  for (let t = 0; t < I.length; t += 3) {
+    a.fromArray(P, I[t] * 3); b.fromArray(P, I[t + 1] * 3).sub(a); c.fromArray(P, I[t + 2] * 3).sub(a);
+    const sum = b.clone().cross(c);
+    if (sum.dot(own.fromArray(N, I[t] * 3)) < 0) sum.negate();
+    const face = { sum, way: sum.clone().normalize() };
+    faces.push(face);
+    for (let k = 0; k < 3; k++) {
+      const g = group[I[t + k]];
+      if (!around.has(g)) around.set(g, []);
+      around.get(g).push(face);
+    }
+  }
+  const out = { P: new Float32Array(I.length * 3), N: new Float32Array(I.length * 3), U: new Float32Array(I.length * 2), I: Uint32Array.from(I, (_, i) => i) };
+  for (let i = 0; i < I.length; i++) {
+    const { way } = faces[Math.floor(i / 3)], n = new Vector3();
+    for (const f of around.get(group[I[i]])) if (f.way.dot(way) > CREASE) n.add(f.sum);
+    if (!n.lengthSq()) n.fromArray(N, I[i] * 3);
+    n.normalize().toArray(out.N, i * 3);
+    for (let k = 0; k < 3; k++) out.P[i * 3 + k] = P[I[i] * 3 + k];
+    for (let k = 0; k < 2; k++) out.U[i * 2 + k] = U[I[i] * 2 + k];
+  }
+  return out;
+}
+
+/** Lettered faces for the blank plates of the source, which are blocks of 520 x 110 mm. The picture has the front plate in its left half and the rear one in its right half. */
+function plates(blocks) {
+  return blocks.flatMap(({ P, M }) => [-1, 1].flatMap(side => {
+    const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate(), p = new Vector3();
+    for (let i = 0; i < P.length; i += 3) if (Math.sign(P[i + 2]) === side) { p.fromArray(P, i); low.min(p); high.max(p); }
+    if (low.x > high.x) return [];
+    const z = (side < 0 ? low.z : high.z) + side * .0008, corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    return [{
+      part: 'body', name: 'plate', M, I: new Uint32Array([0, 1, 2, 0, 2, 3]),
+      P: new Float32Array(corners.flatMap(([u, v]) => [side > 0 ? low.x + u * (high.x - low.x) : high.x - u * (high.x - low.x), low.y + v * (high.y - low.y), z])),
+      N: new Float32Array(corners.flatMap(() => [0, 0, side])),
+      U: new Float32Array(corners.flatMap(([u, v]) => [(u * .9985 + .0007 + (side > 0 ? 1 : 0)) / 2, v])),
+    }];
+  }));
+}
+
 /** Split triangles by finish and joint, applying the source-to-joint transform only to referenced vertices. */
-function split(primitive, classify, transform) {
-  const P = primitive.getAttribute('POSITION').getArray(), N = primitive.getAttribute('NORMAL').getArray();
-  const U = primitive.getAttribute('TEXCOORD_0').getArray(), I = primitive.getIndices().getArray();
+function split({ P, N, U, I }, classify, transform) {
   const batches = new Map(), p = new Vector3();
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], [part, name] = classify(a, U[2 * a], U[2 * a + 1], P[3 * a]);
@@ -145,7 +196,7 @@ async function convert(id) {
   function shell(suffix) {
     const list = [], rest = meshes.get('resto' + suffix), glass = meshes.get('vidrio' + suffix);
     const part = suffix ? () => 'body' : cockpit(rest.getAttribute('POSITION').getArray(), rest.getIndices().getArray(), mount('helm').T, field('radio_volante'));
-    for (const q of split(rest, (i, u, v, x) => [part(i), finish(colour(u, v), paint, x)], mount)) {
+    for (const q of split(arrays(rest), (i, u, v, x) => [part(i), finish(colour(u, v), paint, x)], mount)) {
       if (q.name === 'undertray') {
         q.name = 'liner';
         if (!suffix) cabin.list.push({ ...q, name: 'carpet', part: 'body', N: q.N.map(v => -v), I: q.I.slice().reverse() });
@@ -154,11 +205,12 @@ async function convert(id) {
       else cabin.list.push({ ...q, part: q.part === 'helm' ? 'helm' : 'body' });
     }
     const alpha = glass.getAttribute('COLOR_0').getArray(), points = glass.getAttribute('POSITION').getArray();
-    list.push(...split(meshes.get('pintura' + suffix), () => ['body', 'paint'], mount));
-    list.push(...split(glass, i => ['body', alpha[4 * i + 3] < .16 || points[3 * i + 2] < -1.5 ? 'lamp_cover' : alpha[4 * i + 3] > .3 ? 'glass_tinted' : 'glass_clear'], mount));
-    list.push(...split(meshes.get('faros'), () => ['body', 'light_head'], mount));
-    list.push(...split(meshes.get('pilotos'), () => ['body', 'light_brake'], mount));
-    for (const hub of hubs) list.push(...split(meshes.get('rueda' + suffix), (i, u, v) => [hub.spin, wheelFinish(colour(u, v))], () => hub));
+    list.push(...split(panels(arrays(meshes.get('pintura' + suffix))), () => ['body', 'paint'], mount).map(q => ({ ...q, inset: .035 })));
+    list.push(...split(arrays(glass), i => ['body', alpha[4 * i + 3] < .16 || points[3 * i + 2] < -1.5 ? 'lamp_cover' : alpha[4 * i + 3] > .3 ? 'glass_tinted' : 'glass_clear'], mount));
+    list.push(...split(arrays(meshes.get('faros')), () => ['body', 'light_head'], mount));
+    list.push(...split(arrays(meshes.get('pilotos')), () => ['body', 'light_brake'], mount));
+    list.push(...plates(list.filter(q => q.name === 'plate')));
+    for (const hub of hubs) list.push(...split(arrays(meshes.get('rueda' + suffix)), (i, u, v) => [hub.spin, wheelFinish(colour(u, v))], () => hub));
     return { list, home };
   }
   const near = shell(''), mid = shell('-media');

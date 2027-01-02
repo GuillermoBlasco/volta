@@ -63,17 +63,41 @@ function laid(blocks) {
   return Object.assign(floorOf(A), { A });
 }
 const floorOf = A => { const { x, z, nx, nz } = LAID; return (X, Z) => { const i = Math.floor((X + x / 2) / x * nx), j = Math.floor((Z + z / 2) / z * nz); return i < 0 || j < 0 || i >= nx || j >= nz ? 1 : A[j * nx + i]; }; };
+/**
+ * For pieces whose corners each belong to one face: measures the daylight up to `inset` metres inside the face, and gives corners that share a place and a normal the mean, weighted by area.
+ * A trim strip that lies on the edge of a panel then shades the edge alone and not the whole panel.
+ */
+function inside(q) {
+  const P = new Float32Array(q.P.length), area = new Float32Array(q.P.length / 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), middle = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let t = 0; t < q.I.length; t += 3) {
+    const corners = [q.I[t], q.I[t + 1], q.I[t + 2]];
+    a.fromArray(q.P, corners[0] * 3); b.fromArray(q.P, corners[1] * 3); c.fromArray(q.P, corners[2] * 3);
+    middle.copy(a).add(b).add(c).divideScalar(3);
+    const size = b.sub(a).cross(c.sub(a)).length() / 2;
+    for (const i of corners) {
+      p.fromArray(q.P, i * 3);
+      p.lerp(middle, Math.min(.6, q.inset / Math.max(1e-6, p.distanceTo(middle)))).toArray(P, i * 3);
+      area[i] = size;
+    }
+  }
+  return { P, level(light) {
+    const sums = new Map(), keys = Array.from(light, (_, i) => [0, 1, 2].map(k => Math.round(q.P[i * 3 + k] * 2e4)).concat([0, 1, 2].map(k => Math.round(q.N[i * 3 + k] * 300))).join());
+    light.forEach((v, i) => { const s = sums.get(keys[i]) ?? [0, 0]; s[0] += v * area[i]; s[1] += area[i]; sums.set(keys[i], s); });
+    return light.map((v, i) => { const [sum, whole] = sums.get(keys[i]); return whole ? sum / whole : v; });
+  } };
+}
 /** Pieces of the car are shared out among the cores; each knows the whole car. list: [{ P, N }] in the coordinates of the car -> one value a corner. */
 async function daylight(list, blocks, floor) {
+  const inner = new Map(list.filter(q => q.inset).map(q => [q, inside(q)]));
   const L = list.filter(q => !q.baked);
-  const P = [], N = [], known = new Map(), at = L.map(q => { const R = new THREE.Matrix3().getNormalMatrix(q.M), A = new Uint32Array(q.P.length / 3), p = new THREE.Vector3(), n = new THREE.Vector3(); for (let i = 0; i < A.length; i++) { p.fromArray(q.P, i * 3).applyMatrix4(q.M); n.fromArray(q.N, i * 3).applyMatrix3(R).normalize(); const k = [p.x * 1e3, p.y * 1e3, p.z * 1e3, n.x * 8, n.y * 8, n.z * 8].map(Math.round).join(); let v = known.get(k); if (v === undefined) { known.set(k, v = known.size); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); } A[i] = v; } return A; });
+  const P = [], N = [], known = new Map(), at = L.map(q => { const R = new THREE.Matrix3().getNormalMatrix(q.M), A = new Uint32Array(q.P.length / 3), p = new THREE.Vector3(), n = new THREE.Vector3(); const from = inner.get(q)?.P ?? q.P; for (let i = 0; i < A.length; i++) { p.fromArray(from, i * 3).applyMatrix4(q.M); n.fromArray(q.N, i * 3).applyMatrix3(R).normalize(); const k = [p.x * 1e3, p.y * 1e3, p.z * 1e3, n.x * 8, n.y * 8, n.z * 8].map(Math.round).join(); let v = known.get(k); if (v === undefined) { known.set(k, v = known.size); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); } A[i] = v; } return A; });
   const out = new Float32Array(new SharedArrayBuffer(known.size * 4)), next = new Int32Array(new SharedArrayBuffer(4)), data = { P: new Float32Array(P), N: new Float32Array(N), tri: blocks.geo.attributes.position.array, clear: blocks.clear, floor: floor.A, out, next };
   const length = Math.min(6, Math.max(1, os.availableParallelism() - 2));
   await Promise.all(Array.from({ length }, () => new Promise((ok, no) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: data });
     worker.on('error', no).on('exit', code => code ? no(new Error(`Daylight worker exited with ${code}`)) : ok());
   })));
-  return new Map(L.map((q, i) => [q, Float32Array.from(at[i], v => out[v])]));
+  return new Map(L.map((q, i) => { const light = Float32Array.from(at[i], v => out[v]); return [q, inner.get(q)?.level(light) ?? light]; }));
 }
 function work({ P, N, tri, clear, floor, out, next }) {
   const blocks = new Blocks(tri, clear), way = floorOf(floor), p = new THREE.Vector3(), n = new THREE.Vector3(), LOT = 256;
@@ -87,7 +111,7 @@ function work({ P, N, tri, clear, floor, out, next }) {
 
 /** What a rim looks like while it turns: for each radius how much of the circle is metal, how deep it lies and what it is made of. */
 function swept(list, part) {
-  const L = list.filter(q => q.part === part && q.name !== 'tyre' && q.name !== 'disc'); if (!L.length) return null; const own = L.map(q => ({ ...q, M: new THREE.Matrix4() })), B = new Blocks(own), side = /l$/.test(part) ? -1 : 1, names = own.flatMap(q => Array(q.I.length / 3).fill(q.name)); let top = 0; for (const q of L) for (let i = 0; i < q.P.length; i += 3) top = Math.max(top, Math.hypot(q.P[i + 1], q.P[i + 2]));
+  const L = list.filter(q => q.part === part && !q.name.startsWith('tyre') && q.name !== 'disc'); if (!L.length) return null; const own = L.map(q => ({ ...q, M: new THREE.Matrix4() })), B = new Blocks(own), side = /l$/.test(part) ? -1 : 1, names = own.flatMap(q => Array(q.I.length / 3).fill(q.name)); let top = 0; for (const q of L) for (let i = 0; i < q.P.length; i += 3) top = Math.max(top, Math.hypot(q.P[i + 1], q.P[i + 2]));
   const RINGS = 40, TURN = 720, SEG = 72, o = new THREE.Vector3(), d = new THREE.Vector3(-side, 0, 0), ring = []; let front = -1e9; for (const q of L) for (let i = 0; i < q.P.length; i += 3) front = Math.max(front, q.P[i] * side);
   for (let j = 0; j <= RINGS; j++) { const r = (top - .002) * j / RINGS, by = {}; let n = 0, x = 0; for (let i = 0; i < TURN; i++) { const a = (i + .37) / TURN * Math.PI * 2; o.set(side * (front + .05), Math.cos(a) * r, Math.sin(a) * r); const h = B.first(o, d, .05 + .075); if (!h) continue; n++; x += h.point.x; by[names[h.faceIndex]] = (by[names[h.faceIndex]] || 0) + 1; } ring.push({ r, share: n / TURN, x: n ? x / n : null, name: Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] || 'alloy' }); }
   const first = ring.find(q => q.x !== null); if (!first) throw new Error(`No rim face found on ${part}`);

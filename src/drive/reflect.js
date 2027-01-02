@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { H } from '../land.js';
 import { Painter, pass, v, v2 } from '../light/pass.js';
 
-/** SIZE: dots along an edge of the cube. LAYER: what the car mirrors is drawn on it. REACH: metres within which houses and trees are mirrored; beyond them the sky begins. AGAIN: seconds between two looks at what stands round the car. */
-const SIZE = 160, REACH = 205, AGAIN = .6, NEAR = .3, FAR = 3000;
+/** SIZE: dots along an edge of the cube, on Medium and above it; BLURS: the size for which the blur of a rough surface was set. REACH: metres within which houses and trees are mirrored; beyond them the sky begins. AGAIN: seconds between two looks at what stands round the car. */
+const SIZE = [256, 384], BLURS = 160, REACH = 205, AGAIN = .6, NEAR = .3, FAR = 3000;
 /** The order in which the six faces are drawn, one a picture: the four sides far more often than what is above, and the road below least. */
 const TURNS = [0, 5, 1, 4, 2, 0, 5, 1, 4, 3];
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), minus = q => q.clone().negate();
 /** Where each face looks and what is up in it, so that it lies in the cube as the graphics card reads it. */
 const FACES = [[X, minus(Y)], [minus(X), minus(Y)], [Y, Z], [minus(Y), minus(Z)], [Z, minus(Y)], [minus(Z), minus(Y)]];
 
-/** What the shaders read: the cube, with one over the distance in its alpha, from where each face was taken, and how much of it is to be seen (0: off). */
-export const AROUND = { cNow: v(null), cAt: v(FACES.map(() => new THREE.Vector3())), cOn: v(0) };
+/** What the shaders read: the cube, with one over the distance in its alpha, from where each face was taken, how much of it is to be seen (0: off), and how many levels finer it is than the blur was set for. */
+export const AROUND = { cNow: v(null), cAt: v(FACES.map(() => new THREE.Vector3())), cOn: v(0), cFine: v(0) };
 
 /**
  * carSee(p, R, blur) looks up a reflection from world position p. Each face has its own origin and inverse depth (0 for sky).
@@ -30,7 +30,8 @@ export class Surroundings {
   /** G: window.LDN. */
   constructor(G) {
     this.G = G; this.turn = 0; this.wait = 0; this.list = []; this.visible = []; this.trimmed = []; this.filled = 0; this.age = 0; this.painter = new Painter(G.renderer);
-    this.cube = new THREE.WebGLCubeRenderTarget(SIZE, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+    this.size = SIZE[+(G.finish.level > 1)]; AROUND.cFine.value = Math.log2(this.size / BLURS);
+    this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     this.eye = new THREE.PerspectiveCamera(90, 1, NEAR, FAR);
     this.copy = pass({ tC: v(null), tD: v(null), nf: v2() }, `uniform sampler2D tC; uniform highp sampler2D tD; uniform vec2 nf;
       void main() { float d = texture2D(tD, u).r; vec3 c = texture2D(tC, u).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.); vec2 q = u * 2. - 1.; float z = nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); gl_FragColor = vec4(clamp(c, 0., 60.), d > .99999 ? 0. : 1. / (z * sqrt(1. + dot(q, q)))); }`);
@@ -39,7 +40,7 @@ export class Surroundings {
   async ready() {
     const { painter, G, copy } = this; painter.mesh.material = copy;
     await G.firsts.ready(painter.mesh, painter.scene);
-    if (this.on) { this.rt = G.finish.alike(SIZE, SIZE, 0); G.renderer.initRenderTarget(this.rt); G.renderer.initRenderTarget(this.cube); }
+    if (this.on) { this.rt = G.finish.alike(this.size, this.size, 0); G.renderer.initRenderTarget(this.rt); G.renderer.initRenderTarget(this.cube); }
   }
   /** Works on the finer levels only: on Low the car mirrors the drawn street of src/kit.js. */
   get on() { return this.G.finish.level > 0 && this.G.finish.ao; }
@@ -70,7 +71,7 @@ export class Surroundings {
   take(face, x, y, z) {
     const { renderer: r, scene, finish } = this.G, { eye, visible, trimmed } = this, target = r.getRenderTarget(), shade = r.shadowMap;
     const a = shade.autoUpdate, n = shade.needsUpdate, m = scene.matrixWorldAutoUpdate, all = scene.children;
-    this.rt ??= finish.alike(SIZE, SIZE, 0);
+    this.rt ??= finish.alike(this.size, this.size, 0);
     const [to, up] = FACES[face]; y += H(x, z); eye.position.set(x, y, z); eye.up.copy(up); eye.lookAt(x + to.x, y + to.y, z + to.z); AROUND.cAt.value[face].copy(eye.position);
     visible.length = 0;
     for (const o of this.list) {

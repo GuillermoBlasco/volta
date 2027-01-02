@@ -13,7 +13,7 @@ const FLOOR = .127, TURN = .14, SEEN = 95;
 class Shown {
   constructor(stand, files, light, eye) {
     this.stand = stand; this.car = MODELS[stand.id]; const { spec } = this.car, S = this.S = shared(spec), at = point(stand.u, stand.w); S.dirt.value = .04;
-    const mats = this.mats = finishes(S), room = { cNow: { value: light.cube }, cAt: { value: Array.from({ length: 6 }, () => eye) }, cOn: { value: 1 } }; this.list = [mats.solid, mats.wheel, mats.swept, mats.paint, ...Object.values(mats.panes)];
+    const mats = this.mats = finishes(S), room = { cNow: { value: light.cube }, cAt: { value: Array.from({ length: 6 }, () => eye) }, cOn: { value: 1 }, cFine: { value: 0 } }; this.list = [mats.solid, mats.wheel, mats.swept, mats.paint, ...Object.values(mats.panes)];
     for (const m of this.list) { Object.assign(m.userData.own, room); m.envMap = light.soft; }
     const { m, floor, lod } = assemble(...files, mats, S.dents); mats.plate.envMap = light.soft; this.lod = lod; this.model = m; floor(0); this.paint(stand.colour); this.strip(m);
     const root = this.root = whole(new THREE.Group()); root.name = 'salo-' + stand.id; root.rotation.order = 'YXZ'; root.add(m); this.x = at.x; this.z = at.z; this.yaw = Math.PI - SITE.yaw + stand.turn; this.turn(0);
