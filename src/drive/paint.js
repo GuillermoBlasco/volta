@@ -8,7 +8,7 @@ import { AROUND, SEE_AROUND } from './reflect.js';
 import { dentUniforms, writeDents } from './dents.js';
 
 /** What all parts of one car share: `lit`, how strongly each lamp burns; `dirt`, 0 to 1; `at`, where the car is (x, height of the road, z) and `ahead`, the way it faces (x, z). */
-export const shared = ({ hl, hw }) => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.35), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0), dents: dentUniforms(hl, hw) });
+export const shared = ({ hl, hw }) => ({ lit: v(new Float32Array(LAMPS.length)), spin: v(new Float32Array(4)), dirt: v(.1), at: v(new THREE.Vector3(0, -1e3, 0)), ahead: v(new THREE.Vector2(0, -1)), run: v(0), dents: dentUniforms(hl, hw) });
 const ROWS = 4;
 const VERTEX = ['#include <common>', '#include <common>\nattribute vec4 aSh; varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI;'], BEGIN = ['#include <begin_vertex>', '#include <begin_vertex>\nkP = position; kN = normal; kWheel = aSh.zw; kA = aSh.x; kI = floor(aSh.y * 255. + .5);'];
 const HEAD = `varying vec2 kWheel; varying vec3 kP, kN; varying float kA; flat varying float kI; uniform sampler2D tNz; uniform mediump sampler2DArray tGr; uniform float cDirt, cRun; vec2 kG; float kRo, kFilm;
@@ -19,9 +19,9 @@ vec2 beads(vec2 q, float top, float px) { float k = uWet * smoothstep(.0045, .00
 const PLACE = 'vec3 kz = abs(kN); vec2 kQ = kz.y > kz.x && kz.y > kz.z ? kP.xz : kz.x > kz.z ? kP.zy : kP.xy; float kPx = max(length(dFdx(kP)), length(dFdy(kP))), kNr = 1. - smoothstep(.0025, .009, kPx); kG = vec2(0.); kFilm = 0.;\n';
 /** What the car stands in front of, for the mirrored light: the live cube, and under the car the dark road, which the cube cannot know because the car itself is left out of it. */
 const MIRROR = `${SEE_AROUND}
-uniform vec3 cCar; uniform vec2 cAhead;
+uniform vec3 cCar; uniform vec2 cAhead; uniform float cFine;
 float beneath(vec3 p, vec3 R) { float down = -R.y; if (down < .004) return 1.; float t = max(p.y - cCar.y, 0.) / down; if (t > 9.) return 1.; vec2 g = (p + R * t).xz - cCar.xz, o = vec2(dot(g, vec2(-cAhead.y, cAhead.x)), dot(g, cAhead)), e = abs(o) - vec2(.80, 2.12); float d = length(max(e, 0.)) + min(max(e.x, e.y), 0.); return mix(1., .07 + .93 * smoothstep(-.35, .75, d), smoothstep(9., 5., t)); }
-vec3 seen(vec3 was, vec3 p, vec3 n, float rough) { vec3 R = reflect(-normalize(cameraPosition - p), n); vec4 s = carSee(p, R, max(0., 1.2 + log2(max(rough, .02) * 2.2) * 1.35 + 5.2 * rough)); if (s.a < .0006) s.rgb = min(s.rgb, vec3(5.)); return mix(was, s.rgb * beneath(p, R), cOn); }`;
+vec3 seen(vec3 was, vec3 p, vec3 n, float rough) { vec3 R = reflect(-normalize(cameraPosition - p), n); vec4 s = carSee(p, R, max(0., 1.2 + cFine + log2(max(rough, .02) * 2.2) * 1.35 + 5.2 * rough)); if (s.a < .0006) s.rgb = min(s.rgb, vec3(5.)); return mix(was, s.rgb * beneath(p, R), cOn); }`;
 const LOOK_ROUND = `#if defined(RE_IndirectSpecular)
 { vec3 cP = lW + vec3(0., vLand, 0.); mat3 cV = mat3(viewMatrix); if (cOn > 0.) {
   if (material.roughness < .62) radiance = mix(seen(radiance, cP, normalize(geometryNormal * cV), material.roughness), radiance, smoothstep(.36, .62, material.roughness));
@@ -60,7 +60,7 @@ const PAINT = {
   rough: 'roughnessFactor = mix(kRo, .85, kFilm);', metal: 'metalnessFactor = cHow.x * (1. - kFilm);',
   normal: 'vec3 kLacquer = normal; if (cHow.y > 0.) { float near = smoothstep(.0011, .00025, kPx) * cHow.y * (1. - kFilm); if (near > 0.) { vec3 f = flake(kP * 2100.) - .5; normal = normalize(normal + (f * step(.28, abs(f.x + f.y)) * .55) * near); } }',
   coat: '{ vec2 w = (texture2D(tNz, kQ * 1.9).rg - .5) * .0055 + (texture(tGr, vec3(kQ * 2.2, 0.)).rg - .5) * .012 * kNr; if (uWet > .05) w += beads(kQ, smoothstep(.55, .95, kN.y), kPx); clearcoatNormal = bent(kLacquer, kQ, w); }',
-  spec: 'material.clearcoat *= 1. - kFilm * .9; material.clearcoatRoughness = min(1., material.clearcoatRoughness + kFilm * .4);',
+  spec: 'material.clearcoatF0 = vec3(.08); material.clearcoat *= 1. - kFilm * .9; material.clearcoatRoughness = min(1., material.clearcoatRoughness + kFilm * .4);',
 };
 const SOLID = {
   extra: 'uniform highp sampler2D cFinish; uniform vec3 cBase; uniform float cLit[7], cSpin[4]; vec4 kF1, kF2, kF3; float tooth(float x) { return 1. - smoothstep(.3, 1.2, fwidth(x)); }',
@@ -69,10 +69,14 @@ const SOLID = {
     if (kF2.x > 0.) kG += (texture(tGr, vec3(kQ * 11., 0.)).rg - .5) * kF2.x * kNr;
     ${FILM} float dust = kFilm * kF2.y; float R = length(kP.yz);
     if (abs(kind - 1.) < .5) { float g = sin(R * 5200.) * tooth(R * 5200. / 6.283); kRo += .06 * g; diffuseColor.rgb *= .93 + .07 * g; dust = 0.; }
-    if (abs(kind - 2.) < .5) { float n = texture2D(tNz, kQ * vec2(1.3, .9)).a, side = smoothstep(.35, .8, abs(kN.x)), run = smoothstep(.318, .338, R); dust = (.10 + .5 * run * n + .22 * side * n * smoothstep(.225, .30, R)) * cDirt * 1.5; diffuseColor.rgb *= mix(1., 1.25, run);
+    bool tread = abs(kind - 8.) < .5, tyre = tread || abs(kind - 2.) < .5;
+    if (tyre) { float n = texture2D(tNz, kQ * vec2(1.3, .9)).a, side = smoothstep(.35, .8, abs(kN.x)), run = smoothstep(.318, .338, R); dust = (.10 + .5 * run * n + .22 * side * n * smoothstep(.225, .30, R)) * cDirt * 1.5; diffuseColor.rgb *= mix(1., 1.25, run);
       float band = smoothstep(.265, .27, R) * (1. - smoothstep(.296, .305, R)) * side;
       float lines = cos(R * 3600.) * tooth(R * 573.); kRo += .09 * lines * band; diffuseColor.rgb *= 1. + lines * .14 * band;
-      kG += kP.yz * (.42 * lines * band); }
+      kG += kP.yz * (.42 * lines * band);
+      if (tread && side < 1.) { float x = abs(kP.x), turn = atan(kP.z, kP.y) * 34. + x * 26., fine = tooth(x * 30.) * tooth(turn) * (1. - side);
+        float groove = smoothstep(.36, .44, abs(fract(x * 30.) - .5)), sipe = smoothstep(.40, .46, abs(fract(turn) - .5)) * step(.03, x);
+        diffuseColor.rgb *= 1. - .8 * max(groove, sipe) * fine; } }
     if (abs(kind - 3.) < .5) { vec2 z = kQ * 2300.; float o = sin(z.x) * sin(z.y), k = tooth(z.x) * tooth(z.y); diffuseColor.rgb *= 1. + o * .22 * k; kG += vec2(cos(z.x) * sin(z.y), sin(z.x) * cos(z.y)) * .14 * k; }
     float motion = cSpin[clamp(int(kWheel.y * 255. + .5) - 1, 0, 3)];
     #ifdef SWEPT
@@ -82,11 +86,13 @@ const SOLID = {
     #endif
     if (abs(kind - 4.) < .5) dust = (.05 + .4 * smoothstep(.12, .05, R) + .3 * smoothstep(.20, .245, R)) * cDirt * (.5 + texture2D(tNz, kQ * 3.).g);
     if (abs(kind - 5.) < .5) kG.x += sin(kQ.x * 2100.) * .25 * tooth(kQ.x * 2100.);
-    dust = clamp(dust, 0., .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15, .135, .115) * (abs(kind - 2.) < .5 || diffuseColor.r < .02 ? .45 : 1.), dust); kRo = mix(kRo, .88, dust); kF1.x *= 1. - dust;
+    dust = clamp(dust, 0., .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15, .135, .115) * (tyre || diffuseColor.r < .02 ? .45 : 1.), dust); kRo = mix(kRo, .88, dust); kF1.x *= 1. - dust;
     if (abs(kind - 3.) < .5 || abs(kind - 6.) < .5) { float e = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.rgb *= 1. + e * e * e * 1.1; }
     if (uWet > .05 && kP.y > .1) { kRo *= mix(1., .7, uWet * step(.02, kF2.y)); } }`,
   rough: 'roughnessFactor = clamp(kRo, .03, 1.);', metal: 'metalnessFactor = kF1.x;', normal: 'normal = bent(normal, kQ, kG);',
-  glow: 'if (kF3.w > .5) { float on = cLit[int(kF3.w + .5) - 1], in_ = pow(saturate(dot(normalize(vNormal), normalize(vViewPosition))), 2.); totalEmissiveRadiance += kF3.rgb * on * (.35 + .65 * in_); }',
+  glow: `float optic = 1.;
+    if (abs(kF2.w - 7.) < .5) { vec2 z = kQ * 118.; float k = tooth(z.x) * tooth(z.y); vec3 cup = bent(normal, kQ, (fract(z) - .5) * 1.7 * k); optic = mix(1., .3 + 1.5 * pow(saturate(dot(cup, normalize(vViewPosition))), 7.), k); diffuseColor.rgb *= optic; }
+    if (kF3.w > .5) { float on = cLit[int(kF3.w + .5) - 1], in_ = pow(saturate(dot(normalize(vNormal), normalize(vViewPosition))), 2.); totalEmissiveRadiance += kF3.rgb * on * (.35 + .65 * in_) * optic; }`,
   spec: 'material.specularColor *= kF1.y; material.specularColorBlended *= kF1.y;',
 };
 /** Glass is laid over the picture: what lies behind is dimmed by the alpha, and what it mirrors is added. The notes to the finishing pass (src/light/motion.js) stay those of what lies behind. */

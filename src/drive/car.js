@@ -11,6 +11,8 @@ import { writeDents } from './dents.js';
 import { MODELS } from './models.js';
 
 const CORNERS = ['fl', 'fr', 'rl', 'rr'];
+/** A number plate wins over its frame, which stands less than 2 cm behind it: a dent moves the two by slightly different amounts. */
+const BEFORE_FRAME = '#include <project_vertex>\n{ vec4 near = projectionMatrix * (mvPosition + vec4(0., 0., .02, 0.)); gl_Position.z = near.z / near.w * gl_Position.w; }';
 
 function shadow(data, w, h, x, z) {
   const pixels = new Uint8Array(4 * data.length);
@@ -40,7 +42,7 @@ function contact(m, { data, nx, nz, x, z }) {
 
 export function assemble(body, mid, cabin, materials, dents) {
   const m = new THREE.Group(), J = joints(m, { ...cabin.parts, ...body.parts }), near = [], far = [], rims = [], mirrors = {};
-  { const was = plates(kit), own = materials.plate = was.clone(); own.name = 'own plate'; own.userData = { noShadow: true }; own.onBeforeCompile = (s, r) => { writeDents(s, { own: true, share: .35 }); Object.assign(s.uniforms, dents.u); was.onBeforeCompile(s, r); }; own.customProgramCacheKey = () => 'own plate'; }
+  { const was = plates(kit), own = materials.plate = was.clone(); own.name = 'own plate'; own.userData = { noShadow: true }; own.onBeforeCompile = (s, r) => { writeDents(s, { own: true, share: .35 }); Object.assign(s.uniforms, dents.u); was.onBeforeCompile(s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', BEFORE_FRAME); }; own.customProgramCacheKey = () => 'own plate'; }
   const shade = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); shade.shadowSide = THREE.DoubleSide;
   for (const file of [body, cabin, mid]) for (const { part, name, geometry } of file.meshes) {
     const pane = materials.panes[name];
@@ -64,17 +66,15 @@ export function assemble(body, mid, cabin, materials, dents) {
   lod(0); return { m, mirrors, floor, lod, rims };
 }
 
-/** Called once, after the stand-in is on the road. Nothing is replaced until all three files and their shaders are ready. */
-export async function equip(look, G, prepare) {
-  const { drive } = G, files = await loadCar(look.id), S = shared(MODELS[look.id].spec), materials = finishes(S);
-  const { m, mirrors, floor, lod, rims } = assemble(...files, materials, S.dents); materials.wear(look.colour);
-  await prepare(m);
-  const around = drive.tesla.own?.around ?? new Surroundings(G);
-  if (!drive.tesla.own) await around.ready();
-  const J = m.J, doors = new Doors(J); let blink = 0;
-  const step = (dt, car, brake, night) => {
-    const { x, z, fx, fz, wheels, steer, v } = car, y = look.root.position.y, d = Math.hypot(G.camera.position.x - x, G.camera.position.z - z);
-    lod(doors.movingOrOpen && d < 28 ? 0 : d); if (d > 100) return;
+/**
+ * Gives the function that has a model from `assemble` do, step by step, what its body does: wheels, lamps, dents and the shadow under it. root: what stands on the road; burns(car): are its lamps on?; far: metres from the camera beyond which it is left alone.
+ * doors, around: only the player's own car has them; the others mirror what stands round that one.
+ */
+export function follow({ floor, lod, rims }, S, root, G, { burns, far = 100, doors, around }) {
+  let blink = 0;
+  return (dt, car, brake, night) => {
+    const { x, z, fx, fz, wheels, steer, v } = car, y = root.position.y, d = Math.hypot(G.camera.position.x - x, G.camera.position.z - z);
+    lod(doors?.movingOrOpen && d < 28 ? 0 : d); if (d > far) return;
     for (const [o, i] of rims) {
       const f = d < 14 ? THREE.MathUtils.smoothstep(Math.abs(wheels[i].rate), 22, 68) : 0; S.spin.value[i] = f; o.visible = f > 0;
     }
@@ -82,11 +82,21 @@ export async function equip(look, G, prepare) {
     const turning = Math.abs(steer) > .18 && Math.abs(v) > .4;
     blink = turning ? (blink + dt) % .74 : 0;
     const signal = turning && blink < .37, lit = S.lit.value;
-    if (drive.car || !drive.on && !v) lit.fill(0);
-    else lit.set([1, night, Math.min(1, night), +!!brake, +(signal && steer < 0), +(signal && steer > 0), +(v < -.25)]);
-    S.dents.set(car.damage?.dents, look.root); S.run.value += dt; S.at.value.set(x, y + H(x, z), z); S.ahead.value.set(fx, fz);
-    if (d < 22) around.step(dt, x, y + 1.15, z);
+    if (burns(car)) lit.set([1, night, Math.min(1, night), +!!brake, +(signal && steer < 0), +(signal && steer > 0), +(v < -.25)]);
+    else lit.fill(0);
+    S.dents.set(car.damage?.dents, root); S.run.value += dt; S.at.value.set(x, y + H(x, z), z); S.ahead.value.set(fx, fz);
+    if (around && d < 22) around.step(dt, x, y + 1.15, z);
   };
+}
+
+/** Called once, after the stand-in is on the road. Nothing is replaced until all three files and their shaders are ready. */
+export async function equip(look, G, prepare) {
+  const { drive } = G, files = await loadCar(look.id), S = shared(MODELS[look.id].spec), materials = finishes(S);
+  const parts = assemble(...files, materials, S.dents), { m, mirrors } = parts; materials.wear(look.colour);
+  await prepare(m);
+  const around = drive.tesla.own?.around ?? new Surroundings(G);
+  if (!drive.tesla.own) await around.ready();
+  const J = m.J, doors = new Doors(J), step = follow(parts, S, look.root, G, { doors, around, burns: car => !drive.car && (drive.on || !!car.v) });
   look.root.remove(look.model); look.root.add(m); look.model = m; look.shell = J.body; look.shaft = null; look.fit(m);
   if (look.lamp) J.body.add(look.lamp, look.lamp.target);
   materials.wear(look.colour, look.racePaint);
