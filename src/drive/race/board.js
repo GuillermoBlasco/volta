@@ -1,5 +1,6 @@
 import { bend, centre, metres, ROUND } from '../../play/gps.js';
 import { FAST } from '../chase/board.js';
+import { lapsOf } from './places.js';
 
 const CSS = `.race { position: absolute; left: 22px; top: 20px; color: #fff; text-shadow: 0 2px 8px #000b, 0 0 2px #000; font-variant-numeric: tabular-nums; min-width: 190px } .race .pos { font: 700 64px/.9 var(--font-sans) } .race .pos small { font-size: 30px; opacity: .8 } .race .row { display: flex; gap: 16px; font: 700 21px/1.3 var(--font-sans); margin-top: 4px } .race .row span { opacity: .75 }
 .race ol { list-style: none; margin: 8px 0 0; padding: 0; font: 600 15px/1.45 var(--font-sans) } .race li { display: flex; gap: 8px; opacity: .85 } .race li b { width: 18px; text-align: right } .race li.me { color: #ffc21a; opacity: 1 } .race li i { font-style: normal; margin-left: auto; padding-left: 14px; opacity: .8 }
@@ -17,21 +18,31 @@ const STREET = `.race { left: 26px; top: 20px; color: #f4efdc; font-family: ${FA
 .lights { border-radius: 0; background: linear-gradient(90deg, #0b0c0ef2, #0b0c0ec9); border: 0; border-left: 5px solid #ffb62e; font-family: ${FAST} } .lights .lamps { border-radius: 4px } .lights h3 { font: italic 900 34px/1 ${FAST}; text-transform: uppercase; color: #fff6dc } .lights .n { font: italic 900 84px/.9 ${FAST}; color: #ffb62e; min-width: 70px } .lights.green { left: 50%; top: 30%; background: none; border: 0 } .lights.green :is(.lamps, .n, p) { display: none } .lights.green h3 { font-size: clamp(90px, 15vw, 190px); color: #ffcf4a; text-shadow: 0 0 44px #ffae2a99, 0 5px 0 #4a2a02; animation: launch 1.2s forwards } @keyframes launch { 0% { transform: scale(2.4); opacity: 0 } 12%, 70% { transform: none; opacity: 1 } 100% { transform: scale(1.25); opacity: 0 } }
 .turn { border-radius: 0; background: linear-gradient(90deg, #0b0c0ee6, #0b0c0ea6); font-family: ${FAST}; color: #f4efdc } .turn svg { border-radius: 2px } .turn b { font: italic 900 36px/1 ${FAST} } .turn span { font: italic 700 18px/1.2 ${FAST} }
 .raceend { inset: 0; left: 0; top: 0; transform: none; max-width: none; max-height: none; border-radius: 0; background: linear-gradient(#0006, #000c 45%, #0006); display: grid; place-content: center; justify-items: center; color: #f4efdc; font-family: ${FAST} } .raceend.off { display: none } .raceend h2 { font: italic 900 clamp(60px, 11vw, 140px)/.86 ${FAST}; letter-spacing: -.02em; text-transform: uppercase; color: #ffcf4a; text-shadow: 0 0 44px #ffae2a77, 0 5px 0 #4a2a02 } .raceend .sub { font: italic 700 21px/1.3 ${FAST}; text-align: center } .raceend ol { font: italic 800 20px/1 ${FAST}; min-width: min(460px, 88vw) } .raceend li { padding: 7px 14px; border-bottom: 1px solid #c9b98a44 } .raceend li.me { background: linear-gradient(90deg, #ffb62e, #ff8a1a88); color: #14110a } .raceend button { border-radius: 0; transform: skewX(-10deg); font: italic 800 19px/1 ${FAST}; text-transform: uppercase; padding: 13px 24px } .raceend button.main { background: #ffb62e } #ui.racing .speed:not(.off) { visibility: hidden }
-@media (max-width: 640px) { .race .pos { font-size: 60px } .race .row { font-size: 18px } } @media (prefers-reduced-motion: reduce) { .lights.green h3 { animation: none } }`;
+.race .pos.clock { font-size: 76px } .race .pos.low { color: #ff4b3a } .snap { position: absolute; inset: 0; display: grid; place-content: start center; padding-top: 26vh; pointer-events: none; opacity: 0; color: #fff6dc; font: italic 900 clamp(26px, 4vw, 48px)/1 ${FAST}; text-shadow: 0 3px 10px #000c } .snap b { font-size: 2.6em; color: #ffcf4a } .snap::before { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0 } .snap.go { animation: reading 1.6s forwards } .snap.go::before { animation: blitz .3s } @keyframes reading { 0%, 70% { opacity: 1 } 100% { opacity: 0 } } @keyframes blitz { 0% { opacity: .75 } 100% { opacity: 0 } }
+@media (max-width: 640px) { .race .pos { font-size: 60px } .race .row { font-size: 18px } } @media (prefers-reduced-motion: reduce) { .lights.green h3, .snap.go::before { animation: none } }`;
 const make = (tag, name, into) => { const e = document.createElement(tag); e.className = name + ' off'; into.append(e); return e; }, safe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), show = (e, on) => e.classList.toggle('off', !on);
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor(s * 10 % 10)}`;
 const sign = (d, move, name = '') => `<svg class="${name}" viewBox="-13 -13 26 26" aria-hidden="true"><path d="${d}" transform="${move}"/></svg>`, bent = (a, name) => sign(bend(a), centre(a), name);
 const NOW = 12;
+const RULES = {
+  clock: 'Reach each gate before the clock runs out. Time you save counts for the next one, and for the medal.',
+  traps: 'Every gate is a speed camera. The highest total wins, not the first car home. But once the first is in, the rest lose 5 km/h a second.',
+  lap: 'No rivals and no time limit. Pass every corner and come back to the line.',
+  knockout: 'Last place drops out when the leader completes a lap. The final two race to the finish.',
+  laps: 'Every gate counts, on every lap. Brake where the line turns red.',
+  sprint: 'Follow the line: green is go, red is brake. Short cuts are at your own risk, and every gate counts.',
+};
+const rule = race => RULES[race.kind ?? (!race.rivals ? 'lap' : race.elimination ? 'knockout' : lapsOf(race) > 1 ? 'laps' : 'sprint')];
 const PLACE = n => n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
 
 /** What a race writes on the screen: the light and the talk at the start, place, gate and time on the way, and the result. */
 export class Board {
-  constructor(root) { this.root = root; const s = document.createElement('style'); s.textContent = CSS + STREET; document.head.append(s); this.focus = make('div', 'focus', root); this.focus.classList.remove('off'); this.left = make('div', 'race', root); this.lights = make('div', 'lights', root); this.asks = make('div', 'lights dare', root); this.ahead = make('div', 'turn', root); this.end = make('div', 'raceend', root); this.end.setAttribute('role', 'dialog'); this.t = 0; }
-  racing(on) { this.root.classList.toggle('racing', on); if (!on) { show(this.left, false); show(this.lights, false); this.turn(null); this.focus.classList.remove('on'); } }
+  constructor(root) { this.root = root; const s = document.createElement('style'); s.textContent = CSS + STREET; document.head.append(s); this.focus = make('div', 'focus', root); this.focus.classList.remove('off'); this.left = make('div', 'race', root); this.lights = make('div', 'lights', root); this.asks = make('div', 'lights dare', root); this.ahead = make('div', 'turn', root); this.shot = make('div', 'snap', root); this.end = make('div', 'raceend', root); this.end.setAttribute('role', 'dialog'); this.t = 0; }
+  racing(on) { this.root.classList.toggle('racing', on); if (!on) { show(this.shot, false); show(this.left, false); show(this.lights, false); this.turn(null); this.focus.classList.remove('on'); } }
   /** colour: red, amber, green or null; n: seconds left; talk: [name, line]. */
   start(colour, race, n, talk, retry = false) {
     show(this.lights, !!colour); if (!colour) return; const k = [colour, race.name, n, talk?.[1], retry].join(); if (k === this.was) return; this.was = k; this.lights.className = 'lights ' + colour;
-    this.lights.innerHTML = `<div class="lamps"><i></i><i></i><i></i></div><div class="n">${colour === 'green' ? '' : n}</div><div><h3>${colour === 'green' ? 'Go!' : safe(race.name)}</h3><p>${talk && colour !== 'green' ? `<b>${safe(talk[0])}</b> “${safe(talk[1])}”` : safe(race.text || race.name)}</p>${colour === 'green' || retry ? '' : !race.rivals ? '<small>No rivals and no time limit. Pass every corner and come back to the line.</small>' : race.elimination ? '<small>Last place drops out when the leader completes a lap. The final two race to the finish.</small>' : '<small>Follow the line: green is go, red is brake. Short cuts are at your own risk, and every gate counts.</small>'}</div>`;
+    this.lights.innerHTML = `<div class="lamps"><i></i><i></i><i></i></div><div class="n">${colour === 'green' ? '' : n}</div><div><h3>${colour === 'green' ? 'Go!' : safe(race.name)}</h3><p>${talk && colour !== 'green' ? `<b>${safe(talk[0])}</b> “${safe(talk[1])}”` : safe(race.text || race.name)}</p>${colour === 'green' || retry ? '' : `<small>${rule(race)}</small>`}</div>`;
   }
   /** Somebody beside you at a red light. d: { who, says, race, len, prize, left, taken }; null when he is gone. */
   dare(d) {
@@ -45,18 +56,22 @@ export class Board {
     this.ahead.innerHTML = `${arrow}<div><b>${main}</b><span>${safe(sub)}</span></div>${c.then ? bent(c.then, 'then') : ''}`;
   }
   focused(on) { this.focus.classList.toggle('on', on); }
-  /** list: names in the order they lie, [name, is it the player, metres behind the first]. */
-  way(dt, { place, of, gate, gates, time, left, list, lap, laps, out, wake, solo, corner }) {
+  /** A speed camera has read so much. */
+  snap(kmh) { const e = this.shot; e.innerHTML = `<div><b>${kmh}</b> km/h</div>`; e.classList.remove('off', 'go'); void e.offsetWidth; e.classList.add('go'); }
+  /** list: names in the order they lie, [name, is it the player, how far behind or how many points]. far: metres to the finish; left: seconds on the clock. */
+  way(dt, { kind, knockout, place, of, gate, gates, time, left, far, points, list, lap, laps, out, wake, solo, corner }) {
     show(this.left, true); if ((this.t += dt) < .1) return; this.t = 0;
-    if (solo) { this.left.innerHTML = `<div class="pos corner">${safe(corner)}</div><div class="row"><b>${clock(time)}</b><span>Corner ${gate}/${gates}</span><span>${(left / 1000).toFixed(1)} km</span></div>`; return; }
-    const circuit = lap ? `<div class="row"><b>Lap ${lap}/${laps}</b><span>${out ? `${safe(out)} out` : of === 2 ? 'Final two' : place === of ? 'At risk' : 'Last goes out'}</span></div>` : '';
-    this.left.innerHTML = `<div class="pos">${place}<small>/${of}</small></div><div class="row"><b>${clock(time)}</b><span>Gate ${gate}/${gates}</span><span>${(left / 1000).toFixed(1)} km</span></div>${circuit}${wake ? `<div class="row"><b>${safe(wake)}</b></div>` : ''}<ol>${list.map(([name, me, far], i) => `<li class="${me ? 'me' : ''}"><b>${i + 1}</b>${safe(name)}<i>${i ? `+${Math.round(far)} m` : ''}</i></li>`).join('')}</ol>`;
+    const km = `<span>${(far / 1000).toFixed(1)} km</span>`, traps = kind === 'traps';
+    if (kind === 'clock') { this.left.innerHTML = `<div class="pos clock${left < 10 ? ' low' : ''}">${clock(Math.max(0, left))}</div><div class="row"><b>Gate ${gate}/${gates}</b>${km}</div>`; return; }
+    if (solo) { this.left.innerHTML = `<div class="pos corner">${safe(corner)}</div><div class="row"><b>${clock(time)}</b><span>Corner ${gate}/${gates}</span>${km}</div>`; return; }
+    const circuit = lap ? `<div class="row"><b>Lap ${Math.min(lap, laps)}/${laps}</b>${knockout ? `<span>${out ? `${safe(out)} out` : of === 2 ? 'Final two' : place === of ? 'At risk' : 'Last goes out'}</span>` : ''}</div>` : '';
+    this.left.innerHTML = `<div class="pos">${place}<small>/${of}</small></div><div class="row"><b>${traps ? `${points} km/h` : clock(time)}</b><span>${traps ? 'Camera' : 'Gate'} ${gate}/${gates}</span>${km}</div>${circuit}${wake ? `<div class="row"><b>${safe(wake)}</b></div>` : ''}<ol>${list.map(([name, me, text], i) => `<li class="${me ? 'me' : ''}"><b>${i + 1}</b>${safe(name)}<i>${text}</i></li>`).join('')}</ol>`;
   }
-  /** r: { race, place, of, time, best, record, prize, money, list: [name, me, time or null] }; null closes it. */
+  /** r: { race, title, place, of, time, left, points, best, record, prize, money, list: [name, me, time or null, lap it went out, points] }; title: instead of the place. null closes it. */
   result(r, again, away) {
-    show(this.end, !!r); if (!r) return; const solo = !r.race.rivals;
-    const time = r.eliminated ? ` · Eliminated on lap ${r.eliminated}` : r.place ? `, ${clock(r.time)}${r.dare || r.duel ? '' : r.record ? '. Your best' : `. Your best is ${clock(r.best)}`}` : '';
-    this.end.innerHTML = `<h2>${solo ? 'Lap complete' : r.place ? `${PLACE(r.place)} of ${r.of}` : 'Given up'}</h2><div class="sub">${safe(r.race.name)}${time}${r.prize ? `<br>You win €${r.prize}. In your pocket: €${r.money}` : r.money && !solo ? `<br>In your pocket: €${r.money}` : ''}</div><ol>${(solo ? [] : r.list).map(([name, me, t, out], i) => `<li class="${me ? 'me' : ''}"><b>${i + 1}</b>${safe(name)}<span>${out ? `Out · lap ${out}` : t != null ? clock(t) : r.eliminated ? 'Still in' : 'on the way'}</span></li>`).join('')}</ol><div class="go">${again ? `<button class="main">${r.nextLeg ? 'Next leg' : 'Again'} (Enter)</button>` : ''}<button class="${again ? '' : 'main'}">Drive on${again ? '' : ' (Enter)'}</button></div>`;
+    show(this.end, !!r); if (!r) return; const solo = !r.race.rivals, { kind } = r.race, traps = kind === 'traps', best = traps ? `${r.best} km/h` : clock(r.best ?? 0), did = traps ? `${r.points} km/h in all` : kind === 'clock' ? `${clock(r.time)}, ${clock(r.left)} to spare` : clock(r.time);
+    const time = r.eliminated ? ` · Eliminated on lap ${r.eliminated}` : r.place ? `, ${did}${r.dare || r.duel ? '' : r.record ? '. Your best' : `. Your best is ${best}`}` : '';
+    this.end.innerHTML = `<h2>${r.title ?? (r.place ? `${PLACE(r.place)} of ${r.of}` : 'Given up')}</h2><div class="sub">${safe(r.race.name)}${time}${r.prize ? `<br>You win €${r.prize}. In your pocket: €${r.money}` : r.money && (!solo || kind) ? `<br>In your pocket: €${r.money}` : ''}</div><ol>${(solo ? [] : r.list).map(([name, me, t, out, points], i) => `<li class="${me ? 'me' : ''}"><b>${i + 1}</b>${safe(name)}<span>${traps ? `${points} km/h` : out ? `Out · lap ${out}` : t != null ? clock(t) : r.eliminated ? 'Still in' : 'on the way'}</span></li>`).join('')}</ol><div class="go">${again ? `<button class="main">${r.nextLeg ? 'Next leg' : 'Again'} (Enter)</button>` : ''}<button class="${again ? '' : 'main'}">Drive on${again ? '' : ' (Enter)'}</button></div>`;
     const L = [...this.end.querySelectorAll('button')], b = L.pop(); if (L[0]) L[0].onclick = again; b.onclick = away;
   }
 }

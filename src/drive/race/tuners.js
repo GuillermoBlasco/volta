@@ -127,9 +127,15 @@ export async function tuned(T, kit, far = false) {
 }
 
 export class Tuners {
-  constructor(scene) { this.scene = scene; this.crowds = new Map(); }
-  clear() { for (const crowd of this.crowds.values()) if (crowd) crowd.items.length = 0; }
+  constructor(scene, streets) { this.scene = scene; this.streets = streets; this.crowds = new Map(); this.sports = null; }
+  clear() { this.sports?.clear(); for (const crowd of this.crowds.values()) if (crowd) crowd.items.length = 0; }
+  /** v: a vehicle of the traffic with `who`, the rival it belongs to. */
   add(T, v, distance) {
+    if (v.who?.model) {
+      if (this.sports?.add(v, distance)) return;
+      this.coming ??= import('./sports.js').then(m => { this.sports = new m.Sports(this.scene, this.streets); }).catch(e => { console.error('Cannot load the sports cars', e); });
+      T.items.push(v); return;
+    }
     if (!T.fleet || distance > T.fleet.o.far) return;
     const far = distance > 75, id = far ? v.kit + ' far' : v.kit;
     if (!this.crowds.has(id)) {
@@ -141,6 +147,7 @@ export class Tuners {
     v.dents = v.loose?.damage?.dents; crowd.items.push(v);
   }
   draw(t) {
+    this.sports?.draw(t);
     for (const c of this.crowds.values()) {
       if (!c || !c.items.length && !c.meshes[0].visible) continue;
       c.pose(t, true);

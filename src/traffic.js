@@ -70,7 +70,7 @@ export class Traffic {
     this.loose = [];
     this.racers = [];
     this.meet = [];
-    this.tuners = new Tuners(scene);
+    this.tuners = new Tuners(scene, streets);
     /** Police cars in a chase, and the stolen car the player drives. */
     this.police = [];
     /** Motorbikes and patrol cars after a thief on the bike (src/play/patrol.js). They have no bodies. */
@@ -106,7 +106,7 @@ export class Traffic {
   halves(e) { let r = this.halve.get(e); if (r) return r; const S = this.s; r = [0, 0]; for (const k of [0, 1]) { const node = k ? S.b[e] : S.a[e], h = S.at(e, k ? S.len[e] - .5 : .5), p = {}, q = {}; for (const f of S.adj[node]) { if (f === e || !S.one[f] || (k ? S.a[f] : S.b[f]) !== node) continue; const g = S.at(f, k ? .5 : S.len[f] - .5, p); if (g.dx * h.dx + g.dz * h.dz > -.5) continue; let m = 0; for (; m < 60 && m < S.len[e]; m += 3) { S.at(e, k ? S.len[e] - m : m, p); S.at(f, clamp(k ? m : S.len[f] - m, 0, S.len[f]), q); if (Math.hypot(p.x - q.x, p.z - q.z) > 5.8) break; } r[k] = Math.max(r[k], m); } } this.halve.set(e, r); return r; }
   /** Metres right of the middle where v drives on street n: the lane that src/road/paint.js draws there. v.lane runs from 0 (left) to 1 (right). Null where the lane is too narrow for that, between parked cars. */
   marked(v, n) {
-    const S = this.s, e = n >> 1, c = S.sec?.[e], T = this.types[v.t], d = n & 1 ? 1 : -1, half = S.w[e] / 2; const bore = S.bores?.get(e); if (bore) return bore.both ? SIDE * (bore.drive + BAND) / 2 : bore.lanes === 1 ? 0 : bore.lanes === 3 ? (Math.min(2, Math.floor(v.lane * 3)) - 1) * 2.7 : v.lane < .5 ? -1.6 : 1.6; if (!c) return null; if (c.ways) { const w = c.ways[d > 0 ? 0 : 1]; return T.slow || T.top === 3 || T.id === 'taxi_bcn' ? w.bus : w.cars[Math.min(w.cars.length - 1, Math.floor(v.lane * w.cars.length))]; } if (T.slow < 6) { const b = c.bikes.find(q => q.two || q.way === d); if (b) return b.at * d + (b.two ? SIDE * b.w / 4 : 0); } if (T.top === 3 && S.one[e] && d < 0) return SIDE * (half - 1.6); /* a lane for buses against the others */ if (c.bus && (T.top === 3 || T.id === 'taxi_bcn') && (S.one[e] || d === 1)) return SIDE * (half - 1.6);
+    const S = this.s, e = n >> 1, c = S.sec?.[e], T = this.types[v.t], d = n & 1 ? 1 : -1, half = S.w[e] / 2; const bore = S.bores?.get(e); if (bore?.both) return SIDE * (bore.lanes > 3 ? bore.drive * (v.lane < .5 ? .25 : .75) : bore.lanes === 3 ? bore.drive * .67 : (bore.drive + BAND) / 2); if (bore) return bore.lanes === 1 ? 0 : bore.lanes === 3 ? (Math.min(2, Math.floor(v.lane * 3)) - 1) * 2.7 : v.lane < .5 ? -1.6 : 1.6; if (!c) return null; if (c.ways) { const w = c.ways[d > 0 ? 0 : 1]; return T.slow || T.top === 3 || T.id === 'taxi_bcn' ? w.bus : w.cars[Math.min(w.cars.length - 1, Math.floor(v.lane * w.cars.length))]; } if (T.slow < 6) { const b = c.bikes.find(q => q.two || q.way === d); if (b) return b.at * d + (b.two ? SIDE * b.w / 4 : 0); } if (T.top === 3 && S.one[e] && d < 0) return SIDE * (half - 1.6); /* a lane for buses against the others */ if (c.bus && (T.top === 3 || T.id === 'taxi_bcn') && (S.one[e] || d === 1)) return SIDE * (half - 1.6);
     let a = d > 0 ? c.from : -c.to, b = d > 0 ? c.to : -c.from; if (!S.one[e]) SIDE > 0 ? a = (a + b) / 2 : b = (a + b) / 2; if (this.against?.has(e)) a += 3.3; const w = (b - a) / c.lanes; return w < 2.6 ? null : a + w * (Math.min(c.lanes - 1, Math.floor(v.lane * c.lanes)) + .5);
   }
   /** Where a driver keeps on street n at s: a point and a direction; off is how far left of the middle that is. */
@@ -234,7 +234,7 @@ export class Traffic {
     }
     P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
     this.tuners.clear();
-    if (this.s.bores) for (const v of this.v) this.s.tunnels.sink(v, this.types[v.t].L * .3);
+    if (this.s.bores) for (const v of this.v) this.s.tunnels.sink(v, this.types[v.t].L * .3, v.route?.led);
     this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.meet, ...this.police, ...this.patrol, ...this.hot, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } if (v.kit) this.tuners.add(T, v, d); else T.items.push(v); } }
     this.tuners.draw(t);
     const rise = riseOf(P.cam?.position.y ?? 0);

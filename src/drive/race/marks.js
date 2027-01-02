@@ -12,8 +12,8 @@ export class Marks {
     const flat = (map, color = 0xffffff) => { const m = lies(new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.name = 'race paint'; return m; };
     const chequers = this.chequers(), ring = new THREE.RingGeometry(3.6, 4.4, 72).rotateX(-Math.PI / 2), column = new THREE.CylinderGeometry(4, 4, 16, 48, 1, true).translate(0, 8, 0); this.starts = [];
     this.ringPaint = flat(null, color); this.columnLight = beam(color, 16); this.make = () => { const g = new THREE.Group(), a = new THREE.Mesh(ring, this.ringPaint), b = new THREE.Mesh(column, this.columnLight); a.position.y = .04; g.add(a, b); g.visible = false; this.group.add(g); return g; };
-    const post = new THREE.CylinderGeometry(.42, .42, 11, 20, 1, true).translate(0, 5.5, 0), light = beam(GOLD, 11), band = new THREE.PlaneGeometry(1, 2.4, 14, 2).rotateX(-Math.PI / 2); this.gate = new THREE.Group(); this.posts = [new THREE.Mesh(post, light), new THREE.Mesh(post, light)]; this.band = new THREE.Mesh(band, flat(null, GOLD)); this.band.material.opacity = .55; this.last = new THREE.Mesh(band, flat(chequers)); this.gate.add(...this.posts, this.band, this.last); this.band.position.y = this.last.position.y = .05; this.gate.visible = false; this.group.add(this.gate);
-    this.group.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.isMesh) o.renderOrder = 7; });
+    const post = new THREE.CylinderGeometry(.42, .42, 11, 20, 1, true).translate(0, 5.5, 0), light = beam(GOLD, 11), band = this.strip = new THREE.PlaneGeometry(1, 2.4, 14, 2).rotateX(-Math.PI / 2); this.restPositions = band.attributes.position.array.slice(); this.gate = new THREE.Group(); this.posts = [new THREE.Mesh(post, light), new THREE.Mesh(post, light)]; this.band = new THREE.Mesh(band, flat(null, GOLD)); this.band.material.opacity = .55; this.last = new THREE.Mesh(band, flat(chequers)); this.gate.add(...this.posts, this.band, this.last); this.band.position.y = this.last.position.y = .05; this.gate.visible = false; this.group.add(this.gate);
+    this.group.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.isMesh) o.renderOrder = 7; }); this.gate.traverse(o => o.frustumCulled = false);
   }
   chequers() { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); for (let i = 0; i < 32; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#f6f6f4' : '#121314'; g.fillRect(i * 16, j * 16, 16, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
   /** places: [{ x, z, size }] where a race can begin; none while one is going on. size: 1 for a ring that holds a car. */
@@ -27,9 +27,11 @@ export class Marks {
     for (let i = places.length; i < this.starts.length; i++) this.starts[i].visible = false;
     return nearest;
   }
-  /** The gate to drive through next; null when there is none. wide: metres from its middle to either column. */
+  /** The gate to drive through next; null when there is none. wide: metres from its middle to either column. Everything here follows the ground, which over a tunnel slopes another way than its road: there gate.depth(x, z) says how far down each point belongs. */
   next(gate, wide, finish) {
-    this.gate.visible = !!gate; if (!gate) return; this.gate.position.set(gate.x, 0, gate.z); this.gate.rotation.y = -Math.atan2(gate.dx, -gate.dz); this.posts[0].position.x = -wide; this.posts[1].position.x = wide;
+    this.gate.visible = !!gate; if (!gate) return; this.gate.position.set(gate.x, 0, gate.z);
+    const down = (right, back) => gate.depth?.(gate.x - gate.dz * right - gate.dx * back, gate.z + gate.dx * right - gate.dz * back) ?? 0, P = this.restPositions.slice(); this.posts.forEach((p, i) => p.position.y = down(i ? wide : -wide, 0));
+    if (gate.depth || this.sunk) { for (let i = 0; i < P.length; i += 3) P[i + 1] = down(P[i] * wide * 2, P[i + 2]); this.strip.setAttribute('position', new THREE.BufferAttribute(P, 3)); this.sunk = !!gate.depth; } this.gate.rotation.y = -Math.atan2(gate.dx, -gate.dz); this.posts[0].position.x = -wide; this.posts[1].position.x = wide;
     this.band.visible = !finish; this.last.visible = finish; this.band.scale.x = this.last.scale.x = wide * 2; this.gate.updateMatrixWorld(true);
   }
 }

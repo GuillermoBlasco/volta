@@ -8,10 +8,12 @@ const WIDE = 64, key = (i, j) => (i + 4096) * 8192 + j + 4096, TAU = Math.PI * 2
 /** Metres a second: by bike on the flat, on foot. */
 export const PACE = { bike: 4, foot: 1.35 };
 const AUTO_TURN = Math.acos(-.65), AUTO_REACH = 250;
+/** Of two ways as long as each other a driver stays on the main road. */
+const SLIP = 1.04;
 const CAR = { toll: [.5, .62, .7, .8, .95, 1.05, 1.35, 1.6], pace: [19, 11, 10, 9, 8, 6.5, 4, 3.5] };
 
 export class Ways {
-  /** g: at, xy (the lines), a, b, rank, one, w, name (typed arrays, an entry an edge), names; perhaps bikeinfo and nobike as in streets.json, signals; height(x, z) in metres. */
+  /** g: at, xy (the lines), a, b, rank, one, w, name (typed arrays, an entry an edge), names; perhaps bikeinfo and nobike as in streets.json, signals, deep (1: a tunnel, 2: a slip road that runs through one first), gone (1: a street that is now the bottom of a trench); height(x, z) in metres. */
   constructor(g, height = () => 0) {
     Object.assign(this, g); const n = this.n = this.a.length; this.height = height; this.len = new Float32Array(n); this.up = new Float32Array(n * 2); this.grid = new Map(); this.seg = [];
     let top = 0; for (let e = 0; e < n; e++) top = Math.max(top, this.a[e], this.b[e]); this.nn = top + 1;
@@ -33,17 +35,17 @@ export class Ways {
   *near(x, z, r) {
     const seen = new Set();
     for (let i = Math.floor((x - r) / WIDE); i <= Math.floor((x + r) / WIDE); i++) for (let j = Math.floor((z - r) / WIDE); j <= Math.floor((z + r) / WIDE); j++) for (const q of this.grid.get(key(i, j)) || []) {
-      if (seen.has(q)) continue; seen.add(q); const g = this.seg[q], e = g[0]; if (this.isle[this.a[e]] !== this.main) continue;
+      if (seen.has(q)) continue; seen.add(q); const g = this.seg[q], e = g[0]; if (this.isle[this.a[e]] !== this.main || this.gone?.[e]) continue;
       const dx = g[3] - g[1], dz = g[4] - g[2], t = Math.max(0, Math.min(1, ((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]))), px = g[1] + dx * t, pz = g[2] + dz * t, d = Math.hypot(px - x, pz - z);
       if (d < r) yield { e, s: g[6] + t * g[5], x: px, z: pz, d };
     }
   }
   /** The spot on a street nearest to x, z: { e, s, x, z, d }. */
-  nearest(x, z, r = 60, mode = 'obey') {
+  nearest(x, z, r = 60, mode = 'obey', deep = false) {
     for (; r < 3000; r *= 2.2) {
       let b = null, bd = r;
       for (const p of this.near(x, z, r)) {
-        const e = p.e;
+        const e = p.e; if (this.deep && !!this.deep[e] !== deep) continue;
         if (mode === 'auto') { if (!this.drivable(e * 2) && !this.drivable(e * 2 + 1)) continue; }
         else p.d += mode === 'car' || mode === 'siren' ? this.rank[e] > 7 ? 60 : 0 : mode !== 'foot' && (this.nobike?.[e] || !this.rank[e]) ? 25 : 0;
         if (p.d < bd) { bd = p.d; b = p; }
@@ -54,7 +56,7 @@ export class Ways {
   }
   drivable(s) {
     const e = s >> 1, d = s & 1, only = this.only?.[e];
-    return this.rank[e] <= 6 && this.len[e] > .05 && this.w[e] >= (this.one[e] ? 3 : 5) && !(d && this.one[e]) && (!only || only === (d ? -1 : 1));
+    return !this.deep?.[e] && !this.gone?.[e] && this.rank[e] <= 6 && this.len[e] > .05 && this.w[e] >= (this.one[e] ? 3 : 5) && !(d && this.one[e]) && (!only || only === (d ? -1 : 1));
   }
   departure([x, z], heading) {
     let best = Infinity, start = null;
@@ -73,12 +75,12 @@ export class Ways {
   }
   /** What a metre of this edge counts, ridden in this direction. */
   toll(s, mode) {
-    const e = s >> 1, d = s & 1, r = this.rank[e], no = this.nobike?.[e]; if (mode === 'auto') return this.drivable(s) ? CAR.toll[r] : Infinity; if (mode === 'foot') return r === 0 ? 5 : r === 1 ? 1.1 : r === 8 || r === 6 ? .92 : 1; if (mode === 'car') return (CAR.toll[r] ?? 30) * (d && this.one[e] ? 40 : 1); if (mode === 'siren') return (CAR.toll[r] ?? 12) * (d && this.one[e] ? 1.25 : 1); const L = this.lane[e], mine = L >> d & 1, shy = no ? 6 : r === 0 && !L ? 5 : 1; if (mode === 'shortest') return shy;
+    const e = s >> 1, d = s & 1, r = this.rank[e], no = this.nobike?.[e]; if (this.deep?.[e] && mode !== 'car' && mode !== 'siren') return 1e9; if (mode === 'auto') return this.drivable(s) ? CAR.toll[r] : Infinity; if (mode === 'foot') return r === 0 ? 5 : r === 1 ? 1.1 : r === 8 || r === 6 ? .92 : 1; if (mode === 'car') return (CAR.toll[r] ?? 30) * (d && this.one[e] ? 40 : 1) * (this.deep?.[e] === 2 ? SLIP : 1); if (mode === 'siren') return (CAR.toll[r] ?? 12) * (d && this.one[e] ? 1.25 : 1); const L = this.lane[e], mine = L >> d & 1, shy = no ? 6 : r === 0 && !L ? 5 : 1; if (mode === 'shortest') return shy;
     const k = mine ? .74 : [1.6, 1.5, 1.3, 1.12, 1.04, 1, 1.02, 1.4, 1.6, 1, 1.9, 1.7][r] ?? 1.5; return k * shy * (d && this.one[e] && !mine ? 7 : 1);
   }
-  /** from, to: [x, z]; heading: where the rider looks (bearing), so that the way does not begin with a turn on the spot. Null if there is none. */
-  find(from, to, mode = 'obey', heading) {
-    const auto = mode === 'auto', A = auto ? this.departure(from, heading) : this.nearest(from[0], from[1], 40, mode), B = this.nearest(to[0], to[1], 40, mode);
+  /** under: { from, to }, true for an end that lies in a tunnel. from, to: [x, z]; heading: where the rider looks (bearing), so that the way does not begin with a turn on the spot. Null if there is none. */
+  find(from, to, mode = 'obey', heading, under) {
+    const auto = mode === 'auto', A = auto ? this.departure(from, heading) : this.nearest(from[0], from[1], 40, mode, !!under?.from), B = this.nearest(to[0], to[1], 40, mode, !!under?.to);
     if (!A || !B || auto && B.d > AUTO_REACH) return null;
     const N = this.n * 2, D = this.D ??= new Float64Array(N), P = this.P ??= new Int32Array(N); D.fill(Infinity); P.fill(-1);
     const retraces = (s, t) => {
@@ -101,7 +103,7 @@ export class Ways {
       const [f, s] = pop(), g = D[s]; if (f >= best) break; if (f > g + guess(s) + 1e-6) continue; const e = s >> 1, v = s & 1 ? this.a[e] : this.b[e], end = this.dirs[s * 2 + 1], alone = this.first[v + 1] - this.first[v] === 1;
       if (v === endNode) { goal = { e, s: s & 1 ? 0 : this.len[e] }; best = g; last = s; via = P[s]; break; }
       for (let k = this.first[v]; k < this.first[v + 1]; k++) {
-        const t = this.out[k], turn = Math.abs(wrap(this.dirs[t * 2] - end)), back = t >> 1 === e;
+        const t = this.out[k]; if (this.gone?.[t >> 1]) continue; const turn = Math.abs(wrap(this.dirs[t * 2] - end)), back = t >> 1 === e;
         if (auto ? back || turn > AUTO_TURN || !this.drivable(t) || retraces(s, t) : back && !alone && e !== A.e) continue;
         const c = g + (back ? 60 : mode === 'foot' ? 0 : turn > 2.6 ? 45 : turn > .8 ? 11 : 0);
         if (t >> 1 === B.e && endNode < 0) { const q = c + cost(t, t & 1 ? this.len[B.e] - B.s : B.s); if (q < best) { best = q; last = t; via = s; } }
@@ -124,7 +126,7 @@ export class Ways {
   }
   course(A, s) { const p = this.point(A.e, Math.max(0, A.s - 4), {}), q = this.point(A.e, Math.min(this.len[A.e], A.s + 4), {}), h = Math.atan2(q.x - p.x, -(q.z - p.z)); return s & 1 ? wrap(h + Math.PI) : h; }
 
-  /** The list of edges as a line and a list of turns. pts: x, z, how far right of the line one rides, metres so far. */
+  /** The list of edges as a line and a list of turns. pts: x, z, how far right of the line one rides, metres so far. deep: the tunnels on it, [from, to, edge] in metres. */
   tell(S, A, B, mode) {
     const P = [], cuts = []; let L = 0, t = 0, climb = 0, lane = 0; const X = this.xy, foot = mode === 'foot', car = mode === 'auto' || mode === 'car' || mode === 'siren'; const add = (x, z, o) => { const n = P.length; if (n) { const d = Math.hypot(x - P[n - 4], z - P[n - 3]); if (d < .05) return; L += d; } P.push(x, z, o, L); };
     S.forEach((s, i) => {
@@ -137,6 +139,7 @@ export class Ways {
     if (P.length === 4) P.push(P[0] + .1, P[1], P[2], .1);
     const way = { mode, pts: Float32Array.from(P), len: L, seconds: t, climb, lane, steps: [] };
     if (mode === 'auto') { way.cuts = cuts; way.startS = S[0] & 1 ? this.len[A.e] - A.s : A.s; }
+    way.deep = cuts.map(([m, e], i) => [m, cuts[i + 1]?.[0] ?? L, e]).filter(q => this.deep?.[q[2]]);
     way.steps = this.steps(cuts, way, S); way.hills = this.hills(way); return way;
   }
   steps(cuts, way, S) {

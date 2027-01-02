@@ -35,6 +35,7 @@ export class Greenery {
   }
   *add(c) {
     const g = c.street?.green, trees = c.K.tree, { kinds, pot, more, drift } = this, T = g ? unpackTrees(g.trees) : this.layout(c).trees, all = [];
+    for (const [x, z] of this.s.tunnels?.palms ?? []) if (cellOf(x) === c.cx && cellOf(z) === c.cz) { const id = Math.round(x * 31 + z * 17) >>> 0, tall = .6 + .25 * hash(id, 3); T[trees.length] = [P.KINDS.indexOf(hash(id, 4) < .6 ? 'palm/0' : 'palm/2'), tall, tall, 0, .5]; trees.push({ x, z, id, y: KERB, yaw: 0, state: {}, sunken: true }); }
     const garden = c.cx === cellOf(gardenX) && c.cz === cellOf(gardenZ);
     if (garden) trees.forEach(({ x, z }, i) => {
       if (!macia.onIsland(x, z)) return;
@@ -47,7 +48,7 @@ export class Greenery {
       if (Math.abs(c.x - x) > plotReach || Math.abs(c.z - z) > plotReach) continue;
       trees.forEach((tree, i) => { if (inPlot(tree.x, tree.z)) T[i] = [-1]; });
     }
-    const villas = yield* gardensOf(c); yield; trees.forEach((o, i) => { const [k, sx, sy, pit, tint] = T[i] || [1, 1, 1, 0, .5], K = kinds[k]; if (!K || pit !== 1 && pit !== 2 && groundAt(o.x, o.z)) return; /* the woods have their own trees, measured from the air */ if (villas && pit !== 1 && pit !== 2 && villas.ousts(o.x, o.z, .4)) return; Object.assign(o, { kind: K, sx, sy, scale: sy, tint, phase: hash(o.id, 12), yaw: this.lean(o, k, pit), y: KERB + (sunk(o.x, o.z) ?? 0), tall: P.SIZE[P.KINDS[k]][0] * sy, pit }); all.push(o); this.s.post(o.x, o.z, Math.max(.1, (K.geo.userData.girth || .1) * sx * 1.15)); });
+    const villas = yield* gardensOf(c); yield; trees.forEach((o, i) => { const [k, sx, sy, pit, tint] = T[i] || [1, 1, 1, 0, .5], K = kinds[k]; if (!K || pit !== 1 && pit !== 2 && !o.sunken && groundAt(o.x, o.z)) return; /* the woods have their own trees, measured from the air */ if (villas && pit !== 1 && pit !== 2 && villas.ousts(o.x, o.z, .4)) return; Object.assign(o, { kind: K, sx, sy, scale: sy, tint, phase: hash(o.id, 12), yaw: this.lean(o, k, pit), y: KERB + (sunk(o.x, o.z) ?? 0), tall: P.SIZE[P.KINDS[k]][0] * sy, pit }); all.push(o); this.s.post(o.x, o.z, Math.max(.1, (K.geo.userData.girth || .1) * sx * 1.15)); });
     const wide = o => (o.kind.geo.userData.girth || .1) * o.sx; yield;
     trees.forEach(o => { if (!o.pit) return; const w = wide(o), k = o.pit === 3 ? Math.max(.7, w / .3) : Math.min(1.5, Math.max(.8, w / .36)), q = o.pit === 3 ? 0 : (this.s.nearest(o.x, o.z, 20, 7)?.dx ?? 1); all.push({ x: o.x, y: o.pit === 3 ? o.y + .012 : o.y, z: o.z, yaw: o.pit === 3 ? o.yaw : Math.acos(Math.max(-1, Math.min(1, q))) * Math.sign(this.s.nearest(o.x, o.z, 20, 7)?.dz || 1), sx: k, sy: 1, tint: o.tint, phase: 0, kind: pot[o.pit - 1] }); });
     // what has blown against the kerb under planes, tipuanas and jacarandas in flower

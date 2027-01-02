@@ -5,7 +5,8 @@ import { Grid } from './grid.js';
 import { laneHeight } from './passeig/pavement.js';
 export { Grid };
 
-const SPARE = 40;
+/** Room for the streets that lead through tunnels (src/tunnel/find.js). */
+const SPARE = 160;
 
 export class Streets {
   constructor(pack, ground) {
@@ -22,11 +23,16 @@ export class Streets {
   }
   along(e, x, z) { const p = this.pts.of(e); let s = 0, best = 0, bd = 1e9; for (let k = 0; k < p.length / 2 - 1; k++) { const ax = p[k * 2], az = p[k * 2 + 1], dx = p[k * 2 + 2] - ax, dz = p[k * 2 + 3] - az, L = Math.hypot(dx, dz) || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (d < bd) { bd = d; best = s + t * L; } s += L; } return best; }
   at(e, s, o = {}) { const p = this.pts.of(e), n = p.length / 2; for (let k = 0; k < n - 1; k++) { const dx = p[k * 2 + 2] - p[k * 2], dz = p[k * 2 + 3] - p[k * 2 + 1], L = Math.hypot(dx, dz); if (s <= L || k === n - 2) { const t = L ? Math.min(1.2, s / L) : 0; o.x = p[k * 2] + dx * t; o.z = p[k * 2 + 1] + dz * t; o.dx = L ? dx / L : 1; o.dz = L ? dz / L : 0; return o; } s -= L; } return o; }
-  /** The nearest street, those that only lead into a tunnel left out: nobody is put down there (src/tunnel/index.js). */
+  /** The nearest street. What only leads into a tunnel is left out from its ramp on: nobody is put down there (src/tunnel/index.js). */
   nearest(x, z, r = 30, max = 7, yaw) { return this.mapped(x, z, r, max, yaw, this.shut); }
+  /** Is x, z on a street that cars use, or at most so many metres beside it? */
+  onRoad(x, z, beside = 1.5) { for (const i of this.grid.near(x, z, beside + 12)) { const g = this.segs[i]; if (this.rank[g[0]] <= 7 && seg(x, z, g[1], g[2], g[3], g[4]) < this.w[g[0]] / 2 + beside) return true; } return false; }
+  /** Is x, z, on a street that leads into a tunnel, on its ramp, or is there only the tunnel? */
+  sunk(e, x, z) { const b = this.bores?.get(e); return !b || [b, this.twice.get(e)].some(b => { const f = b?.find(x, z, b.half + 1); return f && f.s > -4 && f.s < b.long + 4; }); }
   /** The nearest street on the map, whatever becomes of it. */
-  mapped(x, z, r = 30, max = 7, yaw, shut) { let b = null, bd = r; for (const i of this.grid.near(x, z, r)) { const g = this.segs[i]; if (this.rank[g[0]] > max || shut?.has(g[0]) || (yaw !== undefined && this.one[g[0]] && Math.sin(yaw) * (g[3] - g[1]) - Math.cos(yaw) * (g[4] - g[2]) < 0)) continue; const dx = g[3] - g[1], dz = g[4] - g[2], t = Math.max(0, Math.min(1, ((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]))), px = g[1] + dx * t, pz = g[2] + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; b = { e: g[0], s: g[6] + t * g[5], x: px, z: pz, dx: dx / g[5], dz: dz / g[5], d }; } } return b; }
+  mapped(x, z, r = 30, max = 7, yaw, shut) { let b = null, bd = r; for (const i of this.grid.near(x, z, r)) { const g = this.segs[i]; if (this.rank[g[0]] > max || (yaw !== undefined && this.one[g[0]] && Math.sin(yaw) * (g[3] - g[1]) - Math.cos(yaw) * (g[4] - g[2]) < 0)) continue; const dx = g[3] - g[1], dz = g[4] - g[2], t = Math.max(0, Math.min(1, ((x - g[1]) * dx + (z - g[2]) * dz) / (g[5] * g[5]))), px = g[1] + dx * t, pz = g[2] + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd && !(shut?.has(g[0]) && this.sunk(g[0], px, pz))) { bd = d; b = { e: g[0], s: g[6] + t * g[5], x: px, z: pz, dx: dx / g[5], dz: dz / g[5], d }; } } return b; }
   where(x, z, fx, fz) {
+    if (this.tunnels?.below) { const b = this.tunnels.on, f = b.find(x, z); if (f) { let h = '', d = 1e9; for (const q of this.hoods) { const e = Math.hypot(q[0] - x, q[1] - z); if (e < d) { d = e; h = q[2]; } } return { street: b.name, cross: '', hood: h }; } }
     let nm = 0, bd = 26; for (const i of this.grid.near(x, z, 26)) { const g = this.segs[i], q = this.name[g[0]]; if (!q) continue; const d = Math.max(0, seg(x, z, g[1], g[2], g[3], g[4]) - this.w[g[0]] / 2 + .5); if (d < bd) { bd = d; nm = q; } } for (const i of this.wgrid.near(x, z, 14)) { const g = this.wsegs[i], d = seg(x, z, g[1], g[2], g[3], g[4]) - .5; if (d < bd - .3 && d < 10) { bd = d; nm = g[0]; } }
     let cross = 0, cd = 170; for (const i of this.grid.near(x, z, 170)) { const g = this.segs[i], q = this.name[g[0]]; if (!q || q === nm || this.rank[g[0]] > 6) continue; const mx = (g[1] + g[3]) / 2 - x, mz = (g[2] + g[4]) / 2 - z, d = Math.hypot(mx, mz), f = (mx * fx + mz * fz) / (d || 1), c = d * (1.35 - f * .5); if (c < cd && this.touches(g[0], nm)) { cd = c; cross = q; } }
     let h = '', hd = 1e9; for (const q of this.hoods) { const d = Math.hypot(q[0] - x, q[1] - z); if (d < hd) { hd = d; h = q[2]; } } return { street: nm ? this.names[nm - 1] : '', cross: cross ? this.names[cross - 1] : '', hood: h };

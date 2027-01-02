@@ -74,7 +74,7 @@ export class Meet {
       const o = { ...spot, hl: type.L / 2 + .24, hw: type.w + .18 };
       if (!room(this.drive, start, o)) continue;
       const { x, z, fx, fz, hl, hw } = o, v = T.fresh(ti, q.e, spot.s, 1, { x, z, dx: fx, dz: fz });
-      v.v = 0; v.y = S.height(x, z); v.state.empty = 1; v.color = who.color; v.kit = who.kit; v.dirt = .02;
+      v.v = 0; v.y = S.height(x, z); v.state.empty = 1; v.color = who.color; v.kit = who.kit; v.who = who; v.dirt = .02;
       T.meet.push(v);
       const box = [[x, z, fx, fz, hl, hw, o.side], x - 3, z - 3, x + 3, z + 3];
       S.parking.boxes.add(...box); this.boxes.push(box);

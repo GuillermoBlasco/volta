@@ -24,7 +24,7 @@ export class Obstacles {
     for (const q of this.heap) { const t = carTouch(o, q); if (t) yield t; }
     if (this.mine && this.mine !== o) { const t = carTouch(o, this.mine); if (t) yield t; }
     for (const q of S.posts.near(o.x, o.z, reach)) { const t = postTouch(o, ...q); if (t) { t.prop = q.prop; yield t; } }
-    for (const i of S.solid.near(o.x, o.z, reach)) { if ((o.player || o.bore) && S.mouths?.has(i)) continue; const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) { t.prop = S.wallProps?.get(i); yield t; } }
+    for (const i of S.solid.near(o.x, o.z, reach)) { if ((o.player || o.bore || o.driven) && S.mouths?.has(i)) continue; const w = S.sw, k = i * 4, t = wallTouch(o, w[k], w[k + 1], w[k + 2], w[k + 3]); if (t) { t.prop = S.wallProps?.get(i); yield t; } }
   }
 
   /** Is there room for outline o, with nobody standing or driving there? */

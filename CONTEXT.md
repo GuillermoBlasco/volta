@@ -12,6 +12,13 @@ The rider can use both the road and the pavement. The surface under a tyre and t
 
 **Level crossing**: A place where a street and a railway cross at the same height.
 
+**Bore**: One road below the street, from the place where it leaves the street to the place where it comes up again. Most tunnels have two, one for each direction. Its roof can be open in places.
+
+**Trench**: A stretch of a bore without a roof.
+_Avoid_: ramp, which is only the part that leads down from the street or up to it
+
+**Slip road**: A bore that leaves another one, or joins it, below the street.
+
 **Breakable street furniture**: Lamps, bollards, parked bikes and other small objects that give way to the player's car, slowing it slightly without causing dents or wear.
 
 **Dent**: How deep a car is pushed in at one of eight places round it. It can be seen, but does not slow the car.
@@ -34,7 +41,7 @@ _Avoid_: health
 
 **Dare**: A rival’s invitation to race from a red light.
 
-**Season**: Seven rivals who each offer three goals and a signature race paint.
+**The list** (in the code: season): Fifteen rivals, in order of rank, who each offer three goals and a signature race paint.
 
 **Showdown**: Two races against one rival. Win both legs to earn that rival’s race paint.
 
@@ -97,7 +104,7 @@ _Avoid_: pursuit
 
 - A **taxi trip** has one deadline for both stops. A crash or a late arrival means one star, regardless of passenger preferences.
 - A **race gathering** clears when the cars line up on the grid. A **dare** starts at the light instead.
-- Completing any two of a rival’s three **season** goals unlocks that rival’s **showdown**. Race paint changes the player’s own car only during a race.
+- Completing any two of a rival’s three goals on **the list** unlocks that rival’s **showdown**. Race paint changes the player’s own car only during a race.
 - Pulling a driver out of a car starts a **chase**. Taking a parked car does not. A race patrol can start a **chase** above 120 km/h. Crossing the finish line does not end it.
 - A fresh player car takes three hard hits as **dents** alone. Later hits add **wear**. At full **wear**, the car catches fire and the driver must leave.
 - Both the road and the pavement can be laid with **setts**.

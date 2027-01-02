@@ -1,10 +1,20 @@
 # Races
 
-Twelve places on the map where one can race, a lap of the old Montjuïc Circuit to drive alone, and rivals who turn up at red lights. The car itself: [DRIVE](DRIVE.md).
+Twenty-four races on the map, a lap of the old Montjuïc Circuit to drive alone, fifteen rivals, and dares at red lights. The car itself: [DRIVE](DRIVE.md).
 
-**Before the start.** Each flag has a gathering of four tuned cars and seven to ten people. They stand clear of the grid and leave when the race starts. The six new routes are The bends of Montjuïc, Camp Nou to Sants, Avinguda Meridiana, Three turns in Poblenou, Across the Guinardó and Up to La Pedrera.
+![Navalla on the grid of Ronda de Dalt, the speed cameras of Ronda Litoral, a race against the clock, and the list of fifteen drivers](races-look.webp)
 
-**How it goes.** A golden ring in the street marks a start: drive in slowly and press Enter. Or choose a sign with a flag on the city map and press "Start this race", from wherever one is. The first grid has ten seconds of red light while the rivals talk. A retry has three seconds and one line from the nearest rival. Only the gates count; any way between them is allowed. In a race there is only the road: the walkers are gone until it is over, the traffic is not. First, second and third win money (`PRIZES`). X gives up, R puts the car back on the road.
+**Before the start.** Each flag has a gathering of four tuned cars and seven to ten people. They stand clear of the grid and leave when the race starts.
+
+| Kind | Races | What counts |
+|---|---|---|
+| From A to B | 15, four of them long ones through the [tunnels](TUNNELS.md): Ronda de Dalt, Ronda del Mig, Under the Carmel and Through the mountain | First at the finish |
+| Laps | Two Gaudís a lap, Montjuïc Grand Prix | First after the last lap |
+| Knockout | Round the Sagrada Família, Round the university | Last place drops out each lap. The final two race for first place |
+| Speed cameras (`kind: 'traps'`) | Cameras by the sea, Cameras on Aragó | Every gate is a camera, and the highest total wins. Once the first car has passed the last one, the others lose 5 km/h a second (`LATE`) |
+| Against the clock (`kind: 'clock'`) | University to the sea, Beach to the hills, Ronda de Dalt homeward | No rivals. Each gate adds 1.35 times what the line allows (`SLACK`). Gold for 10% of the time left at the finish, silver for 4% (`MEDALS`) |
+
+**How it goes.** A golden ring in the street marks a start: drive in slowly and press Enter. Or choose a sign with a flag on the city map and press "Start this race", from wherever one is. The first grid has ten seconds of red light while the rivals talk. A retry has three seconds and one line from the nearest rival. Only the gates count; any way between them is allowed. In a race there is only the road: the walkers are gone until it is over, the traffic is not. First, second and third win money (`PRIZES`), more in the long races (`purse`). X gives up, R puts the car back on the road.
 
 **The way.** Arrows on the outside kerb and a striped exit panel mark each turn. The road surface stays clear. “Line on the road” on the map toggles the panels. The next-turn sign still warns when to brake and points to a missed gate.
 
@@ -16,9 +26,9 @@ Twelve places on the map where one can race, a lap of the old Montjuïc Circuit 
 
 ![The lap on Avinguda de Rius i Taulet, with the next corner, Poble Espanyol, at the top left.](montjuic-circuit.webp)
 
-**Last car out.** Round the Sagrada Família is a loop. The last driver drops out each lap. The final two race for first place.
+**Rivals.** Seven drive cars of the town with tuned bodywork. Eight have a sports car of Saló Motors, with its real weight, engine and grip: Bruna (GR Yaris), Inspectora Camps (TT RS), El Noi del Port (Mustang), Xavi (Skyline), Greta (Taycan), Don Ernest (Carmen), La Comtessa (F40) and Navalla (M3 GTR). Everyone has a home race, and is always on its grid.
 
-**Seven-driver season.** Pick **Season** on the results screen. Complete any two of the three goals for a rival. Win the first leg of the showdown on their home course, then the second leg on a different route. The first win carries over if you lose the second leg. Pick a paint you earned, or go back to your usual colour. Race paint applies to your own car in races only.
+**The list.** Fifteen drivers, Navalla at the top. Pick **The list** on the results screen. Complete any two of the three goals for a rival. Win the first leg of the showdown on their home course, then the second leg on a different route. The first win carries over if you lose the second leg. Pick a paint you earned, or go back to your usual colour. Race paint applies to your own car in races only.
 
 **At a red light.** Whoever waits at one for a second may get company in the next lane. Enter takes the dare, and that very light is the start. Whoever does nothing sees him drive off. After a race or a refusal it takes a while until the next one comes.
 
@@ -28,7 +38,8 @@ Twelve places on the map where one can race, a lap of the old Montjuïc Circuit 
 | `route.js` | The way through the gates (found by `ways.js`, mode `car`), the line a fast driver takes along it with the speed each bend allows, and the grid |
 | `pilot.js` | `Pilot`: follows such a line, brakes, goes round what is in the way, squeezes past or pushes after a while, backs out when stuck. Meant for the police too |
 | `rival.js` | A car with a `Pilot` in it. It uses `CarBody` with its own tuning and touches everything the player touches. |
-| `tuners.js`, `vinyl.js` | The seven rivals’ wheels, bodywork and liveries. The film uses the same kits. |
+| `tuners.js`, `vinyl.js` | The wheels, bodywork and liveries of the seven tuned cars. The film uses the same kits. |
+| `sports.js` | The eight sports cars: the models the player drives, each loaded when its owner first turns up. An ordinary car stands in until then |
 | `meet.js` | Places the cars and spectators near the start and removes them on departure or race entry. |
 | `index.js` | `Races`: grid, light, gates, places, result, money |
 | `dare.js` | The rival at the red light |
@@ -41,9 +52,9 @@ Twelve places on the map where one can race, a lap of the old Montjuïc Circuit 
 
 **Fair, but kind.** A rival far in front takes it up to 30 % easier, one far behind tries 6 % harder (`EASE`, `HASTE` in `index.js`). Both adjustments fade to zero for the final 400 m. Each rival has a trick on their home route, a good or a bad day (`DAY`), and every half minute or so somebody lifts too early or brakes too late (`form()` in `pilot.js`). A rival that gets nowhere for nine seconds is put back on the road a little further on.
 
-**A new race** is one entry in `places.js`: at least 9 m of street at the start, 2 to 4.5 km, no ring roads. `rivals: 0` makes it a drive alone, `laps` closes the way and `corners` names the gates. Then drive it: `node tools/drive/race.mjs <url> <id> 3`.
+**A new race** is one entry in `places.js`: at least 9 m of street at the start, 2 to 9 km. `rivals: 0` makes it a drive alone, `laps` closes the way, `corners` names the gates, and `kind` changes what counts. On a ring road set `fast`, the speed the rivals aim for, and put the start and every gate on the right carriageway. `under` lists the gates that lie in a tunnel or a trench; without it the way keeps to the street above. Then drive it: `node tools/drive/race.mjs <url> <id> 3`.
 
-**What is kept:** `play.races` in the save: `money`, `best` time and `won` for each race, `dares` won, and `season` (podiums, legs won per rival and selected race paint).
+**What is kept:** `play.races` in the save: `money`, `best` time (with cameras: the best total) and `won` for each race, `dares` won, and `season` (podiums, legs won per rival and selected race paint).
 
 ## Checks
 

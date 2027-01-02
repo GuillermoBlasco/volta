@@ -2,12 +2,20 @@
 import { density } from '../screen.js';
 export const SIZE = 512, LOW = -6, HIGH = 3;
 
+/** The lines of all streets with those of the tunnels behind them (src/tunnel/find.js), which of them are tunnels, and where no bike goes. */
+function tunnels(S, nobike) {
+  const all = S.a.length, at = new Uint32Array(all + 1), deep = new Uint8Array(all), cars = new Uint8Array(all), more = []; at.set(S.pts.at.subarray(0, S.n + 1)); if (nobike) cars.set(nobike);
+  let end = at[S.n]; for (let e = S.n; e < all; e++) { const p = S.lines?.get(e); if (p) { cars[e] = 1; deep[e] = S.bores.get(e)?.main ? 2 : 1; more.push(...p); end += p.length / 2; } at[e + 1] = end; }
+  const xy = new Float32Array(end * 2); xy.set(S.pts.xy.subarray(0, at[S.n] * 2)); xy.set(more, at[S.n] * 2); return { at, xy, deep, nobike: cars };
+}
+
 export class Tiles {
   /** streets: the game's Streets; sp: the pack of streets.json, for its bikeinfo and nobike (may be missing). */
   constructor(streets, sp, base = './data/') {
     this.have = new Map(); this.asked = new Set(); this.waiting = new Map(); this.n = 0; this.keep = 90; this.version = 0; this.density = density(); this.base = new URL(base, document.baseURI).href; this.ready = new Promise(r => this.go = r);
     const w = this.worker = new Worker(new URL('./map-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.hear(e.data); w.onerror = e => console.error('map worker', e.message || e);
-    const S = streets, more = k => { try { return sp?.get(k)?.slice(); } catch { return undefined; } }, name = Int32Array.from(S.name), graph = { at: S.pts.at.slice(), xy: S.pts.xy.slice(), a: Int32Array.from(S.a), b: Int32Array.from(S.b), rank: Uint8Array.from(S.rank), one: Uint8Array.from(S.one), w: Float32Array.from(S.w), name, names: S.names, bikeinfo: more('bikeinfo'), nobike: more('nobike') };
+    const S = streets, more = k => { try { return sp?.get(k)?.slice(); } catch { return undefined; } }, name = Int32Array.from(S.name), deep = tunnels(S, more('nobike')), graph = { ...deep, a: Int32Array.from(S.a), b: Int32Array.from(S.b), rank: Uint8Array.from(S.rank), one: Uint8Array.from(S.one), w: Float32Array.from(S.w), name, names: S.names, bikeinfo: more('bikeinfo') };
+    if (S.shut) graph.gone = Uint8Array.from(S.a, (_, e) => S.shut.has(e) && !S.bores.has(e) ? 1 : 0);
     if (S.parking) graph.only = Int8Array.from(S.a, (_, e) => S.parking.tight(e) ? 2 : S.parking.only(e));
     w.postMessage({ do: 'start', base: this.base, graph, density: this.density, hoods: S.hoods });
   }

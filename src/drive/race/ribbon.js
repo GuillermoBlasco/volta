@@ -51,7 +51,7 @@ export class Ribbon {
     if (!this.mesh.parent) this.scene.add(this.mesh);
     const signs = [], add = (m, side, exit) => {
       if (m < 0 || m > finish) return;
-      const q = line.find(p => p.way >= m); if (!q) return;
+      const q = line.find(p => p.way >= m); if (!q || q.bore) return;
       const edge = exit ? 2 : 3.1, offset = side > 0 ? q.right + edge : -q.left - edge;
       const x = q.x - q.dz * offset, z = q.z + q.dx * offset;
       signs.push({ m, q, x, z, side, exit });
